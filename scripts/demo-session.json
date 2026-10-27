@@ -1,0 +1,13 @@
+{
+  "untilTick": 2600,
+  "commands": [
+    { "tick": 0, "command": { "type": "move", "unitIds": ["wf-1", "ps-1", "ps-2", "fp-1"], "target": [300, 25, -180] } },
+    { "tick": 150, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an-a" } },
+    { "tick": 150, "command": { "type": "projectionScan", "unitIds": ["ps-1", "ps-2"], "anomalyId": "an-a" } },
+    { "tick": 150, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an-a" } },
+    { "tick": 700, "command": { "type": "move", "unitIds": ["wf-1", "ps-1", "ps-2", "fp-1"], "target": [-260, -30, 300] } },
+    { "tick": 1600, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an-b" } },
+    { "tick": 1600, "command": { "type": "projectionScan", "unitIds": ["ps-1", "ps-2"], "anomalyId": "an-b" } },
+    { "tick": 1600, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an-b" } }
+  ]
+}

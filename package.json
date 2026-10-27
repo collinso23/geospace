@@ -1,0 +1,26 @@
+{
+  "name": "geometrica-game-01",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Prototype 1 of the first Geometrica game: navigate, encounter, observe, classify.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "headless": "tsx scripts/headless.ts"
+  },
+  "dependencies": {
+    "three": "^0.171.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "@types/three": "^0.171.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11",
+    "vitest": "^3.0.5"
+  }
+}
