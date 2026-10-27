@@ -119,7 +119,11 @@ function loop(now: number): void {
   const frame = store.frame();
   if (frame) {
     controls.tick(frame, dt);
-    view.render(frame, { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo }, dt);
+    view.render(
+      frame,
+      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, ghost: controls.viewGhost },
+      dt,
+    );
     labels.update(frame, view, controls.selection, store.discoveries);
     hud.update(frame, dt);
   }

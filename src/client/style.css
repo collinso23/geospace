@@ -77,6 +77,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 .conf { grid-column: 2; height: 2px; background: rgba(255, 255, 255, 0.06); }
 .conf i { display: block; height: 100%; width: 0; background: var(--gold); }
 .buttons { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.shadow-view { border-top: 1px solid rgba(255, 255, 255, 0.05); padding: 6px 0 2px; }
+.sv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sv-state { font-size: 11px; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.clarity { height: 3px; background: rgba(255, 255, 255, 0.06); margin: 5px 0; }
+.clarity i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.2s linear; }
+.clarity i.good { background: var(--gold); }
+.clarity i.poor { background: #ff9a5a; }
+.sv-hint { font-size: 11px; color: var(--muted); min-height: 2.8em; }
+.anomaly .nudges button { flex: 0 0 auto; min-width: 28px; padding: 3px 6px; }
+.anomaly .nudges button.primary { flex: 1; }
 .anomaly .buttons button { flex: 1; background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 5px 6px; cursor: pointer; }
 .anomaly .buttons button:hover:not(:disabled) { border-color: var(--gold-dim); }
 .anomaly .buttons button.primary { border-color: var(--gold-dim); color: var(--gold); }

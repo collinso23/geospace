@@ -64,7 +64,8 @@ export class AnomalyLayer {
 
   private ensureHolo(v: AnomalyVisual, a: AnomalyView): void {
     const p = a.projection!;
-    if (v.holo && v.holoKind === p.kind && v.holoObservation === p.observationId) return;
+    // Geometry depends only on kind and point count; live previews and captures share it.
+    if (v.holo && v.holoKind === p.kind && v.holoObservation === `${p.points.length}`) return;
     if (v.holo) {
       v.root.remove(v.holo);
       v.holo.geometry.dispose();
@@ -82,9 +83,10 @@ export class AnomalyLayer {
       v.holo = new THREE.LineSegments(g, lineMaterial(COLOR_PROJECTED, 0.42));
       const vg = new THREE.BufferGeometry();
       vg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.points.length), 3));
+      vg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.points.length).fill(1), 3));
       v.verts = new THREE.Points(
         vg,
-        new THREE.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }),
+        new THREE.PointsMaterial({ vertexColors: true, size: 2.6, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }),
       );
       v.root.add(v.verts);
     } else {
@@ -100,7 +102,7 @@ export class AnomalyLayer {
     }
     v.holo.frustumCulled = false;
     v.holoKind = p.kind;
-    v.holoObservation = p.observationId;
+    v.holoObservation = `${p.points.length}`;
     v.root.add(v.holo);
   }
 
@@ -139,6 +141,14 @@ export class AnomalyLayer {
           const vp = v.verts!.geometry.attributes.position as THREE.BufferAttribute;
           for (let i = 0; i < p.points.length; i++) (vp.array as Float32Array)[i] = p.points[i] * r;
           vp.needsUpdate = true;
+          // Points that overlap another point in this view glow amber: the view hides them.
+          const vc = v.verts!.geometry.attributes.color as THREE.BufferAttribute;
+          const merged = new Set(p.merged ?? []);
+          for (let i = 0; i < vc.count; i++) {
+            if (merged.has(i)) vc.setXYZ(i, 1, 0.55, 0.25);
+            else vc.setXYZ(i, 1, 1, 1);
+          }
+          vc.needsUpdate = true;
         } else {
           const pos = v.holo!.geometry.attributes.position as THREE.BufferAttribute;
           const arr = pos.array as Float32Array;

@@ -4,7 +4,7 @@ import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
 import { LandmarkLayer } from './landmarks';
-import { MapOverlay, OrderFx, type MoveGizmo } from './overlays';
+import { MapOverlay, OrderFx, type MoveGizmo, type ViewGhost } from './overlays';
 import { ShipLayer } from './ships';
 import { Sky } from './skybox';
 
@@ -12,6 +12,7 @@ export interface ViewState {
   selection: Set<string>;
   selectedAnomaly: string | null;
   gizmo: MoveGizmo | null;
+  ghost: ViewGhost | null;
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -77,7 +78,7 @@ export class GameView {
     this.signals.update(frame.signals, frame.units, this.time);
     this.landmarks.update(dt);
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
-    this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time);
+    this.orders.update(state.gizmo, state.ghost, frame.units, frame.anomalies, state.selection, this.time);
     this.renderer.render(this.scene, this.camera);
   }
 

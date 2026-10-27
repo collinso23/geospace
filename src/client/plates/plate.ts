@@ -286,7 +286,10 @@ export function buildPlateSvg(input: PlateInput): string {
   verse.forEach((line, i) => body.push(text(62, 236 + i * 24, line, 17, { italic: true })));
 
   body.push(figure(p, 380, 545, 230, !!disc));
-  if (p) body.push(text(380, 845, `shadow · parallax baseline ${p.baseline.toFixed(1)} u · tick ${p.tick}`, 13, { anchor: 'middle', italic: true, fill: SOFT }));
+  if (p) {
+    const seen = p.mergedPoints > 0 ? `${p.mergedPoints} points overlapped` : 'every point distinct';
+    body.push(text(380, 845, `shadow · clarity ${Math.round(p.clarity * 100)}% · ${seen} · baseline ${p.baseline.toFixed(0)} u · tick ${p.tick}`, 13, { anchor: 'middle', italic: true, fill: SOFT }));
+  }
 
   body.push(identityPanel(700, 230, 262, 600, input));
   body.push(eigenPanel(45, 880, 295, 200, s));

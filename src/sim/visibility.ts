@@ -1,9 +1,9 @@
-import type { AnomalyView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
+import type { AnomalyView, LivePair, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
-import { castShadow } from './instruments/projection';
+import { castShadow, shadowClarity, viewBasis } from './instruments/projection';
 import { dist3, norm3, round, sub3 } from './math/vec';
-import { UNIT_STATS, type Unit } from './units';
-import type { World } from './world';
+import { CALIBRATE_SECONDS, UNIT_STATS, type Unit } from './units';
+import type { AnomalyRuntime, World } from './world';
 
 // The masking layer. A snapshot contains only what the player's units can sense; the
 // honest record and hidden specs stay inside the World. (Same principle as
@@ -15,6 +15,16 @@ function orderView(u: Unit): OrderView | null {
   const o = u.order;
   if (!o) return null;
   if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), progress: 0 };
+  if (o.type === 'pair') {
+    const cal = Math.round(CALIBRATE_SECONDS * TICK_HZ);
+    return {
+      type: o.issuedAs,
+      phase: o.phase,
+      anomalyId: o.anomalyId,
+      view: { ...o.view },
+      progress: o.phase === 'calibrating' ? round(Math.min(1, o.ticks / cal), 3) : o.phase === 'live' ? 1 : 0,
+    };
+  }
   const need = Math.round(UNIT_STATS[u.kind].duration * TICK_HZ);
   return {
     type: o.type,
@@ -22,6 +32,20 @@ function orderView(u: Unit): OrderView | null {
     anomalyId: o.anomalyId,
     progress: o.phase === 'measuring' ? round(Math.min(1, o.ticks / need), 3) : 0,
   };
+}
+
+/** The live pair at an anomaly and, once it is on station, the shadow it is seeing right now. */
+function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: AnomalyView['projection'] } | null {
+  const p = world.pairAt(an.def.id);
+  if (!p) return null;
+  const phase = p.order.phase === 'live' ? 'live' : p.order.phase === 'calibrating' ? 'calibrating' : 'travel';
+  const pair: LivePair = { unitIds: [p.leader.id, p.follower.id], phase, view: { ...p.order.view }, clarity: 0 };
+  if (phase === 'travel') return { pair };
+  const shadow = castShadow(an.model, viewBasis(an.model.n, p.order.view));
+  const c = shadowClarity(shadow);
+  pair.clarity = c.clarity;
+  if (shadow.kind === 'discrete') pair.apparentPoints = new Set(c.clusters).size;
+  return { pair, feed: { ...shadow, live: true, merged: c.merged } };
 }
 
 export function buildSnapshot(world: World, speed: number): Snapshot {
@@ -57,7 +81,11 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       state: an.discovery ? 'classified' : an.basis ? 'projected' : 'detected',
       evidence: structuredCloneJson(an.evidence),
     };
-    if (an.basis && an.projectionObservationId) {
+    const live = livePair(world, an);
+    if (live) view.pair = live.pair;
+    if (live?.feed) {
+      view.projection = live.feed;
+    } else if (an.basis && an.projectionObservationId) {
       view.projection = { ...castShadow(an.model, an.basis), observationId: an.projectionObservationId };
     }
     if (an.discovery) view.discoveryId = an.discovery.id;

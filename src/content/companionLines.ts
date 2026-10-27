@@ -21,8 +21,12 @@ export const LINES = {
     k > 3
       ? `The Analyzer finds variance in ${numberWord(k)} independent directions. Our space has three. Everything you will see of this is a shadow.`
       : `The Analyzer finds variance in ${numberWord(k)} directions. Nothing beyond our three — yet.`,
-  projectionDiscrete: (v: number, e: number, regular: boolean) =>
-    `The scouts caught a shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
+  projectionDiscrete: (v: number, e: number, regular: boolean, overlapped: number) =>
+    overlapped > 0
+      ? `The scouts counted ${v} points — but ${overlapped} of them sat on top of each other from that angle. A shadow can hide parts of a thing. Swing the pair and look again.`
+      : `The scouts caught a clean shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
+  pairLive:
+    'The scouts are on station; what you see now is the live shadow. Drag on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press C when the parts stand clear.',
   projectionContinuous: 'Not a solid — a path. The scouts found no stretch of it that comes back to repeat itself.',
   probeChaotic: (lambda: number) =>
     `Two copies of this, started a hair apart, separate at λ ≈ ${lambda.toFixed(2)}. Bounded, but never the same twice.`,

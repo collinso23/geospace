@@ -44,6 +44,51 @@ describe('demo session', () => {
   });
 });
 
+describe('shadow puzzle orders', () => {
+  const approach = { tick: 0, command: { type: 'move' as const, unitIds: ['wf-1', 'ps-1', 'ps-2', 'fp-1'], target: [300, 25, -180] as [number, number, number] } };
+
+  it('capture is refused until a pair is live, then records the view it was taken from', () => {
+    const view = { azimuth: 0.7, elevation: 0.4, roll: 0.9 };
+    const run = runSession({
+      sectorId: 'fixture-01',
+      untilTick: 600,
+      commands: [
+        approach,
+        { tick: 150, command: { type: 'capture', anomalyId: 'an-a' } },
+        { tick: 150, command: { type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-a', view } },
+        { tick: 550, command: { type: 'capture', anomalyId: 'an-a' } },
+      ],
+    });
+    expect(run.rejected.map((r) => r.error)).toEqual(['no parallax pair is live at that anomaly yet']);
+    const obs = run.world.observations.find((o) => o.instrument === 'projection');
+    expect(obs).toBeDefined();
+    if (obs?.instrument !== 'projection') return;
+    expect(obs.view).toEqual(view);
+    expect(obs.structure).toMatchObject({ kind: 'discrete', vertexCount: 24 });
+    // The pair stays on station after a capture, ready for another view.
+    const pair = run.world.pairAt('an-a', true);
+    expect(pair?.order.phase).toBe('live');
+  });
+
+  it('snapshots carry the live shadow and its clarity while the pair holds a view', () => {
+    const run = runSession(
+      {
+        sectorId: 'fixture-01',
+        untilTick: 520,
+        commands: [approach, { tick: 150, command: { type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-a', view: { azimuth: 0.7, elevation: 0.4, roll: 0.9 } } }],
+      },
+      undefined,
+      10,
+    );
+    const last = [...run.outbound].reverse().find((m) => m.kind === 'snapshot');
+    if (last?.kind !== 'snapshot') throw new Error('no snapshot');
+    const a = last.snapshot.anomalies.find((x) => x.id === 'an-a')!;
+    expect(a.pair?.phase).toBe('live');
+    expect(a.pair?.clarity).toBeGreaterThan(0);
+    expect(a.projection?.live).toBe(true);
+  });
+});
+
 describe('save and replay', () => {
   it('replaying a save reproduces the world exactly', () => {
     const partial = runSession({ ...demo, untilTick: 1200 });

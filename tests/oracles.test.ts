@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Lorenz96 } from '../src/sim/anomalies/lorenz96';
 import { Polytope24, polytope24Edges, polytope24Vertices } from '../src/sim/anomalies/polytope24';
 import { lyapunovBenettin, rigidity } from '../src/sim/instruments/dynamicsProbe';
-import { measureStructure, periodicityResidual, projectionBasis } from '../src/sim/instruments/projection';
+import { castShadow, pairStations, periodicityResidual, readShadow, shadowClarity, viewBasis } from '../src/sim/instruments/projection';
+import { dist3 } from '../src/sim/math/vec';
 import { SENSOR_DIM, runSpatialAnalyzer } from '../src/sim/instruments/spatialAnalyzer';
 import { randomOrthonormalColumns } from '../src/sim/math/linalg';
 import { Rng } from '../src/sim/rng';
@@ -27,9 +28,28 @@ describe('24-cell', () => {
     expect(new Set(degree)).toEqual(new Set([8]));
   });
 
-  it('structure reading is discrete and regular', () => {
-    const r = measureStructure(polytope(), 1, new Rng(1));
-    expect(r).toMatchObject({ kind: 'discrete', vertexCount: 24, edgeCount: 96, regular: true });
+  it('a generic view resolves all 24 points and 96 equal edges', () => {
+    const m = polytope();
+    const generic = { azimuth: 0.7, elevation: 0.4, roll: 0.9 };
+    const r = readShadow(m, castShadow(m, viewBasis(4, generic)), 1, new Rng(1));
+    expect(r.reading).toMatchObject({ kind: 'discrete', vertexCount: 24, edgeCount: 96, regular: true });
+    expect(r.merged).toHaveLength(0);
+    expect(r.clarity).toBeGreaterThan(0.5);
+  });
+
+  it('the unmixed view is degenerate: pairs of points overlap and only 18 are seen', () => {
+    // At (0,0,0) the pair sees x, y, z only: the 12 vertices with w = ±1 collapse onto 6.
+    const m = polytope();
+    const r = readShadow(m, castShadow(m, viewBasis(4, { azimuth: 0, elevation: 0, roll: 0 })), 1, new Rng(1));
+    expect(r.reading).toMatchObject({ kind: 'discrete', vertexCount: 18 });
+    expect(r.merged).toHaveLength(12);
+    expect(r.clarity).toBe(0);
+  });
+
+  it('clarity is deterministic for a given view', () => {
+    const m = polytope();
+    const v = { azimuth: 1.1, elevation: -0.3, roll: 2.0 };
+    expect(shadowClarity(castShadow(m, viewBasis(4, v)))).toEqual(shadowClarity(castShadow(m, viewBasis(4, v))));
   });
 
   it('is rigid and non-divergent', () => {
@@ -75,14 +95,21 @@ describe('Lorenz-96 (N=5, F=8)', () => {
 });
 
 describe('projection', () => {
-  it('basis rows are orthonormal and depend on the baseline', () => {
-    const a = projectionBasis(5, [1, 0, 0]);
-    const b = projectionBasis(5, [0, 0, 1]);
+  it('view bases are orthonormal and change with the view', () => {
+    const a = viewBasis(5, { azimuth: 0.3, elevation: 0.2, roll: 0.1 });
+    const b = viewBasis(5, { azimuth: 1.3, elevation: -0.4, roll: 2.1 });
     for (let i = 0; i < 3; i++)
       for (let j = 0; j < 3; j++) {
-        const dot = a[i].reduce((s, x, k) => s + x * a[j][k], 0);
+        const dot = a[i].reduce((s: number, x: number, k: number) => s + x * a[j][k], 0);
         expect(dot).toBeCloseTo(i === j ? 1 : 0, 10);
       }
     expect(a).not.toEqual(b);
+  });
+
+  it('pair stations sit off the surface, a fixed baseline apart', () => {
+    const [a, b] = pairStations([100, 50, -20], 26, { azimuth: 0.8, elevation: 0.5, roll: 1.2 });
+    expect(dist3(a, b)).toBeCloseTo(70, 6);
+    const mid: [number, number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    expect(dist3(mid, [100, 50, -20])).toBeCloseTo(26 + 45, 6);
   });
 });

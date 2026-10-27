@@ -67,6 +67,7 @@ export class Companion {
           this.say(LINES.detectedTip, [], 'tip:detected');
         }
         if (ev.type === 'evidence_inconsistent') this.say(LINES.inconsistent, []);
+        if (ev.type === 'order_completed' && ev.text.includes('shadow is live')) this.say(LINES.pairLive, [], 'tip:pair-live');
         return;
       }
       case 'observation': {
@@ -76,7 +77,7 @@ export class Companion {
         if (o.instrument === 'projection') {
           const st = o.structure;
           this.say(
-            st.kind === 'discrete' ? LINES.projectionDiscrete(st.vertexCount, st.edgeCount, st.regular) : LINES.projectionContinuous,
+            st.kind === 'discrete' ? LINES.projectionDiscrete(st.vertexCount, st.edgeCount, st.regular, o.mergedPoints) : LINES.projectionContinuous,
             [o.id],
             key,
           );

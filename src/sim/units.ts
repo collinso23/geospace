@@ -1,4 +1,4 @@
-import type { InstrumentKind, OrderPhase, UnitKind, Vec3 } from '../shared/protocol';
+import type { InstrumentKind, OrderPhase, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
 import { add3, len3, norm3, scale3, sub3 } from './math/vec';
 
 export interface UnitStats {
@@ -35,14 +35,22 @@ export type Order =
   | { type: 'scan'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number }
   | { type: 'probe'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[] }
   | {
-      type: 'projectionScan';
+      /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
+      type: 'pair';
+      issuedAs: 'projectionScan' | 'positionPair';
       anomalyId: string;
+      view: ViewAngles;
       station: Vec3;
       phase: OrderPhase;
       ticks: number;
       partnerId: string;
       leader: boolean;
+      /** projectionScan: capture once on going live, then release. */
+      autoCapture: boolean;
     };
+
+/** Seconds a pair needs on station before its shadow is usable. */
+export const CALIBRATE_SECONDS = 3;
 
 export interface Unit {
   id: string;

@@ -1,5 +1,6 @@
-import type { AnomalyView, ClientMessage, Command, SaveFile, UnitKind, UnitView } from '../../shared/protocol';
+import type { AnomalyView, ClientMessage, Command, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
 import { SPEEDS } from '../../shared/protocol';
+import { viewFrom } from '../../sim/instruments/projection';
 import type { Controls } from '../input/controls';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
@@ -158,8 +159,11 @@ export class Hud {
       if (o?.type === 'move') status = 'Moving';
       else if (o?.phase === 'travel') status = `En route · ${des(o.anomalyId)}`;
       else if (o?.phase === 'positioning') status = `Waiting for partner · ${des(o.anomalyId)}`;
-      else if (o) status = `${VERB[o.type]} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
-      return { u, status, progress: o?.phase === 'measuring' ? o.progress : 0 };
+      else if (o?.phase === 'calibrating') status = `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
+      else if (o?.phase === 'live') status = `Holding a view of ${des(o.anomalyId)}`;
+      else if (o) status = `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
+      const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
+      return { u, status, progress: showBar ? o!.progress : 0 };
     });
     if (this.fleet.childElementCount !== units.length + 1) {
       this.fleet.innerHTML = '';
@@ -200,9 +204,23 @@ export class Hud {
         <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
         <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
         <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
+        <div class="shadow-view">
+          <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
+          <div class="clarity"><i></i></div>
+          <div class="sv-hint"></div>
+          <div class="buttons nudges">
+            <button data-a="az-" title="Swing the pair left">◀</button>
+            <button data-a="az+" title="Swing the pair right">▶</button>
+            <button data-a="el+" title="Swing the pair up">▲</button>
+            <button data-a="el-" title="Swing the pair down">▼</button>
+            <button data-a="roll-" title="Roll the baseline">⟲</button>
+            <button data-a="roll+" title="Roll the baseline">⟳</button>
+            <button data-a="capture" class="primary" title="Record this shadow (C)">Capture</button>
+          </div>
+        </div>
         <div class="buttons">
           <button data-a="scan" title="Witness Frame · spatial scan">Scan</button>
-          <button data-a="project" title="Parallax Scouts A + B · projection">Project</button>
+          <button data-a="view" title="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
           <button data-a="probe" title="Flow Probe · dynamics">Probe</button>
         </div>
         <div class="buttons">
@@ -245,6 +263,40 @@ export class Hud {
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
     }
     (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
+    this.renderShadowView(p, a);
+  }
+
+  /** The pair's live view: state, clarity meter, and a plain-language hint. */
+  private renderShadowView(p: HTMLElement, a: AnomalyView): void {
+    const pair = a.pair;
+    const state = p.querySelector('.sv-state')!;
+    const hint = p.querySelector('.sv-hint')!;
+    const meter = p.querySelector('.clarity i') as HTMLElement;
+    const live = pair?.phase === 'live';
+    p.querySelectorAll('.nudges button').forEach((b) => ((b as HTMLButtonElement).disabled = !pair || pair.phase === 'travel'));
+    (p.querySelector('[data-a="capture"]') as HTMLButtonElement).disabled = !live;
+    meter.style.width = `${Math.round((pair?.clarity ?? 0) * 100)}%`;
+    meter.className = pair && pair.clarity >= 0.8 ? 'good' : pair && pair.clarity < 0.3 ? 'poor' : '';
+    if (!pair) {
+      state.textContent = 'no pair';
+      hint.textContent = '“Hold view” brings the scouts. Then drag on the anomaly to swing them around it.';
+      return;
+    }
+    if (pair.phase === 'travel') {
+      state.textContent = 'scouts en route';
+      hint.textContent = 'The shadow appears once both scouts are on station.';
+      return;
+    }
+    const points = pair.apparentPoints !== undefined ? `${pair.apparentPoints} distinct points · ` : '';
+    state.textContent = pair.phase === 'calibrating' ? 'calibrating' : `${points}clarity ${Math.round(pair.clarity * 100)}%`;
+    hint.textContent =
+      pair.phase === 'calibrating'
+        ? 'Holding still to calibrate…'
+        : pair.clarity < 0.3
+          ? 'Parts overlap from here (amber). Drag the anomaly or nudge the view; wheel while dragging rolls.'
+          : pair.clarity >= 0.8
+            ? 'A clean view. Capture it (C).'
+            : 'Getting clearer. A cleaner view makes stronger evidence.';
   }
 
   private anomalyAction(anomalyId: string, action: string, frame: Frame): void {
@@ -255,8 +307,31 @@ export class Hud {
     switch (action) {
       case 'scan':
         return send(controls.instrumentOrders(anomalyId, ofKind('witness_frame')));
-      case 'project':
-        return send(controls.instrumentOrders(anomalyId, ofKind('parallax_scout')));
+      case 'view': {
+        const scouts = units.filter((u) => u.kind === 'parallax_scout');
+        const an = frame.anomalies.find((x) => x.id === anomalyId);
+        if (scouts.length < 2 || !an) return;
+        const mid: Vec3 = [
+          (scouts[0].pos[0] + scouts[1].pos[0]) / 2,
+          (scouts[0].pos[1] + scouts[1].pos[1]) / 2,
+          (scouts[0].pos[2] + scouts[1].pos[2]) / 2,
+        ];
+        return send([{ type: 'positionPair', unitIds: [scouts[0].id, scouts[1].id], anomalyId, view: viewFrom(an.pos, mid) }]);
+      }
+      case 'az-':
+        return controls.nudgeView(anomalyId, -0.25, 0, 0);
+      case 'az+':
+        return controls.nudgeView(anomalyId, 0.25, 0, 0);
+      case 'el+':
+        return controls.nudgeView(anomalyId, 0, 0.2, 0);
+      case 'el-':
+        return controls.nudgeView(anomalyId, 0, -0.2, 0);
+      case 'roll-':
+        return controls.nudgeView(anomalyId, 0, 0, -0.35);
+      case 'roll+':
+        return controls.nudgeView(anomalyId, 0, 0, 0.35);
+      case 'capture':
+        return controls.capture(anomalyId);
       case 'probe':
         return send(controls.instrumentOrders(anomalyId, ofKind('flow_probe')));
       case 'all':

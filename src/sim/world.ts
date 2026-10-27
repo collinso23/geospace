@@ -13,18 +13,36 @@ import type {
   SpatialObservation,
   UnitKind,
   Vec3,
+  ViewAngles,
 } from '../shared/protocol';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, revealFor } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
 import { measureDynamics } from './instruments/dynamicsProbe';
-import { castShadow, measureStructure, projectionBasis } from './instruments/projection';
+import {
+  PAIR_HALF_BASELINE,
+  PAIR_STANDOFF,
+  castShadow,
+  pairStations,
+  readShadow,
+  viewBasis,
+  viewFrom,
+} from './instruments/projection';
 import { SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { randomOrthonormalColumns } from './math/linalg';
-import { add3, cross3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
+import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
-import { UNIT_STATS, brake, steer, type Order, type Unit } from './units';
+import { CALIBRATE_SECONDS, UNIT_STATS, brake, steer, type Order, type Unit } from './units';
+
+type PairOrder = Extract<Order, { type: 'pair' }>;
+
+const TAU = Math.PI * 2;
+const wrap = (a: number) => round(((a % TAU) + TAU) % TAU, 4);
+
+function normalizeView(v: ViewAngles): ViewAngles {
+  return { azimuth: wrap(v.azimuth), elevation: round(Math.max(-1.4, Math.min(1.4, v.elevation)), 4), roll: wrap(v.roll) };
+}
 
 export interface SectorDef {
   id: string;
@@ -156,11 +174,19 @@ export class World {
         return needUnit(cmd.unitId, 'witness_frame') ?? needAnomaly(cmd.anomalyId);
       case 'probe':
         return needUnit(cmd.unitId, 'flow_probe') ?? needAnomaly(cmd.anomalyId);
-      case 'projectionScan': {
+      case 'projectionScan':
+      case 'positionPair': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
-          return 'projection scans need two different parallax scouts';
+          return 'projection needs two different parallax scouts';
+        if (cmd.type === 'positionPair') {
+          const v = cmd.view;
+          if (!v || ![v.azimuth, v.elevation, v.roll].every((x) => Number.isFinite(x)))
+            return 'view needs finite azimuth, elevation and roll (radians)';
+        }
         return needUnit(cmd.unitIds[0], 'parallax_scout') ?? needUnit(cmd.unitIds[1], 'parallax_scout') ?? needAnomaly(cmd.anomalyId);
       }
+      case 'capture':
+        return needAnomaly(cmd.anomalyId) ?? (this.pairAt(cmd.anomalyId, true) ? null : 'no parallax pair is live at that anomaly yet');
       default:
         return 'unknown command';
     }
@@ -204,36 +230,64 @@ export class World {
         this.emit('order_issued', `${u.name}: ${verb} ${an.def.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
-      case 'projectionScan': {
+      case 'projectionScan':
+      case 'positionPair': {
         const [a, b] = cmd.unitIds.map((id) => this.unit(id)!);
         const an = this.anomaly(cmd.anomalyId)!;
+        // Re-aiming the same pair is not a cancellation worth announcing.
+        if (a.order?.type === 'pair' && a.order.partnerId === b.id) a.order = b.order = null;
         this.cancel(a);
         this.cancel(b);
-        const mid = scale3(add3(a.pos, b.pos), 0.5);
-        const d = norm3(sub3(mid, an.def.pos), [1, 0, 0]);
-        let side = cross3(d, [0, 1, 0]);
-        side = len3(side) < 1e-6 ? [1, 0, 0] : norm3(side);
-        const center = add3(an.def.pos, scale3(d, an.def.radius + 45));
-        const half = 35; // baseline 70 ≥ 40 required
-        a.order = { type: 'projectionScan', anomalyId: an.def.id, station: add3(center, scale3(side, half)), phase: 'travel', ticks: 0, partnerId: b.id, leader: true };
-        b.order = { type: 'projectionScan', anomalyId: an.def.id, station: add3(center, scale3(side, -half)), phase: 'travel', ticks: 0, partnerId: a.id, leader: false };
-        this.emit('order_issued', `${a.name} + ${b.name}: projection scan of ${an.def.designation}.`, {
+        const view =
+          cmd.type === 'positionPair' ? normalizeView(cmd.view) : viewFrom(an.def.pos, scale3(add3(a.pos, b.pos), 0.5));
+        const [sa, sb] = pairStations(an.def.pos, an.def.radius, view);
+        const base = {
+          type: 'pair' as const,
+          issuedAs: cmd.type,
+          anomalyId: an.def.id,
+          view,
+          phase: 'travel' as const,
+          ticks: 0,
+          autoCapture: cmd.type === 'projectionScan',
+        };
+        a.order = { ...base, station: sa, partnerId: b.id, leader: true };
+        b.order = { ...base, station: sb, partnerId: a.id, leader: false };
+        const what = cmd.type === 'projectionScan' ? 'projection scan of' : 'take up a view of';
+        this.emit('order_issued', `${a.name} + ${b.name}: ${what} ${an.def.designation}.`, {
           unitIds: [a.id, b.id],
           anomalyId: an.def.id,
         });
         return;
       }
+      case 'capture': {
+        const an = this.anomaly(cmd.anomalyId)!;
+        const pair = this.pairAt(an.def.id, true);
+        if (pair) this.capture(pair.leader, pair.follower, an, false);
+        return;
+      }
     }
+  }
+
+  /** The parallax pair working an anomaly, if any (optionally only once it is live). */
+  pairAt(anomalyId: string, liveOnly = false): { leader: Unit; follower: Unit; order: PairOrder } | null {
+    for (const u of this.units) {
+      const o = u.order;
+      if (o?.type !== 'pair' || !o.leader || o.anomalyId !== anomalyId) continue;
+      if (liveOnly && o.phase !== 'live') continue;
+      const follower = this.unit(o.partnerId);
+      if (follower?.order?.type === 'pair' && follower.order.partnerId === u.id) return { leader: u, follower, order: o };
+    }
+    return null;
   }
 
   private cancel(u: Unit): void {
     const o = u.order;
     u.order = null;
-    if (o?.type === 'projectionScan') {
+    if (o?.type === 'pair') {
       const p = this.unit(o.partnerId);
-      if (p?.order?.type === 'projectionScan' && p.order.partnerId === u.id) {
+      if (p?.order?.type === 'pair' && p.order.partnerId === u.id) {
         p.order = null;
-        this.emit('order_cancelled', `${p.name}: projection scan cancelled (partner reassigned).`, { unitIds: [p.id] });
+        this.emit('order_cancelled', `${p.name}: view released (partner reassigned).`, { unitIds: [p.id] });
       }
     }
   }
@@ -267,7 +321,7 @@ export class World {
     const need = Math.round(UNIT_STATS[u.kind].duration * TICK_HZ);
     if (o.phase === 'travel') {
       if (steer(u, o.station, dt)) {
-        if (o.type === 'projectionScan') o.phase = 'positioning';
+        if (o.type === 'pair') o.phase = 'positioning';
         else {
           o.phase = 'measuring';
           o.ticks = 0;
@@ -280,24 +334,32 @@ export class World {
       return;
     }
     brake(u, dt);
-    if (o.type === 'projectionScan') {
+    if (o.type === 'pair') {
       if (!o.leader) return; // the leader drives the pair
       const partner = this.unit(o.partnerId);
       const po = partner?.order;
-      if (!partner || po?.type !== 'projectionScan' || po.partnerId !== u.id) {
+      if (!partner || po?.type !== 'pair' || po.partnerId !== u.id) {
         u.order = null;
-        this.emit('order_cancelled', `${u.name}: projection scan cancelled (no partner).`, { unitIds: [u.id] });
+        this.emit('order_cancelled', `${u.name}: view released (no partner).`, { unitIds: [u.id] });
         return;
       }
       if (o.phase === 'positioning') {
         if (po.phase === 'travel') return;
-        o.phase = 'measuring';
-        po.phase = 'measuring';
-        o.ticks = 0;
+        o.phase = po.phase = 'calibrating';
+        o.ticks = po.ticks = 0;
       }
-      o.ticks++;
-      po.ticks = o.ticks;
-      if (o.ticks >= need) this.finishProjection(u, partner, an);
+      if (o.phase === 'calibrating') {
+        o.ticks++;
+        po.ticks = o.ticks;
+        if (o.ticks >= Math.round(CALIBRATE_SECONDS * TICK_HZ)) {
+          o.phase = po.phase = 'live';
+          if (o.autoCapture) this.capture(u, partner, an, true);
+          else this.emit('order_completed', `Parallax pair on station at ${an.def.designation}: the shadow is live.`, {
+            unitIds: [u.id, partner.id],
+            anomalyId: an.def.id,
+          });
+        }
+      }
       return;
     }
     o.ticks++;
@@ -311,8 +373,9 @@ export class World {
     }
   }
 
-  private quality(u: Unit, an: AnomalyRuntime): number {
-    const surface = Math.max(0, dist3(u.pos, an.def.pos) - an.def.radius);
+  /** 0.5..1 from distance to the surface; `onStation` is the distance that already counts as ideal. */
+  private quality(u: Unit, an: AnomalyRuntime, onStation = 0): number {
+    const surface = Math.max(0, dist3(u.pos, an.def.pos) - an.def.radius - onStation);
     const range = UNIT_STATS[u.kind].instrumentRange;
     return round(Math.min(1, Math.max(0.5, 1 - (0.5 * surface) / range)), 3);
   }
@@ -338,29 +401,39 @@ export class World {
     this.record(obs, an, `Spatial Analyzer → ${an.def.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions.`);
   }
 
-  private finishProjection(leader: Unit, follower: Unit, an: AnomalyRuntime): void {
-    const q = Math.min(this.quality(leader, an), this.quality(follower, an));
+  /** Record what the pair sees from its current view. Evidence weight follows the view's clarity. */
+  private capture(leader: Unit, follower: Unit, an: AnomalyRuntime, release: boolean): void {
+    const o = leader.order as PairOrder;
+    // A pair holding its station is ideally placed; what decides the evidence is the view.
+    const onStation = Math.hypot(PAIR_STANDOFF, PAIR_HALF_BASELINE) + 10;
+    const q = Math.min(this.quality(leader, an, onStation), this.quality(follower, an, onStation));
     const id = this.nextObservationId();
-    const baseline = sub3(follower.pos, leader.pos);
-    const basis = projectionBasis(an.model.n, norm3(baseline, [1, 0, 0]));
+    const basis = viewBasis(an.model.n, o.view);
     const shadow = castShadow(an.model, basis);
-    const reading = measureStructure(an.model, q, forkRng(this.seed, 'obs/' + id));
+    const sr = readShadow(an.model, shadow, q, forkRng(this.seed, 'obs/' + id));
+    const confidence = round(q * (0.3 + 0.7 * sr.clarity), 3);
+    const reading = sr.reading;
     const obs: ProjectionObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [leader.id, follower.id], quality: q,
-      instrument: 'projection', baseline: round(len3(baseline), 2), structure: reading,
+      instrument: 'projection', baseline: round(dist3(leader.pos, follower.pos), 2), view: { ...o.view },
+      clarity: sr.clarity, mergedPoints: sr.merged.length, structure: reading,
       kind: shadow.kind, points: shadow.points, edges: shadow.edges,
     };
-    leader.order = null;
-    follower.order = null;
+    if (release) {
+      leader.order = null;
+      follower.order = null;
+    }
     an.basis = basis;
     an.projectionObservationId = id;
-    if (!an.evidence.structure || q >= an.evidence.structure.confidence) {
-      an.evidence = { ...an.evidence, structure: { reading, confidence: q, observationId: id } };
+    if (!an.evidence.structure || confidence >= an.evidence.structure.confidence) {
+      an.evidence = { ...an.evidence, structure: { reading, confidence, observationId: id } };
     }
+    const clarity = `clarity ${Math.round(sr.clarity * 100)}%`;
     const text =
       reading.kind === 'discrete'
-        ? `Parallax pair → ${an.def.designation}: shadow resolved — ${reading.vertexCount} vertices, ${reading.edgeCount} edges, edge spread ${reading.edgeCV}.`
-        : `Parallax pair → ${an.def.designation}: shadow is a continuous path; closest self-repeat ${reading.periodicityResidual}.`;
+        ? `Parallax pair → ${an.def.designation}: ${reading.vertexCount} distinct points, ${reading.edgeCount} edges seen; ${clarity}` +
+          (sr.merged.length > 0 ? ` — ${sr.merged.length} points overlapped in this view.` : '.')
+        : `Parallax pair → ${an.def.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
     this.record(obs, an, text);
   }
 

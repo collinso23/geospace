@@ -22,7 +22,14 @@ Act (all orders are high-level and take game time):
   order({type:'move', unitIds:[...], target:[x,y,z]})
   order({type:'stop', unitIds:[...]})
   order({type:'scan', unitId:'wf-1', anomalyId})                 Witness Frame · dimension
-  order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   Parallax pair · shadow
+  order({type:'positionPair', unitIds:['ps-1','ps-2'], anomalyId,
+         view:{azimuth, elevation, roll}})        Parallax pair holds a view (radians);
+                                                 anomaly.pair shows its clarity live
+  order({type:'capture', anomalyId})              record the live pair's current shadow
+  order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   shortcut: view from
+                                                 where the scouts are, capture once
+  Shadows are counted as seen: points that overlap from a view count as one. Clarity 0..1
+  says how cleanly a view separates the parts; clearer captures make stronger evidence.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
   → each returns Promise<{ok, error?}>
 
@@ -74,6 +81,10 @@ export function installAgentApi(deps: AgentDeps): void {
             state: a.state,
             evidence: a.evidence,
             discovery: d ? { name: d.name, title: d.title, family: d.family, identity: d.reveal.label } : null,
+            pair: a.pair ?? null,
+            shadow: a.projection
+              ? { kind: a.projection.kind, live: !!a.projection.live, points: a.projection.points, edges: a.projection.edges ?? null, overlapping: a.projection.merged ?? [] }
+              : null,
           };
         }),
         signals: s.signals,

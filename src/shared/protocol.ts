@@ -9,21 +9,34 @@ export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe
 
 // ---------------------------------------------------------------- commands (high-level orders)
 
+/** Where a parallax pair looks from, in radians. Different views show different shadows. */
+export interface ViewAngles {
+  azimuth: number;
+  elevation: number;
+  roll: number;
+}
+
 export type Command =
   | { type: 'move'; unitIds: string[]; target: Vec3 }
   | { type: 'stop'; unitIds: string[] }
   | { type: 'scan'; unitId: string; anomalyId: string }
+  /** Convenience: position the pair at the current bearing, then capture once. */
   | { type: 'projectionScan'; unitIds: [string, string]; anomalyId: string }
+  /** Hold the pair at a chosen view; it stays live (previewing the shadow) until reassigned. */
+  | { type: 'positionPair'; unitIds: [string, string]; anomalyId: string; view: ViewAngles }
+  /** Record the live pair's current shadow as an observation. */
+  | { type: 'capture'; anomalyId: string }
   | { type: 'probe'; unitId: string; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'measuring';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring';
 
 export interface OrderView {
   type: Command['type'];
   phase: OrderPhase;
   anomalyId?: string;
   target?: Vec3;
-  /** 0..1 progress of the measuring phase (0 while travelling). */
+  view?: ViewAngles;
+  /** 0..1 progress of the measuring / calibrating phase (0 while travelling). */
   progress: number;
 }
 
@@ -62,7 +75,22 @@ export interface ProjectionFeed {
   points: number[];
   /** Flat index pairs into `points` (discrete only). */
   edges?: number[];
-  observationId: string;
+  /** Set when this is the live preview from a pair on station, not a captured shadow. */
+  live?: boolean;
+  /** Point indices that overlap another point in this view. */
+  merged?: number[];
+  observationId?: string;
+}
+
+/** A parallax pair on station at an anomaly. */
+export interface LivePair {
+  unitIds: [string, string];
+  phase: 'travel' | 'calibrating' | 'live';
+  view: ViewAngles;
+  /** 0..1: how cleanly this view separates the object's parts. */
+  clarity: number;
+  /** Distinct points visible in this view (discrete objects). */
+  apparentPoints?: number;
 }
 
 export type StructureReading =
@@ -92,6 +120,7 @@ export interface AnomalyView {
   state: 'detected' | 'projected' | 'classified';
   evidence: Evidence;
   projection?: ProjectionFeed;
+  pair?: LivePair;
   discoveryId?: string;
 }
 
@@ -134,6 +163,11 @@ export interface SpatialObservation extends ObservationBase {
 export interface ProjectionObservation extends ObservationBase {
   instrument: 'projection';
   baseline: number;
+  view: ViewAngles;
+  /** 0..1 clarity of the view this shadow was captured from. */
+  clarity: number;
+  /** How many points overlapped another in this view. */
+  mergedPoints: number;
   structure: StructureReading;
   /** The shadow captured at scan time (same encoding as ProjectionFeed). */
   points: number[];
