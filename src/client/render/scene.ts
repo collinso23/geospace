@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import type { Vec3 } from '../../shared/protocol';
+import type { SectorLayout, Vec3 } from '../../shared/protocol';
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
+import { LandmarkLayer } from './landmarks';
 import { MapOverlay, OrderFx, type MoveGizmo } from './overlays';
 import { ShipLayer } from './ships';
 import { Sky } from './skybox';
@@ -25,6 +26,7 @@ export class GameView {
   private readonly signals = new SignalLayer();
   private readonly map = new MapOverlay();
   private readonly orders = new OrderFx();
+  private readonly landmarks = new LandmarkLayer();
   private time = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -34,7 +36,15 @@ export class GameView {
     this.renderer.toneMappingExposure = 1.1;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    this.scene.add(this.sky.group, this.ships.group, this.anomalies.group, this.signals.group, this.map.group, this.orders.group);
+    this.scene.add(
+      this.sky.group,
+      this.landmarks.group,
+      this.ships.group,
+      this.anomalies.group,
+      this.signals.group,
+      this.map.group,
+      this.orders.group,
+    );
     const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
     key.position.set(-0.6, 0.5, 0.35);
     const rim = new THREE.DirectionalLight(0x7aa6ff, 0.9);
@@ -42,6 +52,11 @@ export class GameView {
     this.scene.add(key, rim, new THREE.HemisphereLight(0x51608a, 0x120d1c, 0.6));
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  setLayout(layout: SectorLayout | null): void {
+    this.landmarks.set(layout);
+    if (layout) this.map.setRadius(layout.radius);
   }
 
   resize(): void {
@@ -60,7 +75,8 @@ export class GameView {
     this.ships.update(frame.units, state.selection, this.camera, dt, this.time);
     this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time);
     this.signals.update(frame.signals, frame.units, this.time);
-    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend);
+    this.landmarks.update(dt);
+    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
     this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time);
     this.renderer.render(this.scene, this.camera);
   }

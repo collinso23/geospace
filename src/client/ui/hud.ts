@@ -142,7 +142,7 @@ export class Hud {
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
     this.hint.textContent = controls.gizmo
-      ? 'Move: aim on the disc · hold Shift to change height · click to commit · right-click cancels'
+      ? 'Move: aim on the disc · wheel or Shift-drag for height · Z: match the selected anomaly · click to commit · right-click cancels'
       : controls.selection.size > 0
         ? 'M move · right-click: quick move or deploy on an anomaly · X hold · F focus · Esc clear'
         : 'Click or drag to select ships · right-drag orbit · wheel zoom · WASD pan · H help';
@@ -499,10 +499,11 @@ export class Hud {
         <tr><td>Right drag · Q / E</td><td>orbit the camera</td></tr>
         <tr><td>Wheel</td><td>zoom from one hull out to the sector map</td></tr>
         <tr><td>Middle drag · WASD</td><td>pan</td></tr>
-        <tr><td>M</td><td>3D move: aim on the disc, hold Shift for height, click to commit</td></tr>
+        <tr><td>M</td><td>3D move: aim on the disc, wheel or Shift-drag for height, Z matches the selected anomaly, click to commit</td></tr>
         <tr><td>Right click</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
         <tr><td>1–4 · Tab</td><td>select a ship · cycle and follow ships</td></tr>
         <tr><td>F · X · Esc</td><td>focus selection · hold position · clear</td></tr>
+        <tr><td>T · G · R</td><td>view from above · view from the side · back to the previous view</td></tr>
         <tr><td>Space · [ ]</td><td>pause · slower / faster</td></tr>
       </table>
       <h3>Instruments</h3>

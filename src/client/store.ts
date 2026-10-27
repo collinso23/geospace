@@ -4,6 +4,7 @@ import type {
   GameEvent,
   Observation,
   SaveFile,
+  SectorLayout,
   ServerMessage,
   Signal,
   Snapshot,
@@ -47,6 +48,7 @@ export class ClientStore {
   sectorName = '';
   sectorId = '';
   rulesVersion = 0;
+  layout: SectorLayout | null = null;
   private snapshots: Snapshot[] = [];
   private renderTick = 0;
   readonly observations = new Map<string, Observation>();
@@ -86,6 +88,7 @@ export class ClientStore {
         this.sectorName = m.sectorName;
         this.sectorId = m.sectorId;
         this.rulesVersion = m.rulesVersion;
+        this.layout = m.layout;
         this.fire({ type: 'welcome' });
         return;
       case 'snapshot':

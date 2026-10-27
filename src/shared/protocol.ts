@@ -27,6 +27,22 @@ export interface OrderView {
   progress: number;
 }
 
+// ---------------------------------------------------------------- public sector layout
+
+/** Distant, purely visual structures that give orientation in open 3D space. */
+export interface Landmark {
+  id: string;
+  kind: 'lattice' | 'ring' | 'nebula';
+  pos: Vec3;
+  size: number;
+  hue: number;
+}
+
+export interface SectorLayout {
+  radius: number;
+  landmarks: Landmark[];
+}
+
 // ---------------------------------------------------------------- world view
 
 export interface UnitView {
@@ -201,7 +217,15 @@ export type ClientMessage =
   | { kind: 'newGame' };
 
 export type ServerMessage =
-  | { kind: 'welcome'; rulesVersion: number; protocolVersion: number; sectorId: string; sectorName: string; tickHz: number }
+  | {
+      kind: 'welcome';
+      rulesVersion: number;
+      protocolVersion: number;
+      sectorId: string;
+      sectorName: string;
+      tickHz: number;
+      layout: SectorLayout;
+    }
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'event'; event: GameEvent }
   | { kind: 'observation'; observation: Observation }

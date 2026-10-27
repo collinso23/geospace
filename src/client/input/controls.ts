@@ -47,6 +47,7 @@ export class Controls {
   private move: MoveMode | null = null;
   private down: { button: number; x: number; y: number; t: number; dragged: boolean } | null = null;
   private readonly box: HTMLDivElement;
+  private readonly readout: HTMLDivElement;
   private readonly keys = new Set<string>();
   private lastFrame: Frame | null = null;
   private pointer = { x: 0, y: 0 };
@@ -60,6 +61,9 @@ export class Controls {
     this.box = document.createElement('div');
     this.box.className = 'boxsel';
     document.body.appendChild(this.box);
+    this.readout = document.createElement('div');
+    this.readout.className = 'move-readout';
+    document.body.appendChild(this.readout);
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
@@ -73,6 +77,12 @@ export class Controls {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
+      // In move mode the wheel sets the height of the destination instead of zooming.
+      if (this.move) {
+        this.move.dy -= e.deltaY * Math.max(0.05, this.view.rig.distance * 0.0012);
+        this.updateReadout();
+        return;
+      }
       this.view.rig.zoom(e.deltaY);
     }, { passive: false });
     canvas.addEventListener('dblclick', (e) => {
@@ -228,6 +238,34 @@ export class Controls {
     if (!c) return;
     this.move = { y0: c[1], center: c, ground: c, dy: 0 };
     this.updateMoveGround(this.pointer.x, this.pointer.y);
+    this.updateReadout();
+  }
+
+  private endMoveMode(): void {
+    this.move = null;
+    this.readout.style.display = 'none';
+  }
+
+  /** Destination height next to the cursor while aiming a move. */
+  private updateReadout(): void {
+    const m = this.move;
+    if (!m) {
+      this.readout.style.display = 'none';
+      return;
+    }
+    const y = m.y0 + m.dy;
+    const sign = m.dy >= 0 ? '+' : '−';
+    Object.assign(this.readout.style, { display: 'block', left: `${this.pointer.x + 18}px`, top: `${this.pointer.y + 14}px` });
+    this.readout.textContent = `height ${Math.round(y)}  (${sign}${Math.abs(Math.round(m.dy))})`;
+  }
+
+  /** Z while aiming: put the destination at the selected anomaly's height. */
+  private snapMoveHeight(): void {
+    const m = this.move;
+    const a = this.lastFrame?.anomalies.find((x) => x.id === this.selectedAnomaly);
+    if (!m || !a) return;
+    m.dy = a.pos[1] - m.y0;
+    this.updateReadout();
   }
 
   private updateMoveGround(clientX: number, clientY: number): void {
@@ -256,6 +294,7 @@ export class Controls {
     if (this.move) {
       if (e.shiftKey) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
       else this.updateMoveGround(e.clientX, e.clientY);
+      this.updateReadout();
     }
     const d = this.down;
     if (!d) return;
@@ -290,7 +329,7 @@ export class Controls {
       if (this.move) {
         const g = this.gizmo!;
         this.moveSelectionTo(g.final.map((x) => Math.round(x * 10) / 10) as Vec3);
-        this.move = null;
+        this.endMoveMode();
         return;
       }
       if (d.dragged) {
@@ -322,7 +361,7 @@ export class Controls {
         return;
       }
       if (this.move) {
-        this.move = null;
+        this.endMoveMode();
         return;
       }
       const hit = this.pick(e.clientX, e.clientY);
@@ -353,12 +392,12 @@ export class Controls {
     if (k === 'escape') this.resetHeld('escape');
     switch (k) {
       case 'm':
-        if (this.move) this.move = null;
+        if (this.move) this.endMoveMode();
         else this.startMoveMode();
         break;
       case 'escape':
         if (this.hooks.closeModal()) break;
-        if (this.move) this.move = null;
+        if (this.move) this.endMoveMode();
         else {
           this.select([]);
           this.selectAnomaly(null);
@@ -367,6 +406,18 @@ export class Controls {
       case 'f':
         if (this.selection.size > 0) this.focusUnits([...this.selection], this.selection.size === 1);
         else if (this.selectedAnomaly) this.focusAnomaly(this.selectedAnomaly);
+        break;
+      case 't':
+        this.view.rig.topDown();
+        break;
+      case 'g':
+        this.view.rig.sideOn();
+        break;
+      case 'r':
+        this.view.rig.restore();
+        break;
+      case 'z':
+        this.snapMoveHeight();
         break;
       case 'x':
         if (this.selection.size > 0) this.hooks.issue({ type: 'stop', unitIds: [...this.selection] });

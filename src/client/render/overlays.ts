@@ -1,31 +1,55 @@
 import * as THREE from 'three';
 import type { AnomalyView, Vec3 } from '../../shared/protocol';
+import { UNIT_STATS } from '../../sim/units';
 import type { InterpUnit } from '../store';
 import { iconTexture, type IconKind } from './textures';
 
 const MAX_STALKS = 64;
+const MAX_TICKS = 1600;
+const TICK_EVERY = 50;
+
+function wireSphere(color: number): THREE.LineSegments {
+  const s = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1, 3)),
+    new THREE.LineBasicMaterial({ color, transparent: true, depthWrite: false }),
+  );
+  s.frustumCulled = false;
+  return s;
+}
+
+function segments(capacity: number, color: number): THREE.LineSegments {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(capacity * 6), 3));
+  const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, depthWrite: false }));
+  l.frustumCulled = false;
+  return l;
+}
 
 /**
- * The zoomed-out tactical layer: sector grid, height stalks down to the plane, and
- * constant-size icons. Fades in as the camera pulls back.
+ * The zoomed-out tactical layer: sector grid and boundary, height stalks with tick marks
+ * down to the plane, the Witness Frame's detection sphere, and constant-size icons.
+ * Fades in as the camera pulls back.
  */
 export class MapOverlay {
   readonly group = new THREE.Group();
   private readonly grid: THREE.GridHelper;
-  private readonly stalks: THREE.LineSegments;
+  private readonly stalks = segments(MAX_STALKS, 0x6f86b8);
+  private readonly ticks = segments(MAX_TICKS, 0x6f86b8);
+  private readonly boundary = wireSphere(0x3a4f78);
+  private readonly detection = wireSphere(0xb59cff);
   private readonly icons = new Map<string, THREE.Sprite>();
+  private radius = 1400;
 
   constructor() {
     this.grid = new THREE.GridHelper(3200, 32, 0x3a4f78, 0x1d2840);
     const gm = this.grid.material as THREE.Material;
     gm.transparent = true;
     gm.depthWrite = false;
-    this.group.add(this.grid);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_STALKS * 6), 3));
-    this.stalks = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x6f86b8, transparent: true, depthWrite: false }));
-    this.stalks.frustumCulled = false;
-    this.group.add(this.stalks);
+    this.group.add(this.grid, this.stalks, this.ticks, this.boundary, this.detection);
+  }
+
+  setRadius(radius: number): void {
+    this.radius = radius;
   }
 
   private icon(id: string, kind: IconKind): THREE.Sprite {
@@ -45,18 +69,49 @@ export class MapOverlay {
     return s;
   }
 
-  update(units: InterpUnit[], anomalies: AnomalyView[], selection: Set<string>, selectedAnomaly: string | null, blend: number): void {
+  update(
+    units: InterpUnit[],
+    anomalies: AnomalyView[],
+    selection: Set<string>,
+    selectedAnomaly: string | null,
+    blend: number,
+    cameraDistance: number,
+  ): void {
     this.group.visible = blend > 0.01;
     if (!this.group.visible) return;
     (this.grid.material as THREE.Material).opacity = 0.75 * blend;
     (this.stalks.material as THREE.LineBasicMaterial).opacity = 0.55 * blend;
+    (this.ticks.material as THREE.LineBasicMaterial).opacity = 0.7 * blend;
+    (this.boundary.material as THREE.LineBasicMaterial).opacity = 0.07 * blend;
+    this.boundary.scale.setScalar(this.radius);
+    const witness = units.find((u) => u.kind === 'witness_frame');
+    this.detection.visible = !!witness;
+    if (witness) {
+      this.detection.position.set(...witness.ipos);
+      this.detection.scale.setScalar(UNIT_STATS.witness_frame.detectRange);
+      (this.detection.material as THREE.LineBasicMaterial).opacity = 0.1 * blend;
+    }
     const pos = this.stalks.geometry.attributes.position as THREE.BufferAttribute;
+    const tickPos = this.ticks.geometry.attributes.position as THREE.BufferAttribute;
+    const half = cameraDistance * 0.005;
     let k = 0;
+    let t = 0;
+    // Height stalk down to the plane, with a cross every 50 units so height can be counted.
     const stalk = (p: Vec3) => {
       if (k >= MAX_STALKS) return;
       pos.setXYZ(k * 2, p[0], p[1], p[2]);
       pos.setXYZ(k * 2 + 1, p[0], 0, p[2]);
       k++;
+      const dir = Math.sign(p[1]);
+      for (let h = TICK_EVERY; h < Math.abs(p[1]) && t + 2 <= MAX_TICKS; h += TICK_EVERY) {
+        const y = dir * h;
+        tickPos.setXYZ(t * 2, p[0] - half, y, p[2]);
+        tickPos.setXYZ(t * 2 + 1, p[0] + half, y, p[2]);
+        t++;
+        tickPos.setXYZ(t * 2, p[0], y, p[2] - half);
+        tickPos.setXYZ(t * 2 + 1, p[0], y, p[2] + half);
+        t++;
+      }
     };
     const live = new Set<string>();
     for (const u of units) {
@@ -84,6 +139,8 @@ export class MapOverlay {
       pos.setXYZ(i * 2 + 1, 0, 0, 0);
     }
     pos.needsUpdate = true;
+    this.ticks.geometry.setDrawRange(0, t * 2);
+    tickPos.needsUpdate = true;
     for (const [id, s] of this.icons) s.visible = live.has(id);
   }
 }

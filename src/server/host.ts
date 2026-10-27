@@ -16,21 +16,31 @@ export class GameHost {
   private speed = 1;
   private acc = 0;
 
-  constructor(private readonly send: (m: ServerMessage) => void, private readonly sector: SectorDef = SECTOR_01) {
+  constructor(private readonly send: (m: ServerMessage) => void, sector: SectorDef = SECTOR_01) {
     this.world = new World(sector);
+  }
+
+  /** The sector follows the world: loading a save may switch it. */
+  private get sector(): SectorDef {
+    return this.world.sector;
+  }
+
+  private welcome(): void {
+    this.send({
+      kind: 'welcome',
+      rulesVersion: RULES_VERSION,
+      protocolVersion: PROTOCOL_VERSION,
+      sectorId: this.sector.id,
+      sectorName: this.sector.name,
+      tickHz: TICK_HZ,
+      layout: { radius: this.sector.radius, landmarks: this.sector.landmarks },
+    });
   }
 
   handle(msg: ClientMessage): void {
     switch (msg.kind) {
       case 'hello':
-        this.send({
-          kind: 'welcome',
-          rulesVersion: RULES_VERSION,
-          protocolVersion: PROTOCOL_VERSION,
-          sectorId: this.sector.id,
-          sectorName: this.sector.name,
-          tickHz: TICK_HZ,
-        });
+        this.welcome();
         this.resync();
         return;
       case 'command': {
@@ -47,8 +57,9 @@ export class GameHost {
         return;
       case 'load':
         try {
-          this.world = replay(msg.save, this.sector);
+          this.world = replay(msg.save);
           this.acc = 0;
+          this.welcome();
           this.resync();
         } catch (e) {
           this.send({ kind: 'commandResult', ok: false, error: (e as Error).message });

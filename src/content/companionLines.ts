@@ -8,8 +8,8 @@ export const COMPANION_NAME = 'Lens';
 export const LINES = {
   intro: [
     'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
-    'Right-drag turns the view. The wheel takes you from a single hull out to the sector map. Click or drag to select ships.',
-    'To move: select ships and press M, aim on the disc, hold Shift to change height, click to commit. Right-click is a quick move at the same height.',
+    'Right-drag turns the view. The wheel takes you from a single hull out to the sector map. T looks down on it, G looks across it, R takes you back.',
+    'Space here has height. To move: select ships, press M, aim on the disc, and roll the wheel to rise or sink. Click to commit; right-click is a quick move at the same height.',
   ],
   firstSignal:
     'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',

@@ -1,4 +1,5 @@
 {
+  "sectorId": "fixture-01",
   "untilTick": 2600,
   "commands": [
     { "tick": 0, "command": { "type": "move", "unitIds": ["wf-1", "ps-1", "ps-2", "fp-1"], "target": [300, 25, -180] } },

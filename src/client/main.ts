@@ -85,16 +85,16 @@ if (import.meta.hot) {
 }
 (window as unknown as { __geoDebug: unknown }).__geoDebug = { input: () => controls.inputLog };
 
+store.on((e) => {
+  if (e.type === 'welcome') view.setLayout(store.layout);
+});
+
 // Frame the fleet whenever a world (re)starts — or restore the camera after a dev reload.
 store.on((e) => {
   if (e.type !== 'resync') return;
   if (resume && (store.latest?.tick ?? 0) > 0) {
     const c = resume.cam;
-    view.rig.focus(new THREE.Vector3(...c.target), c.distance);
-    view.rig.target.set(...c.target);
-    view.rig.distance = c.distance;
-    view.rig.yaw = c.yaw;
-    view.rig.pitch = c.pitch;
+    view.rig.set(new THREE.Vector3(...c.target), c.distance, c.yaw, c.pitch);
     if (resume.speed !== 1) setSpeed(resume.speed);
     resume = null;
     return;

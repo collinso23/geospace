@@ -1,35 +1,49 @@
+import type { UnitKind, Vec3 } from '../shared/protocol';
+import { generateSector } from '../sim/sectorGen';
 import type { SectorDef } from '../sim/world';
+import { CATALOG_P2 } from './catalog';
 
 // AUTHORITATIVE CONTENT — contains hidden anomaly specs. Import only from src/sim or
 // src/server, never from src/client (the client learns about anomalies through
 // instruments alone).
 
-export const SECTOR_01: SectorDef = {
+export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 }[] = [
+  { id: 'wf-1', kind: 'witness_frame', name: 'Witness Frame', pos: [0, 0, 0] },
+  { id: 'ps-1', kind: 'parallax_scout', name: 'Parallax Scout A', pos: [20, 2, 14] },
+  { id: 'ps-2', kind: 'parallax_scout', name: 'Parallax Scout B', pos: [-20, 2, 14] },
+  { id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 5, -18] },
+];
+
+/** The playable sector: seeded, anomalies anywhere in the 3D volume. */
+export const SECTOR_01: SectorDef = generateSector({
   id: 'sector-01',
   name: 'Sector 01 · First Reach',
+  seed: 'geometrica-p2',
+  radius: 1400,
+  units: START_FLEET,
+  catalog: CATALOG_P2,
+  clearZone: 420,
+  separation: 420,
+});
+
+/** Hand-placed layout used by tests and scripted sessions — never changes with the generator. */
+export const FIXTURE_01: SectorDef = {
+  id: 'fixture-01',
+  name: 'Fixture 01',
   seed: 'geometrica-p1',
-  units: [
-    { id: 'wf-1', kind: 'witness_frame', name: 'Witness Frame', pos: [0, 0, 0] },
-    { id: 'ps-1', kind: 'parallax_scout', name: 'Parallax Scout A', pos: [20, 2, 14] },
-    { id: 'ps-2', kind: 'parallax_scout', name: 'Parallax Scout B', pos: [-20, 2, 14] },
-    { id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 5, -18] },
-  ],
+  radius: 1400,
+  units: START_FLEET,
   anomalies: [
-    {
-      id: 'an-a',
-      designation: 'Anomaly α',
-      generator: 'polytope24',
-      params: { omega1: 0.31, omega2: 0.17 },
-      pos: [430, 35, -270],
-      radius: 26,
-    },
-    {
-      id: 'an-b',
-      designation: 'Anomaly β',
-      generator: 'lorenz96',
-      params: { N: 5, F: 8, timeScale: 0.5 },
-      pos: [-390, -45, 440],
-      radius: 34,
-    },
+    { id: 'an-a', designation: 'Anomaly α', generator: 'polytope24', params: { omega1: 0.31, omega2: 0.17 }, pos: [430, 35, -270], radius: 26 },
+    { id: 'an-b', designation: 'Anomaly β', generator: 'lorenz96', params: { N: 5, F: 8, timeScale: 0.5 }, pos: [-390, -45, 440], radius: 34 },
   ],
+  landmarks: [],
 };
+
+const SECTORS: Record<string, SectorDef> = { [SECTOR_01.id]: SECTOR_01, [FIXTURE_01.id]: FIXTURE_01 };
+
+export function sectorById(id: string): SectorDef {
+  const s = SECTORS[id];
+  if (!s) throw new Error(`unknown sector ${id}`);
+  return s;
+}

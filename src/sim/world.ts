@@ -5,6 +5,7 @@ import type {
   Evidence,
   GameEvent,
   GameEventType,
+  Landmark,
   Observation,
   ProjectionObservation,
   SaveFile,
@@ -29,8 +30,12 @@ export interface SectorDef {
   id: string;
   name: string;
   seed: string;
+  /** Playable radius around the origin. */
+  radius: number;
   units: { id: string; kind: UnitKind; name: string; pos: Vec3 }[];
   anomalies: AnomalyDef[];
+  /** Public, visual-only orientation structures. */
+  landmarks: Landmark[];
 }
 
 export interface AnomalyRuntime {
