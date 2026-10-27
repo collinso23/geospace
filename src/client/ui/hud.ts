@@ -5,6 +5,8 @@ import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 
 const SAVE_KEY = 'geometrica.p1.save';
+/** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
+const AUTOSAVE_KEY = 'geometrica.p1.autosave';
 
 const ROLE: Record<UnitKind, string> = {
   witness_frame: 'Spatial Analyzer',
@@ -37,18 +39,18 @@ function download(name: string, blob: Blob): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-function readSave(): SaveFile | null {
+function readSave(key = SAVE_KEY): SaveFile | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as SaveFile) : null;
   } catch {
     return null;
   }
 }
 
-function writeSave(save: SaveFile): boolean {
+function writeSave(save: SaveFile, key = SAVE_KEY): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, savedAt: new Date().toISOString() }));
+    localStorage.setItem(key, JSON.stringify({ ...save, savedAt: new Date().toISOString() }));
     return true;
   } catch {
     return false;
@@ -402,8 +404,11 @@ export class Hud {
     const box = h('div', 'list');
     box.append(h('h2', '', 'World'));
     const saved = readSave();
+    const auto = readSave(AUTOSAVE_KEY);
+    const when = (s: SaveFile) => `tick ${s.tick}${s.savedAt ? ' · ' + new Date(s.savedAt).toLocaleString() : ''}`;
     box.append(
-      h('p', 'muted', saved ? `Browser save: tick ${saved.tick}${saved.savedAt ? ' · ' + new Date(saved.savedAt).toLocaleString() : ''}` : 'No browser save yet.'),
+      h('p', 'muted', saved ? `Browser save: ${when(saved)}` : 'No browser save yet.'),
+      h('p', 'muted', auto ? `Autosave (every minute): ${when(auto)}` : 'No autosave yet.'),
       h('p', 'muted', 'A save is the seed plus every command you gave; loading replays it exactly.'),
     );
     const row = h('div', 'buttons');
@@ -422,6 +427,12 @@ export class Hud {
       send({ kind: 'load', save: s });
       this.closeModal();
     });
+    if (auto) {
+      mk('Load autosave', () => {
+        send({ kind: 'load', save: auto });
+        this.closeModal();
+      });
+    }
     mk('Download save file', () => {
       this.pendingSave = 'download';
       send({ kind: 'requestSave' });
@@ -441,12 +452,25 @@ export class Hud {
       }
     };
     mk('Load save file', () => file.click());
+    // In-app confirmation: native confirm() dialogs are suppressed in some embedded browsers.
+    let armed = false;
     mk('New game', () => {
-      if (confirm('Start a new world? Unsaved progress will be lost.')) {
-        send({ kind: 'newGame' });
-        this.closeModal();
+      const b = [...row.querySelectorAll('button')].find((x) => x.dataset.role === 'new')!;
+      if (!armed) {
+        armed = true;
+        b.textContent = 'Click again — unsaved progress is lost';
+        b.classList.add('danger');
+        setTimeout(() => {
+          armed = false;
+          b.textContent = 'New game';
+          b.classList.remove('danger');
+        }, 4000);
+        return;
       }
+      send({ kind: 'newGame' });
+      this.closeModal();
     });
+    (row.lastElementChild as HTMLElement).dataset.role = 'new';
     box.append(row, file);
     this.show('small', box);
   }
@@ -461,7 +485,7 @@ export class Hud {
       this.toast(ok ? `Saved at tick ${save.tick}.` : 'Browser storage is unavailable.', ok ? 'info' : 'error');
       if (!this.modal.classList.contains('hidden')) this.openWorld();
     } else if (mode === 'auto') {
-      if (save.commandLog.length > 0) writeSave(save);
+      if (save.commandLog.length > 0) writeSave(save, AUTOSAVE_KEY);
     }
   }
 

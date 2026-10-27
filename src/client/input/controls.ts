@@ -5,6 +5,17 @@ import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 
 const DRAG_PX = 5;
+/** A right-click only counts as an order if it is quick; slower presses are camera intent. */
+const CLICK_MS = 350;
+/** PointerEvent.button → bit in PointerEvent.buttons. */
+const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
+const INPUT_LOG_SIZE = 300;
+
+export interface InputLogEntry {
+  t: number;
+  type: string;
+  detail?: string;
+}
 
 interface MoveMode {
   y0: number;
@@ -31,8 +42,10 @@ export interface ControlHooks {
 export class Controls {
   readonly selection = new Set<string>();
   selectedAnomaly: string | null = null;
+  /** Ring buffer of raw input transitions — for diagnosing playtest glitches. */
+  readonly inputLog: InputLogEntry[] = [];
   private move: MoveMode | null = null;
-  private down: { button: number; x: number; y: number; dragged: boolean } | null = null;
+  private down: { button: number; x: number; y: number; t: number; dragged: boolean } | null = null;
   private readonly box: HTMLDivElement;
   private readonly keys = new Set<string>();
   private lastFrame: Frame | null = null;
@@ -50,6 +63,13 @@ export class Controls {
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
+    // Any way a press can end without a pointerup must also end our drag state.
+    window.addEventListener('pointercancel', () => this.release('pointercancel'));
+    canvas.addEventListener('lostpointercapture', () => this.release('lostpointercapture'));
+    // Windows middle-click autoscroll swallows the release; never let it start.
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 1) e.preventDefault();
+    });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -61,8 +81,33 @@ export class Controls {
       if (hit?.type === 'anomaly') this.focusAnomaly(hit.id);
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (this.keys.delete(k)) this.log('keyup', k);
+    });
+    window.addEventListener('blur', () => this.resetHeld('window blur'));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.resetHeld('page hidden');
+    });
+  }
+
+  private log(type: string, detail?: string): void {
+    this.inputLog.push({ t: Math.round(performance.now()), type, detail });
+    if (this.inputLog.length > INPUT_LOG_SIZE) this.inputLog.shift();
+  }
+
+  /** Drop every held key and button — used whenever focus may have taken a release event away. */
+  private resetHeld(reason: string): void {
+    if (this.keys.size > 0) this.log('keys cleared', `${[...this.keys].join('')} (${reason})`);
+    this.keys.clear();
+    this.release(reason);
+  }
+
+  private release(reason: string): void {
+    if (!this.down) return;
+    this.log('press released', `button ${this.down.button}${this.down.dragged ? ' dragging' : ''} (${reason})`);
+    this.down = null;
+    this.box.style.display = 'none';
   }
 
   get gizmo(): MoveGizmo | null {
@@ -107,7 +152,9 @@ export class Controls {
     for (const u of units) c.add(new THREE.Vector3(...u.ipos));
     c.multiplyScalar(1 / units.length);
     const spread = Math.max(...units.map((u) => c.distanceTo(new THREE.Vector3(...u.ipos))));
-    this.view.rig.focus(c, Math.max(55, spread * 3 + 60), follow && units.length === 1 ? units[0].id : null);
+    const followId = follow && units.length === 1 ? units[0].id : null;
+    this.log('focus', followId ? `following ${followId}` : ids.join(','));
+    this.view.rig.focus(c, Math.max(55, spread * 3 + 60), followId);
   }
 
   focusAnomaly(id: string): void {
@@ -192,7 +239,14 @@ export class Controls {
   // ---------------------------------------------------------------- pointer
 
   private onDown(e: PointerEvent): void {
-    this.down = { button: e.button, x: e.clientX, y: e.clientY, dragged: false };
+    if (this.down) this.release('new press');
+    this.down = { button: e.button, x: e.clientX, y: e.clientY, t: performance.now(), dragged: false };
+    this.log('down', `button ${e.button}`);
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch {
+      /* capture is best-effort */
+    }
     if (e.button === 1) e.preventDefault();
   }
 
@@ -205,6 +259,11 @@ export class Controls {
     }
     const d = this.down;
     if (!d) return;
+    // The browser says the button is no longer held: we missed its release. Stop dragging.
+    if ((e.buttons & (BUTTON_BIT[d.button] ?? 0)) === 0) {
+      this.release('button no longer held');
+      return;
+    }
     if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > DRAG_PX) d.dragged = true;
     if (!d.dragged) return;
     if (d.button === 2) this.view.rig.rotate(dx, dy);
@@ -223,8 +282,9 @@ export class Controls {
 
   private onUp(e: PointerEvent): void {
     const d = this.down;
-    this.down = null;
     if (!d || d.button !== e.button) return;
+    this.down = null;
+    this.log('up', `button ${e.button}${d.dragged ? ' after drag' : ''}`);
     if (e.target !== this.canvas && !d.dragged) return; // clicks on HUD panels are theirs
     if (d.button === 0) {
       if (this.move) {
@@ -257,6 +317,10 @@ export class Controls {
       return;
     }
     if (d.button === 2 && !d.dragged) {
+      if (performance.now() - d.t > CLICK_MS) {
+        this.log('right press ignored', 'too slow for an order');
+        return;
+      }
       if (this.move) {
         this.move = null;
         return;
@@ -282,9 +346,11 @@ export class Controls {
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     const k = e.key.toLowerCase();
     if (['w', 'a', 's', 'd', 'q', 'e'].includes(k)) {
+      if (!this.keys.has(k)) this.log('keydown', k);
       this.keys.add(k);
       return;
     }
+    if (k === 'escape') this.resetHeld('escape');
     switch (k) {
       case 'm':
         if (this.move) this.move = null;

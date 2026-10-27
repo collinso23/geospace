@@ -1,4 +1,5 @@
 import type { ClientMessage, Command } from '../shared/protocol';
+import { UNIT_STATS } from '../sim/units';
 import type { ClientStore } from './store';
 
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
@@ -28,7 +29,13 @@ Act (all orders are high-level and take game time):
 Time:
   setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
 
-Hints: anomalies must be resolved (within a ship's detect range) before instruments can
+Ships (ranges are surface distances to an anomaly; units also report these in getView):
+  witness_frame   speed 14 · detects at 400 · faint bearings to 950 · scan range 150, 10 s
+  parallax_scout  speed 26 · detects at 160 · projection range 80 (pair, baseline 70), 8 s
+  flow_probe      speed 18 · detects at 120 · probe range 30, 20 s
+Instrument orders fly the ship(s) into range automatically.
+
+Hints: anomalies must be resolved (within some ship's detect range) before instruments can
 target them. Signals give a bearing from the Witness Frame, not a distance.`;
 
 export interface AgentDeps {
@@ -50,7 +57,13 @@ export function installAgentApi(deps: AgentDeps): void {
         tick: s.tick,
         time: s.time,
         speed: s.speed,
-        units: s.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, order: u.order })),
+        units: s.units.map((u) => {
+          const st = UNIT_STATS[u.kind];
+          return {
+            id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, order: u.order,
+            stats: { maxSpeed: st.maxSpeed, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
+          };
+        }),
         anomalies: s.anomalies.map((a) => {
           const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
           return {

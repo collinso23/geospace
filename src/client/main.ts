@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPEEDS, type ClientMessage, type Command } from '../shared/protocol';
+import { SPEEDS, type ClientMessage, type Command, type SaveFile } from '../shared/protocol';
 import { installAgentApi } from './agentApi';
 import { Controls } from './input/controls';
 import { WorkerTransport } from './net';
@@ -47,9 +47,58 @@ const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(document.getElementById('companion')!, store);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
 
-// Frame the fleet whenever a world (re)starts.
+// ---- dev: keep the playtest world (and camera) across code reloads
+interface DevResume {
+  save: SaveFile;
+  speed: number;
+  cam: { target: [number, number, number]; distance: number; yaw: number; pitch: number };
+}
+const RESUME_KEY = 'geometrica.dev.resume';
+let resume: DevResume | null = null;
+if (import.meta.hot) {
+  try {
+    const raw = sessionStorage.getItem(RESUME_KEY);
+    sessionStorage.removeItem(RESUME_KEY);
+    resume = raw ? (JSON.parse(raw) as DevResume) : null;
+  } catch {
+    resume = null;
+  }
+  let latest: SaveFile | null = null;
+  store.on((e) => {
+    if (e.type === 'save') latest = e.save;
+  });
+  setInterval(() => send({ kind: 'requestSave' }), 2000);
+  import.meta.hot.on('vite:beforeFullReload', () => {
+    if (!latest) return;
+    const r = view.rig;
+    const state: DevResume = {
+      save: latest,
+      speed: store.speed,
+      cam: { target: [r.target.x, r.target.y, r.target.z], distance: r.distance, yaw: r.yaw, pitch: r.pitch },
+    };
+    try {
+      sessionStorage.setItem(RESUME_KEY, JSON.stringify(state));
+    } catch {
+      /* best-effort */
+    }
+  });
+}
+(window as unknown as { __geoDebug: unknown }).__geoDebug = { input: () => controls.inputLog };
+
+// Frame the fleet whenever a world (re)starts — or restore the camera after a dev reload.
 store.on((e) => {
   if (e.type !== 'resync') return;
+  if (resume && (store.latest?.tick ?? 0) > 0) {
+    const c = resume.cam;
+    view.rig.focus(new THREE.Vector3(...c.target), c.distance);
+    view.rig.target.set(...c.target);
+    view.rig.distance = c.distance;
+    view.rig.yaw = c.yaw;
+    view.rig.pitch = c.pitch;
+    if (resume.speed !== 1) setSpeed(resume.speed);
+    resume = null;
+    return;
+  }
   const units = store.latest?.units ?? [];
   if (units.length === 0) return;
   const c = new THREE.Vector3();
@@ -60,6 +109,7 @@ store.on((e) => {
 
 transport.onMessage((m) => store.apply(m));
 send({ kind: 'hello' });
+if (resume) send({ kind: 'load', save: resume.save });
 
 let last = performance.now();
 function loop(now: number): void {

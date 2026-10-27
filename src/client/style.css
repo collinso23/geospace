@@ -42,6 +42,7 @@ button { font: inherit; color: inherit; }
 .actions { display: flex; gap: 6px; }
 .action.primary { border-color: var(--gold-dim); color: var(--gold); }
 button:disabled { opacity: 0.4; cursor: default; }
+.action.danger { border-color: rgba(255, 120, 120, 0.6); color: #ffb3b3; }
 
 /* panels */
 .panel { position: absolute; background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 6px; backdrop-filter: blur(6px); padding: 10px 12px; }
