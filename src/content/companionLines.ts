@@ -1,0 +1,47 @@
+import { numberWord } from '../client/plates/verse';
+
+// The companion's script. Lines may only use data the player has earned (observations,
+// discoveries, events) — the same citation gate the future LLM director will honor.
+
+export const COMPANION_NAME = 'Lens';
+
+export const LINES = {
+  intro: [
+    'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
+    'Right-drag turns the view. The wheel takes you from a single hull out to the sector map. Click or drag to select ships.',
+    'To move: select ships and press M, aim on the disc, hold Shift to change height, click to commit. Right-click is a quick move at the same height.',
+  ],
+  firstSignal:
+    'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',
+  detected: (designation: string) =>
+    `${designation} resolved. Perception proposes; it does not decide. Three kinds of evidence settle what a thing is: how many directions it spans, the shape of its shadow, and how it moves.`,
+  detectedTip:
+    'Select the contact to open its evidence panel — or select ships and right-click it. Each ship deploys its own instrument; the scouts always work as a pair.',
+  spatial: (k: number) =>
+    k > 3
+      ? `The Analyzer finds variance in ${numberWord(k)} independent directions. Our space has three. Everything you will see of this is a shadow.`
+      : `The Analyzer finds variance in ${numberWord(k)} directions. Nothing beyond our three — yet.`,
+  projectionDiscrete: (v: number, e: number, regular: boolean) =>
+    `The scouts caught a shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
+  projectionContinuous: 'Not a solid — a path. The scouts found no stretch of it that comes back to repeat itself.',
+  probeChaotic: (lambda: number) =>
+    `Two copies of this, started a hair apart, separate at λ ≈ ${lambda.toFixed(2)}. Bounded, but never the same twice.`,
+  probeNeutral: (rigidity: number) =>
+    `Nothing diverges, and the distances between its parts held to within ${rigidity}. It moves without changing.`,
+  probeAmbiguous: 'The probe could not separate drift from noise. Bring it closer and try again.',
+  progress: (designation: string, n: number, missing: string[]) =>
+    `${designation}: ${numberWord(n)} of three kinds of evidence. Still missing: ${missing.join(', ')}.`,
+  classified: (designation: string, title: string) => `Proof decides. ${designation} is a ${title}.`,
+  reveal: (label: string) =>
+    `Its identity: ${label}. The plate is in Discoveries — drawn from your measurements, not from a picture.`,
+  inconsistent: 'These readings disagree with every rule I know. Measure again before deciding anything.',
+  allClassified:
+    'Every contact in this sector is classified. That loop is the whole game in miniature: perceive, measure, let the rules decide.',
+  resumed: (tick: number) => `World restored at tick ${tick}. The instruments remember what they measured.`,
+};
+
+export const MISSING_LABELS = {
+  spatial_analyzer: 'dimension (Witness Frame scan)',
+  projection: 'shadow (parallax pair)',
+  dynamics_probe: 'dynamics (Flow Probe)',
+} as const;

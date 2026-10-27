@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import type { Vec3 } from '../../shared/protocol';
+import { CameraRig } from '../input/camera';
+import type { Frame } from '../store';
+import { AnomalyLayer, SignalLayer } from './anomalies';
+import { MapOverlay, OrderFx, type MoveGizmo } from './overlays';
+import { ShipLayer } from './ships';
+import { Sky } from './skybox';
+
+export interface ViewState {
+  selection: Set<string>;
+  selectedAnomaly: string | null;
+  gizmo: MoveGizmo | null;
+}
+
+/** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
+export class GameView {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(55, 1, 0.5, 20000);
+  readonly rig = new CameraRig(this.camera);
+  private readonly sky = new Sky();
+  private readonly ships = new ShipLayer();
+  private readonly anomalies = new AnomalyLayer();
+  private readonly signals = new SignalLayer();
+  private readonly map = new MapOverlay();
+  private readonly orders = new OrderFx();
+  private time = 0;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    this.scene.add(this.sky.group, this.ships.group, this.anomalies.group, this.signals.group, this.map.group, this.orders.group);
+    const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
+    key.position.set(-0.6, 0.5, 0.35);
+    const rim = new THREE.DirectionalLight(0x7aa6ff, 0.9);
+    rim.position.set(0.7, -0.2, -0.6);
+    this.scene.add(key, rim, new THREE.HemisphereLight(0x51608a, 0x120d1c, 0.6));
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize(): void {
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render(frame: Frame, state: ViewState, dt: number): void {
+    this.time += dt;
+    const follow = this.rig.followId ? frame.units.find((u) => u.id === this.rig.followId) : undefined;
+    this.rig.update(dt, follow ? new THREE.Vector3(...follow.ipos) : null);
+    this.sky.follow(this.camera);
+    this.ships.update(frame.units, state.selection, this.camera, dt, this.time);
+    this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time);
+    this.signals.update(frame.signals, frame.units, this.time);
+    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend);
+    this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Project a world point to CSS pixels. `visible` is false behind the camera. */
+  toScreen(p: Vec3): { x: number; y: number; visible: boolean } {
+    const v = new THREE.Vector3(...p).project(this.camera);
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height, visible: v.z < 1 && v.z > -1 };
+  }
+
+  /** Approximate on-screen radius (px) of a sphere of world radius r at p. */
+  screenRadius(p: Vec3, r: number): number {
+    const d = this.camera.position.distanceTo(new THREE.Vector3(...p));
+    const rect = this.canvas.getBoundingClientRect();
+    return (r / (d * Math.tan((this.camera.fov * Math.PI) / 360))) * (rect.height / 2);
+  }
+
+  /** Intersect the pointer ray with the horizontal plane y = h. */
+  rayToPlane(clientX: number, clientY: number, h: number): THREE.Vector3 | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(ndc, this.camera);
+    const hit = new THREE.Vector3();
+    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -h), hit) ? hit : null;
+  }
+}

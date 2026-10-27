@@ -1,0 +1,198 @@
+import * as THREE from 'three';
+import type { AnomalyView, Signal } from '../../shared/protocol';
+import type { InterpUnit } from '../store';
+import { glowTexture } from './textures';
+
+const COLOR_DETECTED = new THREE.Color(0xb59cff);
+const COLOR_PROJECTED = new THREE.Color(0x8fdcff);
+const COLOR_CLASSIFIED = new THREE.Color(0xffd27a);
+
+interface AnomalyVisual {
+  root: THREE.Group;
+  haze: THREE.Sprite;
+  shell: THREE.LineSegments;
+  ring: THREE.Mesh;
+  holo?: THREE.LineSegments | THREE.Line;
+  verts?: THREE.Points;
+  holoKind?: 'discrete' | 'continuous';
+  holoObservation?: string;
+}
+
+function lineMaterial(color: THREE.Color, opacity: number, vertexColors = false): THREE.LineBasicMaterial {
+  return new THREE.LineBasicMaterial({
+    color: vertexColors ? 0xffffff : color,
+    vertexColors,
+    transparent: true,
+    opacity,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+}
+
+/**
+ * Anomalies as the player knows them: an unresolved distortion until a parallax pair
+ * captures a shadow, then a live hologram of that shadow (redrawn from the projection
+ * feed every frame), gold once classified.
+ */
+export class AnomalyLayer {
+  readonly group = new THREE.Group();
+  private readonly items = new Map<string, AnomalyVisual>();
+
+  private create(a: AnomalyView): AnomalyVisual {
+    const root = new THREE.Group();
+    const haze = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowTexture(), color: COLOR_DETECTED, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+    );
+    haze.scale.setScalar(a.radius * 3.2);
+    root.add(haze);
+    const shell = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(a.radius, 1)),
+      lineMaterial(COLOR_DETECTED, 0.18),
+    );
+    root.add(shell);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(a.radius * 1.25, a.radius * 1.25 + 0.8, 72),
+      new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    ring.visible = false;
+    root.add(ring);
+    this.group.add(root);
+    const v: AnomalyVisual = { root, haze, shell, ring };
+    this.items.set(a.id, v);
+    return v;
+  }
+
+  private ensureHolo(v: AnomalyVisual, a: AnomalyView): void {
+    const p = a.projection!;
+    if (v.holo && v.holoKind === p.kind && v.holoObservation === p.observationId) return;
+    if (v.holo) {
+      v.root.remove(v.holo);
+      v.holo.geometry.dispose();
+    }
+    if (v.verts) {
+      v.root.remove(v.verts);
+      v.verts.geometry.dispose();
+      v.verts = undefined;
+    }
+    const g = new THREE.BufferGeometry();
+    if (p.kind === 'discrete') {
+      const edgeCount = (p.edges?.length ?? 0) / 2;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(edgeCount * 6), 3));
+      // Many edges overlap in a shadow; keep each one faint so additive blending doesn't wash out.
+      v.holo = new THREE.LineSegments(g, lineMaterial(COLOR_PROJECTED, 0.42));
+      const vg = new THREE.BufferGeometry();
+      vg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.points.length), 3));
+      v.verts = new THREE.Points(
+        vg,
+        new THREE.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }),
+      );
+      v.root.add(v.verts);
+    } else {
+      const n = p.points.length / 3;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      const colors = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const k = 0.08 + 0.92 * (i / (n - 1)) ** 1.4;
+        colors.set([k, k, k], i * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      v.holo = new THREE.Line(g, lineMaterial(COLOR_PROJECTED, 0.8, true));
+    }
+    v.holo.frustumCulled = false;
+    v.holoKind = p.kind;
+    v.holoObservation = p.observationId;
+    v.root.add(v.holo);
+  }
+
+  update(list: AnomalyView[], selectedId: string | null, camera: THREE.Camera, time: number): void {
+    const seen = new Set<string>();
+    for (const a of list) {
+      seen.add(a.id);
+      const v = this.items.get(a.id) ?? this.create(a);
+      v.root.position.set(a.pos[0], a.pos[1], a.pos[2]);
+      const color = a.state === 'classified' ? COLOR_CLASSIFIED : a.state === 'projected' ? COLOR_PROJECTED : COLOR_DETECTED;
+      const hm = v.haze.material as THREE.SpriteMaterial;
+      hm.color.copy(color);
+      hm.opacity = a.state === 'detected' ? 0.42 + 0.18 * Math.sin(time * 1.7) : 0.16;
+      v.shell.rotation.set(time * 0.05, time * 0.08, 0);
+      const sm = v.shell.material as THREE.LineBasicMaterial;
+      sm.color.copy(color);
+      sm.opacity = a.state === 'detected' ? 0.2 + 0.08 * Math.sin(time * 2.3) : 0.05;
+      v.ring.visible = a.id === selectedId;
+      if (v.ring.visible) v.ring.quaternion.copy(camera.quaternion);
+
+      if (a.projection) {
+        this.ensureHolo(v, a);
+        const p = a.projection;
+        const r = a.radius;
+        const holoMat = v.holo!.material as THREE.LineBasicMaterial;
+        if (p.kind === 'discrete') {
+          holoMat.color.copy(color);
+          const pos = v.holo!.geometry.attributes.position as THREE.BufferAttribute;
+          const e = p.edges ?? [];
+          for (let k = 0; k < e.length; k += 2) {
+            const ia = e[k] * 3, ib = e[k + 1] * 3;
+            pos.setXYZ(k, p.points[ia] * r, p.points[ia + 1] * r, p.points[ia + 2] * r);
+            pos.setXYZ(k + 1, p.points[ib] * r, p.points[ib + 1] * r, p.points[ib + 2] * r);
+          }
+          pos.needsUpdate = true;
+          const vp = v.verts!.geometry.attributes.position as THREE.BufferAttribute;
+          for (let i = 0; i < p.points.length; i++) (vp.array as Float32Array)[i] = p.points[i] * r;
+          vp.needsUpdate = true;
+        } else {
+          const pos = v.holo!.geometry.attributes.position as THREE.BufferAttribute;
+          const arr = pos.array as Float32Array;
+          const n = Math.min(arr.length, p.points.length);
+          for (let i = 0; i < n; i++) arr[i] = p.points[i] * r;
+          pos.needsUpdate = true;
+          const tint = a.state === 'classified' ? COLOR_CLASSIFIED : COLOR_PROJECTED;
+          const col = v.holo!.geometry.attributes.color as THREE.BufferAttribute;
+          const count = col.count;
+          for (let i = 0; i < count; i++) {
+            const k = 0.06 + 0.94 * (i / (count - 1)) ** 1.4;
+            col.setXYZ(i, tint.r * k, tint.g * k, tint.b * k);
+          }
+          col.needsUpdate = true;
+        }
+      }
+    }
+    for (const [id, v] of this.items) {
+      if (!seen.has(id)) {
+        this.group.remove(v.root);
+        this.items.delete(id);
+      }
+    }
+  }
+}
+
+/** Bearing-only disturbances: dashed rays from the sensing ship. */
+export class SignalLayer {
+  readonly group = new THREE.Group();
+  private readonly pool: THREE.Line[] = [];
+
+  update(signals: Signal[], units: InterpUnit[], time: number): void {
+    const byId = new Map(units.map((u) => [u.id, u]));
+    while (this.pool.length < signals.length) {
+      const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]);
+      const line = new THREE.Line(
+        g,
+        new THREE.LineDashedMaterial({ color: 0xb59cff, dashSize: 7, gapSize: 5, transparent: true, depthWrite: false }),
+      );
+      line.frustumCulled = false;
+      this.pool.push(line);
+      this.group.add(line);
+    }
+    this.pool.forEach((line, i) => {
+      const s = signals[i];
+      const from = s && byId.get(s.fromUnitId);
+      line.visible = !!from;
+      if (!s || !from) return;
+      const len = 120 + 160 * s.strength;
+      const a = new THREE.Vector3(...from.ipos);
+      const b = a.clone().add(new THREE.Vector3(...s.bearing).multiplyScalar(len));
+      line.geometry.setFromPoints([a.clone().add(new THREE.Vector3(...s.bearing).multiplyScalar(12)), b]);
+      line.computeLineDistances();
+      (line.material as THREE.LineDashedMaterial).opacity = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(time * 2.2 + i));
+    });
+  }
+}

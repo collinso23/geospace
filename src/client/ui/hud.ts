@@ -1,0 +1,492 @@
+import type { AnomalyView, ClientMessage, Command, SaveFile, UnitKind, UnitView } from '../../shared/protocol';
+import { SPEEDS } from '../../shared/protocol';
+import type { Controls } from '../input/controls';
+import { buildPlateSvg } from '../plates/plate';
+import type { ClientStore, Frame } from '../store';
+
+const SAVE_KEY = 'geometrica.p1.save';
+
+const ROLE: Record<UnitKind, string> = {
+  witness_frame: 'Spatial Analyzer',
+  parallax_scout: 'Parallax projection',
+  flow_probe: 'Dynamics probe',
+};
+
+const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Projecting', probe: 'Probing' };
+
+export interface HudDeps {
+  store: ClientStore;
+  controls: Controls;
+  send(m: ClientMessage): void;
+  issue(cmd: Command): Promise<{ ok: boolean; error?: string }>;
+  setSpeed(speed: number): void;
+}
+
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function download(name: string, blob: Blob): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function readSave(): SaveFile | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? (JSON.parse(raw) as SaveFile) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSave(save: SaveFile): boolean {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, savedAt: new Date().toISOString() }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** All DOM UI: top bar, fleet cards, anomaly evidence panel, event feed, toasts, modals. */
+export class Hud {
+  private readonly clock: HTMLElement;
+  private readonly sector: HTMLElement;
+  private readonly speedButtons = new Map<number, HTMLButtonElement>();
+  private readonly fleet: HTMLElement;
+  private readonly anomalyPanel: HTMLElement;
+  private readonly feed: HTMLElement;
+  private readonly toasts: HTMLElement;
+  private readonly modal: HTMLElement;
+  private readonly modalBody: HTMLElement;
+  private readonly hint: HTMLElement;
+  private since = 1;
+  private lastEventCount = -1;
+  private pendingSave: 'browser' | 'download' | 'auto' | null = null;
+  private openPlateId: string | null = null;
+  private plateKey = '';
+
+  constructor(root: HTMLElement, private readonly deps: HudDeps) {
+    const top = h('div', 'topbar');
+    top.append(h('div', 'wordmark', 'GEOMETRICA'));
+    this.sector = h('div', 'sector');
+    this.clock = h('div', 'clock');
+    const speeds = h('div', 'speeds');
+    for (const s of SPEEDS) {
+      const b = h('button', 'speed', s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`);
+      b.title = s === 0 ? 'Pause (Space)' : `Speed ${s}×`;
+      b.onclick = () => deps.setSpeed(s);
+      this.speedButtons.set(s, b);
+      speeds.append(b);
+    }
+    const actions = h('div', 'actions');
+    for (const [label, fn] of [
+      ['Discoveries', () => this.openDiscoveries()],
+      ['World', () => this.openWorld()],
+      ['Help', () => this.openHelp()],
+    ] as const) {
+      const b = h('button', 'action', label);
+      b.onclick = fn;
+      actions.append(b);
+    }
+    top.append(this.sector, this.clock, speeds, actions);
+
+    this.fleet = h('div', 'panel fleet');
+    this.anomalyPanel = h('div', 'panel anomaly hidden');
+    this.feed = h('div', 'panel feed');
+    this.toasts = h('div', 'toasts');
+    this.hint = h('div', 'hint');
+    this.modal = h('div', 'modal hidden');
+    const card = h('div', 'modal-card');
+    const close = h('button', 'modal-close', '×');
+    close.onclick = () => this.closeModal();
+    this.modalBody = h('div', 'modal-body');
+    card.append(close, this.modalBody);
+    this.modal.append(card);
+    this.modal.addEventListener('pointerdown', (e) => {
+      if (e.target === this.modal) this.closeModal();
+    });
+    root.append(top, this.fleet, this.anomalyPanel, this.feed, this.toasts, this.hint, this.modal);
+
+    deps.store.on((e) => {
+      if (e.type === 'error') this.toast(e.message, 'error');
+      if (e.type === 'save') this.onSave(e.save);
+      if (e.type === 'welcome') this.sector.textContent = deps.store.sectorName;
+      if (e.type === 'discovery') this.toast(`${e.discovery.designation} classified — ${e.discovery.name}`, 'discovery');
+    });
+    setInterval(() => {
+      this.pendingSave = 'auto';
+      deps.send({ kind: 'requestSave' });
+    }, 60_000);
+  }
+
+  // ---------------------------------------------------------------- per frame
+
+  update(frame: Frame, dt: number): void {
+    this.since += dt;
+    if (this.since < 0.12) return;
+    this.since = 0;
+    const { controls, store } = this.deps;
+    this.clock.textContent = `t ${frame.time.toFixed(1)} s · tick ${Math.floor(frame.tick)}`;
+    for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
+    this.renderFleet(frame.units, frame.anomalies);
+    this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
+    if (store.events.length !== this.lastEventCount) this.renderFeed();
+    this.hint.textContent = controls.gizmo
+      ? 'Move: aim on the disc · hold Shift to change height · click to commit · right-click cancels'
+      : controls.selection.size > 0
+        ? 'M move · right-click: quick move or deploy on an anomaly · X hold · F focus · Esc clear'
+        : 'Click or drag to select ships · right-drag orbit · wheel zoom · WASD pan · H help';
+    if (this.openPlateId) this.refreshPlate();
+  }
+
+  private renderFleet(units: UnitView[], anomalies: AnomalyView[]): void {
+    const { controls } = this.deps;
+    const des = (id?: string) => anomalies.find((a) => a.id === id)?.designation ?? '';
+    const rows = units.map((u) => {
+      const o = u.order;
+      let status = 'Holding';
+      if (o?.type === 'move') status = 'Moving';
+      else if (o?.phase === 'travel') status = `En route · ${des(o.anomalyId)}`;
+      else if (o?.phase === 'positioning') status = `Waiting for partner · ${des(o.anomalyId)}`;
+      else if (o) status = `${VERB[o.type]} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
+      return { u, status, progress: o?.phase === 'measuring' ? o.progress : 0 };
+    });
+    if (this.fleet.childElementCount !== units.length + 1) {
+      this.fleet.innerHTML = '';
+      this.fleet.append(h('div', 'panel-title', 'Fleet'));
+      units.forEach((u, i) => {
+        const c = h('div', 'card');
+        c.dataset.id = u.id;
+        c.innerHTML = `<div class="card-head"><span class="key">${i + 1}</span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
+        c.onclick = (e) => controls.select([u.id], e.shiftKey);
+        c.ondblclick = () => controls.focusUnits([u.id], true);
+        this.fleet.append(c);
+      });
+    }
+    rows.forEach(({ u, status, progress }, i) => {
+      const c = this.fleet.children[i + 1] as HTMLElement;
+      c.classList.toggle('selected', controls.selection.has(u.id));
+      c.querySelector('.name')!.textContent = u.name;
+      c.querySelector('.role')!.textContent = ROLE[u.kind];
+      c.querySelector('.status')!.textContent = status;
+      (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
+    });
+  }
+
+  private renderAnomaly(a: AnomalyView | null, frame: Frame): void {
+    const p = this.anomalyPanel;
+    p.classList.toggle('hidden', !a);
+    if (!a) {
+      p.dataset.id = '';
+      return;
+    }
+    const { store } = this.deps;
+    const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
+    if (p.dataset.id !== a.id) {
+      p.dataset.id = a.id;
+      p.innerHTML = `
+        <div class="panel-title"><span class="des"></span><span class="state"></span></div>
+        <div class="identity"></div>
+        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
+        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
+        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
+        <div class="buttons">
+          <button data-a="scan" title="Witness Frame · spatial scan">Scan</button>
+          <button data-a="project" title="Parallax Scouts A + B · projection">Project</button>
+          <button data-a="probe" title="Flow Probe · dynamics">Probe</button>
+        </div>
+        <div class="buttons">
+          <button data-a="all" class="primary">Deploy all instruments</button>
+        </div>
+        <div class="buttons">
+          <button data-a="plate">Open plate</button>
+          <button data-a="focus">Focus</button>
+        </div>`;
+      p.querySelectorAll('button').forEach((b) => {
+        b.onclick = () => this.anomalyAction(a.id, b.dataset.a!, frame);
+      });
+    }
+    p.querySelector('.des')!.textContent = a.designation;
+    p.querySelector('.state')!.textContent = a.state;
+    p.querySelector('.state')!.className = 'state ' + a.state;
+    p.querySelector('.identity')!.textContent = d ? `${d.title} — ${d.reveal.label}` : 'Unclassified · three kinds of evidence decide';
+    const e = a.evidence;
+    const rows: Record<string, { text: string; conf: number }> = {
+      dimension: e.dimension
+        ? { text: `${e.dimension.value} of 8 sensor directions`, conf: e.dimension.confidence }
+        : { text: '— Witness Frame scan', conf: 0 },
+      structure: e.structure
+        ? {
+            text:
+              e.structure.reading.kind === 'discrete'
+                ? `${e.structure.reading.vertexCount} vertices · ${e.structure.reading.edgeCount} edges${e.structure.reading.regular ? ' · equal' : ''}`
+                : `continuous path · ${e.structure.reading.nonRepeating ? 'never repeats' : 'repeats'}`,
+            conf: e.structure.confidence,
+          }
+        : { text: '— parallax pair', conf: 0 },
+      dynamics: e.dynamics
+        ? { text: `λ ≈ ${e.dynamics.lambda.toFixed(3)} · ${e.dynamics.regime} · ${e.dynamics.rigid ? 'rigid' : 'flowing'}`, conf: e.dynamics.confidence }
+        : { text: '— Flow Probe', conf: 0 },
+    };
+    for (const [k, r] of Object.entries(rows)) {
+      const row = p.querySelector(`.ev[data-k="${k}"]`)!;
+      row.classList.toggle('ok', r.conf >= 0.6);
+      row.querySelector('.ev-value')!.textContent = r.text;
+      (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
+    }
+    (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
+  }
+
+  private anomalyAction(anomalyId: string, action: string, frame: Frame): void {
+    const { controls, issue } = this.deps;
+    const units = this.deps.store.latest?.units ?? frame.units;
+    const ofKind = (k: UnitKind) => units.filter((u) => u.kind === k).map((u) => u.id);
+    const send = (cmds: Command[]) => cmds.forEach((c) => void issue(c));
+    switch (action) {
+      case 'scan':
+        return send(controls.instrumentOrders(anomalyId, ofKind('witness_frame')));
+      case 'project':
+        return send(controls.instrumentOrders(anomalyId, ofKind('parallax_scout')));
+      case 'probe':
+        return send(controls.instrumentOrders(anomalyId, ofKind('flow_probe')));
+      case 'all':
+        return send(controls.instrumentOrders(anomalyId, units.map((u) => u.id)));
+      case 'plate':
+        return this.openPlate(anomalyId);
+      case 'focus':
+        return controls.focusAnomaly(anomalyId);
+    }
+  }
+
+  private renderFeed(): void {
+    const { store } = this.deps;
+    this.lastEventCount = store.events.length;
+    this.feed.innerHTML = '';
+    this.feed.append(h('div', 'panel-title', 'Chronicle'));
+    for (const ev of store.events.slice(-7)) {
+      const row = h('div', 'feed-row ' + ev.type);
+      row.append(h('span', 'feed-t', `${(ev.tick / 10).toFixed(0)}s`), h('span', 'feed-text', ev.text));
+      this.feed.append(row);
+    }
+  }
+
+  toast(message: string, kind: 'error' | 'info' | 'discovery' = 'info'): void {
+    const t = h('div', 'toast ' + kind, message);
+    this.toasts.append(t);
+    setTimeout(() => t.classList.add('gone'), 3800);
+    setTimeout(() => t.remove(), 4400);
+  }
+
+  // ---------------------------------------------------------------- modals
+
+  private show(cls: string, content: HTMLElement): void {
+    this.modal.className = 'modal ' + cls;
+    this.modalBody.innerHTML = '';
+    this.modalBody.append(content);
+  }
+
+  closeModal(): boolean {
+    if (this.modal.classList.contains('hidden')) return false;
+    this.modal.className = 'modal hidden';
+    this.openPlateId = null;
+    return true;
+  }
+
+  plateSvg(anomalyId: string): string | null {
+    const { store } = this.deps;
+    const a = store.latest?.anomalies.find((x) => x.id === anomalyId);
+    if (!a) return null;
+    return buildPlateSvg({
+      designation: a.designation,
+      sectorName: store.sectorName,
+      rulesVersion: store.rulesVersion,
+      anomaly: a,
+      observations: store.observationsFor(anomalyId),
+      discovery: a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined,
+    });
+  }
+
+  openPlate(anomalyId: string): void {
+    const svg = this.plateSvg(anomalyId);
+    if (!svg) return;
+    const wrap = h('div', 'plate-view');
+    const bar = h('div', 'plate-bar');
+    const a = this.deps.store.latest!.anomalies.find((x) => x.id === anomalyId)!;
+    const d = a.discoveryId ? this.deps.store.discoveries.get(a.discoveryId) : undefined;
+    const slug = (d?.name ?? a.designation).replace(/[^\w-]+/g, '-').toLowerCase();
+    const mk = (label: string, fn: () => void) => {
+      const b = h('button', 'action', label);
+      b.onclick = fn;
+      bar.append(b);
+    };
+    mk('Download SVG', () => download(`geometrica-${slug}.svg`, new Blob([this.plateSvg(anomalyId)!], { type: 'image/svg+xml' })));
+    mk('Download PNG', () => this.downloadPng(anomalyId, slug));
+    if (d) mk('Export discovery', () => download(`discovery-${slug}.json`, new Blob([JSON.stringify(this.discoveryExport(anomalyId), null, 2)], { type: 'application/json' })));
+    const holder = h('div', 'plate-svg');
+    holder.innerHTML = svg;
+    wrap.append(bar, holder);
+    this.show('plate', wrap);
+    this.openPlateId = anomalyId;
+    this.plateKey = this.plateStateKey(anomalyId);
+  }
+
+  private plateStateKey(anomalyId: string): string {
+    const { store } = this.deps;
+    return store.observationsFor(anomalyId).map((o) => o.id).join(',') + '|' + (store.discoveryFor(anomalyId)?.id ?? '');
+  }
+
+  private refreshPlate(): void {
+    const id = this.openPlateId!;
+    const key = this.plateStateKey(id);
+    if (key !== this.plateKey) this.openPlate(id);
+  }
+
+  /** The discovery as data: what a future branch proposal will carry. */
+  private discoveryExport(anomalyId: string): unknown {
+    const { store } = this.deps;
+    const d = store.discoveryFor(anomalyId)!;
+    const ids = new Set(Object.values(d.evidence));
+    return {
+      format: 'geometrica-discovery',
+      sectorId: store.sectorId,
+      discovery: d,
+      observations: store.observationsFor(anomalyId).filter((o) => ids.has(o.id)),
+    };
+  }
+
+  private downloadPng(anomalyId: string, slug: string): void {
+    const svg = this.plateSvg(anomalyId)!;
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 2000;
+      c.height = 2600;
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob((b) => b && download(`geometrica-${slug}.png`, b), 'image/png');
+    };
+    img.src = url;
+  }
+
+  openDiscoveries(): void {
+    const { store } = this.deps;
+    const list = h('div', 'list');
+    list.append(h('h2', '', 'Discoveries'));
+    const anomalies = store.latest?.anomalies ?? [];
+    if (anomalies.length === 0) list.append(h('p', 'muted', 'No contacts resolved yet. Follow the Witness Frame’s bearing.'));
+    for (const a of anomalies) {
+      const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
+      const row = h('div', 'list-row');
+      const n = store.observationsFor(a.id).length;
+      row.append(
+        h('div', 'list-main', d ? `${a.designation} · ${d.name}` : `${a.designation} · unclassified`),
+        h('div', 'list-sub', d ? `${d.family} — ${d.reveal.label}` : `${n} observation${n === 1 ? '' : 's'} recorded`),
+      );
+      row.onclick = () => this.openPlate(a.id);
+      list.append(row);
+    }
+    this.show('small', list);
+  }
+
+  openWorld(): void {
+    const { send } = this.deps;
+    const box = h('div', 'list');
+    box.append(h('h2', '', 'World'));
+    const saved = readSave();
+    box.append(
+      h('p', 'muted', saved ? `Browser save: tick ${saved.tick}${saved.savedAt ? ' · ' + new Date(saved.savedAt).toLocaleString() : ''}` : 'No browser save yet.'),
+      h('p', 'muted', 'A save is the seed plus every command you gave; loading replays it exactly.'),
+    );
+    const row = h('div', 'buttons');
+    const mk = (label: string, fn: () => void, primary = false) => {
+      const b = h('button', primary ? 'action primary' : 'action', label);
+      b.onclick = fn;
+      row.append(b);
+    };
+    mk('Save to browser', () => {
+      this.pendingSave = 'browser';
+      send({ kind: 'requestSave' });
+    }, true);
+    mk('Load browser save', () => {
+      const s = readSave();
+      if (!s) return this.toast('No browser save found.', 'error');
+      send({ kind: 'load', save: s });
+      this.closeModal();
+    });
+    mk('Download save file', () => {
+      this.pendingSave = 'download';
+      send({ kind: 'requestSave' });
+    });
+    const file = h('input');
+    file.type = 'file';
+    file.accept = 'application/json,.json';
+    file.style.display = 'none';
+    file.onchange = async () => {
+      const f = file.files?.[0];
+      if (!f) return;
+      try {
+        send({ kind: 'load', save: JSON.parse(await f.text()) as SaveFile });
+        this.closeModal();
+      } catch {
+        this.toast('That file is not a readable save.', 'error');
+      }
+    };
+    mk('Load save file', () => file.click());
+    mk('New game', () => {
+      if (confirm('Start a new world? Unsaved progress will be lost.')) {
+        send({ kind: 'newGame' });
+        this.closeModal();
+      }
+    });
+    box.append(row, file);
+    this.show('small', box);
+  }
+
+  private onSave(save: SaveFile): void {
+    const mode = this.pendingSave;
+    this.pendingSave = null;
+    if (mode === 'download') {
+      download(`geometrica-save-t${save.tick}.json`, new Blob([JSON.stringify({ ...save, savedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' }));
+    } else if (mode === 'browser') {
+      const ok = writeSave(save);
+      this.toast(ok ? `Saved at tick ${save.tick}.` : 'Browser storage is unavailable.', ok ? 'info' : 'error');
+      if (!this.modal.classList.contains('hidden')) this.openWorld();
+    } else if (mode === 'auto') {
+      if (save.commandLog.length > 0) writeSave(save);
+    }
+  }
+
+  openHelp(): void {
+    const box = h('div', 'list help');
+    box.innerHTML = `
+      <h2>How to play</h2>
+      <p class="muted">Fly instrument ships to distortions, gather three kinds of evidence, and let the rules classify what you found. Each classification draws a plate from your measurements.</p>
+      <table>
+        <tr><td>Left click / drag</td><td>select ships (Shift adds) · select an anomaly</td></tr>
+        <tr><td>Right drag · Q / E</td><td>orbit the camera</td></tr>
+        <tr><td>Wheel</td><td>zoom from one hull out to the sector map</td></tr>
+        <tr><td>Middle drag · WASD</td><td>pan</td></tr>
+        <tr><td>M</td><td>3D move: aim on the disc, hold Shift for height, click to commit</td></tr>
+        <tr><td>Right click</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
+        <tr><td>1–4 · Tab</td><td>select a ship · cycle and follow ships</td></tr>
+        <tr><td>F · X · Esc</td><td>focus selection · hold position · clear</td></tr>
+        <tr><td>Space · [ ]</td><td>pause · slower / faster</td></tr>
+      </table>
+      <h3>Instruments</h3>
+      <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
+      <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the pair's baseline.<br>
+      <b>Flow Probe</b> — dynamics: do nearby states diverge (Lyapunov exponent), and does the object keep its shape?</p>
+      <h3>For AI players</h3>
+      <p class="muted">The same game is exposed to agents as <code>window.geometrica</code>: <code>help()</code>, <code>getView()</code>, <code>order(cmd)</code>, <code>wait(ticks)</code>, <code>setSpeed(x)</code>, <code>observations()</code>, <code>discoveries()</code>, <code>plate(id)</code>. Agents see exactly what the HUD shows — nothing more.</p>`;
+    this.show('small', box);
+  }
+}

@@ -1,0 +1,186 @@
+import type {
+  AnomalyView,
+  Discovery,
+  GameEvent,
+  Observation,
+  SaveFile,
+  ServerMessage,
+  Signal,
+  Snapshot,
+  UnitView,
+  Vec3,
+} from '../shared/protocol';
+import { TICK_HZ } from '../shared/version';
+
+export interface InterpUnit extends UnitView {
+  ipos: Vec3;
+  iforward: Vec3;
+}
+
+export interface Frame {
+  tick: number;
+  time: number;
+  speed: number;
+  units: InterpUnit[];
+  anomalies: AnomalyView[];
+  signals: Signal[];
+}
+
+export type StoreEvent =
+  | { type: 'welcome' }
+  | { type: 'resync' }
+  | { type: 'event'; event: GameEvent }
+  | { type: 'observation'; observation: Observation }
+  | { type: 'discovery'; discovery: Discovery }
+  | { type: 'save'; save: SaveFile }
+  | { type: 'error'; message: string };
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+/**
+ * Client-side mirror of what the server has told us. Holds a short snapshot buffer and a
+ * render clock that runs one tick behind the newest snapshot, so motion interpolates
+ * smoothly between fixed ticks.
+ */
+export class ClientStore {
+  sectorName = '';
+  sectorId = '';
+  rulesVersion = 0;
+  private snapshots: Snapshot[] = [];
+  private renderTick = 0;
+  readonly observations = new Map<string, Observation>();
+  readonly discoveries = new Map<string, Discovery>();
+  events: GameEvent[] = [];
+  private listeners = new Set<(e: StoreEvent) => void>();
+  private requests = new Map<number, (r: { ok: boolean; error?: string }) => void>();
+  private requestCounter = 0;
+
+  get latest(): Snapshot | null {
+    return this.snapshots[this.snapshots.length - 1] ?? null;
+  }
+
+  get speed(): number {
+    return this.latest?.speed ?? 1;
+  }
+
+  on(cb: (e: StoreEvent) => void): () => void {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  private fire(e: StoreEvent): void {
+    for (const l of this.listeners) l(e);
+  }
+
+  /** Register a pending command; resolved when its commandResult arrives. */
+  track(): { requestId: number; result: Promise<{ ok: boolean; error?: string }> } {
+    const requestId = ++this.requestCounter;
+    const result = new Promise<{ ok: boolean; error?: string }>((resolve) => this.requests.set(requestId, resolve));
+    return { requestId, result };
+  }
+
+  apply(m: ServerMessage): void {
+    switch (m.kind) {
+      case 'welcome':
+        this.sectorName = m.sectorName;
+        this.sectorId = m.sectorId;
+        this.rulesVersion = m.rulesVersion;
+        this.fire({ type: 'welcome' });
+        return;
+      case 'snapshot':
+        this.pushSnapshot(m.snapshot);
+        return;
+      case 'event':
+        this.events.push(m.event);
+        if (this.events.length > 400) this.events.splice(0, this.events.length - 400);
+        this.fire({ type: 'event', event: m.event });
+        return;
+      case 'observation':
+        this.observations.set(m.observation.id, m.observation);
+        this.fire({ type: 'observation', observation: m.observation });
+        return;
+      case 'discovery':
+        this.discoveries.set(m.discovery.id, m.discovery);
+        this.fire({ type: 'discovery', discovery: m.discovery });
+        return;
+      case 'commandResult': {
+        if (m.requestId !== undefined) {
+          this.requests.get(m.requestId)?.({ ok: m.ok, error: m.error });
+          this.requests.delete(m.requestId);
+        }
+        if (!m.ok && m.error) this.fire({ type: 'error', message: m.error });
+        return;
+      }
+      case 'save':
+        this.fire({ type: 'save', save: m.save });
+        return;
+      case 'resync':
+        this.snapshots = [m.snapshot];
+        this.renderTick = m.snapshot.tick;
+        this.observations.clear();
+        this.discoveries.clear();
+        for (const o of m.observations) this.observations.set(o.id, o);
+        for (const d of m.discoveries) this.discoveries.set(d.id, d);
+        this.events = [...m.events];
+        this.fire({ type: 'resync' });
+        return;
+    }
+  }
+
+  private pushSnapshot(s: Snapshot): void {
+    const last = this.latest;
+    if (last && s.tick === last.tick) this.snapshots[this.snapshots.length - 1] = s;
+    else this.snapshots.push(s);
+    if (this.snapshots.length > 12) this.snapshots.splice(0, this.snapshots.length - 12);
+  }
+
+  /** Advance the render clock by real seconds. */
+  advance(dt: number): void {
+    const last = this.latest;
+    if (!last) return;
+    this.renderTick += dt * TICK_HZ * last.speed;
+    const target = last.tick - 1;
+    if (this.renderTick > last.tick) this.renderTick = last.tick;
+    if (this.renderTick < target - 2) this.renderTick = target;
+  }
+
+  frame(): Frame | null {
+    const s = this.snapshots;
+    if (s.length === 0) return null;
+    let a = s[0], b = s[s.length - 1];
+    for (let i = 0; i < s.length - 1; i++) {
+      if (s[i].tick <= this.renderTick && s[i + 1].tick >= this.renderTick) {
+        a = s[i];
+        b = s[i + 1];
+        break;
+      }
+    }
+    if (this.renderTick >= b.tick) a = b;
+    const t = b.tick === a.tick ? 1 : Math.min(1, Math.max(0, (this.renderTick - a.tick) / (b.tick - a.tick)));
+    const prevUnits = new Map(a.units.map((u) => [u.id, u]));
+    const units: InterpUnit[] = b.units.map((u) => {
+      const p = prevUnits.get(u.id) ?? u;
+      return { ...u, ipos: lerp3(p.pos, u.pos, t), iforward: lerp3(p.forward, u.forward, t) };
+    });
+    const prevAnoms = new Map(a.anomalies.map((x) => [x.id, x]));
+    const anomalies = b.anomalies.map((an) => {
+      const p = prevAnoms.get(an.id)?.projection;
+      const c = an.projection;
+      // Rigid discrete shadows interpolate cleanly; continuous trails just take the newest.
+      if (c && p && c.kind === 'discrete' && p.points.length === c.points.length && p.observationId === c.observationId) {
+        return { ...an, projection: { ...c, points: c.points.map((x, i) => lerp(p.points[i], x, t)) } };
+      }
+      return an;
+    });
+    return { tick: lerp(a.tick, b.tick, t), time: lerp(a.time, b.time, t), speed: b.speed, units, anomalies, signals: b.signals };
+  }
+
+  observationsFor(anomalyId: string): Observation[] {
+    return [...this.observations.values()].filter((o) => o.anomalyId === anomalyId);
+  }
+
+  discoveryFor(anomalyId: string): Discovery | undefined {
+    return [...this.discoveries.values()].find((d) => d.anomalyId === anomalyId);
+  }
+}

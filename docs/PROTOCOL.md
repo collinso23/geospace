@@ -1,0 +1,55 @@
+# Protocol and agent interface
+
+The full typed contract is `src/shared/protocol.ts`. Every client uses it: the human HUD,
+AI agents, and later remote clients.
+
+## Client → server
+
+| Message | Effect |
+|---|---|
+| `hello` | `welcome` + `resync` (full player-visible state) |
+| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` |
+| `setSpeed` `{ speed }` | 0 (pause), 0.5, 1, 2, 4 (max 8); solo worlds only |
+| `requestSave` | `save` — `{ format, rulesVersion, sectorId, seed, tick, commandLog }` |
+| `load` `{ save }` | rebuilds the world by replay, then `resync` |
+| `newGame` | fresh world, then `resync` |
+
+## Commands (high-level orders; all take game time)
+
+```ts
+{ type: 'move', unitIds, target: [x, y, z] }
+{ type: 'stop', unitIds }
+{ type: 'scan', unitId, anomalyId }                    // witness_frame
+{ type: 'projectionScan', unitIds: [a, b], anomalyId } // two parallax_scouts
+{ type: 'probe', unitId, anomalyId }                   // flow_probe
+```
+
+Instrument orders need a **resolved** anomaly: some ship must have come within its detect
+range. Commands are validated when submitted and applied at the start of the next tick.
+The command log, together with the seed, is the save.
+
+## Server → client
+
+- **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
+  live projection feed, bearing-only signals).
+- **As things happen:** `event`, `observation` and `discovery` messages.
+- **Never sent:** hidden anomaly specs. This is enforced by
+  `tests/session.test.ts › never leaks a hidden spec`.
+
+## `window.geometrica` (AI players)
+
+`help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
+`discoveries()`, `plate(id)`.
+
+It's the same protocol and the same masked view as the HUD. A minimal agent:
+
+```js
+const g = window.geometrica;
+g.setSpeed(4);
+const v = g.getView();
+const s = v.signals[0];                     // a bearing, no distance
+const wf = v.units.find(u => u.id === 'wf-1');
+await g.order({ type: 'move', unitIds: v.units.map(u => u.id),
+                target: wf.pos.map((x, i) => x + s.bearing[i] * 250) });
+await g.wait(100);                          // until something resolves, then deploy instruments
+```

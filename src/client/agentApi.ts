@@ -1,0 +1,91 @@
+import type { ClientMessage, Command } from '../shared/protocol';
+import type { ClientStore } from './store';
+
+// The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
+// same masked view — an agent can't learn anything a human player couldn't.
+
+const HELP = `GEOMETRICA · prototype 1 — agent interface (window.geometrica)
+
+You command four ships in one sector. Distortions ("anomalies") hide objects whose true
+nature is unknown. Gather three kinds of evidence per anomaly; deterministic rules then
+classify it and reveal what it is.
+
+Read:
+  getView()            → tick, speed, units (id, kind, pos, order), anomalies (evidence,
+                         discovery), signals (bearing-only), recentEvents
+  observations(id?)    → full instrument readings, optionally for one anomaly
+  discoveries()        → classified anomalies with revealed identity
+  plate(anomalyId)     → the anomaly's field-guide plate as an SVG string
+
+Act (all orders are high-level and take game time):
+  order({type:'move', unitIds:[...], target:[x,y,z]})
+  order({type:'stop', unitIds:[...]})
+  order({type:'scan', unitId:'wf-1', anomalyId})                 Witness Frame · dimension
+  order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   Parallax pair · shadow
+  order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
+  → each returns Promise<{ok, error?}>
+
+Time:
+  setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
+
+Hints: anomalies must be resolved (within a ship's detect range) before instruments can
+target them. Signals give a bearing from the Witness Frame, not a distance.`;
+
+export interface AgentDeps {
+  store: ClientStore;
+  send(m: ClientMessage): void;
+  issue(cmd: Command): Promise<{ ok: boolean; error?: string }>;
+  plate(anomalyId: string): string | null;
+}
+
+export function installAgentApi(deps: AgentDeps): void {
+  const { store } = deps;
+  const api = {
+    version: 'prototype-1',
+    help: () => HELP,
+    getView() {
+      const s = store.latest;
+      if (!s) return null;
+      return {
+        tick: s.tick,
+        time: s.time,
+        speed: s.speed,
+        units: s.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, order: u.order })),
+        anomalies: s.anomalies.map((a) => {
+          const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
+          return {
+            id: a.id,
+            designation: a.designation,
+            pos: a.pos,
+            radius: a.radius,
+            state: a.state,
+            evidence: a.evidence,
+            discovery: d ? { name: d.name, title: d.title, family: d.family, identity: d.reveal.label } : null,
+          };
+        }),
+        signals: s.signals,
+        recentEvents: store.events.slice(-15).map((e) => `[t${e.tick}] ${e.text}`),
+      };
+    },
+    order: (cmd: Command) => deps.issue(cmd),
+    setSpeed: (speed: number) => deps.send({ kind: 'setSpeed', speed }),
+    wait(ticks: number, timeoutMs = 120_000): Promise<number> {
+      const goal = (store.latest?.tick ?? 0) + ticks;
+      const started = Date.now();
+      return new Promise((resolve) => {
+        const iv = setInterval(() => {
+          const t = store.latest?.tick ?? 0;
+          if (t >= goal || Date.now() - started > timeoutMs) {
+            clearInterval(iv);
+            resolve(t);
+          }
+        }, 50);
+      });
+    },
+    observations: (anomalyId?: string) =>
+      anomalyId ? store.observationsFor(anomalyId) : [...store.observations.values()],
+    discoveries: () => [...store.discoveries.values()],
+    plate: (anomalyId: string) => deps.plate(anomalyId),
+  };
+  (window as unknown as { geometrica: typeof api }).geometrica = api;
+}
