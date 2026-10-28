@@ -25,7 +25,7 @@ Act (all orders are high-level and take game time):
                                                  dimension; deep = closer + longer, hears faint directions
   order({type:'positionPair', unitIds:['ps-1','ps-2'], anomalyId,
          view:{azimuth, elevation, roll}})        Parallax pair holds a view (radians);
-                                                 anomaly.pair shows its clarity live
+                                                 anomaly.pair shows its clarity and watchedSeconds live
   order({type:'capture', anomalyId})              record the live pair's current shadow
   order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   shortcut: view from
                                                  where the scouts are, capture once

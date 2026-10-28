@@ -1,8 +1,9 @@
-import type { AnomalyView, ClientMessage, Command, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
+import type { AnomalyView, ClientMessage, Command, InstrumentKind, Observation, OrderView, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
 import { SPEEDS } from '../../shared/protocol';
 import { viewFrom } from '../../sim/instruments/projection';
 import type { Controls } from '../input/controls';
-import { keymap } from '../input/keymap';
+import { MAX_GROUP_SIZE } from '../input/groups';
+import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { buildKeybinds } from './keybinds';
@@ -18,6 +19,33 @@ const ROLE: Record<UnitKind, string> = {
 };
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Projecting', probe: 'Probing' };
+
+type Slot = 'dimension' | 'structure' | 'dynamics';
+const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe: 'dynamics', projectionScan: 'structure', positionPair: 'structure' };
+const SLOT_OF_INSTRUMENT: Record<InstrumentKind, Slot> = { spatial_analyzer: 'dimension', projection: 'structure', dynamics_probe: 'dynamics' };
+
+/** The order working on each evidence row of an anomaly right now, if any. */
+function activeRows(anomalyId: string, units: UnitView[]): Partial<Record<Slot, OrderView>> {
+  const out: Partial<Record<Slot, OrderView>> = {};
+  for (const u of units) {
+    const o = u.order;
+    const slot = o && o.anomalyId === anomalyId ? SLOT_OF_ORDER[o.type] : undefined;
+    if (o && slot) out[slot] = o;
+  }
+  return out;
+}
+
+/** What an instrument is doing, on its own clock — never anything about the object. */
+function activity(o: OrderView, again: boolean): string {
+  const pct = `${Math.round(o.progress * 100)}%`;
+  const doing = again ? 're-measuring' : 'measuring';
+  if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring' ? `${doing} · ${pct}` : `${doing} · instrument en route`;
+  if (o.phase === 'calibrating') return `scouts calibrating · ${pct}`;
+  if (o.phase === 'live') return 'live shadow · capture to record';
+  return 'scouts en route';
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export interface HudDeps {
   store: ClientStore;
@@ -77,6 +105,10 @@ export class Hud {
   private pendingSave: 'browser' | 'download' | 'auto' | null = null;
   private openPlateId: string | null = null;
   private plateKey = '';
+  /** Outcome of the last re-measure per anomaly row ("new reading kept" …), until that row's next measurement. */
+  private readonly rowNotes = new Map<string, string>();
+  /** Re-measures waiting for the snapshot that shows which reading the slot kept. */
+  private pendingNotes: { anomalyId: string; slot: Slot; observationId: string; tick: number }[] = [];
 
   constructor(root: HTMLElement, private readonly deps: HudDeps) {
     const top = h('div', 'topbar');
@@ -122,6 +154,11 @@ export class Hud {
     root.append(top, this.fleet, this.anomalyPanel, this.feed, this.toasts, this.hint, this.modal);
 
     deps.store.on((e) => {
+      if (e.type === 'observation') this.noteObservation(e.observation);
+      if (e.type === 'resync') {
+        this.rowNotes.clear();
+        this.pendingNotes = [];
+      }
       if (e.type === 'error') this.toast(e.message, 'error');
       if (e.type === 'save') this.onSave(e.save);
       if (e.type === 'welcome') this.sector.textContent = deps.store.sectorName;
@@ -143,6 +180,7 @@ export class Hud {
     this.clock.textContent = `t ${frame.time.toFixed(1)} s · tick ${Math.floor(frame.tick)}`;
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
     this.renderFleet(frame.units, frame.anomalies);
+    this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
     this.hint.textContent = keymap.fill(
@@ -151,7 +189,7 @@ export class Hud {
         : controls.gizmo
           ? 'Move: aim on the disc · wheel or Shift-drag for height · {key:matchHeight}: match the selected anomaly · click to commit · right-click cancels'
           : controls.selection.size > 0
-            ? '{key:moveMode} move · right-click quick move · Shift + right-drag: move with height · {key:stop} hold · {key:focus} focus'
+            ? '{key:moveMode} move · right-click quick move · Shift + right-drag: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : 'Click or drag to select ships · right-drag turn · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
     );
     if (this.openPlateId) this.refreshPlate();
@@ -175,10 +213,10 @@ export class Hud {
     if (this.fleet.childElementCount !== units.length + 1) {
       this.fleet.innerHTML = '';
       this.fleet.append(h('div', 'panel-title', 'Fleet'));
-      units.forEach((u, i) => {
+      units.forEach((u) => {
         const c = h('div', 'card');
         c.dataset.id = u.id;
-        c.innerHTML = `<div class="card-head"><span class="key">${i + 1}</span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
+        c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
         c.onclick = (e) => controls.select([u.id], e.shiftKey);
         c.ondblclick = () => controls.focusUnits([u.id], true, 'fleet card');
         this.fleet.append(c);
@@ -188,9 +226,33 @@ export class Hud {
       const c = this.fleet.children[i + 1] as HTMLElement;
       c.classList.toggle('selected', controls.selection.has(u.id));
       c.querySelector('.name')!.textContent = u.name;
+      const groups = controls.groups.groupsOf(u.id).join(' ');
+      const badges = c.querySelector('.groups') as HTMLElement;
+      if (badges.dataset.g !== groups) {
+        badges.dataset.g = groups;
+        badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key">${n}</span>`).join('') : '';
+      }
       c.querySelector('.role')!.textContent = ROLE[u.kind];
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
+    });
+  }
+
+  /** A new reading for a slot that already had one: once the next snapshot lands, say which was kept. */
+  private noteObservation(o: Observation): void {
+    const slot = SLOT_OF_INSTRUMENT[o.instrument];
+    const before = this.deps.store.latest?.anomalies.find((a) => a.id === o.anomalyId)?.evidence[slot];
+    if (before) this.pendingNotes.push({ anomalyId: o.anomalyId, slot, observationId: o.id, tick: o.tick });
+  }
+
+  private resolveNotes(): void {
+    const latest = this.deps.store.latest;
+    if (!latest) return;
+    this.pendingNotes = this.pendingNotes.filter((n) => {
+      if (latest.tick <= n.tick) return true;
+      const kept = latest.anomalies.find((a) => a.id === n.anomalyId)?.evidence[n.slot]?.observationId === n.observationId;
+      this.rowNotes.set(`${n.anomalyId}:${n.slot}`, kept ? 'new reading kept' : 'your earlier reading was stronger, kept it');
+      return false;
     });
   }
 
@@ -208,9 +270,9 @@ export class Hud {
       p.innerHTML = `
         <div class="panel-title"><span class="des"></span><span class="state"></span></div>
         <div class="identity"></div>
-        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"></div><div class="conf"><i></i></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"></div><div class="conf"><i></i></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"></div><div class="conf"><i></i></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-why"></div></div>
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
@@ -252,7 +314,7 @@ export class Hud {
         : `Provisionally ${d.plainName} — some evidence could mislead`;
     const e = a.evidence;
     type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
-    const rows: Record<string, Row> = {
+    const rows: Record<Slot, Row> = {
       dimension: e.dimension
         ? { text: `${e.dimension.value} of 8 sensor directions`, conf: e.dimension.confidence, grade: e.dimension.grade, why: e.dimension.reasons }
         : { text: '— Witness Frame scan', conf: 0, why: [] },
@@ -276,12 +338,27 @@ export class Hud {
           }
         : { text: '— Flow Probe', conf: 0, why: [] },
     };
-    for (const [k, r] of Object.entries(rows)) {
+    // Each row shows only what was earned: unknown (redacted) → measuring → revealed → re-measuring.
+    const active = activeRows(a.id, frame.units);
+    for (const [k, r] of Object.entries(rows) as [Slot, Row][]) {
       const row = p.querySelector(`.ev[data-k="${k}"]`)!;
+      const o = active[k];
+      const working = !!o && o.phase !== 'live'; // a live view waits on the player; it isn't measuring
+      const earned = r.grade !== undefined;
+      const noteKey = `${a.id}:${k}`;
+      if (working) this.rowNotes.delete(noteKey);
+      const state = earned ? (working ? 'remeasuring' : 'revealed') : o ? 'measuring' : 'unknown';
+      for (const s of ['unknown', 'measuring', 'remeasuring'] as const) row.classList.toggle(s, state === s);
       row.classList.toggle('ok', r.grade === 'good');
       row.classList.toggle('weak', r.grade === 'weak');
-      row.querySelector('.ev-value')!.textContent = r.text;
-      row.querySelector('.ev-why')!.textContent = r.why.join(' · ');
+      row.querySelector('.ev-text')!.textContent = earned ? r.text : '';
+      (row.querySelector('.redact i') as HTMLElement).style.width = `${Math.round((o?.progress ?? 0) * 100)}%`;
+      let status = '';
+      if (state === 'unknown') status = r.text; // which instrument informs this row
+      else if (state !== 'revealed') status = activity(o!, earned);
+      else status = this.rowNotes.get(noteKey) ?? (o ? activity(o, true) : '');
+      row.querySelector('.ev-status')!.textContent = status;
+      row.querySelector('.ev-why')!.textContent = earned ? r.why.join(' · ') : '';
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
     }
     (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
@@ -310,7 +387,8 @@ export class Hud {
       return;
     }
     const points = pair.apparentPoints !== undefined ? `${pair.apparentPoints} distinct points · ` : '';
-    state.textContent = pair.phase === 'calibrating' ? 'calibrating' : `${points}clarity ${Math.round(pair.clarity * 100)}%`;
+    const watching = pair.watchedSeconds !== undefined ? ` · watching ${clock(pair.watchedSeconds)}` : '';
+    state.textContent = (pair.phase === 'calibrating' ? 'calibrating' : `${points}clarity ${Math.round(pair.clarity * 100)}%`) + watching;
     hint.textContent =
       pair.phase === 'calibrating'
         ? 'Holding still to calibrate…'
@@ -602,6 +680,7 @@ export class Hud {
 
   openHelp(): void {
     const k = (a: Parameters<typeof keymap.label>[0]) => keymap.label(a);
+    const m = (r: ModifierRole) => modifierLabel(keymap.modifier(r));
     const box = h('div', 'list help');
     box.innerHTML = `
       <h2>How to play</h2>
@@ -615,7 +694,9 @@ export class Hud {
         <tr><td>${k('moveMode')}</td><td>3D move: aim on the disc, wheel or Shift-drag for height, ${k('matchHeight')} matches the selected anomaly, click to commit</td></tr>
         <tr><td>Right click</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
         <tr><td>Shift + right drag</td><td>move with height: press where to go, drag up or down, release</td></tr>
-        <tr><td>${k('ship1')}–${k('ship4')} · ${k('cycleShips')}</td><td>select a ship · cycle and follow ships</td></tr>
+        <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
+        <tr><td>${m('groupSet')} / ${m('groupAdd')} + number</td><td>set a group from the selection · add the selection to a group (up to ${MAX_GROUP_SIZE} ships each)</td></tr>
+        <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>

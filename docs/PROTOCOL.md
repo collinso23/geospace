@@ -31,7 +31,7 @@ The command log, together with the seed, is the save.
 ## Server → client
 
 - **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
-  live projection feed, bearing-only signals).
+  live projection feed with the pair's clarity and watch time, bearing-only signals).
 - **As things happen:** `event`, `observation` and `discovery` messages.
 - **Never sent:** hidden anomaly specs. This is enforced by
   `tests/session.test.ts › never leaks a hidden spec`.

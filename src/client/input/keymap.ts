@@ -4,12 +4,16 @@
  * the same place on any layout and Shift can't change which key was released.
  */
 
+type GroupDigit = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+/** Control-group keys: group1 … group9. */
+export type GroupAction = `group${GroupDigit}`;
+
 export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight'
   | 'focus' | 'topDown' | 'sideOn'
   | 'moveMode' | 'matchHeight' | 'capture' | 'stop' | 'clear'
-  | 'ship1' | 'ship2' | 'ship3' | 'ship4' | 'cycleShips'
+  | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'keys' | 'markCamera';
 
@@ -37,11 +41,13 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'capture', group: 'Orders', label: 'Capture the live shadow', defaults: ['KeyC'] },
   { id: 'stop', group: 'Orders', label: 'Hold position', defaults: ['KeyX'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
-  { id: 'ship1', group: 'Ships', label: 'Select ship 1', defaults: ['Digit1'] },
-  { id: 'ship2', group: 'Ships', label: 'Select ship 2', defaults: ['Digit2'] },
-  { id: 'ship3', group: 'Ships', label: 'Select ship 3', defaults: ['Digit3'] },
-  { id: 'ship4', group: 'Ships', label: 'Select ship 4', defaults: ['Digit4'] },
-  { id: 'cycleShips', group: 'Ships', label: 'Cycle and follow ships', defaults: ['Tab'] },
+  ...Array.from({ length: 9 }, (_, i): ActionInfo => ({
+    id: `group${i + 1}` as GroupAction,
+    group: 'Control groups',
+    label: `Group ${i + 1}`,
+    defaults: [`Digit${i + 1}`],
+  })),
+  { id: 'cycleShips', group: 'Control groups', label: 'Cycle and follow ships', defaults: ['Tab'] },
   { id: 'pause', group: 'Time', label: 'Pause', defaults: ['Space'] },
   { id: 'slower', group: 'Time', label: 'Slower', defaults: ['BracketLeft', 'Minus'] },
   { id: 'faster', group: 'Time', label: 'Faster', defaults: ['BracketRight', 'Equal'] },
@@ -53,16 +59,39 @@ export const ACTIONS: readonly ActionInfo[] = [
 /** Actions that work while their key is held, rather than once per press. */
 export const HELD: ReadonlySet<Action> = new Set<Action>(['panForward', 'panBack', 'panLeft', 'panRight', 'rise', 'sink', 'turnLeft', 'turnRight']);
 
+/** 1–9 for a control-group action, 0 for anything else. */
+export function groupNumber(a: Action): number {
+  const m = /^group(\d)$/.exec(a);
+  return m ? Number(m[1]) : 0;
+}
+
+export type Modifier = 'Control' | 'Shift' | 'Alt';
+export const MODIFIERS: readonly Modifier[] = ['Control', 'Shift', 'Alt'];
+/** What a modifier does with a control-group key. */
+export type ModifierRole = 'groupSet' | 'groupAdd';
+export const MODIFIER_ROLES: readonly { id: ModifierRole; label: string; defaults: Modifier }[] = [
+  { id: 'groupSet', label: 'Hold to set a group from the selection', defaults: 'Control' },
+  { id: 'groupAdd', label: 'Hold to add the selection to a group', defaults: 'Shift' },
+];
+
+export const modifierLabel = (m: Modifier): string => (m === 'Control' ? 'Ctrl' : m);
+
 /** Each action has this many key slots. */
 export const SLOTS = 2;
 
-/** Modifiers stay modifiers (Shift adds to a selection and sets height); they can't be bound. */
+/**
+ * Modifiers stay modifiers (Shift adds to a selection and sets height; the control-group
+ * modifiers are chosen separately); they can't be bound to actions.
+ */
 const RESERVED = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight']);
 
 const STORAGE_KEY = 'geometrica.keys';
+/** Where the modifier choices sit inside the saved bindings. */
+const MODIFIER_KEY = '@modifiers';
 
 const NAMED: Record<string, string> = {
   Space: 'Space', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: 'Backspace', Delete: 'Delete',
+  ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt',
   BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Slash: '/', Backslash: '\\',
   Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Backquote: '`', CapsLock: 'Caps Lock',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
@@ -83,6 +112,7 @@ export class Keymap {
   private readonly bindings = new Map<Action, string[]>();
   private readonly byCode = new Map<string, Action>();
   private readonly listeners: (() => void)[] = [];
+  private readonly modifiers = new Map<ModifierRole, Modifier>();
 
   constructor() {
     this.load();
@@ -108,9 +138,33 @@ export class Keymap {
     return keys.length ? keys.map(codeLabel).join(' / ') : 'unbound';
   }
 
-  /** Replace {key:action} tokens in UI text with the current key labels. */
+  /** Replace {key:action} and {mod:role} tokens in UI text with the current bindings. */
   fill(text: string): string {
-    return text.replace(/\{key:(\w+)\}/g, (_, a: string) => this.keysFor(a as Action).map(codeLabel)[0] ?? 'unbound');
+    return text
+      .replace(/\{key:(\w+)\}/g, (_, a: string) => this.keysFor(a as Action).map(codeLabel)[0] ?? 'unbound')
+      .replace(/\{mod:(\w+)\}/g, (_, r: string) => modifierLabel(this.modifier(r as ModifierRole)));
+  }
+
+  modifier(role: ModifierRole): Modifier {
+    return this.modifiers.get(role) ?? 'Control';
+  }
+
+  /** Is this role's modifier held during the key event? */
+  modifierHeld(role: ModifierRole, e: { ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): boolean {
+    const m = this.modifier(role);
+    return m === 'Control' ? e.ctrlKey : m === 'Shift' ? e.shiftKey : e.altKey;
+  }
+
+  /**
+   * Choose a role's modifier. Two roles can't share one, so a role that had it takes this
+   * role's old modifier; that role is returned so the menu can say so.
+   */
+  setModifier(role: ModifierRole, m: Modifier): ModifierRole | null {
+    const other = MODIFIER_ROLES.find((r) => r.id !== role && this.modifier(r.id) === m)?.id ?? null;
+    if (other) this.modifiers.set(other, this.modifier(role));
+    this.modifiers.set(role, m);
+    this.changed();
+    return other;
   }
 
   canBind(code: string): boolean {
@@ -141,6 +195,7 @@ export class Keymap {
 
   reset(): void {
     for (const a of ACTIONS) this.bindings.set(a.id, padded(a.defaults));
+    for (const r of MODIFIER_ROLES) this.modifiers.set(r.id, r.defaults);
     this.changed();
   }
 
@@ -156,7 +211,7 @@ export class Keymap {
   private changed(): void {
     this.index();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(this.bindings)));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...Object.fromEntries(this.bindings), [MODIFIER_KEY]: Object.fromEntries(this.modifiers) }));
     } catch {
       /* best-effort: the binds still work for this session */
     }
@@ -174,6 +229,11 @@ export class Keymap {
       const keys = saved[a.id];
       const valid = Array.isArray(keys) && keys.every((k) => typeof k === 'string');
       this.bindings.set(a.id, padded(valid ? (keys as string[]) : a.defaults));
+    }
+    const mods = (saved[MODIFIER_KEY] ?? {}) as Record<string, unknown>;
+    for (const r of MODIFIER_ROLES) {
+      const m = mods[r.id];
+      this.modifiers.set(r.id, MODIFIERS.includes(m as Modifier) ? (m as Modifier) : r.defaults);
     }
     this.index();
   }

@@ -25,7 +25,8 @@ function orderView(u: Unit): OrderView | null {
       progress: o.phase === 'calibrating' ? round(Math.min(1, o.ticks / cal), 3) : o.phase === 'live' ? 1 : 0,
     };
   }
-  const need = Math.round(UNIT_STATS[u.kind].duration * TICK_HZ);
+  // A scan's length depends on its depth; the other instruments have one duration.
+  const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
   return {
     type: o.type,
     phase: o.phase,
@@ -41,6 +42,8 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   const phase = p.order.phase === 'live' ? 'live' : p.order.phase === 'calibrating' ? 'calibrating' : 'travel';
   const pair: LivePair = { unitIds: [p.leader.id, p.follower.id], phase, view: { ...p.order.view }, clarity: 0 };
   if (phase === 'travel') return { pair };
+  // The player's own watch so far, on the same clock capture() grades with.
+  pair.watchedSeconds = round((world.tick - p.order.watchFrom) / TICK_HZ, 1);
   const shadow = castShadow(an.model, viewBasis(an.model.n, p.order.view));
   const s = an.model.structure();
   const c = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);

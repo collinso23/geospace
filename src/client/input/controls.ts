@@ -5,7 +5,8 @@ import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
-import { HELD, codeLabel, keymap, type Action } from './keymap';
+import { ControlGroups } from './groups';
+import { HELD, codeLabel, groupNumber, keymap, type Action } from './keymap';
 
 const DRAG_PX = 5;
 /** A right-click only counts as an order if it is quick; slower presses are camera intent. */
@@ -15,6 +16,8 @@ const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
 const INPUT_LOG_SIZE = 300;
 /** Wheel events closer together than this are one burst in the input log. */
 const WHEEL_BURST_GAP_MS = 250;
+/** A group key pressed twice within this also brings the camera to the group. */
+const DOUBLE_TAP_MS = 300;
 
 export interface InputLogEntry {
   t: number;
@@ -39,6 +42,7 @@ export interface ControlHooks {
   selectionChanged(): void;
   openHelp(): void;
   openKeys(): void;
+  toast(message: string, kind?: 'info' | 'error'): void;
   closeModal(): boolean;
   /** B: save the recent camera history for debugging. */
   markIncident(): void;
@@ -52,6 +56,7 @@ export interface ControlHooks {
  */
 export class Controls {
   readonly selection = new Set<string>();
+  readonly groups = new ControlGroups();
   selectedAnomaly: string | null = null;
   /** Ring buffer of raw input transitions — for diagnosing playtest glitches. */
   readonly inputLog: InputLogEntry[] = [];
@@ -77,6 +82,7 @@ export class Controls {
   private lastWheel = -Infinity;
   private viewport = '';
   private hadFocus = false;
+  private lastGroupTap = { n: 0, t: 0 };
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -546,6 +552,30 @@ export class Controls {
     }
   }
 
+  // ---------------------------------------------------------------- control groups
+
+  /** A group key: set or add with the bound modifier, otherwise recall (twice: bring the camera). */
+  private groupKey(n: number, mode: 'set' | 'add' | 'select'): void {
+    if (mode !== 'select') {
+      const ids = [...this.selection];
+      const r = mode === 'set' ? this.groups.set(n, ids) : this.groups.add(n, ids);
+      this.log('group', `${mode} ${n}: ${r.message}`);
+      this.hooks.toast(r.message, r.ok ? 'info' : 'error');
+      return;
+    }
+    const live = this.lastFrame ? new Set(this.lastFrame.units.map((u) => u.id)) : undefined;
+    const ids = this.groups.members(n, live);
+    if (ids.length === 0) {
+      const key = codeLabel(keymap.keysFor(`group${n}` as Action)[0] ?? '');
+      this.hooks.toast(keymap.fill(`Group ${n} is empty. Select ships and press {mod:groupSet} + ${key} to set it.`));
+      return;
+    }
+    this.select(ids);
+    const now = performance.now();
+    if (this.lastGroupTap.n === n && now - this.lastGroupTap.t < DOUBLE_TAP_MS) this.focusUnits(ids, ids.length === 1, `group ${n}`);
+    this.lastGroupTap = { n, t: now };
+  }
+
   // ---------------------------------------------------------------- keyboard
 
   private onKey(e: KeyboardEvent): void {
@@ -556,10 +586,19 @@ export class Controls {
       this.resetHeld('escape');
       if (this.hooks.closeModal()) return;
     }
-    // Leave browser and system shortcuts (Ctrl+R, Ctrl+C, …) to the browser.
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const action = keymap.action(e.code);
+    const group = action ? groupNumber(action) : 0;
+    const setting = group > 0 && keymap.modifierHeld('groupSet', e);
+    const adding = group > 0 && !setting && keymap.modifierHeld('groupAdd', e);
+    // Leave browser and system shortcuts (Ctrl+R, Ctrl+C, …) to the browser, except a group
+    // key with its bound modifier.
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !setting && !adding) return;
     if (!action) return;
+    if (group > 0) {
+      e.preventDefault(); // where the browser allows it, Ctrl + number stays in the game
+      this.groupKey(group, setting ? 'set' : adding ? 'add' : 'select');
+      return;
+    }
     if (HELD.has(action)) {
       if (!this.keys.has(e.code)) this.log('keydown', codeLabel(e.code));
       this.keys.add(e.code);
@@ -627,14 +666,6 @@ export class Controls {
         const next = units[(cur + 1) % units.length];
         this.select([next.id]);
         this.focusUnits([next.id], true, key);
-        break;
-      }
-      case 'ship1':
-      case 'ship2':
-      case 'ship3':
-      case 'ship4': {
-        const u = (this.store.latest?.units ?? [])[Number(action.slice(4)) - 1];
-        if (u) this.select([u.id], e.shiftKey);
         break;
       }
     }

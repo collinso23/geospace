@@ -43,6 +43,7 @@ const controls = new Controls(canvas, view, store, {
   selectionChanged: () => {},
   openHelp: () => hud.openHelp(),
   openKeys: () => hud.openKeys(),
+  toast: (message, kind) => hud.toast(message, kind),
   closeModal: () => hud.closeModal(),
   markIncident: () => {
     const n = recorder.mark(store.latest?.tick ?? 0, view.rig, controls.heldInput(), controls.inputLog);
@@ -104,7 +105,11 @@ store.on((e) => {
 // Frame the fleet whenever a world (re)starts — or restore the camera after a dev reload.
 store.on((e) => {
   if (e.type !== 'resync') return;
-  if (resume && (store.latest?.tick ?? 0) > 0) {
+  // Control groups survive reloads and loaded saves; a new world starts without any.
+  const tick = store.latest?.tick ?? 0;
+  if (tick > 0) controls.groups.load(store.sectorId);
+  else if (!resume) controls.groups.clear(store.sectorId);
+  if (resume && tick > 0) {
     const c = resume.cam;
     view.rig.set(new THREE.Vector3(...c.target), c.distance, c.yaw, c.pitch);
     if (resume.speed !== 1) setSpeed(resume.speed);
@@ -137,7 +142,7 @@ function loop(now: number): void {
       dt,
     );
     recorder.sample(now, view.rig, controls.heldInput());
-    labels.update(frame, view, controls.selection, store.discoveries);
+    labels.update(frame, view, controls.selection, store.discoveries, (id) => controls.groups.groupsOf(id));
     hud.update(frame, dt);
   }
   companion.tick(dt);

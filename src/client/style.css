@@ -55,6 +55,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .card.selected { border-color: var(--gold-dim); background: rgba(227, 189, 107, 0.06); }
 .card-head { display: flex; gap: 8px; align-items: baseline; }
 .card .key { font-size: 10px; color: var(--faint); border: 1px solid var(--faint); border-radius: 3px; padding: 0 4px; }
+.card .groups { display: inline-flex; gap: 3px; }
+.card .groups:empty { display: none; }
 .card .name { font-weight: 600; }
 .card.selected .name { color: var(--gold); }
 .card .role { font-size: 11px; color: var(--muted); }
@@ -79,6 +81,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ev.weak .conf i { background: #ffb37a; }
 .ev-why { grid-column: 1 / -1; font-size: 11px; line-height: 1.35; color: #ffb37a; }
 .ev-why:empty { display: none; }
+.ev-status { grid-column: 1 / -1; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ev-status:empty { display: none; }
+.ev.measuring .ev-status, .ev.remeasuring .ev-status { color: var(--cyan); }
+/* Unearned evidence is redacted, not described; a measurement fills the bar on the instrument's own clock. */
+.redact { display: none; position: relative; width: 78%; height: 0.95em; vertical-align: middle; background: rgba(86, 98, 124, 0.38); border-radius: 2px; overflow: hidden; }
+.redact i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(143, 220, 255, 0.4); transition: width 0.2s linear; }
+.ev.unknown .redact, .ev.measuring .redact { display: inline-block; }
 .state.provisional { color: #ffb37a; }
 .label.anomaly.provisional { color: #ffb37a; }
 .conf { grid-column: 2; height: 2px; background: rgba(255, 255, 255, 0.06); }
@@ -155,6 +164,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .kb-clear { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 4px; width: 20px; }
 .kb-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; }
 .kb-status { margin: 0; min-height: 1.4em; color: var(--cyan); }
+.kb-mod { min-width: 52px; margin-right: 4px; background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 3px 8px; cursor: pointer; color: var(--muted); }
+.kb-mod.on { border-color: var(--gold); color: var(--gold); }
 .plate-bar { display: flex; gap: 6px; padding: 2px 34px 8px 2px; }
 .plate-svg svg { display: block; height: min(86vh, 1300px); width: auto; max-width: 92vw; }
 

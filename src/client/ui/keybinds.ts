@@ -1,4 +1,4 @@
-import { ACTIONS, SLOTS, codeLabel, keymap, type Action } from '../input/keymap';
+import { ACTIONS, MODIFIERS, MODIFIER_ROLES, SLOTS, codeLabel, keymap, modifierLabel, type Action } from '../input/keymap';
 
 const labelOf = (a: Action) => ACTIONS.find((x) => x.id === a)?.label ?? a;
 
@@ -59,6 +59,31 @@ export function buildKeybinds(): HTMLElement {
       }
       table!.append(row);
     }
+    body.append(h('h3', '', 'Control group modifiers'));
+    const mods = h('table');
+    for (const r of MODIFIER_ROLES) {
+      const row = h('tr');
+      row.append(h('td', '', r.label));
+      const cell = h('td');
+      cell.colSpan = SLOTS;
+      const wrap = h('span', 'kb-cell');
+      for (const m of MODIFIERS) {
+        const b = h('button', `kb-mod${keymap.modifier(r.id) === m ? ' on' : ''}`, modifierLabel(m));
+        b.onclick = () => {
+          listening = null;
+          const other = keymap.setModifier(r.id, m);
+          const swapped = MODIFIER_ROLES.find((x) => x.id === other);
+          status.textContent =
+            `${modifierLabel(m)}: ${r.label.toLowerCase()}.` +
+            (swapped ? ` ${modifierLabel(keymap.modifier(swapped.id))}: ${swapped.label.toLowerCase()}.` : '');
+        };
+        wrap.append(b);
+      }
+      cell.append(wrap);
+      row.append(cell);
+      mods.append(row);
+    }
+    body.append(mods);
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -76,7 +101,7 @@ export function buildKeybinds(): HTMLElement {
       return;
     }
     if (!keymap.canBind(e.code)) {
-      status.textContent = `${codeLabel(e.code)} stays a modifier: it adds to selections and sets height.`;
+      status.textContent = `${codeLabel(e.code)} is a modifier. Pick the control-group modifiers at the bottom.`;
       render();
       return;
     }
@@ -103,7 +128,7 @@ export function buildKeybinds(): HTMLElement {
 
   box.append(
     h('h2', '', 'Key bindings'),
-    h('p', 'muted', 'Click a slot, then press a key. Each action can have two keys. Saved in this browser. Shift stays a modifier, and Esc always closes menus.'),
+    h('p', 'muted', 'Click a slot, then press a key. Each action can have two keys. Saved in this browser. Ctrl, Shift and Alt are modifiers: choose the control-group ones at the bottom. Esc always closes menus.'),
     body,
     foot,
   );

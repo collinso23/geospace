@@ -19,7 +19,7 @@ export class Labels {
     return e;
   }
 
-  update(frame: Frame, view: GameView, selection: Set<string>, discoveries: Map<string, Discovery>): void {
+  update(frame: Frame, view: GameView, selection: Set<string>, discoveries: Map<string, Discovery>, groupsOf: (unitId: string) => number[]): void {
     const live = new Set<string>();
     const blend = view.rig.mapBlend;
     for (const u of frame.units) {
@@ -28,7 +28,8 @@ export class Labels {
       const s = view.toScreen(u.ipos);
       if (!s.visible) continue;
       const e = this.el(u.id, selection.has(u.id) ? 'unit selected' : 'unit');
-      e.textContent = u.name;
+      const groups = groupsOf(u.id);
+      e.textContent = groups.length ? `${u.name} [${groups.join(' ')}]` : u.name;
       e.style.transform = `translate(${Math.round(s.x + 12)}px, ${Math.round(s.y - 8)}px)`;
       live.add(u.id);
     }

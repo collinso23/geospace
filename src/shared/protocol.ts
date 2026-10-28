@@ -92,6 +92,8 @@ export interface LivePair {
   clarity: number;
   /** Distinct points visible in this view (discrete objects). */
   apparentPoints?: number;
+  /** Game seconds this view has been watched, from calibration start; restarts when the view moves. */
+  watchedSeconds?: number;
 }
 
 export type StructureReading =
