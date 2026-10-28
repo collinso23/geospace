@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Command, Vec3, ViewAngles } from '../../shared/protocol';
 import { pairStations } from '../../sim/instruments/projection';
+import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
@@ -11,6 +12,8 @@ const CLICK_MS = 350;
 /** PointerEvent.button → bit in PointerEvent.buttons. */
 const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
 const INPUT_LOG_SIZE = 300;
+/** Wheel events closer together than this are one burst in the input log. */
+const WHEEL_BURST_GAP_MS = 250;
 
 export interface InputLogEntry {
   t: number;
@@ -33,6 +36,8 @@ export interface ControlHooks {
   selectionChanged(): void;
   openHelp(): void;
   closeModal(): boolean;
+  /** B: save the recent camera history for debugging. */
+  markIncident(): void;
 }
 
 /**
@@ -61,6 +66,10 @@ export class Controls {
   private readonly keys = new Set<string>();
   private lastFrame: Frame | null = null;
   private pointer = { x: 0, y: 0 };
+  /** The wheel burst being gathered into one input-log entry. */
+  private wheelBurst: { t0: number; last: number; n: number; sum: number; maxAbs: number; mode: number; use: string } | null = null;
+  private lastWheel = -Infinity;
+  private viewport = '';
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -74,6 +83,7 @@ export class Controls {
     this.readout = document.createElement('div');
     this.readout.className = 'move-readout';
     document.body.appendChild(this.readout);
+    this.view.rig.onEvent = (type, detail) => this.log(`camera ${type}`, detail);
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
@@ -89,21 +99,24 @@ export class Controls {
       e.preventDefault();
       // While swinging a pair's view the wheel rolls its baseline.
       if (this.viewDrag) {
+        this.noteWheel(e, 'roll');
         this.viewDrag.view.roll += e.deltaY * 0.003;
         return;
       }
       // In move mode the wheel sets the height of the destination instead of zooming.
       if (this.move) {
+        this.noteWheel(e, 'height');
         this.move.dy -= e.deltaY * Math.max(0.05, this.view.rig.distance * 0.0012);
         this.updateReadout();
         return;
       }
+      this.noteWheel(e, 'zoom');
       this.view.rig.zoom(e.deltaY);
     }, { passive: false });
     canvas.addEventListener('dblclick', (e) => {
       const hit = this.pick(e.clientX, e.clientY);
-      if (hit?.type === 'unit') this.focusUnits([hit.id], true);
-      if (hit?.type === 'anomaly') this.focusAnomaly(hit.id);
+      if (hit?.type === 'unit') this.focusUnits([hit.id], true, 'double-click');
+      if (hit?.type === 'anomaly') this.focusAnomaly(hit.id, 'double-click');
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => {
@@ -116,9 +129,42 @@ export class Controls {
     });
   }
 
-  private log(type: string, detail?: string): void {
-    this.inputLog.push({ t: Math.round(performance.now()), type, detail });
+  private log(type: string, detail?: string, t = performance.now()): void {
+    this.inputLog.push({ t: Math.round(t), type, detail });
     if (this.inputLog.length > INPUT_LOG_SIZE) this.inputLog.shift();
+  }
+
+  /** Wheel events are logged as bursts: how many, the total, the largest step, and what the wheel did. */
+  private noteWheel(e: WheelEvent, use: string): void {
+    const now = performance.now();
+    this.lastWheel = now;
+    const w = this.wheelBurst;
+    if (w && w.use === use && now - w.last < WHEEL_BURST_GAP_MS) {
+      w.n++;
+      w.sum += e.deltaY;
+      w.maxAbs = Math.max(w.maxAbs, Math.abs(e.deltaY));
+      w.last = now;
+      return;
+    }
+    this.flushWheel();
+    this.wheelBurst = { t0: now, last: now, n: 1, sum: e.deltaY, maxAbs: Math.abs(e.deltaY), mode: e.deltaMode, use };
+  }
+
+  private flushWheel(): void {
+    const w = this.wheelBurst;
+    if (!w) return;
+    this.wheelBurst = null;
+    const mode = w.mode === 0 ? '' : ` (deltaMode ${w.mode})`;
+    this.log('wheel', `${w.use}: ${w.n} events over ${Math.round(w.last - w.t0)} ms, total ${Math.round(w.sum)}, largest ${Math.round(w.maxAbs)}${mode}`, w.t0);
+  }
+
+  /** What the input layer believes is held right now — for the camera recorder. */
+  heldInput(): HeldInput {
+    return {
+      keys: [...this.keys].join(''),
+      button: this.down?.button ?? null,
+      wheelAgoMs: Math.min(99_999, Math.round(performance.now() - this.lastWheel)),
+    };
   }
 
   /** Drop every held key and button — used whenever focus may have taken a release event away. */
@@ -171,6 +217,12 @@ export class Controls {
   /** Per-frame: keyboard panning and remembering the frame for picking. */
   tick(frame: Frame, dt: number): void {
     this.lastFrame = frame;
+    if (this.wheelBurst && performance.now() - this.wheelBurst.last > WHEEL_BURST_GAP_MS) this.flushWheel();
+    const size = `${this.canvas.clientWidth}×${this.canvas.clientHeight}`;
+    if (size !== this.viewport) {
+      if (this.viewport) this.log('viewport resized', `${this.viewport} → ${size}`);
+      this.viewport = size;
+    }
     const rig = this.view.rig;
     const speed = 600 * dt;
     if (this.keys.has('w')) rig.pan(0, speed);
@@ -197,7 +249,8 @@ export class Controls {
     this.hooks.selectionChanged();
   }
 
-  focusUnits(ids: string[], follow: boolean): void {
+  /** `why` names what asked for the focus, for the input log. */
+  focusUnits(ids: string[], follow: boolean, why = 'focus'): void {
     const units = this.lastFrame?.units.filter((u) => ids.includes(u.id)) ?? [];
     if (units.length === 0) return;
     const c = new THREE.Vector3();
@@ -205,13 +258,12 @@ export class Controls {
     c.multiplyScalar(1 / units.length);
     const spread = Math.max(...units.map((u) => c.distanceTo(new THREE.Vector3(...u.ipos))));
     const followId = follow && units.length === 1 ? units[0].id : null;
-    this.log('focus', followId ? `following ${followId}` : ids.join(','));
-    this.view.rig.focus(c, Math.max(55, spread * 3 + 60), followId);
+    this.view.rig.focus(c, Math.max(55, spread * 3 + 60), followId, why);
   }
 
-  focusAnomaly(id: string): void {
+  focusAnomaly(id: string, why = 'focus'): void {
     const a = this.lastFrame?.anomalies.find((x) => x.id === id);
-    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6);
+    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, null, why);
   }
 
   private pick(clientX: number, clientY: number): { type: 'unit' | 'anomaly'; id: string } | null {
@@ -473,8 +525,8 @@ export class Controls {
         }
         break;
       case 'f':
-        if (this.selection.size > 0) this.focusUnits([...this.selection], this.selection.size === 1);
-        else if (this.selectedAnomaly) this.focusAnomaly(this.selectedAnomaly);
+        if (this.selection.size > 0) this.focusUnits([...this.selection], this.selection.size === 1, 'F key');
+        else if (this.selectedAnomaly) this.focusAnomaly(this.selectedAnomaly, 'F key');
         break;
       case 't':
         this.view.rig.topDown();
@@ -507,6 +559,11 @@ export class Controls {
       case '[':
         this.hooks.stepSpeed(-1);
         break;
+      case 'b':
+        this.flushWheel();
+        this.log('marker', 'B pressed');
+        this.hooks.markIncident();
+        break;
       case 'h':
       case '?':
         this.hooks.openHelp();
@@ -518,7 +575,7 @@ export class Controls {
         const cur = units.findIndex((u) => this.selection.has(u.id));
         const next = units[(cur + 1) % units.length];
         this.select([next.id]);
-        this.focusUnits([next.id], true);
+        this.focusUnits([next.id], true, 'Tab');
         break;
       }
       default:

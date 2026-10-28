@@ -28,49 +28,78 @@ export class CameraRig {
   desiredPitch = 0.42;
   /** Unit id the camera is riding with, if any. */
   followId: string | null = null;
+  /** Why the desired view changed since the debug recorder last looked: cause → count. */
+  readonly causes = new Map<string, number>();
+  /** Discrete camera events (focus, follow stop, snaps, map suggestion), for the input log. */
+  onEvent: ((type: string, detail?: string) => void) | null = null;
   private mapSuggested = false;
   private saved: SavedView | null = null;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
 
+  private note(cause: string): void {
+    this.causes.set(cause, (this.causes.get(cause) ?? 0) + 1);
+  }
+
+  private stopFollowing(why: string): void {
+    if (!this.followId) return;
+    this.onEvent?.('follow stop', `${this.followId} (${why})`);
+    this.followId = null;
+  }
+
   rotate(dx: number, dy: number): void {
     this.desiredYaw -= dx * 0.005;
     this.desiredPitch = clamp(this.desiredPitch + dy * 0.005, -PITCH_LIMIT, PITCH_LIMIT);
+    this.note('rotate');
   }
 
   zoom(deltaY: number): void {
     this.desiredDistance = clamp(this.desiredDistance * Math.exp(deltaY * 0.0012), 14, 4200);
+    this.note('zoom');
   }
 
   /** Screen-space pan in pixels, along the horizontal plane. */
   pan(dx: number, dy: number): void {
-    this.followId = null;
+    this.stopFollowing('pan');
     const k = this.distance * 0.0016;
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     this.desiredTarget.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k);
+    this.note('pan');
   }
 
-  focus(point: THREE.Vector3, distance?: number, followId: string | null = null): void {
+  /** `why` names what asked for the focus, for the debug log. */
+  focus(point: THREE.Vector3, distance?: number, followId: string | null = null, why = 'focus'): void {
+    if (this.followId !== followId) this.stopFollowing(why);
     this.desiredTarget.copy(point);
     if (distance !== undefined) this.desiredDistance = distance;
     this.followId = followId;
+    const to = distance === undefined ? '' : `, distance → ${Math.round(distance)}`;
+    this.onEvent?.('focus', `${why}: ${followId ? `following ${followId}` : 'fixed point'}${to}`);
+    this.note('focus');
   }
 
   private remember(): void {
     this.saved = { target: this.desiredTarget.clone(), distance: this.desiredDistance, yaw: this.desiredYaw, pitch: this.desiredPitch };
   }
 
+  private snap(name: string): void {
+    this.onEvent?.('snap', name);
+    this.note('snap');
+  }
+
   /** Look straight down on the sector plane. */
   topDown(): void {
     this.remember();
     this.desiredPitch = PITCH_LIMIT;
+    this.snap('top-down');
   }
 
   /** Look across the sector plane, to read heights. */
   sideOn(): void {
     this.remember();
     this.desiredPitch = 0.04;
+    this.snap('side-on');
   }
 
   /** Return to the view before the last top-down / side-on snap. */
@@ -82,6 +111,7 @@ export class CameraRig {
     this.desiredDistance = s.distance;
     this.desiredYaw = s.yaw;
     this.desiredPitch = s.pitch;
+    this.snap('restore');
   }
 
   /** Jump without easing (used when restoring a saved camera). */
@@ -91,10 +121,15 @@ export class CameraRig {
     this.distance = this.desiredDistance = distance;
     this.yaw = this.desiredYaw = yaw;
     this.pitch = this.desiredPitch = pitch;
+    this.onEvent?.('set', 'jumped without easing');
+    this.note('set');
   }
 
   update(dt: number, followPos: THREE.Vector3 | null): void {
-    if (followPos) this.desiredTarget.copy(followPos);
+    if (followPos && !followPos.equals(this.desiredTarget)) {
+      this.desiredTarget.copy(followPos);
+      this.note('follow');
+    }
     const k = 1 - Math.exp(-dt * 7);
     const kr = 1 - Math.exp(-dt * 14);
     this.target.lerp(this.desiredTarget, k);
@@ -106,7 +141,11 @@ export class CameraRig {
     const blend = this.mapBlend;
     if (blend > 0.5 && !this.mapSuggested) {
       this.mapSuggested = true;
-      if (this.desiredPitch < MAP_PITCH) this.desiredPitch = MAP_PITCH;
+      if (this.desiredPitch < MAP_PITCH) {
+        this.onEvent?.('map pitch suggestion', `pitch ${this.desiredPitch.toFixed(2)} → ${MAP_PITCH}`);
+        this.desiredPitch = MAP_PITCH;
+        this.note('map suggestion');
+      }
     } else if (blend < 0.2) {
       this.mapSuggested = false;
     }

@@ -47,6 +47,9 @@ npm run build
 - **Plates are procedural.** Each is an SVG built from observations plus the revealed discovery (`src/client/plates/`).
 - **Humans and AI play the same game.** Agents use `window.geometrica` and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
 - **Saves are replays:** `{seed, rulesVersion, commandLog}`.
+- **Camera diagnostics (dev):** press **B** the moment the camera misbehaves. The last 20 s of
+  camera motion (with what caused it) and input, plus the next 3 s, are saved to localStorage.
+  Read them with `__geoDebug.incidents()`; live history is `__geoDebug.camera()` and `.input()`.
 
 ## Architecture
 

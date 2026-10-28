@@ -173,7 +173,7 @@ export class Hud {
         c.dataset.id = u.id;
         c.innerHTML = `<div class="card-head"><span class="key">${i + 1}</span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
         c.onclick = (e) => controls.select([u.id], e.shiftKey);
-        c.ondblclick = () => controls.focusUnits([u.id], true);
+        c.ondblclick = () => controls.focusUnits([u.id], true, 'fleet card');
         this.fleet.append(c);
       });
     }
@@ -356,7 +356,7 @@ export class Hud {
       case 'plate':
         return this.openPlate(anomalyId);
       case 'focus':
-        return controls.focusAnomaly(anomalyId);
+        return controls.focusAnomaly(anomalyId, 'Focus button');
     }
   }
 
@@ -605,6 +605,7 @@ export class Hud {
         <tr><td>F · X · Esc</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>T · G · R</td><td>view from above · view from the side · back to the previous view</td></tr>
         <tr><td>Space · [ ]</td><td>pause · slower / faster</td></tr>
+        <tr><td>B</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>
       <h3>Instruments</h3>
       <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SPEEDS, type ClientMessage, type Command, type SaveFile } from '../shared/protocol';
 import { installAgentApi } from './agentApi';
+import { CameraRecorder } from './debug/cameraRecorder';
 import { Controls } from './input/controls';
 import { WorkerTransport } from './net';
 import { Labels } from './render/labels';
@@ -15,6 +16,7 @@ const transport = new WorkerTransport();
 const store = new ClientStore();
 const view = new GameView(canvas);
 const send = (m: ClientMessage) => transport.send(m);
+const recorder = new CameraRecorder();
 
 function issue(command: Command): Promise<{ ok: boolean; error?: string }> {
   const { requestId, result } = store.track();
@@ -41,6 +43,10 @@ const controls = new Controls(canvas, view, store, {
   selectionChanged: () => {},
   openHelp: () => hud.openHelp(),
   closeModal: () => hud.closeModal(),
+  markIncident: () => {
+    const n = recorder.mark(store.latest?.tick ?? 0, view.rig, controls.heldInput(), controls.inputLog);
+    hud.toast(`Camera moment #${n} marked and saved for debugging.`);
+  },
 });
 hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed });
 const labels = new Labels(document.getElementById('labels')!);
@@ -63,7 +69,8 @@ if (import.meta.hot) {
   } catch {
     resume = null;
   }
-  let latest: SaveFile | null = null;
+  // Start from the resumed world, so a second reload before the first save lands still keeps it.
+  let latest: SaveFile | null = resume?.save ?? null;
   store.on((e) => {
     if (e.type === 'save') latest = e.save;
   });
@@ -83,7 +90,11 @@ if (import.meta.hot) {
     }
   });
 }
-(window as unknown as { __geoDebug: unknown }).__geoDebug = { input: () => controls.inputLog };
+(window as unknown as { __geoDebug: unknown }).__geoDebug = {
+  input: () => controls.inputLog,
+  camera: () => recorder.entries,
+  incidents: () => CameraRecorder.incidents(),
+};
 
 store.on((e) => {
   if (e.type === 'welcome') view.setLayout(store.layout);
@@ -104,7 +115,7 @@ store.on((e) => {
   const c = new THREE.Vector3();
   for (const u of units) c.add(new THREE.Vector3(...u.pos));
   c.multiplyScalar(1 / units.length);
-  view.rig.focus(c, 170);
+  view.rig.focus(c, 170, null, 'new world');
 });
 
 transport.onMessage((m) => store.apply(m));
@@ -124,6 +135,7 @@ function loop(now: number): void {
       { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, ghost: controls.viewGhost },
       dt,
     );
+    recorder.sample(now, view.rig, controls.heldInput());
     labels.update(frame, view, controls.selection, store.discoveries);
     hud.update(frame, dt);
   }
