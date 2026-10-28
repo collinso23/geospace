@@ -27,7 +27,11 @@ export type Command =
   | { type: 'positionPair'; unitIds: [string, string]; anomalyId: string; view: ViewAngles }
   /** Record the live pair's current shadow as an observation. */
   | { type: 'capture'; anomalyId: string }
-  | { type: 'probe'; unitId: string; anomalyId: string };
+  | { type: 'probe'; unitId: string; anomalyId: string }
+  /** Logbook: file this sighting under an existing entry — a guess that both are one thing. Instant. */
+  | { type: 'link'; anomalyId: string; entryId: string }
+  /** Logbook: give a linked sighting an entry of its own again. Instant. */
+  | { type: 'unlink'; anomalyId: string };
 
 export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring';
 
@@ -137,6 +141,8 @@ export interface AnomalyView {
   projection?: ProjectionFeed;
   pair?: LivePair;
   discoveryId?: string;
+  /** The logbook entry this sighting is filed under. */
+  entryId: string;
 }
 
 /** A bearing-only disturbance sensed beyond detection range. No position, no identity. */
@@ -151,8 +157,10 @@ export interface Snapshot {
   time: number;
   speed: number;
   units: UnitView[];
+  /** Sightings in the order they were found — list position says nothing about what they are. */
   anomalies: AnomalyView[];
   signals: Signal[];
+  logbook: LogbookView;
 }
 
 // ---------------------------------------------------------------- observations (produced by instruments, never by players)
@@ -241,6 +249,60 @@ export interface Discovery {
   rulesVersion: number;
 }
 
+// ---------------------------------------------------------------- logbook (the player's own record)
+
+/** trace: found, nothing measured · partial: some readings · provisional: a verdict that could be wrong · confirmed */
+export type EntryState = 'trace' | 'partial' | 'provisional' | 'confirmed';
+
+/** Two good readings that disagree: they cannot both be true of one thing. */
+export interface Contradiction {
+  slot: 'dimension' | 'structure' | 'dynamics';
+  text: string;
+  observationIds: [string, string];
+}
+
+export interface EntryView {
+  id: string;
+  /** Sightings the player filed under this entry, in the order they were found. */
+  anomalyIds: string[];
+  state: EntryState;
+  /** The best reading per slot across the entry's sightings. */
+  evidence: Evidence;
+  /** Plain words from the pooled readings. Never a real name: confirmation needs one sighting's own evidence. */
+  pooled?: string;
+  /** Confirmed discoveries among the entry's sightings. */
+  confirmed: string[];
+  contradictions: Contradiction[];
+}
+
+/** seen = entries, completed = entries with a confirmed sighting. Never how many exist. */
+export interface LogbookView {
+  seen: number;
+  completed: number;
+  entries: EntryView[];
+}
+
+// ---------------------------------------------------------------- field guide (unlocked by experience)
+
+export type FieldPage = 'dimension' | 'shadow' | 'dynamics' | 'sightings';
+
+export interface FieldNote {
+  id: string;
+  page: FieldPage;
+  depth: number;
+  title: string;
+  /** Written from the player's own data when it unlocked. */
+  text: string;
+  /** Observation ids the note is grounded in. */
+  cites: string[];
+  tick: number;
+}
+
+/** How many lines each page has, so a client can draw the guide blacked out. No note text. */
+export interface FieldGuideLayout {
+  pages: { id: FieldPage; title: string; notes: number }[];
+}
+
 // ---------------------------------------------------------------- events (player-visible chronicle)
 
 export type GameEventType =
@@ -251,14 +313,18 @@ export type GameEventType =
   | 'order_cancelled'
   | 'observation'
   | 'classified'
-  | 'evidence_inconsistent';
+  | 'evidence_inconsistent'
+  | 'linked'
+  | 'unlinked'
+  | 'link_contradicted'
+  | 'field_note';
 
 export interface GameEvent {
   id: string;
   tick: number;
   type: GameEventType;
   text: string;
-  refs: { unitIds?: string[]; anomalyId?: string; observationId?: string; discoveryId?: string };
+  refs: { unitIds?: string[]; anomalyId?: string; observationId?: string; discoveryId?: string; entryId?: string; noteId?: string };
 }
 
 // ---------------------------------------------------------------- save files (replayable)
@@ -292,11 +358,13 @@ export type ServerMessage =
       sectorName: string;
       tickHz: number;
       layout: SectorLayout;
+      fieldGuide: FieldGuideLayout;
     }
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'event'; event: GameEvent }
   | { kind: 'observation'; observation: Observation }
   | { kind: 'discovery'; discovery: Discovery }
+  | { kind: 'fieldNote'; note: FieldNote }
   | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string }
   | { kind: 'save'; save: SaveFile }
   | {
@@ -305,6 +373,7 @@ export type ServerMessage =
       observations: Observation[];
       discoveries: Discovery[];
       events: GameEvent[];
+      fieldNotes: FieldNote[];
     };
 
 export const SPEEDS = [0, 0.5, 1, 2, 4] as const;

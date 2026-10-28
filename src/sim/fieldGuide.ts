@@ -1,0 +1,246 @@
+import type {
+  Contradiction,
+  Discovery,
+  DynamicsObservation,
+  FieldGuideLayout,
+  FieldNote,
+  FieldPage,
+  Observation,
+  ProjectionObservation,
+  SpatialObservation,
+} from '../shared/protocol';
+
+/**
+ * The field guide: notes about how the senses work, unlocked by experience — mostly by
+ * being misled and then corrected. Each note quotes the player's own data and cites the
+ * observations behind it. No note ever gives an exact threshold: judgement stays the
+ * player's. Locked notes never leave the server; clients only learn how many lines each
+ * page has, so the guide can be drawn blacked out.
+ */
+
+/** What the rules can see of the player's history. */
+export interface GuideContext {
+  observations: readonly Observation[];
+  discoveries: readonly Discovery[];
+  links: readonly { tick: number; anomalyId: string; entryId: string }[];
+  /** Entry id a sighting belongs to now. */
+  entryOf(anomalyId: string): string;
+  /** Sightings in an entry, in the order they were found. */
+  members(entryId: string): string[];
+  designation(anomalyId: string): string;
+  contradictions(entryId: string): Contradiction[];
+  /** Tick a note was unlocked at, if it has been. */
+  unlockedAt(noteId: string): number | undefined;
+}
+
+interface NoteDef {
+  id: string;
+  page: FieldPage;
+  depth: number;
+  title: string;
+  requires?: string;
+  /** The player's experience that unlocks this note, and the text it writes from it. */
+  find(c: GuideContext): { cites: string[]; text: string } | null;
+}
+
+const PAGES: { id: FieldPage; title: string }[] = [
+  { id: 'dimension', title: 'Dimension' },
+  { id: 'shadow', title: 'Shadow' },
+  { id: 'dynamics', title: 'Dynamics' },
+  { id: 'sightings', title: 'Sightings' },
+];
+
+const spatial = (c: GuideContext) => c.observations.filter((o): o is SpatialObservation => o.instrument === 'spatial_analyzer');
+const shadows = (c: GuideContext) => c.observations.filter((o): o is ProjectionObservation => o.instrument === 'projection');
+const probes = (c: GuideContext) => c.observations.filter((o): o is DynamicsObservation => o.instrument === 'dynamics_probe');
+
+/** An earlier reading `a` and a later one `b` of the same entry that together teach something. */
+function pairUp<T extends Observation>(c: GuideContext, list: T[], misled: (a: T) => boolean, corrected: (a: T, b: T) => boolean): [T, T] | null {
+  for (const a of list) {
+    if (!misled(a)) continue;
+    for (const b of list) if (b.tick > a.tick && c.entryOf(a.anomalyId) === c.entryOf(b.anomalyId) && corrected(a, b)) return [a, b];
+  }
+  return null;
+}
+
+/** "At Anomaly β …" or "at Anomaly ε, which you linked to it, …" — the player's own places. */
+function where(c: GuideContext, a: Observation, b: Observation): { first: string; second: string } {
+  const da = c.designation(a.anomalyId), db = c.designation(b.anomalyId);
+  return a.anomalyId === b.anomalyId ? { first: `At ${da}`, second: '' } : { first: `At ${da}`, second: ` at ${db}, which you linked to it,` };
+}
+
+const NOTES: NoteDef[] = [
+  {
+    id: 'dim-1', page: 'dimension', depth: 1, title: 'Directions',
+    find: (c) => {
+      const o = spatial(c)[0];
+      return o && {
+        cites: [o.id],
+        text: `The Witness Frame listens for how many independent directions a thing moves in. Our space has three; at ${c.designation(o.anomalyId)} it heard ${o.dimension}. Anything beyond three can only reach us as a shadow.`,
+      };
+    },
+  },
+  {
+    id: 'dim-2', page: 'dimension', depth: 2, title: 'Quiet directions', requires: 'dim-1',
+    find: (c) => {
+      const p = pairUp(c, spatial(c), (a) => !a.fullSensitivity, (a, b) => b.fullSensitivity && b.dimension > a.dimension);
+      if (!p) return null;
+      const [a, b] = p, w = where(c, a, b);
+      return {
+        cites: [a.id, b.id],
+        text: `${w.first} a quick listen heard ${a.dimension} directions;${w.second} a closer, longer one heard ${b.dimension}. Some directions are faint: present, but quiet. A far, short listen can miss them.`,
+      };
+    },
+  },
+  {
+    id: 'dim-3', page: 'dimension', depth: 3, title: 'Listening on purpose', requires: 'dim-2',
+    find: (c) => {
+      const since = c.unlockedAt('dim-2') ?? Infinity;
+      for (const d of c.discoveries) {
+        if (d.tier !== 'confirmed' || d.tick < since) continue;
+        const first = spatial(c).find((o) => o.anomalyId === d.anomalyId);
+        if (first && first.fullSensitivity && first.id === d.evidence.dimension)
+          return {
+            cites: [first.id],
+            text: `At ${c.designation(d.anomalyId)} you listened closely from the start, and that first reading held to the end. Quick scans find things; close, long ones settle them.`,
+          };
+      }
+      return null;
+    },
+  },
+  {
+    id: 'shadow-1', page: 'shadow', depth: 1, title: 'Shadows',
+    find: (c) => {
+      const o = shadows(c)[0];
+      if (!o) return null;
+      const saw = o.structure.kind === 'discrete' ? `${o.structure.vertexCount} points` : 'a path';
+      return {
+        cites: [o.id],
+        text: `A shadow keeps some of a thing and loses the rest. At ${c.designation(o.anomalyId)} the scouts saw ${saw}. Moving the scouts changes the shadow, never the thing itself.`,
+      };
+    },
+  },
+  {
+    id: 'shadow-2', page: 'shadow', depth: 2, title: 'Hidden corners', requires: 'shadow-1',
+    find: (c) => {
+      const p = pairUp(
+        c,
+        shadows(c),
+        (a) => a.structure.kind === 'discrete' && a.mergedPoints > 0,
+        (a, b) => a.structure.kind === 'discrete' && b.structure.kind === 'discrete' && b.structure.vertexCount > a.structure.vertexCount,
+      );
+      if (!p) return null;
+      const [a, b] = p, w = where(c, a, b);
+      const n = (o: ProjectionObservation) => (o.structure.kind === 'discrete' ? o.structure.vertexCount : 0);
+      return {
+        cites: [a.id, b.id],
+        text: `${w.first} you counted ${n(a)} points from one angle;${w.second} from another, ${n(b)}. Parts can hide behind one another; a count is only as good as the view it came from.`,
+      };
+    },
+  },
+  {
+    id: 'shadow-3', page: 'shadow', depth: 3, title: 'Slow returns', requires: 'shadow-1',
+    find: (c) => {
+      const p = pairUp(
+        c,
+        shadows(c),
+        (a) => a.structure.kind === 'continuous' && a.structure.nonRepeating,
+        (a, b) => b.structure.kind === 'continuous' && !b.structure.nonRepeating && b.watchedSeconds > a.watchedSeconds,
+      );
+      if (!p) return null;
+      const [a, b] = p, w = where(c, a, b);
+      return {
+        cites: [a.id, b.id],
+        text: `${w.first} a short watch said the path never came back;${w.second} a longer watch saw it close. Some paths are slow to return. Give a moving shadow time before you trust it.`,
+      };
+    },
+  },
+  {
+    id: 'dyn-1', page: 'dynamics', depth: 1, title: 'Drift',
+    find: (c) => {
+      const o = probes(c)[0];
+      if (!o) return null;
+      const saw = o.regime === 'chaotic' ? 'they drifted apart' : o.regime === 'neutral' ? 'they kept their distance' : 'the probe could not tell';
+      return {
+        cites: [o.id],
+        text: `The Flow Probe starts two copies of a thing a hair apart and watches whether they drift. At ${c.designation(o.anomalyId)} ${saw}. Chaos drifts apart; calm things keep their distance; rigid things also keep their shape.`,
+      };
+    },
+  },
+  {
+    id: 'dyn-2', page: 'dynamics', depth: 2, title: 'Undecided', requires: 'dyn-1',
+    find: (c) => {
+      const p = pairUp(c, probes(c), (a) => a.regime === 'ambiguous', (_, b) => b.regime !== 'ambiguous');
+      if (!p) return null;
+      const [a, b] = p, w = where(c, a, b);
+      return {
+        cites: [a.id, b.id],
+        text: `${w.first} the first probe couldn't decide;${w.second} another could. Drift and noise can look alike, and a reading that can't decide is telling you to look again.`,
+      };
+    },
+  },
+  {
+    id: 'link-1', page: 'sightings', depth: 1, title: 'A guess',
+    find: (c) => {
+      const l = c.links[0];
+      if (!l) return null;
+      const others = c.members(l.entryId).filter((id) => id !== l.anomalyId).map((id) => c.designation(id));
+      return {
+        cites: [],
+        text: `You linked ${c.designation(l.anomalyId)} to ${others.join(' and ') || 'an entry'}: a guess that one thing was seen twice. The logbook pools their readings, but a confirmed verdict still has to be earned on one sighting.`,
+      };
+    },
+  },
+  {
+    id: 'link-2', page: 'sightings', depth: 2, title: 'Disagreement', requires: 'link-1',
+    find: (c) => {
+      for (const l of c.links) {
+        const k = c.contradictions(c.entryOf(l.anomalyId))[0];
+        if (k)
+          return {
+            cites: [...k.observationIds],
+            text: `Two confident readings disagree — ${k.text}. Good readings are never wrong, so they can't both describe one thing: the link must be wrong. Unlinking costs nothing.`,
+          };
+      }
+      return null;
+    },
+  },
+  {
+    id: 'link-3', page: 'sightings', depth: 3, title: 'Second chances', requires: 'link-1',
+    find: (c) => {
+      for (const d of c.discoveries) {
+        if (d.tier !== 'confirmed') continue;
+        const members = c.members(c.entryOf(d.anomalyId));
+        const earlier = members.slice(0, members.indexOf(d.anomalyId)).find((id) => !c.discoveries.some((x) => x.anomalyId === id && x.tier === 'confirmed'));
+        if (earlier)
+          return {
+            cites: [d.evidence.dimension, d.evidence.structure, d.evidence.dynamics],
+            text: `You met this at ${c.designation(earlier)} and couldn't settle it; at ${c.designation(d.anomalyId)} you could. What one encounter leaves open, the next can close.`,
+          };
+      }
+      return null;
+    },
+  },
+];
+
+export const FIELD_GUIDE_LAYOUT: FieldGuideLayout = {
+  pages: PAGES.map((p) => ({ id: p.id, title: p.title, notes: NOTES.filter((n) => n.page === p.id).length })),
+};
+
+/** Notes the player's history has just earned (their prerequisites already met). */
+export function unlockNotes(c: GuideContext, tick: number, has: (id: string) => boolean): FieldNote[] {
+  const out: FieldNote[] = [];
+  const done = (id: string) => has(id) || out.some((n) => n.id === id);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const def of NOTES) {
+      if (done(def.id) || (def.requires && !done(def.requires))) continue;
+      const hit = def.find(c);
+      if (!hit) continue;
+      out.push({ id: def.id, page: def.page, depth: def.depth, title: def.title, text: hit.text, cites: hit.cites, tick });
+      changed = true;
+    }
+  }
+  return out;
+}

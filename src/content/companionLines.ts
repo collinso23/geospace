@@ -41,10 +41,16 @@ export const LINES = {
   revised: (designation: string, earlier: string) =>
     `The better evidence overturned the first reading: ${designation} only looked like ${earlier}. That is what provisional means.`,
   reveal: (label: string) =>
-    `Its identity: ${label}. The plate is in Discoveries — drawn from your measurements, not from a picture.`,
+    `Its identity: ${label}. The plate is in the logbook ({key:logbook}) — drawn from your measurements, not from a picture.`,
   inconsistent: 'These readings disagree with every rule I know. Measure again before deciding anything.',
   allClassified:
     'Every contact you have found is classified. That loop is the whole game in miniature: perceive, measure, let the rules decide.',
+  linked:
+    'Linked. The logbook now pools what these sightings have shown you; a confirmed verdict still has to be earned on one of them.',
+  contradicted: 'Those readings cannot both be true of one thing. One of your links is wrong — unlinking costs nothing.',
+  fieldNote: (title: string) => `A new note in your field guide: “${title}”. {key:logbook} opens it.`,
+  familiar:
+    'Not everything out here is new. If a contact behaves like one you have met, link it in the logbook ({key:logbook}): their readings will pool.',
   resumed: (tick: number) => `World restored at tick ${tick}. The instruments remember what they measured.`,
 };
 

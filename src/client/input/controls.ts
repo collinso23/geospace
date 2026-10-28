@@ -44,6 +44,7 @@ export interface ControlHooks {
   selectionChanged(): void;
   openHelp(): void;
   openKeys(): void;
+  openLogbook(): void;
   toast(message: string, kind?: 'info' | 'error'): void;
   closeModal(): boolean;
   /** B: save the recent camera history for debugging. */
@@ -702,6 +703,9 @@ export class Controls {
         break;
       case 'keys':
         this.hooks.openKeys();
+        break;
+      case 'logbook':
+        this.hooks.openLogbook();
         break;
       case 'cycleShips': {
         const units = this.store.latest?.units ?? [];

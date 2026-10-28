@@ -49,6 +49,13 @@ npm run build
   - The companion ("Lens") only speaks about data the player has earned, and cites it.
 - **Plates are procedural.** Each is an SVG built from observations plus the revealed discovery (`src/client/plates/`).
 - **Humans and AI play the same game.** Agents use `window.geometrica` and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
+- **Recurrences and the logbook:** nine objects, fourteen sightings. Some things are met more
+  than once, each time with a new id, place, size and phase; nothing says which. Link sightings
+  you believe are one thing (L). Their readings pool, good readings that disagree are flagged,
+  and a confirmed verdict is still earned on one sighting. Progress shows as completed of seen,
+  never how many exist. Sightings are named in the order you find them.
+- **Field guide:** a blacked-out section of the logbook that writes itself from experience,
+  mostly from being misled and then finding out. Notes quote your own data, never thresholds.
 - **Saves are replays:** `{seed, rulesVersion, commandLog}`.
 - **Camera diagnostics (dev):** press **B** the moment the camera misbehaves. The last 20 s of
   camera motion (with what caused it) and input, plus the next 3 s, are saved to localStorage.

@@ -15,7 +15,7 @@ export type Action =
   | 'moveMode' | 'matchHeight' | 'capture' | 'stop' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
-  | 'help' | 'keys' | 'markCamera';
+  | 'help' | 'keys' | 'logbook' | 'markCamera';
 
 export interface ActionInfo {
   id: Action;
@@ -51,6 +51,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'pause', group: 'Time', label: 'Pause', defaults: ['Space'] },
   { id: 'slower', group: 'Time', label: 'Slower', defaults: ['BracketLeft', 'Minus'] },
   { id: 'faster', group: 'Time', label: 'Faster', defaults: ['BracketRight', 'Equal'] },
+  { id: 'logbook', group: 'Interface', label: 'Logbook and field guide', defaults: ['KeyL'] },
   { id: 'help', group: 'Interface', label: 'Help', defaults: ['KeyH', 'Slash'] },
   { id: 'keys', group: 'Interface', label: 'Key bindings', defaults: ['KeyK'] },
   { id: 'markCamera', group: 'Interface', label: 'Mark a camera glitch (debug)', defaults: ['KeyB'] },

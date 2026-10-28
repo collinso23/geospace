@@ -7,6 +7,7 @@ import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { buildKeybinds } from './keybinds';
+import { SLOTS, buildLinkChooser, buildLogbook, slotText, type LogbookDeps } from './logbook';
 
 const SAVE_KEY = 'geometrica.p1.save';
 /** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
@@ -105,6 +106,9 @@ export class Hud {
   private pendingSave: 'browser' | 'download' | 'auto' | null = null;
   private openPlateId: string | null = null;
   private plateKey = '';
+  private logbookButton: HTMLButtonElement | null = null;
+  /** Which logbook view is open, so it can redraw after a link or unlink lands. */
+  private logbookOpen: { tab: 'entries' | 'guide' | null; anomalyId: string | null } | null = null;
   /** Outcome of the last re-measure per anomaly row ("new reading kept" …), until that row's next measurement. */
   private readonly rowNotes = new Map<string, string>();
   /** Re-measures waiting for the snapshot that shows which reading the slot kept. */
@@ -125,13 +129,14 @@ export class Hud {
     }
     const actions = h('div', 'actions');
     for (const [label, fn] of [
-      ['Discoveries', () => this.openDiscoveries()],
+      ['Logbook', () => this.openLogbook()],
       ['World', () => this.openWorld()],
       ['Keys', () => this.openKeys()],
       ['Help', () => this.openHelp()],
     ] as const) {
       const b = h('button', 'action', label);
       b.onclick = fn;
+      if (label === 'Logbook') this.logbookButton = b;
       actions.append(b);
     }
     top.append(this.sector, this.clock, speeds, actions);
@@ -178,6 +183,9 @@ export class Hud {
     this.since = 0;
     const { controls, store } = this.deps;
     this.clock.textContent = `t ${frame.time.toFixed(1)} s · tick ${Math.floor(frame.tick)}`;
+    // Completed of seen — never how many exist.
+    const lb = store.latest?.logbook;
+    if (this.logbookButton) this.logbookButton.textContent = lb && lb.seen > 0 ? `Logbook ${lb.completed}/${lb.seen}` : 'Logbook';
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
     this.renderFleet(frame.units, frame.anomalies);
     this.resolveNotes();
@@ -279,9 +287,17 @@ export class Hud {
       p.innerHTML = `
         <div class="panel-title"><span class="des"></span><span class="state"></span></div>
         <div class="identity"></div>
-        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="entry-box">
+          <div class="sv-head"><span class="ev-label">Logbook</span><span class="entry-name"></span></div>
+          <div class="entry-contra"></div>
+          <div class="buttons">
+            <button data-a="link" title="File this sighting under another entry: your guess that both are one thing">Link to…</button>
+            <button data-a="unlink" title="Give this sighting an entry of its own again">Unlink</button>
+          </div>
+        </div>
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
@@ -323,30 +339,18 @@ export class Hud {
         : `Provisionally ${d.plainName} — some evidence could mislead`;
     const e = a.evidence;
     type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
-    const rows: Record<Slot, Row> = {
-      dimension: e.dimension
-        ? { text: `${e.dimension.value} of 8 sensor directions`, conf: e.dimension.confidence, grade: e.dimension.grade, why: e.dimension.reasons }
-        : { text: '— Witness Frame scan', conf: 0, why: [] },
-      structure: e.structure
-        ? {
-            text:
-              e.structure.reading.kind === 'discrete'
-                ? `${e.structure.reading.vertexCount} points · ${e.structure.reading.edgeCount} edges${e.structure.reading.regular ? ' · equal' : ''}`
-                : `continuous path · ${e.structure.reading.nonRepeating ? 'never repeats' : 'closes on itself'}`,
-            conf: e.structure.confidence,
-            grade: e.structure.grade,
-            why: e.structure.reasons,
-          }
-        : { text: '— parallax pair', conf: 0, why: [] },
-      dynamics: e.dynamics
-        ? {
-            text: `λ ≈ ${e.dynamics.lambda.toFixed(3)} · ${e.dynamics.regime} · ${e.dynamics.rigid ? 'rigid' : 'flowing'}`,
-            conf: e.dynamics.confidence,
-            grade: e.dynamics.grade,
-            why: e.dynamics.reasons,
-          }
-        : { text: '— Flow Probe', conf: 0, why: [] },
-    };
+    const HINT: Record<Slot, string> = { dimension: '— Witness Frame scan', structure: '— parallax pair', dynamics: '— Flow Probe' };
+    const rows = Object.fromEntries(
+      SLOTS.map((k): [Slot, Row] => {
+        const s = e[k];
+        return [k, s ? { text: slotText(e, k)!, conf: s.confidence, grade: s.grade, why: s.reasons } : { text: HINT[k], conf: 0, why: [] }];
+      }),
+    ) as Record<Slot, Row>;
+    // The logbook entry this sighting is filed under, and what its other sightings add. Read
+    // from the newest snapshot: links land at once, even paused, while frames trail a tick.
+    const entry = store.entryFor(a.id);
+    const others = entry ? entry.anomalyIds.filter((id) => id !== a.id) : [];
+    const desOf = (id?: string) => store.latest?.anomalies.find((x) => x.id === id)?.designation ?? 'a linked sighting';
     // Each row shows only what was earned: unknown (redacted) → measuring → revealed → re-measuring.
     const active = activeRows(a.id, frame.units);
     for (const [k, r] of Object.entries(rows) as [Slot, Row][]) {
@@ -369,7 +373,15 @@ export class Hud {
       row.querySelector('.ev-status')!.textContent = status;
       row.querySelector('.ev-why')!.textContent = earned ? r.why.join(' · ') : '';
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
+      const pooled = others.length ? entry!.evidence[k] : undefined;
+      row.querySelector('.ev-entry')!.textContent =
+        pooled && pooled.observationId !== e[k]?.observationId
+          ? `logbook: ${slotText(entry!.evidence, k)} · from ${desOf(store.observations.get(pooled.observationId)?.anomalyId)}`
+          : '';
     }
+    p.querySelector('.entry-name')!.textContent = others.length ? `filed with ${others.map(desOf).join(', ')}` : 'an entry of its own';
+    p.querySelector('.entry-contra')!.textContent = (entry?.contradictions ?? []).map((c) => `Readings disagree — ${c.text}`).join(' · ');
+    (p.querySelector('[data-a="unlink"]') as HTMLButtonElement).disabled = others.length === 0;
     (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
     this.renderShadowView(p, a);
   }
@@ -451,6 +463,10 @@ export class Hud {
         return this.openPlate(anomalyId);
       case 'focus':
         return controls.focusAnomaly(anomalyId, 'Focus button');
+      case 'link':
+        return this.openLinkChooser(anomalyId);
+      case 'unlink':
+        return void issue({ type: 'unlink', anomalyId });
     }
   }
 
@@ -565,32 +581,35 @@ export class Hud {
     img.src = url;
   }
 
-  openDiscoveries(): void {
-    const { store } = this.deps;
-    const list = h('div', 'list');
-    list.append(h('h2', '', 'Discoveries'));
-    const anomalies = store.latest?.anomalies ?? [];
-    if (anomalies.length === 0) list.append(h('p', 'muted', 'No contacts resolved yet. Follow the Witness Frame’s bearing.'));
-    for (const a of anomalies) {
-      const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
-      const row = h('div', 'list-row');
-      const n = store.observationsFor(a.id).length;
-      row.append(
-        h('div', 'list-main', d ? `${a.designation} · ${d.name}${d.tier === 'provisional' ? ' (provisional)' : ''}` : `${a.designation} · unclassified`),
-        h(
-          'div',
-          'list-sub',
-          !d
-            ? `${n} observation${n === 1 ? '' : 's'} recorded`
-            : d.tier === 'confirmed'
-              ? `${d.family} — ${d.reveal?.label ?? ''}`
-              : `could mislead: ${d.weakReasons[0] ?? 'weak evidence'}`,
-        ),
-      );
-      row.onclick = () => this.openPlate(a.id);
-      list.append(row);
-    }
-    this.show('small', list);
+  /** The logbook: entries found so far (completed of seen) and the field guide. */
+  openLogbook(tab: 'entries' | 'guide' = 'entries'): void {
+    this.logbookOpen = { tab, anomalyId: null };
+    this.show('logbook', buildLogbook(this.logbookDeps(), tab, (t) => this.openLogbook(t)));
+  }
+
+  openLinkChooser(anomalyId: string): void {
+    this.logbookOpen = { tab: null, anomalyId };
+    this.show('logbook', buildLinkChooser(this.logbookDeps(), anomalyId, () => this.closeModal()));
+  }
+
+  private logbookDeps(): LogbookDeps {
+    const { store, issue, controls } = this.deps;
+    return {
+      store,
+      issue,
+      openPlate: (id) => this.openPlate(id),
+      goTo: (id) => {
+        this.closeModal();
+        controls.selectAnomaly(id);
+        controls.focusAnomaly(id, 'logbook');
+      },
+      refresh: () => {
+        const o = this.logbookOpen;
+        if (!o || this.modal.classList.contains('hidden')) return;
+        if (o.tab) this.openLogbook(o.tab);
+        else if (o.anomalyId) this.openLinkChooser(o.anomalyId);
+      },
+    };
   }
 
   openWorld(): void {
@@ -709,6 +728,7 @@ export class Hud {
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
+        <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>
       <p><button class="help-keys">Change keys (${k('keys')})</button></p>

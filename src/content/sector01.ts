@@ -22,6 +22,8 @@ export const SECTOR_01: SectorDef = generateSector({
   radius: 1400,
   units: START_FLEET,
   catalog: CATALOG_P2,
+  // Nine objects, fourteen sightings: some things are met more than once.
+  sightings: 14,
   clearZone: 420,
   separation: 420,
 });
@@ -34,8 +36,8 @@ export const FIXTURE_01: SectorDef = {
   radius: 1400,
   units: START_FLEET,
   anomalies: [
-    { id: 'an-a', designation: 'Anomaly α', generator: 'polytope24', params: { omega1: 0.31, omega2: 0.17 }, pos: [430, 35, -270], radius: 26 },
-    { id: 'an-b', designation: 'Anomaly β', generator: 'lorenz96', params: { N: 5, F: 8, timeScale: 0.5 }, pos: [-390, -45, 440], radius: 34 },
+    { id: 'an-a', generator: 'polytope24', params: { omega1: 0.31, omega2: 0.17 }, pos: [430, 35, -270], radius: 26 },
+    { id: 'an-b', generator: 'lorenz96', params: { N: 5, F: 8, timeScale: 0.5 }, pos: [-390, -45, 440], radius: 34 },
   ],
   landmarks: [],
 };
@@ -48,14 +50,34 @@ export const FIXTURE_02: SectorDef = {
   radius: 1400,
   units: START_FLEET,
   anomalies: [
-    { id: 'an-t', designation: 'Anomaly τ', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [260, 60, 0], radius: 24 },
-    { id: 'an-o', designation: 'Anomaly ο', generator: 'periodicOrbit', params: { omega: (2 * Math.PI) / 40 }, pos: [-260, -60, 0], radius: 30 },
-    { id: 'an-f', designation: 'Anomaly φ', generator: 'torusFlow', params: { w1: 0.19, w2: 0.31, faint: 0.37 }, pos: [0, 120, 300], radius: 30 },
+    { id: 'an-t', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [260, 60, 0], radius: 24 },
+    { id: 'an-o', generator: 'periodicOrbit', params: { omega: (2 * Math.PI) / 40 }, pos: [-260, -60, 0], radius: 30 },
+    { id: 'an-f', generator: 'torusFlow', params: { w1: 0.19, w2: 0.31, faint: 0.37 }, pos: [0, 120, 300], radius: 30 },
   ],
   landmarks: [],
 };
 
-const SECTORS: Record<string, SectorDef> = { [SECTOR_01.id]: SECTOR_01, [FIXTURE_01.id]: FIXTURE_01, [FIXTURE_02.id]: FIXTURE_02 };
+/** One object sighted twice, and a look-alike — for tests of linking sightings in the logbook. */
+export const FIXTURE_03: SectorDef = {
+  id: 'fixture-03',
+  name: 'Fixture 03',
+  seed: 'geometrica-p2-recur',
+  radius: 1400,
+  units: START_FLEET,
+  anomalies: [
+    { id: 'an-x', identity: 'tesseract-1', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [260, 60, 0], radius: 24 },
+    { id: 'an-y', identity: 'tesseract-1', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [-260, -60, 0], radius: 26, phase: 37 },
+    { id: 'an-z', identity: 'sixteen-1', generator: 'polytope16cell', params: { omega1: 0.23, omega2: 0.29 }, pos: [0, 120, 300], radius: 22 },
+  ],
+  landmarks: [],
+};
+
+const SECTORS: Record<string, SectorDef> = {
+  [SECTOR_01.id]: SECTOR_01,
+  [FIXTURE_01.id]: FIXTURE_01,
+  [FIXTURE_02.id]: FIXTURE_02,
+  [FIXTURE_03.id]: FIXTURE_03,
+};
 
 export function sectorById(id: string): SectorDef {
   const s = SECTORS[id];

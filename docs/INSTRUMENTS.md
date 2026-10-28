@@ -66,3 +66,25 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 - **Confirmed:** every slot is good. The verdict gives the real name, the reveal and the
   verse. With good evidence every reading is true, so **a confirmed verdict is never wrong**.
   If it overturns an earlier provisional reading, the discovery records `revisedFrom`.
+
+## Sightings and the logbook (`src/sim/logbook.ts`)
+
+- **Sightings:** a sector holds objects from the catalogue, some sighted more than once. Each
+  sighting has a fresh non-sequential id, its own place, size (±15%) and phase. Its hidden
+  identity never leaves the server, and sightings are named in the order they are found.
+- **Entries:** each sighting starts in an entry of its own. `link` files it under another
+  entry, which is the player's guess that both are one thing; `unlink` undoes that.
+- **Pooling:** an entry shows the best reading per slot across its sightings, and a
+  plain-words verdict from them that is always provisional. A **confirmed** verdict still
+  needs one sighting's own evidence, so a wrong link can never produce a wrong confirmation.
+- **Contradictions:** two good readings in one entry that disagree (directions, shadow counts
+  or kind, motion) are flagged. Good readings are never wrong, so the link is.
+- **Counts:** seen = entries, completed = entries with a confirmed sighting.
+
+## Field guide (`src/sim/fieldGuide.ts`)
+
+Notes unlock from the player's own history, mostly from being misled and then corrected. A
+quick scan that missed a direction a deep scan heard, a count that grew from a cleaner view,
+a short watch overturned by a longer one, a link that contradicted itself. Each note quotes
+the player's data and cites the observations, and never states a threshold. Pages:
+Dimension, Shadow, Dynamics, Sightings.

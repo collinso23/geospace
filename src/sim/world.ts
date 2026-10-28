@@ -1,8 +1,10 @@
 import type {
   Command,
+  Contradiction,
   Discovery,
   DynamicsObservation,
   Evidence,
+  FieldNote,
   GameEvent,
   GameEventType,
   Landmark,
@@ -19,6 +21,7 @@ import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, revealFor } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
+import { unlockNotes, type GuideContext } from './fieldGuide';
 import { measureDynamics } from './instruments/dynamicsProbe';
 import {
   PAIR_HALF_BASELINE,
@@ -30,6 +33,7 @@ import {
   viewFrom,
 } from './instruments/projection';
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
+import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
@@ -43,12 +47,9 @@ const CLEAR_VIEW = 0.8;
 const CLEAR_STRANDS = 0.5;
 const WATCH_SECONDS = 50;
 
-/** Good evidence always beats weak; between equals, the more confident reading wins. */
-function better(next: { grade: 'good' | 'weak'; confidence: number }, current?: { grade: 'good' | 'weak'; confidence: number }): boolean {
-  if (!current) return true;
-  if (next.grade !== current.grade) return next.grade === 'good';
-  return next.confidence >= current.confidence;
-}
+const GREEK = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];
+/** Sightings are named in the order they are found, so names say nothing about what is still out there. */
+const designationFor = (k: number) => `Anomaly ${GREEK[k] ?? k + 1}`;
 
 const TAU = Math.PI * 2;
 const wrap = (a: number) => round(((a % TAU) + TAU) % TAU, 4);
@@ -72,6 +73,10 @@ export interface SectorDef {
 export interface AnomalyRuntime {
   def: AnomalyDef;
   model: AnomalyModel;
+  /** Given when first detected, in the order sightings are found ('' until then). */
+  designation: string;
+  /** 0 for the first sighting found, 1 for the next, … (-1 until detected). */
+  foundOrder: number;
   /** Sensor-space embedding (8×n, orthonormal columns). */
   embedding: number[][];
   detected: boolean;
@@ -107,10 +112,16 @@ export class World {
   readonly events: GameEvent[] = [];
   readonly log: LogEntry[] = [];
   readonly commandLog: { tick: number; command: Command }[] = [];
+  /** The player's own record: which sightings they believe are one thing. */
+  readonly logbook = new Logbook();
+  readonly links: { tick: number; anomalyId: string; entryId: string }[] = [];
+  readonly fieldNotes: FieldNote[] = [];
   private pending: Command[] = [];
   private outbox: ServerMessage[] = [];
   private obsCounter = 0;
   private eventCounter = 0;
+  private foundCount = 0;
+  private reportedContradictions = new Set<string>();
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
     this.units = sector.units.map((u) => ({
@@ -127,6 +138,8 @@ export class World {
       return {
         def,
         model,
+        designation: '',
+        foundOrder: -1,
         embedding: randomOrthonormalColumns(SENSOR_DIM, model.n, forkRng(seed, 'embed/' + def.id)),
         detected: false,
         signalled: false,
@@ -154,8 +167,10 @@ export class World {
   submit(cmd: Command): { ok: true } | { ok: false; error: string } {
     const error = this.validate(cmd);
     if (error) return { ok: false, error };
-    this.pending.push(cmd);
     this.commandLog.push({ tick: this.tick, command: cmd });
+    // The logbook is the player's own notebook: filing a sighting takes no game time.
+    if (cmd.type === 'link' || cmd.type === 'unlink') this.apply(cmd);
+    else this.pending.push(cmd);
     return { ok: true };
   }
 
@@ -200,6 +215,17 @@ export class World {
       }
       case 'capture':
         return needAnomaly(cmd.anomalyId) ?? (this.pairAt(cmd.anomalyId, true) ? null : 'no parallax pair is live at that anomaly yet');
+      case 'link': {
+        const err = needAnomaly(cmd.anomalyId);
+        if (err) return err;
+        if (!this.logbook.entry(cmd.entryId)) return `no logbook entry ${cmd.entryId}`;
+        return this.logbook.entryOf(cmd.anomalyId)?.id === cmd.entryId ? 'that sighting is already in this entry' : null;
+      }
+      case 'unlink': {
+        const err = needAnomaly(cmd.anomalyId);
+        if (err) return err;
+        return (this.logbook.entryOf(cmd.anomalyId)?.anomalyIds.length ?? 0) > 1 ? null : 'that sighting is not linked to anything';
+      }
       default:
         return 'unknown command';
     }
@@ -241,7 +267,7 @@ export class World {
             ? { type: 'scan', anomalyId: an.def.id, station, phase: 'travel', ticks: 0, depth, seconds: SCAN_MODES[depth].seconds }
             : { type: 'probe', anomalyId: an.def.id, station, phase: 'travel', ticks: 0, series: [] };
         const verb = cmd.type === 'scan' ? `${depth} spatial scan of` : 'dynamics probe of';
-        this.emit('order_issued', `${u.name}: ${verb} ${an.def.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        this.emit('order_issued', `${u.name}: ${verb} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
       case 'projectionScan':
@@ -268,7 +294,7 @@ export class World {
         a.order = { ...base, station: sa, partnerId: b.id, leader: true };
         b.order = { ...base, station: sb, partnerId: a.id, leader: false };
         const what = cmd.type === 'projectionScan' ? 'projection scan of' : 'take up a view of';
-        this.emit('order_issued', `${a.name} + ${b.name}: ${what} ${an.def.designation}.`, {
+        this.emit('order_issued', `${a.name} + ${b.name}: ${what} ${an.designation}.`, {
           unitIds: [a.id, b.id],
           anomalyId: an.def.id,
         });
@@ -278,6 +304,22 @@ export class World {
         const an = this.anomaly(cmd.anomalyId)!;
         const pair = this.pairAt(an.def.id, true);
         if (pair) this.capture(pair.leader, pair.follower, an, false);
+        return;
+      }
+      case 'link': {
+        const an = this.anomaly(cmd.anomalyId)!;
+        const others = this.members(cmd.entryId).map((m) => m.designation);
+        this.logbook.link(cmd.anomalyId, cmd.entryId);
+        this.links.push({ tick: this.tick, anomalyId: cmd.anomalyId, entryId: cmd.entryId });
+        this.emit('linked', `Logbook: ${an.designation} linked to ${others.join(', ')}.`, { anomalyId: an.def.id, entryId: cmd.entryId });
+        this.checkLogbook();
+        return;
+      }
+      case 'unlink': {
+        const an = this.anomaly(cmd.anomalyId)!;
+        const entry = this.logbook.unlink(cmd.anomalyId);
+        this.emit('unlinked', `Logbook: ${an.designation} has an entry of its own again.`, { anomalyId: an.def.id, entryId: entry.id });
+        this.checkLogbook();
         return;
       }
     }
@@ -370,7 +412,7 @@ export class World {
         if (o.ticks >= Math.round(CALIBRATE_SECONDS * TICK_HZ)) {
           o.phase = po.phase = 'live';
           if (o.autoCapture) this.capture(u, partner, an, true);
-          else this.emit('order_completed', `Parallax pair on station at ${an.def.designation}: the shadow is live.`, {
+          else this.emit('order_completed', `Parallax pair on station at ${an.designation}: the shadow is live.`, {
             unitIds: [u.id, partner.id],
             anomalyId: an.def.id,
           });
@@ -417,7 +459,7 @@ export class World {
     const slot = { value: r.dimension, confidence: q, observationId: id, grade: r.fullSensitivity ? ('good' as const) : ('weak' as const), reasons };
     if (better(slot, an.evidence.dimension)) an.evidence = { ...an.evidence, dimension: slot };
     const heard = r.fullSensitivity ? '' : ` (faint directions under ${(r.threshold * 100).toFixed(1)}% can't be heard)`;
-    this.record(obs, an, `Spatial Analyzer → ${an.def.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions${heard}.`);
+    this.record(obs, an, `Spatial Analyzer → ${an.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions${heard}.`);
   }
 
   /** Record what the pair sees from its current view. Evidence weight follows the view's clarity. */
@@ -461,9 +503,9 @@ export class World {
     const clarity = `clarity ${Math.round(sr.clarity * 100)}%`;
     const text =
       reading.kind === 'discrete'
-        ? `Parallax pair → ${an.def.designation}: ${reading.vertexCount} distinct points, ${reading.edgeCount} edges seen; ${clarity}` +
+        ? `Parallax pair → ${an.designation}: ${reading.vertexCount} distinct points, ${reading.edgeCount} edges seen; ${clarity}` +
           (sr.merged.length > 0 ? ` — ${sr.merged.length} points overlapped in this view.` : '.')
-        : `Parallax pair → ${an.def.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
+        : `Parallax pair → ${an.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
     this.record(obs, an, text);
   }
 
@@ -485,7 +527,7 @@ export class World {
       reasons: ambiguous ? ['drift and noise were too close to call — probe again'] : [],
     };
     if (better(slot, an.evidence.dynamics)) an.evidence = { ...an.evidence, dynamics: slot };
-    this.record(obs, an, `Flow Probe → ${an.def.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}.`);
+    this.record(obs, an, `Flow Probe → ${an.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}.`);
   }
 
   private record(obs: Observation, an: AnomalyRuntime, text: string): void {
@@ -495,6 +537,7 @@ export class World {
     this.emit('observation', text, { anomalyId: an.def.id, observationId: obs.id, unitIds: obs.unitIds });
     an.inconsistentReported = false;
     this.evaluate(an);
+    this.checkLogbook();
   }
 
   /**
@@ -506,7 +549,7 @@ export class World {
     const r = classify(an.evidence);
     if (r.status === 'inconsistent' && !an.inconsistentReported) {
       an.inconsistentReported = true;
-      this.emit('evidence_inconsistent', `${an.def.designation}: the evidence does not fit any known rule. Measure again.`, {
+      this.emit('evidence_inconsistent', `${an.designation}: the evidence does not fit any known rule. Measure again.`, {
         anomalyId: an.def.id,
       });
     }
@@ -518,7 +561,7 @@ export class World {
     const discovery: Discovery = {
       id: `disc-${an.def.id}`,
       anomalyId: an.def.id,
-      designation: an.def.designation,
+      designation: an.designation,
       tick: this.tick,
       tier: r.tier,
       ruleId: r.ruleId,
@@ -551,8 +594,8 @@ export class World {
     this.outbox.push({ kind: 'discovery', discovery });
     const text =
       r.tier === 'confirmed'
-        ? `${an.def.designation} confirmed: ${r.title}.` + (revisedFrom ? ` The earlier reading — ${revisedFrom} — was wrong.` : '')
-        : `${an.def.designation}, provisionally: ${r.plainName}. Some evidence could still mislead.`;
+        ? `${an.designation} confirmed: ${r.title}.` + (revisedFrom ? ` The earlier reading — ${revisedFrom} — was wrong.` : '')
+        : `${an.designation}, provisionally: ${r.plainName}. Some evidence could still mislead.`;
     this.emit('classified', text, { anomalyId: an.def.id, discoveryId: discovery.id });
   }
 
@@ -563,8 +606,11 @@ export class World {
         const surface = dist3(u.pos, an.def.pos) - an.def.radius;
         if (surface <= UNIT_STATS[u.kind].detectRange) {
           an.detected = true;
+          an.foundOrder = this.foundCount++;
+          an.designation = designationFor(an.foundOrder);
+          this.logbook.add(an.def.id);
           this.log.push({ tick: this.tick, type: 'detected', data: { anomaly: an.def.id, by: u.id } });
-          this.emit('anomaly_detected', `${u.name} resolved a contact: ${an.def.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+          this.emit('anomaly_detected', `${u.name} resolved a contact: ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
           break;
         }
         const faint = UNIT_STATS[u.kind].faintRange;
@@ -577,6 +623,53 @@ export class World {
         }
       }
     }
+  }
+
+  // ------------------------------------------------------------------ logbook and field guide
+
+  /** An entry's sightings, in the order they were found. */
+  private members(entryId: string): AnomalyRuntime[] {
+    const e = this.logbook.entry(entryId);
+    return (e?.anomalyIds ?? []).map((id) => this.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+  }
+
+  /** Good readings in one entry that cannot both be true of one thing. */
+  entryContradictions(entryId: string): Contradiction[] {
+    return contradictions(this.members(entryId).map((m): Member => ({ designation: m.designation, evidence: m.evidence })));
+  }
+
+  /** After evidence or links change: report new contradictions, unlock field-guide notes. */
+  private checkLogbook(): void {
+    const current = new Set<string>();
+    for (const e of this.logbook.entries) {
+      for (const k of this.entryContradictions(e.id)) {
+        const key = k.observationIds.join('|');
+        current.add(key);
+        if (this.reportedContradictions.has(key)) continue;
+        this.emit('link_contradicted', `Logbook: readings disagree — ${k.text}. These are not one thing.`, { entryId: e.id, observationId: k.observationIds[1] });
+      }
+    }
+    this.reportedContradictions = current;
+    const notes = unlockNotes(this.guideContext(), this.tick, (id) => this.fieldNotes.some((n) => n.id === id));
+    for (const note of notes) {
+      this.fieldNotes.push(note);
+      this.log.push({ tick: this.tick, type: 'field_note', data: note.id });
+      this.outbox.push({ kind: 'fieldNote', note });
+      this.emit('field_note', `Field guide: a new note, “${note.title}”.`, { noteId: note.id });
+    }
+  }
+
+  private guideContext(): GuideContext {
+    return {
+      observations: this.observations,
+      discoveries: this.discoveries,
+      links: this.links,
+      entryOf: (id) => this.logbook.entryOf(id)?.id ?? '',
+      members: (entryId) => this.members(entryId).map((m) => m.def.id),
+      designation: (id) => this.anomaly(id)?.designation ?? id,
+      contradictions: (entryId) => this.entryContradictions(entryId),
+      unlockedAt: (noteId) => this.fieldNotes.find((n) => n.id === noteId)?.tick,
+    };
   }
 
   // ------------------------------------------------------------------ io

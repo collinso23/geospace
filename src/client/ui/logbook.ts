@@ -1,0 +1,229 @@
+import type { Command, EntryView, Evidence, ProjectionObservation } from '../../shared/protocol';
+import { keymap } from '../input/keymap';
+import type { ClientStore } from '../store';
+
+export type Slot = 'dimension' | 'structure' | 'dynamics';
+export const SLOTS: readonly Slot[] = ['dimension', 'structure', 'dynamics'];
+const SLOT_LABEL: Record<Slot, string> = { dimension: 'Dimension', structure: 'Shadow', dynamics: 'Dynamics' };
+const STATE_LABEL: Record<EntryView['state'], string> = { trace: 'trace', partial: 'partial', provisional: 'provisional', confirmed: 'confirmed' };
+
+export interface LogbookDeps {
+  store: ClientStore;
+  issue(cmd: Command): Promise<{ ok: boolean; error?: string }>;
+  openPlate(anomalyId: string): void;
+  /** Select a sighting and bring the camera to it. */
+  goTo(anomalyId: string): void;
+  /** Redraw whatever logbook view is open, after a link or unlink lands. */
+  refresh(): void;
+}
+
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+/** One evidence slot in plain words, or null when nothing has been measured. */
+export function slotText(e: Evidence, k: Slot): string | null {
+  if (k === 'dimension') return e.dimension ? `${e.dimension.value} of 8 sensor directions` : null;
+  if (k === 'structure') {
+    const r = e.structure?.reading;
+    if (!r) return null;
+    return r.kind === 'discrete'
+      ? `${r.vertexCount} points · ${r.edgeCount} edges${r.regular ? ' · equal' : ''}`
+      : `continuous path · ${r.nonRepeating ? 'never repeats' : 'closes on itself'}`;
+  }
+  const d = e.dynamics;
+  return d ? `λ ≈ ${d.lambda.toFixed(3)} · ${d.regime} · ${d.rigid ? 'rigid' : 'flowing'}` : null;
+}
+
+/** A small drawing of a captured shadow, seen from the front: the player's own observation. */
+export function shadowThumb(o: ProjectionObservation | undefined, size = 84): string {
+  const pad = 6, r = size / 2 - pad;
+  const X = (i: number) => (size / 2 + o!.points[i * 3] * r).toFixed(1);
+  const Y = (i: number) => (size / 2 - o!.points[i * 3 + 1] * r).toFixed(1);
+  let body = '';
+  if (!o) body = `<text x="${size / 2}" y="${size / 2 + 4}" text-anchor="middle" font-size="10" fill="#56627c">no shadow</text>`;
+  else if (o.kind === 'discrete') {
+    const e = o.edges ?? [];
+    for (let i = 0; i < e.length; i += 2) body += `<line x1="${X(e[i])}" y1="${Y(e[i])}" x2="${X(e[i + 1])}" y2="${Y(e[i + 1])}" stroke="#8fdcff" stroke-opacity="0.45" stroke-width="0.8"/>`;
+    for (let i = 0; i < o.points.length / 3; i++) body += `<circle cx="${X(i)}" cy="${Y(i)}" r="1.6" fill="#e3bd6b"/>`;
+  } else {
+    const n = o.points.length / 3;
+    const step = Math.max(1, Math.floor(n / 240));
+    const pts: string[] = [];
+    for (let i = 0; i < n; i += step) pts.push(`${X(i)},${Y(i)}`);
+    body = `<polyline points="${pts.join(' ')}" fill="none" stroke="#8fdcff" stroke-opacity="0.7" stroke-width="0.8"/>`;
+  }
+  return `<svg class="thumb" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="4" fill="#070b16"/>${body}</svg>`;
+}
+
+const designation = (store: ClientStore, id: string) => store.latest?.anomalies.find((a) => a.id === id)?.designation ?? id;
+const short = (des: string) => des.replace(/^Anomaly /, '');
+export const entryName = (store: ClientStore, e: EntryView) => e.anomalyIds.map((id) => short(designation(store, id))).join(' + ');
+
+/** The newest captured shadow among some sightings, for a thumbnail. */
+function latestShadow(store: ClientStore, anomalyIds: string[]): ProjectionObservation | undefined {
+  const all = anomalyIds.flatMap((id) => store.observationsFor(id)).filter((o): o is ProjectionObservation => o.instrument === 'projection');
+  return all.sort((a, b) => b.tick - a.tick)[0];
+}
+
+/** Rows of evidence; anything not yet measured is a redaction bar, never a description. */
+function evidenceTable(e: Evidence): HTMLElement {
+  const t = h('table', 'lb-evidence');
+  for (const k of SLOTS) {
+    const row = h('tr');
+    row.append(h('td', 'ev-label', SLOT_LABEL[k]));
+    const cell = h('td');
+    const text = slotText(e, k);
+    if (text) {
+      cell.textContent = text;
+      if (e[k]?.grade === 'weak') cell.className = 'weak';
+    } else cell.append(h('span', 'lb-bar'));
+    row.append(cell);
+    t.append(row);
+  }
+  return t;
+}
+
+/** The logbook: entries you have found (never a count of what remains), and the field guide. */
+export function buildLogbook(deps: LogbookDeps, tab: 'entries' | 'guide', switchTab: (t: 'entries' | 'guide') => void): HTMLElement {
+  const { store } = deps;
+  const lb = store.latest?.logbook;
+  const layout = store.fieldGuide;
+  const notes = [...store.fieldNotes.values()];
+  const total = layout?.pages.reduce((s, p) => s + p.notes, 0) ?? 0;
+  const box = h('div', 'list logbook-view');
+  box.append(h('h2', '', 'Logbook'));
+  const tabs = h('div', 'lb-tabs');
+  for (const [id, label] of [
+    ['entries', `Entries · ${lb ? `${lb.completed}/${lb.seen}` : '0/0'}`],
+    ['guide', `Field guide · ${notes.length}/${total}`],
+  ] as const) {
+    const b = h('button', id === tab ? 'on' : '', label);
+    b.onclick = () => switchTab(id);
+    tabs.append(b);
+  }
+  box.append(tabs);
+  if (tab === 'entries') box.append(entriesTab(deps));
+  else box.append(guideTab(deps));
+  return box;
+}
+
+function entriesTab(deps: LogbookDeps): HTMLElement {
+  const { store } = deps;
+  const wrap = h('div');
+  const entries = store.latest?.logbook.entries ?? [];
+  wrap.append(
+    h('p', 'muted', 'Completed of seen: an entry is complete once one of its sightings is confirmed. A link is your guess that two sightings are one thing; the readings pool, but a verdict is still earned on one sighting.'),
+  );
+  if (entries.length === 0) wrap.append(h('p', 'muted', 'Nothing found yet. Follow the Witness Frame’s bearing.'));
+  for (const e of entries) {
+    const row = h('div', `list-row lb-entry ${e.state}`);
+    const head = h('div', 'lb-head');
+    head.append(h('span', 'list-main', entryName(store, e)), h('span', `state ${e.state === 'confirmed' ? 'classified' : e.state}`, STATE_LABEL[e.state]));
+    row.append(head);
+    const confirmed = e.confirmed.map((id) => store.discoveries.get(id)).filter((d) => !!d);
+    const verdict = confirmed.length
+      ? confirmed.map((d) => `${d!.designation}: ${d!.title}`).join(' · ')
+      : e.pooled
+        ? `Provisionally ${e.pooled}${e.anomalyIds.length > 1 ? ', from the linked sightings together' : ''}`
+        : e.state === 'trace'
+          ? 'Found; nothing measured yet.'
+          : 'Some readings; not enough for a verdict.';
+    row.append(h('div', 'lb-verdict', verdict));
+    const body = h('div', 'lb-body');
+    const thumb = h('div');
+    thumb.innerHTML = shadowThumb(latestShadow(store, e.anomalyIds), 72);
+    body.append(evidenceTable(e.evidence), thumb);
+    row.append(body);
+    for (const c of e.contradictions) row.append(h('div', 'lb-contra', `Readings disagree — ${c.text}`));
+    const sightings = h('div', 'lb-sightings');
+    for (const id of e.anomalyIds) {
+      const chip = h('span', 'lb-chip');
+      const go = h('button', 'lb-go', designation(store, id));
+      go.title = 'Select it and bring the camera there';
+      go.onclick = () => deps.goTo(id);
+      chip.append(go);
+      if (store.discoveryFor(id)) {
+        const plate = h('button', '', 'plate');
+        plate.onclick = () => deps.openPlate(id);
+        chip.append(plate);
+      }
+      if (e.anomalyIds.length > 1) {
+        const un = h('button', '', 'unlink');
+        un.title = 'Give this sighting an entry of its own again';
+        un.onclick = async () => {
+          await deps.issue({ type: 'unlink', anomalyId: id });
+          setTimeout(deps.refresh, 60);
+        };
+        chip.append(un);
+      }
+      sightings.append(chip);
+    }
+    row.append(sightings);
+    wrap.append(row);
+  }
+  return wrap;
+}
+
+function guideTab(deps: LogbookDeps): HTMLElement {
+  const { store } = deps;
+  const wrap = h('div');
+  wrap.append(h('p', 'muted', 'Notes write themselves from what happens to you out here — mostly from being misled, then finding out.'));
+  for (const page of store.fieldGuide?.pages ?? []) {
+    wrap.append(h('h3', '', page.title));
+    const notes = [...store.fieldNotes.values()].filter((n) => n.page === page.id).sort((a, b) => a.depth - b.depth);
+    for (const n of notes) {
+      const p = h('div', 'lb-note');
+      p.append(h('div', 'lb-note-title', n.title), h('div', '', n.text));
+      if (n.cites.length) p.append(h('div', 'lb-cites', `from ${n.cites.join(', ')}`));
+      wrap.append(p);
+    }
+    for (let i = notes.length; i < page.notes; i++) {
+      const bar = h('div', 'lb-locked');
+      bar.style.width = `${62 + ((i * 17) % 30)}%`;
+      wrap.append(bar);
+    }
+  }
+  return wrap;
+}
+
+/** Choose an entry to file a sighting under, comparing what each side has shown so far. */
+export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () => void): HTMLElement {
+  const { store } = deps;
+  const a = store.latest?.anomalies.find((x) => x.id === anomalyId);
+  const box = h('div', 'list logbook-view');
+  box.append(h('h2', '', `Link ${a?.designation ?? anomalyId} to…`));
+  box.append(h('p', 'muted', keymap.fill('A link is your guess that both are one thing seen twice. Their readings pool in the logbook; good readings that disagree will say so. You can unlink at any time ({key:logbook} opens the logbook).')));
+  const self = h('div', 'list-row lb-entry lb-self');
+  self.append(h('div', 'lb-head', `This sighting · ${a?.designation ?? ''}`));
+  const selfBody = h('div', 'lb-body');
+  const selfThumb = h('div');
+  selfThumb.innerHTML = shadowThumb(latestShadow(store, [anomalyId]), 72);
+  selfBody.append(evidenceTable(a?.evidence ?? {}), selfThumb);
+  self.append(selfBody);
+  box.append(self);
+  const candidates = (store.latest?.logbook.entries ?? []).filter((e) => !e.anomalyIds.includes(anomalyId));
+  if (candidates.length === 0) box.append(h('p', 'muted', 'No other entries yet.'));
+  for (const e of candidates) {
+    const row = h('div', 'list-row lb-entry');
+    const head = h('div', 'lb-head');
+    head.append(h('span', 'list-main', entryName(store, e)), h('span', `state ${e.state === 'confirmed' ? 'classified' : e.state}`, STATE_LABEL[e.state]));
+    const link = h('button', 'lb-link', 'Link');
+    link.onclick = async () => {
+      const r = await deps.issue({ type: 'link', anomalyId, entryId: e.id });
+      if (r.ok) done();
+    };
+    head.append(link);
+    row.append(head);
+    const body = h('div', 'lb-body');
+    const thumb = h('div');
+    thumb.innerHTML = shadowThumb(latestShadow(store, e.anomalyIds), 72);
+    body.append(evidenceTable(e.evidence), thumb);
+    row.append(body);
+    box.append(row);
+  }
+  return box;
+}

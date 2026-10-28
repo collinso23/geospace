@@ -1,6 +1,7 @@
-import type { AnomalyView, LivePair, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
+import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
 import { castShadow, shadowClarity, viewBasis } from './instruments/projection';
+import { entryState, pooledEvidence, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, UNIT_STATS, type Unit } from './units';
 import type { AnomalyRuntime, World } from './world';
@@ -64,7 +65,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     order: orderView(u),
   }));
 
-  const anomalies: AnomalyView[] = [];
+  const found: { order: number; view: AnomalyView }[] = [];
   const signals: Signal[] = [];
   for (const an of world.anomalies) {
     if (!an.detected) {
@@ -79,11 +80,12 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     }
     const view: AnomalyView = {
       id: an.def.id,
-      designation: an.def.designation,
+      designation: an.designation,
       pos: r3(an.def.pos),
       radius: an.def.radius,
       state: an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
       evidence: structuredCloneJson(an.evidence),
+      entryId: world.logbook.entryOf(an.def.id)!.id,
     };
     const live = livePair(world, an);
     if (live) view.pair = live.pair;
@@ -93,10 +95,35 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       view.projection = { ...castShadow(an.model, an.basis), observationId: an.projectionObservationId };
     }
     if (an.discovery) view.discoveryId = an.discovery.id;
-    anomalies.push(view);
+    found.push({ order: an.foundOrder, view });
   }
 
-  return { tick: world.tick, time: world.time, speed, units, anomalies, signals };
+  // Listed in the order they were found: list position says nothing about what a sighting is.
+  const anomalies = found.sort((a, b) => a.order - b.order).map((f) => f.view);
+  return { tick: world.tick, time: world.time, speed, units, anomalies, signals, logbook: logbookView(world) };
+}
+
+/** The player's logbook: pooled readings per entry, contradictions, and seen/completed counts. */
+function logbookView(world: World): LogbookView {
+  const entries = world.logbook.entries.map((e): EntryView => {
+    const members = e.anomalyIds.map((id) => world.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+    const evidence = pooledEvidence(members.map((m) => m.evidence));
+    const contradictions = world.entryContradictions(e.id);
+    const confirmed = members.flatMap((m) => (m.discovery?.tier === 'confirmed' ? [m.discovery.id] : []));
+    // Disagreeing readings make any pooled verdict meaningless.
+    const pooled = contradictions.length ? undefined : pooledVerdict(evidence);
+    const view: EntryView = {
+      id: e.id,
+      anomalyIds: members.map((m) => m.def.id),
+      state: entryState(evidence, confirmed.length > 0, !!pooled || members.some((m) => m.discovery)),
+      evidence: structuredCloneJson(evidence),
+      confirmed,
+      contradictions,
+    };
+    if (pooled) view.pooled = pooled;
+    return view;
+  });
+  return { seen: entries.length, completed: entries.filter((x) => x.state === 'confirmed').length, entries };
 }
 
 function structuredCloneJson<T>(x: T): T {

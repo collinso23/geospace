@@ -18,13 +18,14 @@ export interface SectorSpec {
   radius: number;
   units: { id: string; kind: UnitKind; name: string; pos: Vec3 }[];
   catalog: CatalogEntry[];
+  /** How many sightings to place (default: one per catalogue entry). Extras repeat catalogue objects. */
+  sightings?: number;
   /** Nothing spawns closer than this to the origin (the fleet's start). */
   clearZone: number;
   /** Minimum distance between any two anomalies. */
   separation: number;
 }
 
-const DESIGNATIONS = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ'];
 const LANDMARK_KINDS: Landmark['kind'][] = ['lattice', 'ring', 'nebula'];
 
 /** Uniform point inside a ball (rejection-free: direction × radius·∛u). */
@@ -44,35 +45,51 @@ function pointOnShell(rng: Rng, r0: number, r1: number): Vec3 {
   return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)];
 }
 
+/** Fresh, non-sequential sighting ids: an id says nothing about order or identity. */
+function sightingIds(seed: string, n: number): string[] {
+  const rng = forkRng(seed, 'sighting-ids');
+  const ids = new Set<string>();
+  while (ids.size < n) ids.add(`an-${Math.floor(rng.next() * 0x10000).toString(16).padStart(4, '0')}`);
+  return [...ids];
+}
+
 /**
- * Seeded sector layout: every catalog entry becomes one anomaly somewhere in the full 3D
- * ball (no preferred plane), plus distant landmarks for orientation. Same seed, same sector.
+ * Seeded sector layout: every catalog entry is sighted at least once, some more than once,
+ * anywhere in the full 3D ball (no preferred plane), plus distant landmarks for orientation.
+ * Same seed, same sector. Designations are not given here: sightings are named in the order
+ * the player finds them.
  */
 export function generateSector(spec: SectorSpec): SectorDef {
   const rng = forkRng(spec.seed, 'sector');
-  // Shuffle which object goes where.
+  // Every catalogue object at least once; extra sightings repeat objects the seed picks.
   const order = spec.catalog.map((_, i) => i);
+  for (let k = spec.catalog.length; k < (spec.sightings ?? spec.catalog.length); k++) order.push(Math.floor(rng.next() * spec.catalog.length));
+  // Shuffle which sighting goes where, so list order says nothing about what a sighting is.
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng.next() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
+  const ids = sightingIds(spec.seed, order.length);
   const anomalies: AnomalyDef[] = [];
   for (const [k, ci] of order.entries()) {
     const entry = spec.catalog[ci];
+    // Size and starting phase vary per sighting: the same thing seen twice need not look identical.
+    const radius = round(entry.radius * rng.range(0.85, 1.15), 1);
     let pos: Vec3 = [0, 0, 0];
     for (let attempt = 0; attempt < 500; attempt++) {
-      pos = pointInBall(rng, spec.radius - entry.radius);
+      pos = pointInBall(rng, spec.radius - radius);
       if (len3(pos) < spec.clearZone) continue;
       if (anomalies.some((a) => dist3(a.pos, pos) < spec.separation)) continue;
       break;
     }
     anomalies.push({
-      id: `an-${k + 1}`,
-      designation: `Anomaly ${DESIGNATIONS[k] ?? k + 1}`,
+      id: ids[k],
+      identity: `object-${ci}`,
       generator: entry.generator,
       params: { ...entry.params },
       pos: pos.map((x) => round(x, 1)) as Vec3,
-      radius: entry.radius,
+      radius,
+      phase: round(rng.range(0, 120), 1),
     });
   }
   const landmarks: Landmark[] = Array.from({ length: 6 }, (_, i) => ({

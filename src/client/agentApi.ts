@@ -5,7 +5,7 @@ import type { ClientStore } from './store';
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
 // same masked view — an agent can't learn anything a human player couldn't.
 
-const HELP = `GEOMETRICA · prototype 1 — agent interface (window.geometrica)
+const HELP = `GEOMETRICA · prototype 2 — agent interface (window.geometrica)
 
 You command four ships in one sector. Distortions ("anomalies") hide objects whose true
 nature is unknown. Gather three kinds of evidence per anomaly; deterministic rules then
@@ -16,7 +16,10 @@ Read:
                          discovery), signals (bearing-only), recentEvents
   observations(id?)    → full instrument readings, optionally for one anomaly
   discoveries()        → classified anomalies with revealed identity
-  plate(anomalyId)     → the anomaly's field-guide plate as an SVG string
+  plate(anomalyId)     → the anomaly's plate as an SVG string
+  logbook()            → your logbook: entries (sightings you filed as one thing) with pooled
+                         evidence, contradictions, state; counts seen / completed
+  fieldGuide()         → field-guide pages (how many notes each) and the notes you unlocked
 
 Act (all orders are high-level and take game time):
   order({type:'move', unitIds:[...], target:[x,y,z]})
@@ -32,6 +35,9 @@ Act (all orders are high-level and take game time):
   Shadows are counted as seen: points that overlap from a view count as one. Clarity 0..1
   says how cleanly a view separates the parts; clearer captures make stronger evidence.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
+  order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
+                                                 guess that both are one thing (instant, even paused)
+  order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again
   → each returns Promise<{ok, error?}>
 
 Time:
@@ -49,6 +55,11 @@ a short watch can't see a slow loop close). Verdicts from weak evidence are 'pro
 — plain words, possibly wrong, no reveal. Only all-good evidence gives a 'confirmed'
 verdict with the real name; confirmed verdicts are never wrong.
 
+Recurrences: one object can be sighted more than once, each time with a new id, place, size
+and phase. Nothing in the view says which sightings are one thing; that is your call (link).
+Pooled readings give provisional verdicts only; a confirmed verdict needs one sighting's own
+evidence. Good readings that disagree inside an entry are flagged: that link is wrong.
+
 Hints: anomalies must be resolved (within some ship's detect range) before instruments can
 target them. Signals give a bearing from the Witness Frame, not a distance.`;
 
@@ -62,7 +73,7 @@ export interface AgentDeps {
 export function installAgentApi(deps: AgentDeps): void {
   const { store } = deps;
   const api = {
-    version: 'prototype-1',
+    version: 'prototype-2',
     help: () => HELP,
     getView() {
       const s = store.latest;
@@ -86,6 +97,7 @@ export function installAgentApi(deps: AgentDeps): void {
             pos: a.pos,
             radius: a.radius,
             state: a.state,
+            entryId: a.entryId,
             evidence: a.evidence,
             discovery: d
               ? { tier: d.tier, name: d.name, title: d.title, family: d.family, identity: d.reveal?.label ?? null, whyProvisional: d.weakReasons }
@@ -118,6 +130,8 @@ export function installAgentApi(deps: AgentDeps): void {
     observations: (anomalyId?: string) =>
       anomalyId ? store.observationsFor(anomalyId) : [...store.observations.values()],
     discoveries: () => [...store.discoveries.values()],
+    logbook: () => store.latest?.logbook ?? null,
+    fieldGuide: () => ({ pages: store.fieldGuide?.pages ?? [], notes: [...store.fieldNotes.values()] }),
     plate: (anomalyId: string) => deps.plate(anomalyId),
   };
   (window as unknown as { geometrica: typeof api }).geometrica = api;

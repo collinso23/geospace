@@ -11,6 +11,14 @@ const POLYTOPE: Partial<Record<GeneratorId, PolytopeKind>> = {
 };
 
 export function createModel(def: AnomalyDef): AnomalyModel {
+  const model = buildModel(def);
+  // Where in its own motion this sighting begins — two sightings of one thing differ here.
+  const steps = Math.round((def.phase ?? 0) * 10);
+  for (let i = 0; i < steps; i++) model.advance(0.1);
+  return model;
+}
+
+function buildModel(def: AnomalyDef): AnomalyModel {
   const p = def.params;
   const kind = POLYTOPE[def.generator];
   if (kind) return new RegularPolytope(kind, p.omega1 ?? 0.31, p.omega2 ?? 0.17);

@@ -66,6 +66,7 @@ export class Companion {
         // Don't repeat first-time lines for anything already known.
         for (const ev of s.events) this.seen.add('event:' + ev.type);
         for (const o of s.observations.values()) this.seen.add(`obs:${o.anomalyId}:${o.instrument}`);
+        for (const n of s.fieldNotes.values()) this.seen.add('note:' + n.id);
         return;
       }
       case 'event': {
@@ -78,6 +79,9 @@ export class Companion {
         }
         if (ev.type === 'evidence_inconsistent') this.say(LINES.inconsistent, []);
         if (ev.type === 'order_completed' && ev.text.includes('shadow is live')) this.say(LINES.pairLive, [], 'tip:pair-live');
+        if (ev.type === 'linked') this.say(LINES.linked, [], 'tip:linked');
+        if (ev.type === 'link_contradicted') this.say(LINES.contradicted, []);
+        if (ev.type === 'anomaly_detected' && (s.latest?.anomalies.length ?? 0) >= 3) this.say(LINES.familiar, [], 'tip:familiar');
         return;
       }
       case 'observation': {
@@ -107,6 +111,9 @@ export class Companion {
         }
         return;
       }
+      case 'fieldNote':
+        this.say(LINES.fieldNote(e.note.title), e.note.cites, 'note:' + e.note.id);
+        return;
       case 'discovery': {
         const d = e.discovery;
         if (d.tier === 'provisional') {

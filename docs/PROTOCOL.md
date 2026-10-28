@@ -22,6 +22,8 @@ AI agents, and later remote clients.
 { type: 'scan', unitId, anomalyId }                    // witness_frame
 { type: 'projectionScan', unitIds: [a, b], anomalyId } // two parallax_scouts
 { type: 'probe', unitId, anomalyId }                   // flow_probe
+{ type: 'link', anomalyId, entryId }                   // logbook — instant, even paused
+{ type: 'unlink', anomalyId }                          // logbook — instant, even paused
 ```
 
 Instrument orders need a **resolved** anomaly: some ship must have come within its detect
@@ -32,14 +34,19 @@ The command log, together with the seed, is the save.
 
 - **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
   live projection feed with the pair's clarity and watch time, bearing-only signals).
-- **As things happen:** `event`, `observation` and `discovery` messages.
+- **Every snapshot also carries the logbook:** entries (sightings the player filed as one
+  thing) with pooled evidence, contradictions and state, plus counts seen / completed. Never
+  how many sightings or objects exist.
+- **As things happen:** `event`, `observation`, `discovery` and `fieldNote` messages. The
+  `welcome` says how many notes each field-guide page has; note text arrives only as notes
+  unlock. Locked notes never leave the server.
 - **Never sent:** hidden anomaly specs. This is enforced by
   `tests/session.test.ts › never leaks a hidden spec`.
 
 ## `window.geometrica` (AI players)
 
 `help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
-`discoveries()`, `plate(id)`.
+`discoveries()`, `plate(id)`, `logbook()`, `fieldGuide()`.
 
 It's the same protocol and the same masked view as the HUD. A minimal agent:
 

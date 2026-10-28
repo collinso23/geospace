@@ -43,6 +43,7 @@ const controls = new Controls(canvas, view, store, {
   selectionChanged: () => {},
   openHelp: () => hud.openHelp(),
   openKeys: () => hud.openKeys(),
+  openLogbook: () => hud.openLogbook(),
   toast: (message, kind) => hud.toast(message, kind),
   closeModal: () => hud.closeModal(),
   markIncident: () => {

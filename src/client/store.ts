@@ -1,6 +1,9 @@
 import type {
   AnomalyView,
   Discovery,
+  EntryView,
+  FieldGuideLayout,
+  FieldNote,
   GameEvent,
   Observation,
   SaveFile,
@@ -33,6 +36,7 @@ export type StoreEvent =
   | { type: 'event'; event: GameEvent }
   | { type: 'observation'; observation: Observation }
   | { type: 'discovery'; discovery: Discovery }
+  | { type: 'fieldNote'; note: FieldNote }
   | { type: 'save'; save: SaveFile }
   | { type: 'error'; message: string };
 
@@ -53,6 +57,9 @@ export class ClientStore {
   private renderTick = 0;
   readonly observations = new Map<string, Observation>();
   readonly discoveries = new Map<string, Discovery>();
+  readonly fieldNotes = new Map<string, FieldNote>();
+  /** How many notes each field-guide page has (their text arrives only as they unlock). */
+  fieldGuide: FieldGuideLayout | null = null;
   events: GameEvent[] = [];
   private listeners = new Set<(e: StoreEvent) => void>();
   private requests = new Map<number, (r: { ok: boolean; error?: string }) => void>();
@@ -89,6 +96,7 @@ export class ClientStore {
         this.sectorId = m.sectorId;
         this.rulesVersion = m.rulesVersion;
         this.layout = m.layout;
+        this.fieldGuide = m.fieldGuide;
         this.fire({ type: 'welcome' });
         return;
       case 'snapshot':
@@ -106,6 +114,10 @@ export class ClientStore {
       case 'discovery':
         this.discoveries.set(m.discovery.id, m.discovery);
         this.fire({ type: 'discovery', discovery: m.discovery });
+        return;
+      case 'fieldNote':
+        this.fieldNotes.set(m.note.id, m.note);
+        this.fire({ type: 'fieldNote', note: m.note });
         return;
       case 'commandResult': {
         if (m.requestId !== undefined) {
@@ -126,6 +138,8 @@ export class ClientStore {
         for (const o of m.observations) this.observations.set(o.id, o);
         for (const d of m.discoveries) this.discoveries.set(d.id, d);
         this.events = [...m.events];
+        this.fieldNotes.clear();
+        for (const n of m.fieldNotes) this.fieldNotes.set(n.id, n);
         this.fire({ type: 'resync' });
         return;
     }
@@ -185,5 +199,10 @@ export class ClientStore {
 
   discoveryFor(anomalyId: string): Discovery | undefined {
     return [...this.discoveries.values()].find((d) => d.anomalyId === anomalyId);
+  }
+
+  /** The logbook entry a sighting is filed under. */
+  entryFor(anomalyId: string): EntryView | undefined {
+    return this.latest?.logbook.entries.find((e) => e.anomalyIds.includes(anomalyId));
   }
 }

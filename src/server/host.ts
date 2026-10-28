@@ -1,6 +1,7 @@
 import { SECTOR_01 } from '../content/sector01';
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
+import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
 import { replay } from '../sim/session';
 import { buildSnapshot } from '../sim/visibility';
 import { World, type SectorDef } from '../sim/world';
@@ -34,6 +35,7 @@ export class GameHost {
       sectorName: this.sector.name,
       tickHz: TICK_HZ,
       layout: { radius: this.sector.radius, landmarks: this.sector.landmarks },
+      fieldGuide: FIELD_GUIDE_LAYOUT,
     });
   }
 
@@ -46,6 +48,11 @@ export class GameHost {
       case 'command': {
         const r = this.world.submit(msg.command);
         this.send({ kind: 'commandResult', requestId: msg.requestId, ok: r.ok, error: r.ok ? undefined : r.error });
+        // Logbook orders apply at once (even paused): show their effect straight away.
+        if (r.ok && (msg.command.type === 'link' || msg.command.type === 'unlink')) {
+          for (const m of this.world.drainOutbox()) this.send(m);
+          this.sendSnapshot();
+        }
         return;
       }
       case 'setSpeed':
@@ -103,6 +110,7 @@ export class GameHost {
       observations: this.world.observations,
       discoveries: this.world.discoveries,
       events: this.world.events.slice(-200),
+      fieldNotes: this.world.fieldNotes,
     });
   }
 }

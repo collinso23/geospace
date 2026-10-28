@@ -152,6 +152,37 @@ button:disabled { opacity: 0.4; cursor: default; }
 .help td { padding: 3px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: top; }
 .help td:first-child { color: var(--gold); white-space: nowrap; }
 .help code { color: var(--cyan); }
+/* logbook */
+.modal.logbook .modal-card { width: min(680px, 94vw); padding: 18px 22px; }
+.lb-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.lb-tabs button, .lb-chip button, .lb-link { background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.lb-tabs button.on { border-color: var(--gold); color: var(--gold); }
+.lb-entry { cursor: default; }
+.lb-head { display: flex; align-items: baseline; gap: 10px; }
+.lb-head .list-main { flex: 1; }
+.lb-verdict { color: var(--muted); margin: 4px 0 6px; }
+.lb-body { display: flex; gap: 12px; align-items: flex-start; }
+.lb-evidence { border-collapse: collapse; flex: 1; }
+.lb-evidence td { padding: 2px 6px 2px 0; vertical-align: middle; }
+.lb-evidence td:first-child { width: 86px; }
+.lb-evidence td.weak { color: #ffb37a; }
+.lb-bar { display: inline-block; width: 70%; height: 0.85em; vertical-align: middle; background: rgba(86, 98, 124, 0.38); border-radius: 2px; }
+.lb-contra { color: #ffb37a; font-size: 12px; margin-top: 6px; }
+.lb-sightings { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lb-chip { display: inline-flex; gap: 2px; }
+.lb-chip .lb-go { color: var(--gold); }
+.lb-self { border-color: var(--gold-dim); }
+.lb-note { padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.lb-note-title { font-family: var(--serif); color: var(--gold); }
+.lb-cites { font-size: 11px; color: var(--faint); }
+.lb-locked { height: 0.85em; margin: 10px 0; background: rgba(86, 98, 124, 0.32); border-radius: 2px; }
+.thumb { display: block; }
+.entry-box { border-top: 1px solid rgba(255, 255, 255, 0.05); padding: 6px 0 2px; }
+.entry-name { font-size: 11px; color: var(--muted); }
+.entry-contra { font-size: 11px; color: #ffb37a; }
+.entry-contra:empty { display: none; }
+.ev-entry { grid-column: 1 / -1; font-size: 11px; color: var(--cyan); }
+.ev-entry:empty { display: none; }
 .help-keys, .kb-reset { background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
 .help-keys:hover, .kb-reset:hover { border-color: var(--gold-dim); }
 /* key bindings */

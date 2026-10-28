@@ -7,13 +7,16 @@ import type { Vec3 } from '../../shared/protocol';
 export type GeneratorId = 'polytope24' | 'polytope16cell' | 'tesseract' | 'simplex5' | 'lorenz96' | 'torusFlow' | 'periodicOrbit';
 
 export interface AnomalyDef {
+  /** A sighting's id: fresh and non-sequential, so nothing ties two sightings of one thing together. */
   id: string;
-  /** Neutral, player-facing name — must not leak the generator. */
-  designation: string;
+  /** Hidden: which object this sighting is. Two sightings with one identity are the same thing seen twice. */
+  identity?: string;
   generator: GeneratorId;
   params: Record<string, number>;
   pos: Vec3;
   radius: number;
+  /** Seconds of the object's own motion before the sector begins: where in its turning or flowing this sighting starts. */
+  phase?: number;
 }
 
 export type StructureShape =
