@@ -9,7 +9,7 @@ export const LINES = {
   intro: [
     'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
     'Right-drag or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
-    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. Click to commit. Right-click is a quick move at the same height; hold Shift and right-drag to choose the height as you go.',
+    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. Click to commit. Right-click is a quick move at the same height; hold Shift to see where you would go, then right-drag up or down to choose the height.',
   ],
   firstSignal:
     'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',
@@ -44,7 +44,7 @@ export const LINES = {
     `Its identity: ${label}. The plate is in Discoveries — drawn from your measurements, not from a picture.`,
   inconsistent: 'These readings disagree with every rule I know. Measure again before deciding anything.',
   allClassified:
-    'Every contact in this sector is classified. That loop is the whole game in miniature: perceive, measure, let the rules decide.',
+    'Every contact you have found is classified. That loop is the whole game in miniature: perceive, measure, let the rules decide.',
   resumed: (tick: number) => `World restored at tick ${tick}. The instruments remember what they measured.`,
 };
 

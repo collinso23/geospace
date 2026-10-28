@@ -30,8 +30,10 @@ interface MoveMode {
   center: Vec3;
   ground: Vec3;
   dy: number;
-  /** Shift + right-press: the destination stays where you pressed; dragging sets its height. */
+  /** Pinned by a right-press: the destination stays put and dragging sets its height. */
   fixed?: boolean;
+  /** Shift held: the disc follows the cursor to show where a right-press would send the ships. */
+  preview?: boolean;
 }
 
 export interface ControlHooks {
@@ -52,7 +54,8 @@ export interface ControlHooks {
  * Mouse and keyboard → selection, camera, and high-level orders. Keys come from the
  * keymap and can be rebound; the mouse is fixed:
  *   Left: select / box-select / confirm move.  Right-drag: orbit.  Right-click: order.
- *   Shift + right-drag: move with height.  Middle-drag: pan.  Wheel: zoom ship ↔ map.
+ *   Hold Shift: preview a move; right-drag then sets its height.  Middle-drag: pan.
+ *   Wheel: zoom ship ↔ map.
  */
 export class Controls {
   readonly selection = new Set<string>();
@@ -83,6 +86,7 @@ export class Controls {
   private viewport = '';
   private hadFocus = false;
   private lastGroupTap = { n: 0, t: 0 };
+  private overCanvas = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -127,7 +131,8 @@ export class Controls {
       // In move mode the wheel sets the height of the destination instead of zooming.
       if (this.move) {
         this.noteWheel(e, 'height');
-        this.move.dy -= e.deltaY * Math.max(0.05, this.view.rig.distance * 0.0012);
+        // Shift + wheel arrives as horizontal scroll in some browsers.
+        this.move.dy -= (e.deltaY || e.deltaX) * Math.max(0.05, this.view.rig.distance * 0.0012);
         this.updateReadout();
         return;
       }
@@ -141,6 +146,7 @@ export class Controls {
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => {
+      if (e.key === 'Shift' && this.move?.preview) this.endMoveMode();
       if (this.keys.delete(e.code)) this.log('keyup', codeLabel(e.code));
     });
     window.addEventListener('blur', () => this.resetHeld('window blur'));
@@ -196,7 +202,7 @@ export class Controls {
 
   private release(reason: string): void {
     this.viewDrag = null;
-    if (this.move?.fixed) this.endMoveMode();
+    if (this.move?.fixed || this.move?.preview) this.endMoveMode();
     if (!this.down) return;
     this.log('press released', `button ${this.down.button}${this.down.dragged ? ' dragging' : ''} (${reason})`);
     this.down = null;
@@ -232,6 +238,11 @@ export class Controls {
   /** True while a Shift + right-drag is choosing a destination's height. */
   get heightDrag(): boolean {
     return !!this.move?.fixed;
+  }
+
+  /** True while Shift shows where a right-press would send the selection. */
+  get shiftPreview(): boolean {
+    return !!this.move?.preview;
   }
 
   get gizmo(): MoveGizmo | null {
@@ -369,6 +380,15 @@ export class Controls {
     this.updateReadout();
   }
 
+  /** Shift held over the view with ships selected: show the move disc under the cursor. */
+  private startShiftPreview(): void {
+    const c = this.selectedCenter();
+    if (!c) return;
+    this.move = { y0: c[1], center: c, ground: c, dy: 0, preview: true };
+    this.updateMoveGround(this.pointer.x, this.pointer.y);
+    this.updateReadout();
+  }
+
   /** Shift + right-press: fix the destination under the cursor; dragging up or down sets its height. */
   private startHeightMove(clientX: number, clientY: number): void {
     const c = this.selectedCenter();
@@ -424,7 +444,17 @@ export class Controls {
       /* capture is best-effort */
     }
     if (e.button === 1) e.preventDefault();
-    if (e.button === 2 && e.shiftKey && !this.move && this.selection.size > 0 && this.pick(e.clientX, e.clientY)?.type !== 'anomaly') {
+    const onAnomaly = () => this.pick(e.clientX, e.clientY)?.type === 'anomaly';
+    if (this.move?.preview) {
+      // The Shift preview becomes a move only on a right-press away from anomalies. Anything
+      // else (Shift-click to add to the selection, a box, a right-click on an anomaly) drops it.
+      if (e.button === 2 && !onAnomaly()) {
+        this.move.preview = false;
+        this.move.fixed = true;
+        this.updateMoveGround(e.clientX, e.clientY);
+        this.updateReadout();
+      } else this.endMoveMode();
+    } else if (e.button === 2 && e.shiftKey && !this.move && this.selection.size > 0 && !onAnomaly()) {
       this.startHeightMove(e.clientX, e.clientY);
     }
     // Pressing on an anomaly that has a parallax pair starts a view drag.
@@ -440,8 +470,12 @@ export class Controls {
   private onMove(e: PointerEvent): void {
     const dx = e.clientX - this.pointer.x, dy = e.clientY - this.pointer.y;
     this.pointer = { x: e.clientX, y: e.clientY };
+    this.overCanvas = e.target === this.canvas;
+    if (this.move?.preview && !e.shiftKey) this.endMoveMode();
+    else if (e.shiftKey && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     if (this.move) {
-      if (this.move.fixed || e.shiftKey) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
+      // Pinned, or Shift in M mode: the mouse sets height. Otherwise it aims across the plane.
+      if (this.move.fixed || (e.shiftKey && !this.move.preview)) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
       else this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
@@ -554,11 +588,19 @@ export class Controls {
 
   // ---------------------------------------------------------------- control groups
 
-  /** A group key: set or add with the bound modifier, otherwise recall (twice: bring the camera). */
-  private groupKey(n: number, mode: 'set' | 'add' | 'select'): void {
+  /** Take one ship out of a group (the badge on its fleet card). */
+  removeFromGroup(n: number, unitId: string): void {
+    const r = this.groups.remove(n, [unitId]);
+    const name = this.lastFrame?.units.find((u) => u.id === unitId)?.name ?? unitId;
+    this.log('group', `remove ${n}: ${name}`);
+    this.hooks.toast(r.ok ? `${name} removed from group ${n}.` : r.message, r.ok ? 'info' : 'error');
+  }
+
+  /** A group key: set, add or remove with the bound modifier, otherwise recall (twice: bring the camera). */
+  private groupKey(n: number, mode: 'set' | 'add' | 'remove' | 'select'): void {
     if (mode !== 'select') {
       const ids = [...this.selection];
-      const r = mode === 'set' ? this.groups.set(n, ids) : this.groups.add(n, ids);
+      const r = mode === 'set' ? this.groups.set(n, ids) : mode === 'add' ? this.groups.add(n, ids) : this.groups.remove(n, ids);
       this.log('group', `${mode} ${n}: ${r.message}`);
       this.hooks.toast(r.message, r.ok ? 'info' : 'error');
       return;
@@ -581,6 +623,7 @@ export class Controls {
   private onKey(e: KeyboardEvent): void {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    if (e.key === 'Shift' && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     // Esc always lets go of held keys and closes menus, whatever it is bound to.
     if (e.code === 'Escape') {
       this.resetHeld('escape');
@@ -590,13 +633,14 @@ export class Controls {
     const group = action ? groupNumber(action) : 0;
     const setting = group > 0 && keymap.modifierHeld('groupSet', e);
     const adding = group > 0 && !setting && keymap.modifierHeld('groupAdd', e);
+    const removing = group > 0 && !setting && !adding && keymap.modifierHeld('groupRemove', e);
     // Leave browser and system shortcuts (Ctrl+R, Ctrl+C, …) to the browser, except a group
     // key with its bound modifier.
-    if ((e.ctrlKey || e.metaKey || e.altKey) && !setting && !adding) return;
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !setting && !adding && !removing) return;
     if (!action) return;
     if (group > 0) {
       e.preventDefault(); // where the browser allows it, Ctrl + number stays in the game
-      this.groupKey(group, setting ? 'set' : adding ? 'add' : 'select');
+      this.groupKey(group, setting ? 'set' : adding ? 'add' : removing ? 'remove' : 'select');
       return;
     }
     if (HELD.has(action)) {

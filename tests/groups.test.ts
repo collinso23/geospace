@@ -35,6 +35,16 @@ describe('control groups', () => {
     expect(g.members(1, new Set(['b']))).toEqual(['b']);
   });
 
+  it('remove takes ships out, and an emptied group is gone', () => {
+    const g = new ControlGroups();
+    g.set(5, ['a', 'b']);
+    expect(g.remove(5, ['b', 'z']).message).toMatch(/Removed 1 ship from group 5 \(1 left\)/);
+    expect(g.members(5)).toEqual(['a']);
+    expect(g.remove(5, ['z']).message).toMatch(/None of the selection/);
+    expect(g.remove(5, ['a']).message).toMatch(/group 5 is empty/);
+    expect(g.groupsOf('a')).toEqual([]);
+  });
+
   it('an empty selection changes nothing', () => {
     const g = new ControlGroups();
     g.set(4, ['a']);

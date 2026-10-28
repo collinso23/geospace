@@ -72,6 +72,19 @@ export class ControlGroups {
     return { ok: true, message: `Added ${ships(fresh.length)} to group ${n} (${total} now).` };
   }
 
+  /** Take these ships out of group `n`. */
+  remove(n: number, ids: string[]): GroupResult {
+    if (ids.length === 0) return { ok: false, message: `Select ships first, then remove them from group ${n}.` };
+    const current = this.groups.get(n) ?? [];
+    const left = current.filter((id) => !ids.includes(id));
+    const removed = current.length - left.length;
+    if (removed === 0) return { ok: true, message: `None of the selection is in group ${n}.` };
+    if (left.length > 0) this.groups.set(n, left);
+    else this.groups.delete(n);
+    this.save();
+    return { ok: true, message: left.length > 0 ? `Removed ${ships(removed)} from group ${n} (${left.length} left).` : `Removed ${ships(removed)}; group ${n} is empty.` };
+  }
+
   private save(): void {
     if (!this.sectorId) return;
     const all = readAll();

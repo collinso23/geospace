@@ -57,6 +57,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .card .key { font-size: 10px; color: var(--faint); border: 1px solid var(--faint); border-radius: 3px; padding: 0 4px; }
 .card .groups { display: inline-flex; gap: 3px; }
 .card .groups:empty { display: none; }
+.card .groups .key { cursor: pointer; }
+.card .groups .key:hover { color: #ffb37a; border-color: #ffb37a; text-decoration: line-through; }
 .card .name { font-weight: 600; }
 .card.selected .name { color: var(--gold); }
 .card .role { font-size: 11px; color: var(--muted); }

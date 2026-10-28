@@ -186,10 +186,12 @@ export class Hud {
     this.hint.textContent = keymap.fill(
       controls.heightDrag
         ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly'
-        : controls.gizmo
+        : controls.shiftPreview
+          ? 'Right-press where to go, then drag up or down for height and release · let go of Shift to cancel'
+          : controls.gizmo
           ? 'Move: aim on the disc · wheel or Shift-drag for height · {key:matchHeight}: match the selected anomaly · click to commit · right-click cancels'
           : controls.selection.size > 0
-            ? '{key:moveMode} move · right-click quick move · Shift + right-drag: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
+            ? '{key:moveMode} move · right-click quick move · hold Shift: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : 'Click or drag to select ships · right-drag turn · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
     );
     if (this.openPlateId) this.refreshPlate();
@@ -217,8 +219,15 @@ export class Hud {
         const c = h('div', 'card');
         c.dataset.id = u.id;
         c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
-        c.onclick = (e) => controls.select([u.id], e.shiftKey);
-        c.ondblclick = () => controls.focusUnits([u.id], true, 'fleet card');
+        c.onclick = (e) => {
+          // A group badge on the card takes this ship out of that group.
+          const badge = (e.target as HTMLElement).closest<HTMLElement>('.groups .key');
+          if (badge) controls.removeFromGroup(Number(badge.dataset.n), u.id);
+          else controls.select([u.id], e.shiftKey);
+        };
+        c.ondblclick = (e) => {
+          if (!(e.target as HTMLElement).closest('.groups')) controls.focusUnits([u.id], true, 'fleet card');
+        };
         this.fleet.append(c);
       });
     }
@@ -230,7 +239,7 @@ export class Hud {
       const badges = c.querySelector('.groups') as HTMLElement;
       if (badges.dataset.g !== groups) {
         badges.dataset.g = groups;
-        badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key">${n}</span>`).join('') : '';
+        badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key" data-n="${n}" title="Remove from group ${n}">${n}</span>`).join('') : '';
       }
       c.querySelector('.role')!.textContent = ROLE[u.kind];
       c.querySelector('.status')!.textContent = status;
@@ -693,9 +702,9 @@ export class Hud {
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
         <tr><td>${k('moveMode')}</td><td>3D move: aim on the disc, wheel or Shift-drag for height, ${k('matchHeight')} matches the selected anomaly, click to commit</td></tr>
         <tr><td>Right click</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
-        <tr><td>Shift + right drag</td><td>move with height: press where to go, drag up or down, release</td></tr>
+        <tr><td>Hold Shift · right drag</td><td>move with height: Shift shows where you'd go; right-press there, drag up or down, release</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
-        <tr><td>${m('groupSet')} / ${m('groupAdd')} + number</td><td>set a group from the selection · add the selection to a group (up to ${MAX_GROUP_SIZE} ships each)</td></tr>
+        <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
         <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>

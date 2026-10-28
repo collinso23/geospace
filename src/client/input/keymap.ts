@@ -68,10 +68,11 @@ export function groupNumber(a: Action): number {
 export type Modifier = 'Control' | 'Shift' | 'Alt';
 export const MODIFIERS: readonly Modifier[] = ['Control', 'Shift', 'Alt'];
 /** What a modifier does with a control-group key. */
-export type ModifierRole = 'groupSet' | 'groupAdd';
+export type ModifierRole = 'groupSet' | 'groupAdd' | 'groupRemove';
 export const MODIFIER_ROLES: readonly { id: ModifierRole; label: string; defaults: Modifier }[] = [
   { id: 'groupSet', label: 'Hold to set a group from the selection', defaults: 'Control' },
   { id: 'groupAdd', label: 'Hold to add the selection to a group', defaults: 'Shift' },
+  { id: 'groupRemove', label: 'Hold to remove the selection from a group', defaults: 'Alt' },
 ];
 
 export const modifierLabel = (m: Modifier): string => (m === 'Control' ? 'Ctrl' : m);
@@ -230,10 +231,23 @@ export class Keymap {
       const valid = Array.isArray(keys) && keys.every((k) => typeof k === 'string');
       this.bindings.set(a.id, padded(valid ? (keys as string[]) : a.defaults));
     }
+    // The player's saved modifier choices win; any role they never chose (say, one added
+    // since) takes its default if that is free, otherwise whatever is left.
     const mods = (saved[MODIFIER_KEY] ?? {}) as Record<string, unknown>;
+    const used = new Set<Modifier>();
+    this.modifiers.clear();
     for (const r of MODIFIER_ROLES) {
-      const m = mods[r.id];
-      this.modifiers.set(r.id, MODIFIERS.includes(m as Modifier) ? (m as Modifier) : r.defaults);
+      const m = mods[r.id] as Modifier;
+      if (MODIFIERS.includes(m) && !used.has(m)) {
+        this.modifiers.set(r.id, m);
+        used.add(m);
+      }
+    }
+    for (const r of MODIFIER_ROLES) {
+      if (this.modifiers.has(r.id)) continue;
+      const m = used.has(r.defaults) ? MODIFIERS.find((x) => !used.has(x))! : r.defaults;
+      this.modifiers.set(r.id, m);
+      used.add(m);
     }
     this.index();
   }
