@@ -32,7 +32,7 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
 
 export type Order =
   | { type: 'move'; target: Vec3 }
-  | { type: 'scan'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number }
+  | { type: 'scan'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number }
   | { type: 'probe'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[] }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
@@ -47,6 +47,8 @@ export type Order =
       leader: boolean;
       /** projectionScan: capture once on going live, then release. */
       autoCapture: boolean;
+      /** Tick the pair started watching from this view (set when calibration begins). */
+      watchFrom: number;
     };
 
 /** Seconds a pair needs on station before its shadow is usable. */

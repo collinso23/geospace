@@ -192,9 +192,9 @@ function identityPanel(x: number, y: number, w: number, h: number, input: PlateI
     yy += 70;
     const ev = input.anomaly?.evidence;
     const rows: [string, boolean][] = [
-      ['Dimension', !!ev?.dimension && ev.dimension.confidence >= 0.6],
-      ['Shadow', !!ev?.structure && ev.structure.confidence >= 0.6],
-      ['Dynamics', !!ev?.dynamics && ev.dynamics.confidence >= 0.6],
+      ['Dimension', ev?.dimension?.grade === 'good'],
+      ['Shadow', ev?.structure?.grade === 'good'],
+      ['Dynamics', ev?.dynamics?.grade === 'good'],
     ];
     for (const [label, ok] of rows) {
       out += `<circle cx="${x + 26}" cy="${yy - 5}" r="7" fill="${ok ? INK : 'none'}" stroke="${INK}" stroke-width="1"/>`;
@@ -203,21 +203,41 @@ function identityPanel(x: number, y: number, w: number, h: number, input: PlateI
     }
     return out;
   }
-  for (const line of wrap(d.reveal.label, 24)) {
-    out += text(x + 16, yy, line, 20, { weight: 'bold' });
-    yy += 26;
-  }
-  yy += 6;
-  for (const line of wrap(d.reveal.equation, 32)) {
-    out += text(x + 16, yy, line, 13, { italic: true, fill: SOFT });
-    yy += 18;
-  }
-  const params = Object.entries(d.reveal.params).map(([k, v]) => `${k} = ${v}`).join(' · ');
-  if (params) {
+  if (!d.reveal) {
+    // Provisional: name what was seen, in plain words, and say what could mislead.
+    out += text(x + 16, yy, 'PROVISIONAL', 14, { spacing: 4, fill: '#a5552a' });
+    yy += 28;
+    for (const line of wrap(`Looks like ${d.plainName}.`, 26)) {
+      out += text(x + 16, yy, line, 17, { weight: 'bold' });
+      yy += 22;
+    }
+    yy += 8;
+    out += text(x + 16, yy, 'What could mislead:', 13, { fill: SOFT, italic: true });
+    yy += 20;
+    for (const reason of d.weakReasons.slice(0, 3)) {
+      for (const line of wrap(`· ${reason}`, 34)) {
+        out += text(x + 16, yy, line, 12, { fill: '#a5552a' });
+        yy += 16;
+      }
+      yy += 4;
+    }
+  } else {
+    for (const line of wrap(d.reveal.label, 24)) {
+      out += text(x + 16, yy, line, 20, { weight: 'bold' });
+      yy += 26;
+    }
     yy += 6;
-    for (const line of wrap(params, 32)) {
-      out += text(x + 16, yy, line, 13, { fill: SOFT });
+    for (const line of wrap(d.reveal.equation, 32)) {
+      out += text(x + 16, yy, line, 13, { italic: true, fill: SOFT });
       yy += 18;
+    }
+    const params = Object.entries(d.reveal.params).map(([k, v]) => `${k} = ${Number(v.toFixed(4))}`).join(' · ');
+    if (params) {
+      yy += 6;
+      for (const line of wrap(params, 32)) {
+        out += text(x + 16, yy, line, 13, { fill: SOFT });
+        yy += 18;
+      }
     }
   }
   yy += 16;
@@ -268,7 +288,7 @@ export function buildPlateSvg(input: PlateInput): string {
   const p = pick<ProjectionObservation>(input.observations, 'projection', ev?.structure?.observationId);
   const d = pick<DynamicsObservation>(input.observations, 'dynamics_probe', ev?.dynamics?.observationId);
   const disc = input.discovery;
-  const title = disc ? disc.name.toUpperCase() : 'UNCLASSIFIED';
+  const title = disc ? (disc.tier === 'confirmed' ? disc.name.toUpperCase() : 'PROVISIONAL') : 'UNCLASSIFIED';
   const evidenceCount = [s, p, d].filter(Boolean).length;
 
   const body: string[] = [];
@@ -278,11 +298,11 @@ export function buildPlateSvg(input: PlateInput): string {
   body.push(`<rect x="30" y="30" width="${W - 60}" height="${H - 60}" fill="none" stroke="${GOLD}" stroke-width="0.8"/>`);
 
   body.push(text(60, 108, title, title.length > 22 ? 40 : 54, { spacing: 1.5, caps: true }));
-  body.push(text(62, 146, disc ? disc.family : 'Unclassified contact', 22, { italic: true, fill: SOFT }));
+  body.push(text(62, 146, disc ? (disc.tier === 'confirmed' ? disc.family : `Looks like ${disc.plainName}`) : 'Unclassified contact', 22, { italic: true, fill: SOFT }));
   body.push(text(62, 174, `Designation ${input.designation} · ${input.sectorName}`, 15, { fill: SOFT }));
   body.push(text(62, 196, `Evidence ${evidenceCount} of 3 · rules v${input.rulesVersion}`, 15, { fill: SOFT }));
 
-  const verse = disc ? verseFor(disc) : [];
+  const verse = disc?.tier === 'confirmed' ? verseFor(disc) : [];
   verse.forEach((line, i) => body.push(text(62, 236 + i * 24, line, 17, { italic: true })));
 
   body.push(figure(p, 380, 545, 230, !!disc));

@@ -19,7 +19,8 @@ export interface ViewAngles {
 export type Command =
   | { type: 'move'; unitIds: string[]; target: Vec3 }
   | { type: 'stop'; unitIds: string[] }
-  | { type: 'scan'; unitId: string; anomalyId: string }
+  /** quick (default): short, from standoff. deep: closer and longer — hears faint directions. */
+  | { type: 'scan'; unitId: string; anomalyId: string; depth?: 'quick' | 'deep' }
   /** Convenience: position the pair at the current bearing, then capture once. */
   | { type: 'projectionScan'; unitIds: [string, string]; anomalyId: string }
   /** Hold the pair at a chosen view; it stays live (previewing the shadow) until reassigned. */
@@ -99,16 +100,27 @@ export type StructureReading =
 
 export type DynamicsRegime = 'chaotic' | 'neutral' | 'ambiguous';
 
+/**
+ * good: the reading cannot be misleading. weak: it might be — `reasons` says why, in plain
+ * words, so the player knows what to do differently next time.
+ */
+export type EvidenceGrade = 'good' | 'weak';
+
+interface Slot {
+  confidence: number;
+  observationId: string;
+  grade: EvidenceGrade;
+  reasons: string[];
+}
+
 export interface Evidence {
-  dimension?: { value: number; confidence: number; observationId: string };
-  structure?: { reading: StructureReading; confidence: number; observationId: string };
-  dynamics?: {
+  dimension?: Slot & { value: number };
+  structure?: Slot & { reading: StructureReading };
+  dynamics?: Slot & {
     regime: DynamicsRegime;
     lambda: number;
     rigid: boolean;
     rigidity: number;
-    confidence: number;
-    observationId: string;
   };
 }
 
@@ -117,7 +129,8 @@ export interface AnomalyView {
   designation: string;
   pos: Vec3;
   radius: number;
-  state: 'detected' | 'projected' | 'classified';
+  /** provisional: named from evidence that might mislead. classified: confirmed. */
+  state: 'detected' | 'projected' | 'provisional' | 'classified';
   evidence: Evidence;
   projection?: ProjectionFeed;
   pair?: LivePair;
@@ -153,6 +166,9 @@ interface ObservationBase {
 
 export interface SpatialObservation extends ObservationBase {
   instrument: 'spatial_analyzer';
+  depth: 'quick' | 'deep';
+  /** False when noise kept faint directions from being heard. */
+  fullSensitivity: boolean;
   sensorDim: number;
   /** Covariance eigenvalues in sensor space, normalized to the largest, descending. */
   eigenvalues: number[];
@@ -168,6 +184,8 @@ export interface ProjectionObservation extends ObservationBase {
   clarity: number;
   /** How many points overlapped another in this view. */
   mergedPoints: number;
+  /** Seconds the pair had been watching from this view when it captured. */
+  watchedSeconds: number;
   structure: StructureReading;
   /** The shadow captured at scan time (same encoding as ProjectionFeed). */
   points: number[];
@@ -197,14 +215,27 @@ export interface Discovery {
   anomalyId: string;
   designation: string;
   tick: number;
+  /**
+   * provisional: the rules fit the evidence, but some evidence might mislead — the name is
+   * plain words and can be wrong. confirmed: all evidence is good; the name is real and final.
+   */
+  tier: 'provisional' | 'confirmed';
   ruleId: string;
+  /** Real name once confirmed; the plain description while provisional. */
   name: string;
+  /** Plain-words description, always present. */
+  plainName: string;
   title: string;
   family: string;
   taxonomy: string;
   facts: Record<string, string | number>;
-  reveal: { generator: string; label: string; dimension: number; params: Record<string, number>; equation: string };
+  /** Why it is still provisional (empty once confirmed). */
+  weakReasons: string[];
+  /** Only a confirmed discovery reveals the hidden object. */
+  reveal?: { generator: string; label: string; dimension: number; params: Record<string, number>; equation: string };
   evidence: { dimension: string; structure: string; dynamics: string };
+  /** Set when a confirmation overturned an earlier provisional reading. */
+  revisedFrom?: string;
   rulesVersion: number;
 }
 

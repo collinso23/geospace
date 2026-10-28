@@ -36,6 +36,10 @@ export const LINES = {
   progress: (designation: string, n: number, missing: string[]) =>
     `${designation}: ${numberWord(n)} of three kinds of evidence. Still missing: ${missing.join(', ')}.`,
   classified: (designation: string, title: string) => `Proof decides. ${designation} is a ${title}.`,
+  provisional: (designation: string, plain: string, why?: string) =>
+    `${designation} looks like ${plain}. Perception proposes — this is not proof yet.` + (why ? ` What could mislead: ${why}.` : ''),
+  revised: (designation: string, earlier: string) =>
+    `The better evidence overturned the first reading: ${designation} only looked like ${earlier}. That is what provisional means.`,
   reveal: (label: string) =>
     `Its identity: ${label}. The plate is in Discoveries — drawn from your measurements, not from a picture.`,
   inconsistent: 'These readings disagree with every rule I know. Measure again before deciding anything.',

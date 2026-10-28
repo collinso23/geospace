@@ -29,13 +29,26 @@ import {
   viewBasis,
   viewFrom,
 } from './instruments/projection';
-import { SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
+import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { CALIBRATE_SECONDS, UNIT_STATS, brake, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
+
+/** A discrete shadow this clear has no overlapping points: its counts are true. */
+const CLEAR_VIEW = 0.8;
+/** Continuous shadows need a readable view and a watch longer than any loop's period. */
+const CLEAR_STRANDS = 0.5;
+const WATCH_SECONDS = 50;
+
+/** Good evidence always beats weak; between equals, the more confident reading wins. */
+function better(next: { grade: 'good' | 'weak'; confidence: number }, current?: { grade: 'good' | 'weak'; confidence: number }): boolean {
+  if (!current) return true;
+  if (next.grade !== current.grade) return next.grade === 'good';
+  return next.confidence >= current.confidence;
+}
 
 const TAU = Math.PI * 2;
 const wrap = (a: number) => round(((a % TAU) + TAU) % TAU, 4);
@@ -219,14 +232,15 @@ export class World {
         const u = this.unit(cmd.unitId)!;
         const an = this.anomaly(cmd.anomalyId)!;
         this.cancel(u);
-        const standoff = cmd.type === 'scan' ? 0.6 * UNIT_STATS.witness_frame.instrumentRange : 15;
+        const depth = cmd.type === 'scan' && cmd.depth === 'deep' ? 'deep' : 'quick';
+        const standoff = cmd.type === 'scan' ? SCAN_MODES[depth].standoff : 15;
         const dir = norm3(sub3(u.pos, an.def.pos), [1, 0, 0]);
         const station = add3(an.def.pos, scale3(dir, an.def.radius + standoff));
         u.order =
           cmd.type === 'scan'
-            ? { type: 'scan', anomalyId: an.def.id, station, phase: 'travel', ticks: 0 }
+            ? { type: 'scan', anomalyId: an.def.id, station, phase: 'travel', ticks: 0, depth, seconds: SCAN_MODES[depth].seconds }
             : { type: 'probe', anomalyId: an.def.id, station, phase: 'travel', ticks: 0, series: [] };
-        const verb = cmd.type === 'scan' ? 'spatial scan of' : 'dynamics probe of';
+        const verb = cmd.type === 'scan' ? `${depth} spatial scan of` : 'dynamics probe of';
         this.emit('order_issued', `${u.name}: ${verb} ${an.def.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
@@ -249,6 +263,7 @@ export class World {
           phase: 'travel' as const,
           ticks: 0,
           autoCapture: cmd.type === 'projectionScan',
+          watchFrom: this.tick,
         };
         a.order = { ...base, station: sa, partnerId: b.id, leader: true };
         b.order = { ...base, station: sb, partnerId: a.id, leader: false };
@@ -318,7 +333,7 @@ export class World {
       return;
     }
     const an = this.anomaly(o.anomalyId)!;
-    const need = Math.round(UNIT_STATS[u.kind].duration * TICK_HZ);
+    const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     if (o.phase === 'travel') {
       if (steer(u, o.station, dt)) {
         if (o.type === 'pair') o.phase = 'positioning';
@@ -347,6 +362,7 @@ export class World {
         if (po.phase === 'travel') return;
         o.phase = po.phase = 'calibrating';
         o.ticks = po.ticks = 0;
+        o.watchFrom = po.watchFrom = this.tick;
       }
       if (o.phase === 'calibrating') {
         o.ticks++;
@@ -368,7 +384,7 @@ export class World {
       o.series.push(round((p[0] - an.model.center[0]) / an.model.scale, 4));
     }
     if (o.ticks >= need) {
-      if (o.type === 'scan') this.finishScan(u, an);
+      if (o.type === 'scan') this.finishScan(u, an, o);
       else this.finishProbe(u, an, o);
     }
   }
@@ -385,20 +401,23 @@ export class World {
     return `obs-${this.obsCounter}`;
   }
 
-  private finishScan(u: Unit, an: AnomalyRuntime): void {
+  private finishScan(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'scan' }>): void {
     const q = this.quality(u, an);
     const id = this.nextObservationId();
-    const r = runSpatialAnalyzer(an.model, an.embedding, q, forkRng(this.seed, 'obs/' + id));
+    const r = runSpatialAnalyzer(an.model, an.embedding, q, o.seconds, forkRng(this.seed, 'obs/' + id));
     const obs: SpatialObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: q,
-      instrument: 'spatial_analyzer', sensorDim: SENSOR_DIM,
+      instrument: 'spatial_analyzer', depth: o.depth, fullSensitivity: r.fullSensitivity, sensorDim: SENSOR_DIM,
       eigenvalues: r.eigenvalues, threshold: r.threshold, dimension: r.dimension,
     };
     u.order = null;
-    if (!an.evidence.dimension || q >= an.evidence.dimension.confidence) {
-      an.evidence = { ...an.evidence, dimension: { value: r.dimension, confidence: q, observationId: id } };
-    }
-    this.record(obs, an, `Spatial Analyzer → ${an.def.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions.`);
+    const reasons = r.fullSensitivity
+      ? []
+      : [`a ${o.depth} scan can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest — a deep scan, closer and longer, can`];
+    const slot = { value: r.dimension, confidence: q, observationId: id, grade: r.fullSensitivity ? ('good' as const) : ('weak' as const), reasons };
+    if (better(slot, an.evidence.dimension)) an.evidence = { ...an.evidence, dimension: slot };
+    const heard = r.fullSensitivity ? '' : ` (faint directions under ${(r.threshold * 100).toFixed(1)}% can't be heard)`;
+    this.record(obs, an, `Spatial Analyzer → ${an.def.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions${heard}.`);
   }
 
   /** Record what the pair sees from its current view. Evidence weight follows the view's clarity. */
@@ -410,13 +429,15 @@ export class World {
     const id = this.nextObservationId();
     const basis = viewBasis(an.model.n, o.view);
     const shadow = castShadow(an.model, basis);
-    const sr = readShadow(an.model, shadow, q, forkRng(this.seed, 'obs/' + id));
+    const watchedTicks = this.tick - o.watchFrom;
+    const watchedSeconds = round(watchedTicks / TICK_HZ, 1);
+    const sr = readShadow(an.model, shadow, q, forkRng(this.seed, 'obs/' + id), watchedTicks);
     const confidence = round(q * (0.3 + 0.7 * sr.clarity), 3);
     const reading = sr.reading;
     const obs: ProjectionObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [leader.id, follower.id], quality: q,
       instrument: 'projection', baseline: round(dist3(leader.pos, follower.pos), 2), view: { ...o.view },
-      clarity: sr.clarity, mergedPoints: sr.merged.length, structure: reading,
+      clarity: sr.clarity, mergedPoints: sr.merged.length, watchedSeconds, structure: reading,
       kind: shadow.kind, points: shadow.points, edges: shadow.edges,
     };
     if (release) {
@@ -425,9 +446,18 @@ export class World {
     }
     an.basis = basis;
     an.projectionObservationId = id;
-    if (!an.evidence.structure || confidence >= an.evidence.structure.confidence) {
-      an.evidence = { ...an.evidence, structure: { reading, confidence, observationId: id } };
+    const reasons: string[] = [];
+    if (reading.kind === 'discrete') {
+      if (sr.merged.length > 0) reasons.push(`${sr.merged.length} points overlapped from this angle — some parts may be hidden behind others`);
+      else if (sr.clarity < CLEAR_VIEW) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
+    } else {
+      if (watchedSeconds < WATCH_SECONDS)
+        reasons.push(`watched for only ${Math.round(watchedSeconds)} s — a slow loop may not have come back around yet; hold the view longer before capturing`);
+      if (sr.clarity < CLEAR_STRANDS)
+        reasons.push(`strands overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
     }
+    const slot = { reading, confidence, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
+    if (better(slot, an.evidence.structure)) an.evidence = { ...an.evidence, structure: slot };
     const clarity = `clarity ${Math.round(sr.clarity * 100)}%`;
     const text =
       reading.kind === 'discrete'
@@ -447,13 +477,14 @@ export class World {
       rigidity: r.rigidity, rigid: r.rigid, divergence: r.divergence, series: o.series, seriesDt: TICK_DT,
     };
     u.order = null;
-    const confidence = r.regime === 'ambiguous' ? 0.3 : q;
-    if (!an.evidence.dynamics || confidence >= an.evidence.dynamics.confidence) {
-      an.evidence = {
-        ...an.evidence,
-        dynamics: { regime: r.regime, lambda: r.lambda, rigid: r.rigid, rigidity: r.rigidity, confidence, observationId: id },
-      };
-    }
+    const ambiguous = r.regime === 'ambiguous';
+    const slot = {
+      regime: r.regime, lambda: r.lambda, rigid: r.rigid, rigidity: r.rigidity,
+      confidence: ambiguous ? 0.3 : q, observationId: id,
+      grade: ambiguous ? ('weak' as const) : ('good' as const),
+      reasons: ambiguous ? ['drift and noise were too close to call — probe again'] : [],
+    };
+    if (better(slot, an.evidence.dynamics)) an.evidence = { ...an.evidence, dynamics: slot };
     this.record(obs, an, `Flow Probe → ${an.def.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}.`);
   }
 
@@ -466,8 +497,12 @@ export class World {
     this.evaluate(an);
   }
 
+  /**
+   * Re-run the rules whenever evidence changes. A provisional verdict can be refined or
+   * overturned by better evidence; a confirmed one is final.
+   */
   private evaluate(an: AnomalyRuntime): void {
-    if (an.discovery) return;
+    if (an.discovery?.tier === 'confirmed') return;
     const r = classify(an.evidence);
     if (r.status === 'inconsistent' && !an.inconsistentReported) {
       an.inconsistentReported = true;
@@ -476,34 +511,49 @@ export class World {
       });
     }
     if (r.status !== 'classified') return;
-    const reveal = revealFor(an.def);
+    const prev = an.discovery;
+    if (prev && prev.tier === r.tier && prev.ruleId === r.ruleId && prev.name === r.name && prev.title === r.title) return;
     const e = an.evidence;
+    const revisedFrom = prev && (prev.ruleId !== r.ruleId || prev.plainName !== r.plainName) ? prev.plainName : undefined;
     const discovery: Discovery = {
       id: `disc-${an.def.id}`,
       anomalyId: an.def.id,
       designation: an.def.designation,
       tick: this.tick,
+      tier: r.tier,
       ruleId: r.ruleId,
       name: r.name,
+      plainName: r.plainName,
       title: r.title,
       family: r.family,
       taxonomy: r.taxonomy,
       facts: r.facts,
-      reveal: {
+      weakReasons: r.weakReasons,
+      evidence: { dimension: e.dimension!.observationId, structure: e.structure!.observationId, dynamics: e.dynamics!.observationId },
+      rulesVersion: RULES_VERSION,
+    };
+    if (revisedFrom) discovery.revisedFrom = revisedFrom;
+    if (r.tier === 'confirmed') {
+      const reveal = revealFor(an.def);
+      discovery.reveal = {
         generator: an.def.generator,
         label: reveal.label,
         dimension: an.model.n,
         params: { ...an.def.params },
         equation: reveal.equation,
-      },
-      evidence: { dimension: e.dimension!.observationId, structure: e.structure!.observationId, dynamics: e.dynamics!.observationId },
-      rulesVersion: RULES_VERSION,
-    };
+      };
+    }
     an.discovery = discovery;
-    this.discoveries.push(discovery);
+    const i = this.discoveries.findIndex((d) => d.id === discovery.id);
+    if (i >= 0) this.discoveries[i] = discovery;
+    else this.discoveries.push(discovery);
     this.log.push({ tick: this.tick, type: 'classified', data: discovery });
     this.outbox.push({ kind: 'discovery', discovery });
-    this.emit('classified', `${an.def.designation} classified: ${r.title}.`, { anomalyId: an.def.id, discoveryId: discovery.id });
+    const text =
+      r.tier === 'confirmed'
+        ? `${an.def.designation} confirmed: ${r.title}.` + (revisedFrom ? ` The earlier reading — ${revisedFrom} — was wrong.` : '')
+        : `${an.def.designation}, provisionally: ${r.plainName}. Some evidence could still mislead.`;
+    this.emit('classified', text, { anomalyId: an.def.id, discoveryId: discovery.id });
   }
 
   private detect(): void {

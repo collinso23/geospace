@@ -74,6 +74,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ev-value { color: var(--faint); }
 .ev.ok .ev-value { color: var(--ink); }
 .ev.ok .ev-label { color: var(--gold); }
+.ev.weak .ev-value { color: var(--ink); }
+.ev.weak .ev-label { color: #ffb37a; }
+.ev.weak .conf i { background: #ffb37a; }
+.ev-why { grid-column: 1 / -1; font-size: 11px; line-height: 1.35; color: #ffb37a; }
+.ev-why:empty { display: none; }
+.state.provisional { color: #ffb37a; }
+.label.anomaly.provisional { color: #ffb37a; }
 .conf { grid-column: 2; height: 2px; background: rgba(255, 255, 255, 0.06); }
 .conf i { display: block; height: 100%; width: 0; background: var(--gold); }
 .buttons { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }

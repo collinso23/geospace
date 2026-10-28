@@ -42,7 +42,8 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   const pair: LivePair = { unitIds: [p.leader.id, p.follower.id], phase, view: { ...p.order.view }, clarity: 0 };
   if (phase === 'travel') return { pair };
   const shadow = castShadow(an.model, viewBasis(an.model.n, p.order.view));
-  const c = shadowClarity(shadow);
+  const s = an.model.structure();
+  const c = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);
   pair.clarity = c.clarity;
   if (shadow.kind === 'discrete') pair.apparentPoints = new Set(c.clusters).size;
   return { pair, feed: { ...shadow, live: true, merged: c.merged } };
@@ -78,7 +79,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       designation: an.def.designation,
       pos: r3(an.def.pos),
       radius: an.def.radius,
-      state: an.discovery ? 'classified' : an.basis ? 'projected' : 'detected',
+      state: an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
       evidence: structuredCloneJson(an.evidence),
     };
     const live = livePair(world, an);

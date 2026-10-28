@@ -21,7 +21,8 @@ Read:
 Act (all orders are high-level and take game time):
   order({type:'move', unitIds:[...], target:[x,y,z]})
   order({type:'stop', unitIds:[...]})
-  order({type:'scan', unitId:'wf-1', anomalyId})                 Witness Frame · dimension
+  order({type:'scan', unitId:'wf-1', anomalyId, depth:'quick'|'deep'})   Witness Frame ·
+                                                 dimension; deep = closer + longer, hears faint directions
   order({type:'positionPair', unitIds:['ps-1','ps-2'], anomalyId,
          view:{azimuth, elevation, roll}})        Parallax pair holds a view (radians);
                                                  anomaly.pair shows its clarity live
@@ -41,6 +42,12 @@ Ships (ranges are surface distances to an anomaly; units also report these in ge
   parallax_scout  speed 26 · detects at 160 · projection range 80 (pair, baseline 70), 8 s
   flow_probe      speed 18 · detects at 120 · probe range 30, 20 s
 Instrument orders fly the ship(s) into range automatically.
+
+Evidence and verdicts: every evidence slot has grade 'good' or 'weak' plus plain reasons.
+Weak evidence can mislead (a bad view hides points; a quick scan misses faint directions;
+a short watch can't see a slow loop close). Verdicts from weak evidence are 'provisional'
+— plain words, possibly wrong, no reveal. Only all-good evidence gives a 'confirmed'
+verdict with the real name; confirmed verdicts are never wrong.
 
 Hints: anomalies must be resolved (within some ship's detect range) before instruments can
 target them. Signals give a bearing from the Witness Frame, not a distance.`;
@@ -80,7 +87,9 @@ export function installAgentApi(deps: AgentDeps): void {
             radius: a.radius,
             state: a.state,
             evidence: a.evidence,
-            discovery: d ? { name: d.name, title: d.title, family: d.family, identity: d.reveal.label } : null,
+            discovery: d
+              ? { tier: d.tier, name: d.name, title: d.title, family: d.family, identity: d.reveal?.label ?? null, whyProvisional: d.weakReasons }
+              : null,
             pair: a.pair ?? null,
             shadow: a.projection
               ? { kind: a.projection.kind, live: !!a.projection.live, points: a.projection.points, edges: a.projection.edges ?? null, overlapping: a.projection.merged ?? [] }

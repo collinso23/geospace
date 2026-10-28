@@ -1,4 +1,7 @@
+import { normN } from '../math/vec';
 import type { AnomalyModel, GeneratorReveal, StructureShape } from './spec';
+
+export type PolytopeKind = '5-cell' | '16-cell' | 'tesseract' | '24-cell';
 
 /** The 24 vertices of the 24-cell: all permutations of (±1, ±1, 0, 0). */
 export function polytope24Vertices(): number[][] {
@@ -15,31 +18,74 @@ export function polytope24Vertices(): number[][] {
   return out;
 }
 
-/** Edges join vertices at distance √2 (the edge length equals the circumradius). */
-export function polytope24Edges(vertices: number[][]): [number, number][] {
+/** Regular simplex: e₀…e₄ in ℝ⁵, centred, expressed in an orthonormal (Helmert) basis of its 4D hyperplane. */
+function simplex5(): number[][] {
+  const basis = [1, 2, 3, 4].map((k) => {
+    const h = new Array<number>(5).fill(0);
+    for (let i = 0; i < k; i++) h[i] = 1;
+    h[k] = -k;
+    const l = normN(h);
+    return h.map((x) => x / l);
+  });
+  return Array.from({ length: 5 }, (_, i) => {
+    const p = new Array<number>(5).fill(-0.2);
+    p[i] += 1;
+    return basis.map((h) => h.reduce((s, x, j) => s + x * p[j], 0) * 2.5);
+  });
+}
+
+export function polytopeVertices(kind: PolytopeKind): number[][] {
+  switch (kind) {
+    case '24-cell':
+      return polytope24Vertices();
+    case '16-cell':
+      return [0, 1, 2, 3].flatMap((i) => [1, -1].map((s) => [0, 1, 2, 3].map((j) => (j === i ? s : 0))));
+    case 'tesseract': {
+      const out: number[][] = [];
+      for (let m = 0; m < 16; m++) out.push([0, 1, 2, 3].map((b) => ((m >> b) & 1 ? 1 : -1)));
+      return out;
+    }
+    case '5-cell':
+      return simplex5();
+  }
+}
+
+/** Edges of a regular polytope join the nearest pairs of vertices. */
+export function polytopeEdges(vertices: number[][]): [number, number][] {
+  const d2 = (a: number[], b: number[]) => a.reduce((s, x, k) => s + (x - b[k]) ** 2, 0);
+  let min = Infinity;
+  for (let a = 0; a < vertices.length; a++)
+    for (let b = a + 1; b < vertices.length; b++) min = Math.min(min, d2(vertices[a], vertices[b]));
   const edges: [number, number][] = [];
   for (let a = 0; a < vertices.length; a++)
-    for (let b = a + 1; b < vertices.length; b++) {
-      let d2 = 0;
-      for (let k = 0; k < 4; k++) d2 += (vertices[a][k] - vertices[b][k]) ** 2;
-      if (Math.abs(d2 - 2) < 1e-9) edges.push([a, b]);
-    }
+    for (let b = a + 1; b < vertices.length; b++) if (Math.abs(d2(vertices[a], vertices[b]) - min) < 1e-6) edges.push([a, b]);
   return edges;
 }
 
-const BASE = polytope24Vertices();
-const EDGES = polytope24Edges(BASE);
+/** @deprecated kept for the original oracle tests */
+export const polytope24Edges = polytopeEdges;
 
-/** A rigid 24-cell under a double rotation: angle θ₁ in the xy-plane, θ₂ in the zw-plane. */
-export class Polytope24 implements AnomalyModel {
+/** A rigid regular 4-polytope under a double rotation: angle θ₁ in the xy-plane, θ₂ in the zw-plane. */
+export class RegularPolytope implements AnomalyModel {
   readonly n = 4;
   readonly timeScale = 1;
   readonly center = [0, 0, 0, 0];
-  readonly scale = Math.SQRT2;
+  readonly scale: number;
+  private readonly base: number[][];
+  private readonly edges: [number, number][];
   private theta1: number;
   private theta2: number;
 
-  constructor(private readonly omega1: number, private readonly omega2: number, theta1 = 0, theta2 = 0) {
+  constructor(
+    readonly kind: PolytopeKind,
+    private readonly omega1: number,
+    private readonly omega2: number,
+    theta1 = 0,
+    theta2 = 0,
+  ) {
+    this.base = polytopeVertices(kind);
+    this.edges = polytopeEdges(this.base);
+    this.scale = Math.max(...this.base.map(normN));
     this.theta1 = theta1;
     this.theta2 = theta2;
   }
@@ -47,7 +93,7 @@ export class Polytope24 implements AnomalyModel {
   private vertices(): number[][] {
     const c1 = Math.cos(this.theta1), s1 = Math.sin(this.theta1);
     const c2 = Math.cos(this.theta2), s2 = Math.sin(this.theta2);
-    return BASE.map(([x, y, z, w]) => [c1 * x - s1 * y, s1 * x + c1 * y, c2 * z - s2 * w, s2 * z + c2 * w]);
+    return this.base.map(([x, y, z, w]) => [c1 * x - s1 * y, s1 * x + c1 * y, c2 * z - s2 * w, s2 * z + c2 * w]);
   }
 
   advance(gameDt: number): void {
@@ -68,8 +114,8 @@ export class Polytope24 implements AnomalyModel {
     this.theta2 = s[1];
   }
 
-  clone(): Polytope24 {
-    return new Polytope24(this.omega1, this.omega2, this.theta1, this.theta2);
+  clone(): RegularPolytope {
+    return new RegularPolytope(this.kind, this.omega1, this.omega2, this.theta1, this.theta2);
   }
 
   cloud(): number[][] {
@@ -81,7 +127,7 @@ export class Polytope24 implements AnomalyModel {
   }
 
   structure(): StructureShape {
-    return { kind: 'discrete', vertices: this.vertices(), edges: EDGES };
+    return { kind: 'discrete', vertices: this.vertices(), edges: this.edges };
   }
 
   observable(): number[] {
@@ -89,7 +135,19 @@ export class Polytope24 implements AnomalyModel {
   }
 }
 
-export const POLYTOPE24_REVEAL: GeneratorReveal = {
-  label: '24-cell (icositetrachoron)',
-  equation: 'vertices: all permutations of (±1, ±1, 0, 0); double rotation in the xy- and zw-planes',
+/** The original prototype-1 object, kept as a named shorthand. */
+export class Polytope24 extends RegularPolytope {
+  constructor(omega1: number, omega2: number, theta1 = 0, theta2 = 0) {
+    super('24-cell', omega1, omega2, theta1, theta2);
+  }
+}
+
+const REVEALS: Record<PolytopeKind, GeneratorReveal> = {
+  '5-cell': { label: '5-cell (pentachoron)', equation: 'the regular 4-simplex: five points, each joined to all the others; double rotation in the xy- and zw-planes' },
+  '16-cell': { label: '16-cell (hexadecachoron)', equation: 'vertices ±eᵢ: the 4D cross-polytope; double rotation in the xy- and zw-planes' },
+  tesseract: { label: 'tesseract (8-cell)', equation: 'vertices (±1, ±1, ±1, ±1): the 4D cube; double rotation in the xy- and zw-planes' },
+  '24-cell': { label: '24-cell (icositetrachoron)', equation: 'vertices: all permutations of (±1, ±1, 0, 0); double rotation in the xy- and zw-planes' },
 };
+
+export const polytopeReveal = (kind: PolytopeKind): GeneratorReveal => REVEALS[kind];
+export const POLYTOPE24_REVEAL = REVEALS['24-cell'];

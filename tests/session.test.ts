@@ -1,23 +1,31 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { sectorById } from '../src/content/sector01';
+import type { Command, Evidence, ServerMessage } from '../src/shared/protocol';
 import { classify } from '../src/sim/classify';
 import { replay, runSession, type SessionScript } from '../src/sim/session';
 import { buildSnapshot } from '../src/sim/visibility';
+import { World } from '../src/sim/world';
 
 const demo = JSON.parse(readFileSync('scripts/demo-session.json', 'utf8')) as SessionScript;
+const HIDDEN = ['polytope24', 'tesseract', 'periodicOrbit', 'torusFlow', 'lorenz96', 'Lorenz', '24-cell', 'omega1', 'timeScale', '"generator"', '"params"', '"faint"'];
 
-describe('demo session', () => {
+describe('demo session (rushed: quick scans, one-shot projections)', () => {
   const run = runSession(demo, undefined, 10);
 
   it('accepts every command', () => {
     expect(run.rejected).toEqual([]);
   });
 
-  it('classifies both anomalies by rule', () => {
-    expect(run.world.discoveries.map((d) => [d.anomalyId, d.ruleId, d.name])).toEqual([
-      ['an-a', 'regular-4-polytope', '24-cell'],
-      ['an-b', 'chaotic-attractor', 'five-dimensional chaotic attractor'],
+  it('ends provisional: quick evidence can name a thing but cannot confirm it', () => {
+    expect(run.world.discoveries.map((d) => [d.anomalyId, d.ruleId, d.tier])).toEqual([
+      ['an-a', 'regular-4-polytope', 'provisional'],
+      ['an-b', 'chaotic-flow', 'provisional'],
     ]);
+    for (const d of run.world.discoveries) {
+      expect(d.reveal).toBeUndefined();
+      expect(d.weakReasons.length).toBeGreaterThan(0);
+    }
   });
 
   it('is deterministic: same script, same honest record', () => {
@@ -26,21 +34,110 @@ describe('demo session', () => {
     expect(run.world.logHash()).toMatchSnapshot();
   });
 
-  it('never leaks a hidden spec before classification', () => {
-    const hidden = ['polytope24', 'lorenz96', 'Lorenz', '24-cell', 'omega1', 'timeScale', '"generator"', '"params"'];
-    const firstDiscovery = run.outbound.findIndex((m) => m.kind === 'discovery');
-    expect(firstDiscovery).toBeGreaterThan(0);
-    const before = JSON.stringify(run.outbound.slice(0, firstDiscovery));
-    for (const word of hidden) expect(before).not.toContain(word);
-    // Anomaly β stays masked until its own classification, even after α is revealed.
-    const secondDiscovery = run.outbound.findIndex((m, i) => i > firstDiscovery && m.kind === 'discovery');
-    const between = JSON.stringify(run.outbound.slice(firstDiscovery + 1, secondDiscovery));
-    for (const word of ['lorenz96', 'Lorenz', '"F"']) expect(between).not.toContain(word);
+  it('never leaks a hidden spec while nothing is confirmed', () => {
+    const all = JSON.stringify(run.outbound);
+    for (const word of HIDDEN) expect(all).not.toContain(word);
+  });
+});
+
+// ---------------------------------------------------------------- an agent that only reads the masked view
+
+/** Plays like an AI client: every decision comes from snapshots, never from the hidden world. */
+class Agent {
+  readonly world: World;
+  readonly outbound: ServerMessage[] = [];
+  constructor(sectorId: string) {
+    this.world = new World(sectorById(sectorId));
+  }
+  order(command: Command): void {
+    const r = this.world.submit(command);
+    if (!r.ok) throw new Error(`${command.type}: ${r.error}`);
+  }
+  run(ticks: number): void {
+    for (let i = 0; i < ticks; i++) {
+      this.world.step();
+      this.outbound.push(...this.world.drainOutbox());
+    }
+  }
+  view() {
+    return buildSnapshot(this.world, 1);
+  }
+  anomaly(id: string) {
+    return this.view().anomalies.find((a) => a.id === id)!;
+  }
+  /** Swing the pair through candidate views, reading only the reported clarity, and keep the best. */
+  findCleanView(id: string, minClarity: number): void {
+    const candidates = [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1, 5.9].flatMap((az) => [-0.5, 0.4].map((el) => ({ azimuth: az, elevation: el, roll: az * 0.7 })));
+    for (const view of candidates) {
+      this.order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view });
+      for (let t = 0; t < 400 && this.anomaly(id).pair?.phase !== 'live'; t += 10) this.run(10);
+      if ((this.anomaly(id).pair?.clarity ?? 0) >= minClarity) return;
+    }
+    throw new Error('no clean view found');
+  }
+  /** Run until any live discovery update for the anomaly arrives (or time runs out). */
+  until(pred: () => boolean, maxTicks: number): void {
+    for (let t = 0; t < maxTicks && !pred(); t += 10) this.run(10);
+  }
+  discovery(id: string) {
+    return this.world.discoveries.find((d) => d.anomalyId === id);
+  }
+}
+
+function rushed(agent: Agent, id: string): void {
+  agent.run(5);
+  agent.order({ type: 'scan', unitId: 'wf-1', anomalyId: id });
+  agent.order({ type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: id });
+  agent.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
+  agent.until(() => !!agent.discovery(id), 1500);
+}
+
+function careful(agent: Agent, id: string, kind: 'discrete' | 'continuous'): void {
+  agent.order({ type: 'scan', unitId: 'wf-1', anomalyId: id, depth: 'deep' });
+  agent.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
+  agent.findCleanView(id, kind === 'discrete' ? 0.8 : 0.5);
+  // Watch a continuous object for longer than any loop could take before capturing.
+  if (kind === 'continuous') agent.run(560);
+  agent.order({ type: 'capture', anomalyId: id });
+  agent.until(() => agent.discovery(id)?.tier === 'confirmed', 1500);
+}
+
+describe('look-alikes: rushed evidence can mislead, careful evidence confirms', () => {
+  it('a briefly watched loop passes for a flow that never repeats — until watched longer', () => {
+    const a = new Agent('fixture-02');
+    rushed(a, 'an-o');
+    const first = a.discovery('an-o')!;
+    expect(first.tier).toBe('provisional');
+    expect(first.ruleId).toBe('quasi-periodic-flow'); // wrong, and honestly marked provisional
+    expect(first.weakReasons.join(' ')).toMatch(/watched for only/);
+    careful(a, 'an-o', 'continuous');
+    const final = a.discovery('an-o')!;
+    expect(final.tier).toBe('confirmed');
+    expect(final.ruleId).toBe('periodic-orbit');
+    expect(final.revisedFrom).toBe('a calm flow that never repeats');
+    expect(final.reveal?.generator).toBe('periodicOrbit');
   });
 
-  it('reveals the generator in the discovery', () => {
-    const d = run.world.discoveries.find((x) => x.anomalyId === 'an-b')!;
-    expect(d.reveal).toMatchObject({ generator: 'lorenz96', dimension: 5, params: { N: 5, F: 8 } });
+  it('a quick scan misses the faint sixth direction; a deep scan confirms six', () => {
+    const a = new Agent('fixture-02');
+    rushed(a, 'an-f');
+    expect(a.world.anomaly('an-f')!.evidence.dimension).toMatchObject({ value: 5, grade: 'weak' });
+    careful(a, 'an-f', 'continuous');
+    const d = a.discovery('an-f')!;
+    expect(d.tier).toBe('confirmed');
+    expect(d.name).toBe('six-dimensional quasi-periodic flow');
+  });
+
+  it('a clean view of the tesseract confirms it; nothing is revealed before that', () => {
+    const a = new Agent('fixture-02');
+    a.run(5);
+    careful(a, 'an-t', 'discrete');
+    const d = a.discovery('an-t')!;
+    expect(d.tier).toBe('confirmed');
+    expect(d.name).toBe('tesseract');
+    const firstReveal = a.outbound.findIndex((m) => m.kind === 'discovery' && m.discovery.tier === 'confirmed');
+    const before = JSON.stringify(a.outbound.slice(0, firstReveal));
+    for (const word of HIDDEN) expect(before).not.toContain(word);
   });
 });
 
@@ -106,25 +203,46 @@ describe('save and replay', () => {
 });
 
 describe('classification rules', () => {
+  const good = { grade: 'good' as const, reasons: [] as string[] };
+  const weak = (why: string) => ({ grade: 'weak' as const, reasons: [why] });
+  const dim = (value: number) => ({ value, confidence: 0.9, observationId: 'o1', ...good });
+  const rigidCalm = { regime: 'neutral' as const, lambda: 0, rigid: true, rigidity: 0, confidence: 0.9, observationId: 'o3', ...good };
+  const shape = (V: number, E: number, g: { grade: 'good' | 'weak'; reasons: string[] } = good): Evidence['structure'] => ({
+    reading: { kind: 'discrete', vertexCount: V, edgeCount: E, edgeCV: 0.01, regular: true },
+    confidence: 0.9,
+    observationId: 'o2',
+    ...g,
+  });
+
   it('needs all three kinds of evidence', () => {
-    expect(classify({ dimension: { value: 4, confidence: 0.9, observationId: 'o1' } })).toEqual({ status: 'incomplete', have: 1 });
+    expect(classify({ dimension: dim(4) })).toEqual({ status: 'incomplete', have: 1 });
   });
 
   it('flags evidence that fits no rule', () => {
     const r = classify({
-      dimension: { value: 4, confidence: 0.9, observationId: 'o1' },
-      structure: { reading: { kind: 'continuous', periodicityResidual: 0.2, nonRepeating: true }, confidence: 0.9, observationId: 'o2' },
-      dynamics: { regime: 'neutral', lambda: 0, rigid: true, rigidity: 0, confidence: 0.9, observationId: 'o3' },
+      dimension: dim(4),
+      structure: shape(16, 32),
+      dynamics: { regime: 'chaotic', lambda: 0.6, rigid: false, rigidity: 0.4, confidence: 0.9, observationId: 'o3', ...good },
     });
     expect(r.status).toBe('inconsistent');
   });
 
-  it('identifies a regular polytope from vertex and edge counts', () => {
-    const r = classify({
-      dimension: { value: 4, confidence: 0.9, observationId: 'o1' },
-      structure: { reading: { kind: 'discrete', vertexCount: 16, edgeCount: 32, edgeCV: 0.01, regular: true }, confidence: 0.9, observationId: 'o2' },
-      dynamics: { regime: 'neutral', lambda: 0, rigid: true, rigidity: 0, confidence: 0.9, observationId: 'o3' },
+  it('confirms a regular polytope from clean counts and gives its real name', () => {
+    expect(classify({ dimension: dim(4), structure: shape(16, 32), dynamics: rigidCalm })).toMatchObject({
+      status: 'classified',
+      tier: 'confirmed',
+      name: 'tesseract',
     });
-    expect(r).toMatchObject({ status: 'classified', name: 'tesseract' });
+  });
+
+  it('weak evidence keeps it provisional and in plain words', () => {
+    const r = classify({ dimension: dim(4), structure: shape(16, 32, weak('parts nearly overlap')), dynamics: rigidCalm });
+    expect(r).toMatchObject({ status: 'classified', tier: 'provisional', name: 'a rigid 16-point shape' });
+  });
+
+  it('counts that fit no regular solid can never be confirmed, even from good slots', () => {
+    const r = classify({ dimension: dim(4), structure: shape(8, 12), dynamics: rigidCalm });
+    expect(r).toMatchObject({ status: 'classified', tier: 'provisional' });
+    if (r.status === 'classified') expect(r.weakReasons.join(' ')).toMatch(/fit no regular shape/);
   });
 });

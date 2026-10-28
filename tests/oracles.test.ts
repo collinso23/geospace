@@ -63,7 +63,7 @@ describe('24-cell', () => {
   it('occupies exactly 4 of 8 sensor directions', () => {
     const m = polytope();
     const e = randomOrthonormalColumns(SENSOR_DIM, 4, new Rng(11));
-    expect(runSpatialAnalyzer(m, e, 0.7, new Rng(2)).dimension).toBe(4);
+    expect(runSpatialAnalyzer(m, e, 0.7, 10, new Rng(2)).dimension).toBe(4);
   });
 });
 
@@ -74,7 +74,7 @@ describe('Lorenz-96 (N=5, F=8)', () => {
 
   it('occupies exactly 5 of 8 sensor directions', () => {
     const e = randomOrthonormalColumns(SENSOR_DIM, 5, new Rng(12));
-    expect(runSpatialAnalyzer(lorenz(), e, 0.7, new Rng(3)).dimension).toBe(5);
+    expect(runSpatialAnalyzer(lorenz(), e, 0.9, 25, new Rng(3)).dimension).toBe(5);
   });
 
   it('never repeats, while a periodic orbit does', () => {

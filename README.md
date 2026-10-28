@@ -1,9 +1,13 @@
-# Geometrica · game 01 · prototype 1
+# Geometrica · game 01 · prototype 2 (part 1)
 
-The first playable piece of the Geometrica universe. Fly instrument ships through a
-sector, find distortions, gather three kinds of evidence, and let deterministic rules
-decide what you found. Each classification reveals the hidden object and draws a
-field-guide plate from your own measurements.
+The first playable piece of the Geometrica universe. Fly instrument ships through a 3D
+sector, find distortions, and gather three kinds of evidence. Deterministic rules then
+decide what you found.
+- **Evidence can mislead:** a bad viewing angle hides points, a quick scan misses faint
+  directions, and a short watch can't see a slow loop close.
+- **Provisional verdicts** are plain words and can be wrong.
+- **Confirmed verdicts** reveal the hidden object and draw a field-guide plate from your own
+  measurements. They are never wrong.
 
 This repo is the **game plane (C)**: it reads Geometrica canon but never writes to it.
 Design record and open questions live in the idea home:
@@ -19,15 +23,24 @@ npm run headless -- scripts/demo-session.json   # scripted session, no browser
 npm run build
 ```
 
-## What's in prototype 1
+## What's in it
 
-- **One sector, four ships, two hidden objects.**
-  - A 24-cell rotating in 4D.
-  - A Lorenz-96 chaotic attractor in 5D (N=5, F=8).
-- **Three instruments, each a different sense** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)):
-  - **Witness Frame / Spatial Analyzer:** how many directions the object spans. Also senses bearing-only signals.
-  - **Parallax Scouts (a pair):** a 3D shadow whose shape depends on the pair's baseline.
+- **A seeded 3D sector.** Nine hidden objects anywhere in a 1,400-unit ball, plus distant
+  landmarks for orientation. The map orbits freely; T, G and R snap the view.
+- **Look-alikes** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)):
+  - four regular 4-polytopes, told apart by counting a clean shadow;
+  - Lorenz-96 chaos at N=5 and N=6;
+  - a calm torus flow in 5D and in 6D with a faint direction;
+  - a periodic loop that passes for "never repeats" if you don't watch long enough.
+- **Three instruments, each a different sense:**
+  - **Witness Frame / Spatial Analyzer:** how many directions the object spans. A *quick*
+    scan can't hear faint directions; a *deep* one can. It also senses bearing-only signals.
+  - **Parallax Scouts (a pair):** the shadow puzzle. Hold a view, swing the pair around the
+    anomaly (drag on it; the wheel rolls), watch the live clarity, and capture (C). Points
+    that overlap from a view count as one.
   - **Flow Probe:** the Lyapunov exponent and rigidity.
+- **Provisional vs confirmed:** every evidence slot is graded good or weak, with a
+  plain-language reason.
 - **Rules decide, the companion narrates.**
   - Classification is a pure function of the evidence (`src/sim/classify.ts`).
   - The companion ("Lens") only speaks about data the player has earned, and cites it.

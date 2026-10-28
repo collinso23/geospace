@@ -40,7 +40,22 @@ export const FIXTURE_01: SectorDef = {
   landmarks: [],
 };
 
-const SECTORS: Record<string, SectorDef> = { [SECTOR_01.id]: SECTOR_01, [FIXTURE_01.id]: FIXTURE_01 };
+/** Look-alikes within reach of the start — for tests of misleading vs. confirming evidence. */
+export const FIXTURE_02: SectorDef = {
+  id: 'fixture-02',
+  name: 'Fixture 02',
+  seed: 'geometrica-p2-fixture',
+  radius: 1400,
+  units: START_FLEET,
+  anomalies: [
+    { id: 'an-t', designation: 'Anomaly τ', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [260, 60, 0], radius: 24 },
+    { id: 'an-o', designation: 'Anomaly ο', generator: 'periodicOrbit', params: { omega: (2 * Math.PI) / 40 }, pos: [-260, -60, 0], radius: 30 },
+    { id: 'an-f', designation: 'Anomaly φ', generator: 'torusFlow', params: { w1: 0.19, w2: 0.31, faint: 0.37 }, pos: [0, 120, 300], radius: 30 },
+  ],
+  landmarks: [],
+};
+
+const SECTORS: Record<string, SectorDef> = { [SECTOR_01.id]: SECTOR_01, [FIXTURE_01.id]: FIXTURE_01, [FIXTURE_02.id]: FIXTURE_02 };
 
 export function sectorById(id: string): SectorDef {
   const s = SECTORS[id];

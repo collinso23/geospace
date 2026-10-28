@@ -201,9 +201,9 @@ export class Hud {
       p.innerHTML = `
         <div class="panel-title"><span class="des"></span><span class="state"></span></div>
         <div class="identity"></div>
-        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
-        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
-        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"></div><div class="conf"><i></i></div></div>
+        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"></div><div class="conf"><i></i></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"></div><div class="conf"><i></i></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"></div><div class="conf"><i></i></div><div class="ev-why"></div></div>
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
@@ -219,7 +219,8 @@ export class Hud {
           </div>
         </div>
         <div class="buttons">
-          <button data-a="scan" title="Witness Frame · spatial scan">Scan</button>
+          <button data-a="scan" title="Witness Frame · quick scan from standoff (10 s)">Scan</button>
+          <button data-a="deep" title="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
           <button data-a="view" title="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
           <button data-a="probe" title="Flow Probe · dynamics">Probe</button>
         </div>
@@ -237,29 +238,43 @@ export class Hud {
     p.querySelector('.des')!.textContent = a.designation;
     p.querySelector('.state')!.textContent = a.state;
     p.querySelector('.state')!.className = 'state ' + a.state;
-    p.querySelector('.identity')!.textContent = d ? `${d.title} — ${d.reveal.label}` : 'Unclassified · three kinds of evidence decide';
+    p.querySelector('.identity')!.textContent = !d
+      ? 'Unclassified · three kinds of evidence decide'
+      : d.tier === 'confirmed'
+        ? `${d.title} — ${d.reveal?.label ?? ''}`
+        : `Provisionally ${d.plainName} — some evidence could mislead`;
     const e = a.evidence;
-    const rows: Record<string, { text: string; conf: number }> = {
+    type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
+    const rows: Record<string, Row> = {
       dimension: e.dimension
-        ? { text: `${e.dimension.value} of 8 sensor directions`, conf: e.dimension.confidence }
-        : { text: '— Witness Frame scan', conf: 0 },
+        ? { text: `${e.dimension.value} of 8 sensor directions`, conf: e.dimension.confidence, grade: e.dimension.grade, why: e.dimension.reasons }
+        : { text: '— Witness Frame scan', conf: 0, why: [] },
       structure: e.structure
         ? {
             text:
               e.structure.reading.kind === 'discrete'
-                ? `${e.structure.reading.vertexCount} vertices · ${e.structure.reading.edgeCount} edges${e.structure.reading.regular ? ' · equal' : ''}`
-                : `continuous path · ${e.structure.reading.nonRepeating ? 'never repeats' : 'repeats'}`,
+                ? `${e.structure.reading.vertexCount} points · ${e.structure.reading.edgeCount} edges${e.structure.reading.regular ? ' · equal' : ''}`
+                : `continuous path · ${e.structure.reading.nonRepeating ? 'never repeats' : 'closes on itself'}`,
             conf: e.structure.confidence,
+            grade: e.structure.grade,
+            why: e.structure.reasons,
           }
-        : { text: '— parallax pair', conf: 0 },
+        : { text: '— parallax pair', conf: 0, why: [] },
       dynamics: e.dynamics
-        ? { text: `λ ≈ ${e.dynamics.lambda.toFixed(3)} · ${e.dynamics.regime} · ${e.dynamics.rigid ? 'rigid' : 'flowing'}`, conf: e.dynamics.confidence }
-        : { text: '— Flow Probe', conf: 0 },
+        ? {
+            text: `λ ≈ ${e.dynamics.lambda.toFixed(3)} · ${e.dynamics.regime} · ${e.dynamics.rigid ? 'rigid' : 'flowing'}`,
+            conf: e.dynamics.confidence,
+            grade: e.dynamics.grade,
+            why: e.dynamics.reasons,
+          }
+        : { text: '— Flow Probe', conf: 0, why: [] },
     };
     for (const [k, r] of Object.entries(rows)) {
       const row = p.querySelector(`.ev[data-k="${k}"]`)!;
-      row.classList.toggle('ok', r.conf >= 0.6);
+      row.classList.toggle('ok', r.grade === 'good');
+      row.classList.toggle('weak', r.grade === 'weak');
       row.querySelector('.ev-value')!.textContent = r.text;
+      row.querySelector('.ev-why')!.textContent = r.why.join(' · ');
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
     }
     (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
@@ -307,6 +322,8 @@ export class Hud {
     switch (action) {
       case 'scan':
         return send(controls.instrumentOrders(anomalyId, ofKind('witness_frame')));
+      case 'deep':
+        return send(ofKind('witness_frame').map((unitId) => ({ type: 'scan' as const, unitId, anomalyId, depth: 'deep' as const })));
       case 'view': {
         const scouts = units.filter((u) => u.kind === 'parallax_scout');
         const an = frame.anomalies.find((x) => x.id === anomalyId);
@@ -465,8 +482,16 @@ export class Hud {
       const row = h('div', 'list-row');
       const n = store.observationsFor(a.id).length;
       row.append(
-        h('div', 'list-main', d ? `${a.designation} · ${d.name}` : `${a.designation} · unclassified`),
-        h('div', 'list-sub', d ? `${d.family} — ${d.reveal.label}` : `${n} observation${n === 1 ? '' : 's'} recorded`),
+        h('div', 'list-main', d ? `${a.designation} · ${d.name}${d.tier === 'provisional' ? ' (provisional)' : ''}` : `${a.designation} · unclassified`),
+        h(
+          'div',
+          'list-sub',
+          !d
+            ? `${n} observation${n === 1 ? '' : 's'} recorded`
+            : d.tier === 'confirmed'
+              ? `${d.family} — ${d.reveal?.label ?? ''}`
+              : `could mislead: ${d.weakReasons[0] ?? 'weak evidence'}`,
+        ),
       );
       row.onclick = () => this.openPlate(a.id);
       list.append(row);

@@ -99,10 +99,16 @@ export class Companion {
       }
       case 'discovery': {
         const d = e.discovery;
+        if (d.tier === 'provisional') {
+          this.say(LINES.provisional(d.designation, d.plainName, d.weakReasons[0]), [d.id], `provisional:${d.anomalyId}:${d.plainName}`);
+          return;
+        }
+        if (d.revisedFrom) this.say(LINES.revised(d.designation, d.revisedFrom), [d.id], 'revised:' + d.anomalyId);
         this.say(LINES.classified(d.designation, d.title), [d.id], 'classified:' + d.anomalyId);
-        this.say(LINES.reveal(d.reveal.label), [d.id], 'reveal:' + d.anomalyId);
+        if (d.reveal) this.say(LINES.reveal(d.reveal.label), [d.id], 'reveal:' + d.anomalyId);
         const known = s.latest?.anomalies.length ?? 0;
-        if (s.discoveries.size >= 2 && s.discoveries.size >= known) this.say(LINES.allClassified, [], 'all-classified');
+        const confirmed = [...s.discoveries.values()].filter((x) => x.tier === 'confirmed').length;
+        if (confirmed >= 2 && confirmed >= known) this.say(LINES.allClassified, [], 'all-classified');
         return;
       }
     }

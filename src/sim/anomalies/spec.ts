@@ -4,7 +4,7 @@ import type { Vec3 } from '../../shared/protocol';
 // it exclusively through instrument observations, and see the generator only after a
 // rule classifies the anomaly.
 
-export type GeneratorId = 'polytope24' | 'lorenz96';
+export type GeneratorId = 'polytope24' | 'polytope16cell' | 'tesseract' | 'simplex5' | 'lorenz96' | 'torusFlow' | 'periodicOrbit';
 
 export interface AnomalyDef {
   id: string;

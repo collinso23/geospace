@@ -13,7 +13,8 @@ for (const e of world.events) console.log(`[t${String(e.tick).padStart(5, ' ')}]
 for (const r of rejected) console.log(`REJECTED at t${r.tick}: ${r.command.type} — ${r.error}`);
 
 console.log('\nDiscoveries:');
-for (const d of world.discoveries) console.log(`  ${d.designation}: ${d.title}  ⇒  ${d.reveal.label}`);
+for (const d of world.discoveries)
+  console.log(`  ${d.designation} [${d.tier}]: ${d.title}  ⇒  ${d.reveal?.label ?? d.weakReasons.join('; ')}`);
 if (world.discoveries.length === 0) console.log('  (none)');
 
 console.log(`\nticks ${world.tick} · observations ${world.observations.length} · log hash ${world.logHash()} · ${Date.now() - started} ms`);
