@@ -5,6 +5,7 @@ import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
+import { HELD, codeLabel, keymap, type Action } from './keymap';
 
 const DRAG_PX = 5;
 /** A right-click only counts as an order if it is quick; slower presses are camera intent. */
@@ -26,6 +27,8 @@ interface MoveMode {
   center: Vec3;
   ground: Vec3;
   dy: number;
+  /** Shift + right-press: the destination stays where you pressed; dragging sets its height. */
+  fixed?: boolean;
 }
 
 export interface ControlHooks {
@@ -35,15 +38,17 @@ export interface ControlHooks {
   stepSpeed(dir: 1 | -1): void;
   selectionChanged(): void;
   openHelp(): void;
+  openKeys(): void;
   closeModal(): boolean;
   /** B: save the recent camera history for debugging. */
   markIncident(): void;
 }
 
 /**
- * Mouse and keyboard → selection, camera, and high-level orders.
+ * Mouse and keyboard → selection, camera, and high-level orders. Keys come from the
+ * keymap and can be rebound; the mouse is fixed:
  *   Left: select / box-select / confirm move.  Right-drag: orbit.  Right-click: order.
- *   Middle-drag or WASD: pan.  Wheel: zoom ship ↔ map.  M: 3D move (Shift = height).
+ *   Shift + right-drag: move with height.  Middle-drag: pan.  Wheel: zoom ship ↔ map.
  */
 export class Controls {
   readonly selection = new Set<string>();
@@ -63,6 +68,7 @@ export class Controls {
   private down: { button: number; x: number; y: number; t: number; dragged: boolean } | null = null;
   private readonly box: HTMLDivElement;
   private readonly readout: HTMLDivElement;
+  /** Physical codes of held keys whose actions work while held. */
   private readonly keys = new Set<string>();
   private lastFrame: Frame | null = null;
   private pointer = { x: 0, y: 0 };
@@ -70,6 +76,7 @@ export class Controls {
   private wheelBurst: { t0: number; last: number; n: number; sum: number; maxAbs: number; mode: number; use: string } | null = null;
   private lastWheel = -Infinity;
   private viewport = '';
+  private hadFocus = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -94,7 +101,15 @@ export class Controls {
     canvas.addEventListener('mousedown', (e) => {
       if (e.button === 1) e.preventDefault();
     });
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // A browser menu opening on a right-button release takes the keyboard, and keys held at
+    // that moment never see their release: WASD stuck and the camera kept panning. No menu
+    // anywhere in the game, except in text fields.
+    window.addEventListener('contextmenu', (e) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      if (t !== canvas) this.log('context menu blocked', t?.className || t?.tagName || '?');
+    });
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
       // While swinging a pair's view the wheel rolls its baseline.
@@ -120,8 +135,7 @@ export class Controls {
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => {
-      const k = e.key.toLowerCase();
-      if (this.keys.delete(k)) this.log('keyup', k);
+      if (this.keys.delete(e.code)) this.log('keyup', codeLabel(e.code));
     });
     window.addEventListener('blur', () => this.resetHeld('window blur'));
     document.addEventListener('visibilitychange', () => {
@@ -161,7 +175,7 @@ export class Controls {
   /** What the input layer believes is held right now — for the camera recorder. */
   heldInput(): HeldInput {
     return {
-      keys: [...this.keys].join(''),
+      keys: [...this.keys].map(codeLabel).join(''),
       button: this.down?.button ?? null,
       wheelAgoMs: Math.min(99_999, Math.round(performance.now() - this.lastWheel)),
     };
@@ -169,13 +183,14 @@ export class Controls {
 
   /** Drop every held key and button — used whenever focus may have taken a release event away. */
   private resetHeld(reason: string): void {
-    if (this.keys.size > 0) this.log('keys cleared', `${[...this.keys].join('')} (${reason})`);
+    if (this.keys.size > 0) this.log('keys cleared', `${[...this.keys].map(codeLabel).join('')} (${reason})`);
     this.keys.clear();
     this.release(reason);
   }
 
   private release(reason: string): void {
     this.viewDrag = null;
+    if (this.move?.fixed) this.endMoveMode();
     if (!this.down) return;
     this.log('press released', `button ${this.down.button}${this.down.dragged ? ' dragging' : ''} (${reason})`);
     this.down = null;
@@ -208,6 +223,11 @@ export class Controls {
     if (a?.pair?.phase === 'live') this.hooks.issue({ type: 'capture', anomalyId: a.id });
   }
 
+  /** True while a Shift + right-drag is choosing a destination's height. */
+  get heightDrag(): boolean {
+    return !!this.move?.fixed;
+  }
+
   get gizmo(): MoveGizmo | null {
     if (!this.move) return null;
     const m = this.move;
@@ -217,6 +237,11 @@ export class Controls {
   /** Per-frame: keyboard panning and remembering the frame for picking. */
   tick(frame: Frame, dt: number): void {
     this.lastFrame = frame;
+    // Something took the keyboard without a blur event: nothing we think is held can be trusted.
+    // Only on the change, in case an embedding browser never reports focus at all.
+    const focused = document.hasFocus();
+    if (this.hadFocus && !focused) this.resetHeld('page lost focus');
+    this.hadFocus = focused;
     if (this.wheelBurst && performance.now() - this.wheelBurst.last > WHEEL_BURST_GAP_MS) this.flushWheel();
     const size = `${this.canvas.clientWidth}×${this.canvas.clientHeight}`;
     if (size !== this.viewport) {
@@ -225,12 +250,15 @@ export class Controls {
     }
     const rig = this.view.rig;
     const speed = 600 * dt;
-    if (this.keys.has('w')) rig.pan(0, speed);
-    if (this.keys.has('s')) rig.pan(0, -speed);
-    if (this.keys.has('a')) rig.pan(speed, 0);
-    if (this.keys.has('d')) rig.pan(-speed, 0);
-    if (this.keys.has('q')) rig.rotate(-240 * dt, 0);
-    if (this.keys.has('e')) rig.rotate(240 * dt, 0);
+    const held = (a: Action) => keymap.keysFor(a).some((code) => this.keys.has(code));
+    if (held('panForward')) rig.pan(0, speed);
+    if (held('panBack')) rig.pan(0, -speed);
+    if (held('panLeft')) rig.pan(speed, 0);
+    if (held('panRight')) rig.pan(-speed, 0);
+    if (held('rise')) rig.lift(speed);
+    if (held('sink')) rig.lift(-speed);
+    if (held('turnLeft')) rig.rotate(-240 * dt, 0);
+    if (held('turnRight')) rig.rotate(240 * dt, 0);
   }
 
   // ---------------------------------------------------------------- selection
@@ -335,6 +363,15 @@ export class Controls {
     this.updateReadout();
   }
 
+  /** Shift + right-press: fix the destination under the cursor; dragging up or down sets its height. */
+  private startHeightMove(clientX: number, clientY: number): void {
+    const c = this.selectedCenter();
+    const g = c ? this.view.rayToPlane(clientX, clientY, c[1]) : null;
+    if (!c || !g) return;
+    this.move = { y0: c[1], center: c, ground: [g.x, c[1], g.z], dy: 0, fixed: true };
+    this.updateReadout();
+  }
+
   private endMoveMode(): void {
     this.move = null;
     this.readout.style.display = 'none';
@@ -373,6 +410,7 @@ export class Controls {
   private onDown(e: PointerEvent): void {
     if (this.down) this.release('new press');
     this.down = { button: e.button, x: e.clientX, y: e.clientY, t: performance.now(), dragged: false };
+    this.pointer = { x: e.clientX, y: e.clientY };
     this.log('down', `button ${e.button}`);
     try {
       this.canvas.setPointerCapture(e.pointerId);
@@ -380,6 +418,9 @@ export class Controls {
       /* capture is best-effort */
     }
     if (e.button === 1) e.preventDefault();
+    if (e.button === 2 && e.shiftKey && !this.move && this.selection.size > 0 && this.pick(e.clientX, e.clientY)?.type !== 'anomaly') {
+      this.startHeightMove(e.clientX, e.clientY);
+    }
     // Pressing on an anomaly that has a parallax pair starts a view drag.
     if (e.button === 0 && !this.move) {
       const hit = this.pick(e.clientX, e.clientY);
@@ -394,7 +435,7 @@ export class Controls {
     const dx = e.clientX - this.pointer.x, dy = e.clientY - this.pointer.y;
     this.pointer = { x: e.clientX, y: e.clientY };
     if (this.move) {
-      if (e.shiftKey) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
+      if (this.move.fixed || e.shiftKey) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
       else this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
@@ -407,6 +448,7 @@ export class Controls {
     }
     if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > DRAG_PX) d.dragged = true;
     if (!d.dragged) return;
+    if (d.button === 2 && this.move?.fixed) return; // the drag is setting height, not turning
     if (d.button === 2) this.view.rig.rotate(dx, dy);
     else if (d.button === 1) this.view.rig.pan(dx, dy);
     else if (d.button === 0 && this.viewDrag) {
@@ -476,6 +518,11 @@ export class Controls {
       }
       return;
     }
+    if (d.button === 2 && this.move?.fixed) {
+      this.moveSelectionTo(this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3);
+      this.endMoveMode();
+      return;
+    }
     if (d.button === 2 && !d.dragged) {
       if (performance.now() - d.t > CLICK_MS) {
         this.log('right press ignored', 'too slow for an order');
@@ -504,19 +551,29 @@ export class Controls {
   private onKey(e: KeyboardEvent): void {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    const k = e.key.toLowerCase();
-    if (['w', 'a', 's', 'd', 'q', 'e'].includes(k)) {
-      if (!this.keys.has(k)) this.log('keydown', k);
-      this.keys.add(k);
+    // Esc always lets go of held keys and closes menus, whatever it is bound to.
+    if (e.code === 'Escape') {
+      this.resetHeld('escape');
+      if (this.hooks.closeModal()) return;
+    }
+    // Leave browser and system shortcuts (Ctrl+R, Ctrl+C, …) to the browser.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const action = keymap.action(e.code);
+    if (!action) return;
+    if (HELD.has(action)) {
+      if (!this.keys.has(e.code)) this.log('keydown', codeLabel(e.code));
+      this.keys.add(e.code);
       return;
     }
-    if (k === 'escape') this.resetHeld('escape');
-    switch (k) {
-      case 'm':
+    // A bound key belongs to the game: Space must not scroll, Tab must not move focus.
+    e.preventDefault();
+    const key = `key ${codeLabel(e.code)}`;
+    switch (action) {
+      case 'moveMode':
         if (this.move) this.endMoveMode();
         else this.startMoveMode();
         break;
-      case 'escape':
+      case 'clear':
         if (this.hooks.closeModal()) break;
         if (this.move) this.endMoveMode();
         else {
@@ -524,66 +581,62 @@ export class Controls {
           this.selectAnomaly(null);
         }
         break;
-      case 'f':
-        if (this.selection.size > 0) this.focusUnits([...this.selection], this.selection.size === 1, 'F key');
-        else if (this.selectedAnomaly) this.focusAnomaly(this.selectedAnomaly, 'F key');
+      case 'focus':
+        if (this.selection.size > 0) this.focusUnits([...this.selection], this.selection.size === 1, key);
+        else if (this.selectedAnomaly) this.focusAnomaly(this.selectedAnomaly, key);
         break;
-      case 't':
+      case 'topDown':
         this.view.rig.topDown();
         break;
-      case 'g':
+      case 'sideOn':
         this.view.rig.sideOn();
         break;
-      case 'r':
-        this.view.rig.restore();
-        break;
-      case 'z':
+      case 'matchHeight':
         this.snapMoveHeight();
         break;
-      case 'c':
+      case 'capture':
         this.capture(this.selectedAnomaly);
         break;
-      case 'x':
+      case 'stop':
         if (this.selection.size > 0) this.hooks.issue({ type: 'stop', unitIds: [...this.selection] });
         break;
-      case ' ':
-        e.preventDefault();
+      case 'pause':
         this.hooks.togglePause();
         break;
-      case '=':
-      case '+':
-      case ']':
+      case 'faster':
         this.hooks.stepSpeed(1);
         break;
-      case '-':
-      case '[':
+      case 'slower':
         this.hooks.stepSpeed(-1);
         break;
-      case 'b':
+      case 'markCamera':
         this.flushWheel();
-        this.log('marker', 'B pressed');
+        this.log('marker', `${key} pressed`);
         this.hooks.markIncident();
         break;
-      case 'h':
-      case '?':
+      case 'help':
         this.hooks.openHelp();
         break;
-      case 'tab': {
-        e.preventDefault();
+      case 'keys':
+        this.hooks.openKeys();
+        break;
+      case 'cycleShips': {
         const units = this.store.latest?.units ?? [];
         if (units.length === 0) break;
         const cur = units.findIndex((u) => this.selection.has(u.id));
         const next = units[(cur + 1) % units.length];
         this.select([next.id]);
-        this.focusUnits([next.id], true, 'Tab');
+        this.focusUnits([next.id], true, key);
         break;
       }
-      default:
-        if (k >= '1' && k <= '4') {
-          const units = this.store.latest?.units ?? [];
-          const u = units[Number(k) - 1];
-          if (u) this.select([u.id], e.shiftKey);
-        }
+      case 'ship1':
+      case 'ship2':
+      case 'ship3':
+      case 'ship4': {
+        const u = (this.store.latest?.units ?? [])[Number(action.slice(4)) - 1];
+        if (u) this.select([u.id], e.shiftKey);
+        break;
+      }
     }
   }
 }

@@ -26,7 +26,8 @@ npm run build
 ## What's in it
 
 - **A seeded 3D sector.** Nine hidden objects anywhere in a 1,400-unit ball, plus distant
-  landmarks for orientation. The map orbits freely; T, G and R snap the view.
+  landmarks for orientation. The map orbits freely: WASD pans, R and F rise and sink, Q and E
+  turn, and T and G snap the view (press again to go back). Every key can be rebound (Keys, or K).
 - **Look-alikes** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)):
   - four regular 4-polytopes, told apart by counting a clean shadow;
   - Lorenz-96 chaos at N=5 and N=6;

@@ -8,8 +8,8 @@ export const COMPANION_NAME = 'Lens';
 export const LINES = {
   intro: [
     'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
-    'Right-drag turns the view. The wheel takes you from a single hull out to the sector map. T looks down on it, G looks across it, R takes you back.',
-    'Space here has height. To move: select ships, press M, aim on the disc, and roll the wheel to rise or sink. Click to commit; right-click is a quick move at the same height.',
+    'Right-drag or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
+    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. Click to commit. Right-click is a quick move at the same height; hold Shift and right-drag to choose the height as you go.',
   ],
   firstSignal:
     'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',
@@ -26,7 +26,7 @@ export const LINES = {
       ? `The scouts counted ${v} points — but ${overlapped} of them sat on top of each other from that angle. A shadow can hide parts of a thing. Swing the pair and look again.`
       : `The scouts caught a clean shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
   pairLive:
-    'The scouts are on station; what you see now is the live shadow. Drag on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press C when the parts stand clear.',
+    'The scouts are on station; what you see now is the live shadow. Drag on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press {key:capture} when the parts stand clear.',
   projectionContinuous: 'Not a solid — a path. The scouts found no stretch of it that comes back to repeat itself.',
   probeChaotic: (lambda: number) =>
     `Two copies of this, started a hair apart, separate at λ ≈ ${lambda.toFixed(2)}. Bounded, but never the same twice.`,

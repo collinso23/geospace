@@ -41,7 +41,7 @@ export interface MotionEntry {
   t0: number;
   t1: number;
   /**
-   * Causes joined with "+": rotate, zoom, pan, focus, snap, set, follow, map suggestion.
+   * Causes joined with "+": rotate, zoom, pan, lift, focus, snap, set, follow, map suggestion.
    * "settle" means easing toward a view that was already chosen.
    */
   kind: string;

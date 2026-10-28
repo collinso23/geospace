@@ -2,8 +2,10 @@ import type { AnomalyView, ClientMessage, Command, SaveFile, UnitKind, UnitView,
 import { SPEEDS } from '../../shared/protocol';
 import { viewFrom } from '../../sim/instruments/projection';
 import type { Controls } from '../input/controls';
+import { keymap } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
+import { buildKeybinds } from './keybinds';
 
 const SAVE_KEY = 'geometrica.p1.save';
 /** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
@@ -84,7 +86,7 @@ export class Hud {
     const speeds = h('div', 'speeds');
     for (const s of SPEEDS) {
       const b = h('button', 'speed', s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`);
-      b.title = s === 0 ? 'Pause (Space)' : `Speed ${s}×`;
+      b.title = s === 0 ? `Pause (${keymap.label('pause')})` : `Speed ${s}×`;
       b.onclick = () => deps.setSpeed(s);
       this.speedButtons.set(s, b);
       speeds.append(b);
@@ -93,6 +95,7 @@ export class Hud {
     for (const [label, fn] of [
       ['Discoveries', () => this.openDiscoveries()],
       ['World', () => this.openWorld()],
+      ['Keys', () => this.openKeys()],
       ['Help', () => this.openHelp()],
     ] as const) {
       const b = h('button', 'action', label);
@@ -142,11 +145,15 @@ export class Hud {
     this.renderFleet(frame.units, frame.anomalies);
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
-    this.hint.textContent = controls.gizmo
-      ? 'Move: aim on the disc · wheel or Shift-drag for height · Z: match the selected anomaly · click to commit · right-click cancels'
-      : controls.selection.size > 0
-        ? 'M move · right-click: quick move or deploy on an anomaly · X hold · F focus · Esc clear'
-        : 'Click or drag to select ships · right-drag orbit · wheel zoom · WASD pan · H help';
+    this.hint.textContent = keymap.fill(
+      controls.heightDrag
+        ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly'
+        : controls.gizmo
+          ? 'Move: aim on the disc · wheel or Shift-drag for height · {key:matchHeight}: match the selected anomaly · click to commit · right-click cancels'
+          : controls.selection.size > 0
+            ? '{key:moveMode} move · right-click quick move · Shift + right-drag: move with height · {key:stop} hold · {key:focus} focus'
+            : 'Click or drag to select ships · right-drag turn · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
+    );
     if (this.openPlateId) this.refreshPlate();
   }
 
@@ -215,7 +222,7 @@ export class Hud {
             <button data-a="el-" title="Swing the pair down">▼</button>
             <button data-a="roll-" title="Roll the baseline">⟲</button>
             <button data-a="roll+" title="Roll the baseline">⟳</button>
-            <button data-a="capture" class="primary" title="Record this shadow (C)">Capture</button>
+            <button data-a="capture" class="primary" title="Record this shadow">Capture</button>
           </div>
         </div>
         <div class="buttons">
@@ -310,7 +317,7 @@ export class Hud {
         : pair.clarity < 0.3
           ? 'Parts overlap from here (amber). Drag the anomaly or nudge the view; wheel while dragging rolls.'
           : pair.clarity >= 0.8
-            ? 'A clean view. Capture it (C).'
+            ? keymap.fill('A clean view. Capture it ({key:capture}).')
             : 'Getting clearer. A cleaner view makes stronger evidence.';
   }
 
@@ -589,30 +596,39 @@ export class Hud {
     }
   }
 
+  openKeys(): void {
+    this.show('small', buildKeybinds());
+  }
+
   openHelp(): void {
+    const k = (a: Parameters<typeof keymap.label>[0]) => keymap.label(a);
     const box = h('div', 'list help');
     box.innerHTML = `
       <h2>How to play</h2>
       <p class="muted">Fly instrument ships to distortions, gather three kinds of evidence, and let the rules classify what you found. Each classification draws a plate from your measurements.</p>
       <table>
         <tr><td>Left click / drag</td><td>select ships (Shift adds) · select an anomaly</td></tr>
-        <tr><td>Right drag · Q / E</td><td>orbit the camera</td></tr>
+        <tr><td>Right drag · ${k('turnLeft')} / ${k('turnRight')}</td><td>turn the camera</td></tr>
         <tr><td>Wheel</td><td>zoom from one hull out to the sector map</td></tr>
-        <tr><td>Middle drag · WASD</td><td>pan</td></tr>
-        <tr><td>M</td><td>3D move: aim on the disc, wheel or Shift-drag for height, Z matches the selected anomaly, click to commit</td></tr>
+        <tr><td>Middle drag · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
+        <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
+        <tr><td>${k('moveMode')}</td><td>3D move: aim on the disc, wheel or Shift-drag for height, ${k('matchHeight')} matches the selected anomaly, click to commit</td></tr>
         <tr><td>Right click</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
-        <tr><td>1–4 · Tab</td><td>select a ship · cycle and follow ships</td></tr>
-        <tr><td>F · X · Esc</td><td>focus selection · hold position · clear</td></tr>
-        <tr><td>T · G · R</td><td>view from above · view from the side · back to the previous view</td></tr>
-        <tr><td>Space · [ ]</td><td>pause · slower / faster</td></tr>
-        <tr><td>B</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
+        <tr><td>Shift + right drag</td><td>move with height: press where to go, drag up or down, release</td></tr>
+        <tr><td>${k('ship1')}–${k('ship4')} · ${k('cycleShips')}</td><td>select a ship · cycle and follow ships</td></tr>
+        <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
+        <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
+        <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
+        <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>
+      <p><button class="help-keys">Change keys (${k('keys')})</button></p>
       <h3>Instruments</h3>
       <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
       <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the pair's baseline.<br>
       <b>Flow Probe</b> — dynamics: do nearby states diverge (Lyapunov exponent), and does the object keep its shape?</p>
       <h3>For AI players</h3>
       <p class="muted">The same game is exposed to agents as <code>window.geometrica</code>: <code>help()</code>, <code>getView()</code>, <code>order(cmd)</code>, <code>wait(ticks)</code>, <code>setSpeed(x)</code>, <code>observations()</code>, <code>discoveries()</code>, <code>plate(id)</code>. Agents see exactly what the HUD shows — nothing more.</p>`;
+    (box.querySelector('.help-keys') as HTMLButtonElement).onclick = () => this.openKeys();
     this.show('small', box);
   }
 }

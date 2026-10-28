@@ -42,6 +42,7 @@ const controls = new Controls(canvas, view, store, {
   },
   selectionChanged: () => {},
   openHelp: () => hud.openHelp(),
+  openKeys: () => hud.openKeys(),
   closeModal: () => hud.closeModal(),
   markIncident: () => {
     const n = recorder.mark(store.latest?.tick ?? 0, view.rig, controls.heldInput(), controls.inputLog);

@@ -34,6 +34,8 @@ export class CameraRig {
   onEvent: ((type: string, detail?: string) => void) | null = null;
   private mapSuggested = false;
   private saved: SavedView | null = null;
+  /** The top-down / side-on snap the camera is sitting in, if any. */
+  private snapped: { name: string; pitch: number } | null = null;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
 
@@ -68,6 +70,13 @@ export class CameraRig {
     this.note('pan');
   }
 
+  /** Straight up or down in world space, at the same screen-relative speed as panning. */
+  lift(dy: number): void {
+    this.stopFollowing('rise/sink');
+    this.desiredTarget.y += dy * this.distance * 0.0016;
+    this.note('lift');
+  }
+
   /** `why` names what asked for the focus, for the debug log. */
   focus(point: THREE.Vector3, distance?: number, followId: string | null = null, why = 'focus'): void {
     if (this.followId !== followId) this.stopFollowing(why);
@@ -88,22 +97,29 @@ export class CameraRig {
     this.note('snap');
   }
 
-  /** Look straight down on the sector plane. */
+  /** Look straight down on the sector plane; again, back to the view before. */
   topDown(): void {
-    this.remember();
-    this.desiredPitch = PITCH_LIMIT;
-    this.snap('top-down');
+    this.toggleSnap('top-down', PITCH_LIMIT);
   }
 
-  /** Look across the sector plane, to read heights. */
+  /** Look across the sector plane, to read heights; again, back to the view before. */
   sideOn(): void {
-    this.remember();
-    this.desiredPitch = 0.04;
-    this.snap('side-on');
+    this.toggleSnap('side-on', 0.04);
+  }
+
+  private toggleSnap(name: string, pitch: number): void {
+    // Still sitting in a snapped view, not turned away from it since?
+    const inSnap = this.snapped !== null && Math.abs(this.desiredPitch - this.snapped.pitch) < 0.01;
+    if (inSnap && this.snapped!.name === name) return this.restore();
+    if (!inSnap) this.remember();
+    this.snapped = { name, pitch };
+    this.desiredPitch = pitch;
+    this.snap(name);
   }
 
   /** Return to the view before the last top-down / side-on snap. */
   restore(): void {
+    this.snapped = null;
     if (!this.saved) return;
     const s = this.saved;
     this.saved = null;
