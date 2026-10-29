@@ -51,6 +51,11 @@ Act (all orders are high-level and take game time):
   follow it. fading: true near the end; state 'faded' once gone (instruments are refused, the
   logbook keeps it). New sightings keep appearing, found by bearing as before.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
+  order({type:'stabilize', unitId:'anc-1', anomalyId})           Anchor · holds a sighting steady
+                                                 (its clock ×0.4, never below 0.25 overall) while its
+                                                 charge lasts: unit.charge 0..1; a full charge holds about
+                                                 2 minutes, refills over about 4 while not holding; it
+                                                 needs a tenth to start, and lets go when empty
   order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
                                                  guess that both are one thing (instant, even paused)
   order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again
@@ -107,6 +112,7 @@ export function installAgentApi(deps: AgentDeps): void {
           const st = UNIT_STATS[u.kind];
           return {
             id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, order: u.order,
+            ...(u.charge !== undefined ? { charge: u.charge } : {}),
             stats: { maxSpeed: st.maxSpeed, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),

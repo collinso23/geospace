@@ -43,7 +43,7 @@ import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, dist3, dot3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
-import { CALIBRATE_SECONDS, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 
@@ -171,6 +171,7 @@ export class World {
       vel: [0, 0, 0] as Vec3,
       forward: [0, 0, 1] as Vec3,
       order: null,
+      ...(u.kind === 'anchor' ? { charge: 1 } : {}),
     }));
     this.anomalies = sector.anomalies.map((def) => this.runtime(def, Infinity, [0, 0, 0]));
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
@@ -234,7 +235,7 @@ export class World {
     const needUnit = (id: string, kind?: UnitKind): string | null => {
       const u = this.unit(id);
       if (!u) return `unknown unit ${id}`;
-      if (kind && u.kind !== kind) return `${u.name} cannot do that (needs a ${kind.replace('_', ' ')})`;
+      if (kind && u.kind !== kind) return `${u.name} cannot do that (needs a${/^[aeiou]/.test(kind) ? 'n' : ''} ${kind.replace('_', ' ')})`;
       return null;
     };
     const needAnomaly = (id: string): string | null => {
@@ -278,6 +279,12 @@ export class World {
       }
       case 'capture':
         return needLive(cmd.anomalyId) ?? (this.pairAt(cmd.anomalyId, true) ? null : 'no parallax pair is live at that anomaly yet');
+      case 'stabilize': {
+        const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
+        if (err) return err;
+        const u = this.unit(cmd.unitId)!;
+        return (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
+      }
       case 'link': {
         const err = needAnomaly(cmd.anomalyId);
         if (err) return err;
@@ -371,6 +378,16 @@ export class World {
         });
         return;
       }
+      case 'stabilize': {
+        const u = this.unit(cmd.unitId)!;
+        const an = this.anomaly(cmd.anomalyId)!;
+        this.cancel(u);
+        const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
+        const offset = scale3(dir, an.def.radius + ANCHOR.standoff);
+        u.order = { type: 'stabilize', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel' };
+        this.emit('order_issued', `${u.name}: hold ${an.designation} steady.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
       case 'capture': {
         const an = this.anomaly(cmd.anomalyId)!;
         const pair = this.pairAt(an.def.id, true);
@@ -442,10 +459,14 @@ export class World {
    */
   private ageSightings(): void {
     const watchers = new Map<string, number>();
-    for (const u of this.units) if (u.order && witnessing(u.order)) watchers.set(u.order.anomalyId, (watchers.get(u.order.anomalyId) ?? 0) + 1);
+    const anchored = new Set<string>();
+    for (const u of this.units) {
+      if (u.order && witnessing(u.order)) watchers.set(u.order.anomalyId, (watchers.get(u.order.anomalyId) ?? 0) + 1);
+      if (u.order?.type === 'stabilize' && u.order.phase === 'holding') anchored.add(u.order.anomalyId);
+    }
     for (const an of this.anomalies) {
       if (an.faded) continue;
-      an.rate = clockRate(watchers.get(an.def.id) ?? 0, false);
+      an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id));
       if (!Number.isFinite(an.life)) continue;
       const dt = TICK_DT * an.rate;
       an.life = Math.max(0, an.life - dt);
@@ -551,6 +572,8 @@ export class World {
   private updateUnit(u: Unit): void {
     const dt = TICK_DT;
     const o = u.order;
+    // The Anchor's charge refills whenever it isn't holding something.
+    if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
       brake(u, dt);
       return;
@@ -570,6 +593,7 @@ export class World {
     if (o.phase === 'travel') {
       if (steer(u, o.station, dt, stationVel)) {
         if (o.type === 'pair') o.phase = 'positioning';
+        else if (o.type === 'stabilize') o.phase = 'holding';
         else {
           o.phase = 'measuring';
           o.ticks = 0;
@@ -583,6 +607,14 @@ export class World {
     }
     // On station: keep it, as the sighting drifts.
     steer(u, o.station, dt, stationVel);
+    if (o.type === 'stabilize') {
+      u.charge = Math.max(0, (u.charge ?? 0) - dt / ANCHOR.drainSeconds);
+      if (u.charge === 0) {
+        u.order = null;
+        this.emit('order_cancelled', `${u.name}: charge spent; released ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+      }
+      return;
+    }
     if (o.type === 'pair') {
       if (!o.leader) return; // the leader drives the pair
       const partner = this.unit(o.partnerId);

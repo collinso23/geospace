@@ -8,7 +8,8 @@ export interface UnitStats {
   detectRange: number;
   /** Bearing-only sensing of unresolved disturbances (0 = none). */
   faintRange: number;
-  instrument: InstrumentKind;
+  /** What it measures (the Anchor measures nothing). */
+  instrument: InstrumentKind | null;
   /** Surface distance within which the instrument operates. */
   instrumentRange: number;
   /** Seconds of game time the measurement takes. */
@@ -30,13 +31,26 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
     maxSpeed: 18, accel: 9, detectRange: 120, faintRange: 0,
     instrument: 'dynamics_probe', instrumentRange: 30, duration: 20, radius: 4.5,
   },
+  anchor: {
+    maxSpeed: 16, accel: 7, detectRange: 120, faintRange: 0,
+    instrument: null, instrumentRange: 0, duration: 0, radius: 6,
+  },
 };
+
+/**
+ * The Anchor: a full charge holds a sighting for `drainSeconds`, an empty one refills in
+ * `rechargeSeconds` while not holding, and it won't start with less than `minCharge`. It
+ * holds from `standoff` beyond the sighting's surface.
+ */
+export const ANCHOR = { drainSeconds: 120, rechargeSeconds: 240, minCharge: 0.1, standoff: 40 } as const;
 
 export type Order =
   | { type: 'move'; target: Vec3 }
   /** `station` rides with the sighting: it is the sighting's position plus `offset`, every tick. */
   | { type: 'scan'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number }
   | { type: 'probe'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[] }
+  /** The Anchor holding a sighting steady: to a station beside it (riding along), then holding while its charge lasts. */
+  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';
@@ -71,6 +85,8 @@ export interface Unit {
   vel: Vec3;
   forward: Vec3;
   order: Order | null;
+  /** The Anchor's charge, 0..1 (other ships have none). */
+  charge?: number;
 }
 
 function limit(v: Vec3, max: number): Vec3 {

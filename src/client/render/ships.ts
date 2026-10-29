@@ -70,6 +70,18 @@ function buildHull(kind: UnitKind): Hull {
       g.add(cone(1.2, 2.6, 5, DARK, -2.9, false));
       return { mesh: g, engine: new THREE.Vector3(0, 0, -4.3), radius: UNIT_STATS.flow_probe.radius };
     }
+    case 'anchor': {
+      // A heavy ring round a dense core, with four claws: it holds things still.
+      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(2.6, 1), HULL));
+      g.add(new THREE.Mesh(new THREE.TorusGeometry(5, 0.7, 6, 18), DARK));
+      for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const claw = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 2.6), ACCENT);
+        claw.position.set(Math.cos(a) * 5, Math.sin(a) * 5, 0.9);
+        g.add(claw);
+      }
+      g.add(cone(1.5, 2.4, 6, DARK, -3.4, false));
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.6), radius: UNIT_STATS.anchor.radius };
+    }
   }
 }
 

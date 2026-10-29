@@ -17,6 +17,7 @@ function orderView(u: Unit): OrderView | null {
   const o = u.order;
   if (!o) return null;
   if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), restAt: r3(o.target), progress: 0 };
+  if (o.type === 'stabilize') return { type: 'stabilize', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0 };
   if (o.type === 'pair') {
     const cal = Math.round(CALIBRATE_SECONDS * TICK_HZ);
     return {
@@ -69,6 +70,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     vel: r3(u.vel),
     forward: r3(u.forward),
     order: orderView(u),
+    ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];

@@ -22,6 +22,7 @@ AI agents, and later remote clients.
 { type: 'scan', unitId, anomalyId }                    // witness_frame
 { type: 'projectionScan', unitIds: [a, b], anomalyId } // two parallax_scouts
 { type: 'probe', unitId, anomalyId }                   // flow_probe
+{ type: 'stabilize', unitId, anomalyId }               // anchor: holds a sighting steady while its charge lasts
 { type: 'link', anomalyId, entryId }                   // logbook — instant, even paused
 { type: 'unlink', anomalyId }                          // logbook — instant, even paused
 ```

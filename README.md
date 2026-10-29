@@ -28,7 +28,8 @@ npm run build
 - **A seeded 3D sector.** Nine hidden objects in a 1,400-unit ball, plus distant landmarks for
   orientation. Sightings come and go: three to five at a time, each lasting about eight minutes
   unwatched and drifting slowly; ships at work on one slow its clock, and when it runs out it
-  fades (the logbook keeps it). The map orbits freely: WASD pans, R and F rise and sink, Q and E
+  fades (the logbook keeps it). The Anchor holds one steady (its clock slows a lot) while its
+  charge lasts, about two minutes, and recharges while idle. The map orbits freely: WASD pans, R and F rise and sink, Q and E
   turn, and T and G snap the view (press again to go back). A move's preview draws its path and
   climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).

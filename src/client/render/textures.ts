@@ -63,6 +63,12 @@ export function iconTexture(kind: IconKind): THREE.Texture {
       case 'flow_probe':
         poly(4, 22, 0);
         break;
+      case 'anchor':
+        poly(8, 22, Math.PI / 8);
+        g.beginPath();
+        g.arc(c, c, 8, 0, Math.PI * 2);
+        g.stroke();
+        break;
       case 'anomaly':
       case 'anomaly_classified':
         g.beginPath();

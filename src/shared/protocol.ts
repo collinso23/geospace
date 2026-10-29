@@ -4,7 +4,7 @@
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor';
 export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe';
 
 // ---------------------------------------------------------------- commands (high-level orders)
@@ -29,12 +29,14 @@ export type Command =
   /** Record the live pair's current shadow as an observation. */
   | { type: 'capture'; anomalyId: string }
   | { type: 'probe'; unitId: string; anomalyId: string }
+  /** The Anchor holds a sighting steady (its clock slows a lot) while its charge lasts. */
+  | { type: 'stabilize'; unitId: string; anomalyId: string }
   /** Logbook: file this sighting under an existing entry — a guess that both are one thing. Instant. */
   | { type: 'link'; anomalyId: string; entryId: string }
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -73,11 +75,14 @@ export interface UnitView {
   id: string;
   kind: UnitKind;
   name: string;
-  instrument: InstrumentKind;
+  /** What it measures; the Anchor measures nothing (null). */
+  instrument: InstrumentKind | null;
   pos: Vec3;
   vel: Vec3;
   forward: Vec3;
   order: OrderView | null;
+  /** The Anchor's charge, 0..1: it drains while holding a sighting and refills otherwise. */
+  charge?: number;
 }
 
 export interface ProjectionFeed {

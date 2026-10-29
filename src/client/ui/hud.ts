@@ -2,6 +2,7 @@ import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Obs
 import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, viewFrom } from '../../sim/instruments/projection';
+import { ANCHOR } from '../../sim/units';
 import type { Controls } from '../input/controls';
 import { pairFor, shipsFor, type ShipPick } from '../input/dispatch';
 import { MAX_GROUP_SIZE } from '../input/groups';
@@ -21,9 +22,11 @@ const ROLE: Record<UnitKind, string> = {
   witness_frame: 'Spatial Analyzer',
   parallax_scout: 'Parallax projection',
   flow_probe: 'Dynamics probe',
+  anchor: 'Stabilizer',
 };
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Projecting', probe: 'Probing' };
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 type Slot = 'dimension' | 'structure' | 'dynamics';
 const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe: 'dynamics', projectionScan: 'structure', positionPair: 'structure' };
@@ -60,13 +63,14 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
   if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
   if (o.phase === 'calibrating') return `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
   if (o.phase === 'live') return `Holding a view of ${des(o.anomalyId)}`;
+  if (o.phase === 'holding') return `Holding ${des(o.anomalyId)} steady`;
   return `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Anomaly-panel buttons that send instruments: who goes comes from the selection, else the nearest idle ship. */
-const DISPATCH = ['scan', 'deep', 'view', 'probe', 'all'] as const;
+const DISPATCH = ['scan', 'deep', 'view', 'probe', 'stabilize', 'all'] as const;
 type Dispatch = (typeof DISPATCH)[number];
 
 /** Seconds of clarity history the strip under the meter shows. */
@@ -295,7 +299,8 @@ export class Hud {
     const rows = units.map((u) => {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
-      return { u, status: unitStatus(u, anomalies), progress: showBar ? o!.progress : 0 };
+      // The Anchor's bar is its charge.
+      return { u, status: unitStatus(u, anomalies), progress: u.kind === 'anchor' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
     if (body.childElementCount !== units.length) {
@@ -304,6 +309,14 @@ export class Hud {
         const c = tip(h('div', 'card'), 'Click: select · {pmod:selectAdd}-click: add to the selection · double-click: follow it');
         c.dataset.id = u.id;
         c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
+        if (u.kind === 'anchor') {
+          const bar = c.querySelector('.bar') as HTMLElement;
+          bar.classList.add('charge');
+          tip(bar, () => {
+            const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
+            return `Charge ${pct(now)} · drains while holding a sighting, refills otherwise`;
+          });
+        }
         c.onclick = (e) => {
           // A group badge on the card takes this ship out of that group.
           const badge = (e.target as HTMLElement).closest<HTMLElement>('.groups .key');
@@ -394,6 +407,7 @@ export class Hud {
           <button data-a="deep" data-tip="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
           <button data-a="view" data-tip="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
           <button data-a="probe" data-tip="Flow Probe · dynamics">Probe</button>
+          <button data-a="stabilize" data-tip="Anchor · hold it steady">Stabilize</button>
         </div>
         <div class="buttons">
           <button data-a="all" class="primary" data-tip="Deploy the selection, or the nearest idle ship of each kind">Deploy</button>
@@ -539,6 +553,17 @@ export class Hud {
       if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Flow Probe')}` };
       return { cmds: p.ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })), tip: `${what}\n${who(p)}` };
     }
+    if (action === 'stabilize') {
+      const what = 'Hold it steady: its clock slows a lot while the Anchor’s charge lasts';
+      if (units.some((u) => u.order?.type === 'stabilize' && u.order.anomalyId === anomalyId && !sel.has(u.id))) return { cmds: [], tip: `${what}\nThe Anchor already holds it` };
+      const ready = (u: UnitView) => (u.charge ?? 0) >= ANCHOR.minCharge;
+      const p = shipsFor('anchor', a.pos, units.filter((u) => u.kind !== 'anchor' || sel.has(u.id) || ready(u)), sel);
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Anchor with charge')}` };
+      const low = p.ids.map((id) => units.find((u) => u.id === id)!).filter((u) => !ready(u));
+      if (low.length) return { cmds: [], tip: `${what}\n${low.map((u) => u.name).join(' and ')} needs more charge; it refills while not holding` };
+      const charge = p.ids.map((id) => pct(units.find((u) => u.id === id)!.charge ?? 0)).join(', ');
+      return { cmds: p.ids.map((unitId): Command => ({ type: 'stabilize', unitId, anomalyId })), tip: `${what}\n${who(p)} · charge ${charge}` };
+    }
     if (action === 'view') {
       const what = 'Take up a view and show the live shadow';
       const picked = units.some((u) => u.kind === 'parallax_scout' && sel.has(u.id));
@@ -565,10 +590,12 @@ export class Hud {
       return { cmds, tip: lines.join('\n') };
     }
     const pair = pairFor(a.pos, units, sel).ids;
+    const charged = units.filter((u) => u.kind !== 'anchor' || (u.charge ?? 0) >= ANCHOR.minCharge);
     const cmds: Command[] = [
       ...shipsFor('witness_frame', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'scan', unitId, anomalyId })),
       ...shipsFor('flow_probe', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })),
       ...(pair.length === 2 ? [{ type: 'projectionScan', unitIds: [pair[0], pair[1]], anomalyId } as Command] : []),
+      ...shipsFor('anchor', a.pos, charged, sel).ids.map((unitId): Command => ({ type: 'stabilize', unitId, anomalyId })),
     ];
     return { cmds, tip: cmds.length ? `${what}\n${ids(cmds)} · nearest idle of each kind` : `${what}\nNo idle ships: select some to send them anyway` };
   }
@@ -629,6 +656,7 @@ export class Hud {
       if (!u) return null;
       const groups = controls.groups.groupsOf(u.id);
       const lines = [`${u.name} · ${ROLE[u.kind]}`, unitStatus(u, f.anomalies)];
+      if (u.charge !== undefined) lines.push(`charge ${pct(u.charge)}`);
       if (groups.length) lines.push(`group ${groups.join(', ')}`);
       lines.push(keymap.fill('{Mouse:focusClick}: follow it'));
       return { id: u.id, text: lines.join('\n') };
@@ -943,6 +971,7 @@ export class Hud {
         <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
+        <tr><td>Anchor · Stabilize</td><td>holds a sighting steady: its clock slows a lot while the Anchor's charge lasts (about two minutes); the charge refills while it isn't holding</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>
