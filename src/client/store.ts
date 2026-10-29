@@ -182,13 +182,16 @@ export class ClientStore {
     });
     const prevAnoms = new Map(a.anomalies.map((x) => [x.id, x]));
     const anomalies = b.anomalies.map((an) => {
-      const p = prevAnoms.get(an.id)?.projection;
+      const prev = prevAnoms.get(an.id);
+      const p = prev?.projection;
       const c = an.projection;
+      // Sightings drift: their position glides between snapshots like a ship's.
+      const pos = prev ? lerp3(prev.pos, an.pos, t) : an.pos;
       // Rigid discrete shadows interpolate cleanly; continuous trails just take the newest.
       if (c && p && c.kind === 'discrete' && p.points.length === c.points.length && p.observationId === c.observationId) {
-        return { ...an, projection: { ...c, points: c.points.map((x, i) => lerp(p.points[i], x, t)) } };
+        return { ...an, pos, projection: { ...c, points: c.points.map((x, i) => lerp(p.points[i], x, t)) } };
       }
-      return an;
+      return { ...an, pos };
     });
     return { tick: lerp(a.tick, b.tick, t), time: lerp(a.time, b.time, t), speed: b.speed, units, anomalies, signals: b.signals };
   }

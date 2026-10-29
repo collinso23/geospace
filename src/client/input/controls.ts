@@ -411,6 +411,7 @@ export class Controls {
     }
     if (best) return best;
     for (const a of f.anomalies) {
+      if (a.state === 'faded') continue; // gone from space
       const s = this.view.toScreen(a.pos);
       if (!s.visible) continue;
       const d = Math.hypot(s.x - x, s.y - y);

@@ -525,6 +525,7 @@ export class Hud {
     const name = (id: string) => units.find((u) => u.id === id)?.name ?? id;
     const who = (p: ShipPick) => `${p.ids.map(name).join(' + ')} · ${p.selected ? 'selected' : 'nearest idle'}`;
     const nobody = (kind: string) => `No idle ${kind}: select one to send it anyway`;
+    if (a.state === 'faded') return { cmds: [], tip: `${a.designation} has faded: nothing can be sent to it` };
     if (action === 'scan' || action === 'deep') {
       const what = action === 'scan' ? 'Quick scan from standoff (10 s)' : 'Deep scan: closer and longer (25 s), hears faint directions';
       const p = shipsFor('witness_frame', a.pos, units, sel);

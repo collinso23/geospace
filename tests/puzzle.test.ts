@@ -143,6 +143,7 @@ describe('field guide: folded paths', () => {
     designation: () => 'Anomaly κ',
     contradictions: () => [],
     unlockedAt: () => undefined,
+    faded: [],
   });
 
   it('a crowded "return" later shown false teaches folded paths, not slow returns', () => {

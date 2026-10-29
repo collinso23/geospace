@@ -38,6 +38,11 @@ The command log, together with the seed, is the save.
 - **Orders say where each ship comes to rest** (`order.restAt`: a move's slot, an instrument's
   station). A group move spreads its ships evenly round the target, as close as their hulls
   allow without touching, and clear of every other ship's resting place.
+- **Sightings come and go** (sectors with a `life`): each has `clock { left, rate }` (the share of
+  its life left, and how fast it drains now: 1 unwatched, slower while ships work on it, never
+  below 0.25; never seconds), drifts on that clock, sets `fading` near the end, and becomes
+  `state: 'faded'` when gone. Events `anomaly_fading` and `anomaly_faded` (found sightings only;
+  one nobody found fades without a trace). Instrument orders on a faded sighting are refused.
 - **Shadows carry only what can be seen,** live and captured alike: points that overlap from
   the view arrive as one point (listed in `stacked`), with edges re-pointed and doubles
   dropped. Nothing the view hides leaves the sim.

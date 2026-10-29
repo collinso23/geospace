@@ -22,10 +22,21 @@ export const SECTOR_01: SectorDef = generateSector({
   radius: 1400,
   units: START_FLEET,
   catalog: CATALOG_P2,
-  // Nine objects, fourteen sightings: some things are met more than once.
-  sightings: 14,
   clearZone: 420,
   separation: 420,
+  // Sightings come and go: about 8 minutes each unwatched, 3 to 5 alive, a new one about every
+  // 2 minutes, drifting slowly. Tuning numbers, to be adjusted after playtesting.
+  life: {
+    catalog: CATALOG_P2,
+    lifetime: 480,
+    startAlive: 3,
+    minAlive: 3,
+    maxAlive: 5,
+    spawnEvery: 120,
+    drift: [2, 4],
+    clearOfShips: 500,
+    separation: 420,
+  },
 });
 
 /** Hand-placed layout used by tests and scripted sessions — never changes with the generator. */

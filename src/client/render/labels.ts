@@ -33,7 +33,7 @@ export class Labels {
       e.style.transform = `translate(${Math.round(s.x + 12)}px, ${Math.round(s.y - 8)}px)`;
       live.add(u.id);
     }
-    for (const a of frame.anomalies) {
+    for (const a of frame.anomalies.filter((x) => x.state !== 'faded')) {
       const s = view.toScreen(a.pos);
       if (!s.visible) continue;
       const d = a.discoveryId ? discoveries.get(a.discoveryId) : undefined;

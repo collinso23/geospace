@@ -1,6 +1,7 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
 import { castSeen, castShadow, seenShadow, shadowClarity, viewBasis } from './instruments/projection';
+import { FADING_BELOW } from './lifecycle';
 import { entryState, pooledEvidence, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, UNIT_STATS, type Unit } from './units';
@@ -74,11 +75,12 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
   const signals: Signal[] = [];
   for (const an of world.anomalies) {
     if (!an.detected) {
+      if (an.faded) continue;
       for (const u of world.units) {
         const faint = UNIT_STATS[u.kind].faintRange;
-        const surface = dist3(u.pos, an.def.pos) - an.def.radius;
+        const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (faint > 0 && surface <= faint) {
-          signals.push({ fromUnitId: u.id, bearing: r3(norm3(sub3(an.def.pos, u.pos))), strength: round(1 - surface / faint, 3) });
+          signals.push({ fromUnitId: u.id, bearing: r3(norm3(sub3(an.pos, u.pos))), strength: round(1 - surface / faint, 3) });
         }
       }
       continue;
@@ -86,17 +88,23 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     const view: AnomalyView = {
       id: an.def.id,
       designation: an.designation,
-      pos: r3(an.def.pos),
+      pos: r3(an.pos),
       radius: an.def.radius,
-      state: an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
+      state: an.faded ? 'faded' : an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
       evidence: structuredCloneJson(an.evidence),
       entryId: world.logbook.entryOf(an.def.id)!.id,
     };
-    const live = livePair(world, an);
+    if (Number.isFinite(an.life) && !an.faded) {
+      const left = round(an.life / an.lifeMax, 3);
+      view.clock = { left, rate: round(an.rate, 2) };
+      if (left < FADING_BELOW) view.fading = true;
+    }
+    // A faded sighting is no longer in space: no live view, nothing to draw.
+    const live = an.faded ? null : livePair(world, an);
     if (live) view.pair = live.pair;
     if (live?.feed) {
       view.projection = live.feed;
-    } else if (an.basis && an.projectionObservationId) {
+    } else if (an.basis && an.projectionObservationId && !an.faded) {
       view.projection = { ...castSeen(an.model, an.basis), observationId: an.projectionObservationId };
     }
     if (an.discovery) view.discoveryId = an.discovery.id;

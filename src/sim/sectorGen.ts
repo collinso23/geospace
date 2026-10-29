@@ -1,5 +1,6 @@
 import type { Landmark, UnitKind, Vec3 } from '../shared/protocol';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
+import { pointInBall, type SectorLife } from './lifecycle';
 import { dist3, len3, round } from './math/vec';
 import { forkRng, type Rng } from './rng';
 import type { SectorDef } from './world';
@@ -24,18 +25,12 @@ export interface SectorSpec {
   clearZone: number;
   /** Minimum distance between any two anomalies. */
   separation: number;
+  /** Sightings come and go on a seeded schedule instead of being placed up front. */
+  life?: SectorLife;
 }
 
 const LANDMARK_KINDS: Landmark['kind'][] = ['lattice', 'ring', 'nebula'];
 
-/** Uniform point inside a ball (rejection-free: direction × radius·∛u). */
-function pointInBall(rng: Rng, radius: number): Vec3 {
-  const u = rng.range(-1, 1);
-  const th = rng.range(0, Math.PI * 2);
-  const s = Math.sqrt(1 - u * u);
-  const r = radius * Math.cbrt(rng.next());
-  return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)];
-}
 
 function pointOnShell(rng: Rng, r0: number, r1: number): Vec3 {
   const u = rng.range(-1, 1);
@@ -57,13 +52,14 @@ function sightingIds(seed: string, n: number): string[] {
  * Seeded sector layout: every catalog entry is sighted at least once, some more than once,
  * anywhere in the full 3D ball (no preferred plane), plus distant landmarks for orientation.
  * Same seed, same sector. Designations are not given here: sightings are named in the order
- * the player finds them.
+ * the player finds them. With a `life`, nothing is placed up front: the world spawns sightings
+ * as it runs (src/sim/lifecycle.ts).
  */
 export function generateSector(spec: SectorSpec): SectorDef {
   const rng = forkRng(spec.seed, 'sector');
   // Every catalogue object at least once; extra sightings repeat objects the seed picks.
-  const order = spec.catalog.map((_, i) => i);
-  for (let k = spec.catalog.length; k < (spec.sightings ?? spec.catalog.length); k++) order.push(Math.floor(rng.next() * spec.catalog.length));
+  const order = spec.life ? [] : spec.catalog.map((_, i) => i);
+  if (!spec.life) for (let k = spec.catalog.length; k < (spec.sightings ?? spec.catalog.length); k++) order.push(Math.floor(rng.next() * spec.catalog.length));
   // Shuffle which sighting goes where, so list order says nothing about what a sighting is.
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rng.next() * (i + 1));
@@ -107,5 +103,6 @@ export function generateSector(spec: SectorSpec): SectorDef {
     units: spec.units,
     anomalies,
     landmarks,
+    ...(spec.life ? { life: spec.life } : {}),
   };
 }

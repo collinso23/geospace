@@ -146,9 +146,17 @@ export interface AnomalyView {
   designation: string;
   pos: Vec3;
   radius: number;
-  /** provisional: named from evidence that might mislead. classified: confirmed. */
-  state: 'detected' | 'projected' | 'provisional' | 'classified';
+  /** provisional: named from evidence that might mislead. classified: confirmed. faded: its clock ran out; gone from space, kept in the logbook. */
+  state: 'detected' | 'projected' | 'provisional' | 'classified' | 'faded';
   evidence: Evidence;
+  /**
+   * Its clock, in sectors where sightings come and go: `left` is the share of its life
+   * remaining (0..1), `rate` how fast that drains now (1 unwatched, down to 0.25 while
+   * watched or held). Never seconds. Absent for sightings that last.
+   */
+  clock?: { left: number; rate: number };
+  /** In the last part of its life. */
+  fading?: boolean;
   projection?: ProjectionFeed;
   pair?: LivePair;
   discoveryId?: string;
@@ -332,7 +340,11 @@ export type GameEventType =
   | 'auto_linked'
   /** A sighting confirmed as something else than its entry-mate was given an entry of its own. */
   | 'auto_split'
-  | 'field_note';
+  | 'field_note'
+  /** A sighting the player found has little life left. */
+  | 'anomaly_fading'
+  /** A sighting the player found is gone; work on it stopped. */
+  | 'anomaly_faded';
 
 export interface GameEvent {
   id: string;

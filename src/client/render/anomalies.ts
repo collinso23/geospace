@@ -111,6 +111,9 @@ export class AnomalyLayer {
     for (const a of list) {
       seen.add(a.id);
       const v = this.items.get(a.id) ?? this.create(a);
+      // A faded sighting is gone from space; the logbook keeps it.
+      v.root.visible = a.state !== 'faded';
+      if (!v.root.visible) continue;
       v.root.position.set(a.pos[0], a.pos[1], a.pos[2]);
       const color = a.state === 'classified' ? COLOR_CLASSIFIED : a.state === 'projected' ? COLOR_PROJECTED : COLOR_DETECTED;
       const hm = v.haze.material as THREE.SpriteMaterial;

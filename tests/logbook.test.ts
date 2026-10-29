@@ -83,7 +83,9 @@ describe('sightings', () => {
     expect(new Set(s.anomalies.map((a) => a.identity)).size).toBe(CATALOG_P2.length);
     expect(new Set(s.anomalies.map((a) => a.id)).size).toBe(14);
     for (const a of s.anomalies) expect(a.id).toMatch(/^an-[0-9a-f]{4}$/);
-    expect(SECTOR_01.anomalies).toHaveLength(14);
+    // The playable sector spawns its sightings as it runs instead.
+    expect(SECTOR_01.anomalies).toHaveLength(0);
+    expect(SECTOR_01.life).toMatchObject({ lifetime: 480, minAlive: 3, maxAlive: 5 });
   });
 
   it('nothing in the view ties two sightings of one thing together; names follow the order found', () => {

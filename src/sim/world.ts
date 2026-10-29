@@ -23,6 +23,7 @@ import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, formationSlots, isFormation } from './formation';
+import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { measureDynamics } from './instruments/dynamicsProbe';
 import {
   CLEAR,
@@ -40,7 +41,7 @@ import {
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
-import { add3, dist3, norm3, round, scale3, sub3 } from './math/vec';
+import { add3, dist3, dot3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { CALIBRATE_SECONDS, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
@@ -71,11 +72,25 @@ export interface SectorDef {
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
   landmarks: Landmark[];
+  /** Sightings come and go (absent: every sighting is in place for good, as in the test fixtures). */
+  life?: SectorLife;
 }
 
 export interface AnomalyRuntime {
   def: AnomalyDef;
   model: AnomalyModel;
+  /** Where it is now: sightings drift (`def.pos` is where it appeared). */
+  pos: Vec3;
+  /** Seconds of its own clock left, and what it began with (Infinity: it lasts). */
+  life: number;
+  lifeMax: number;
+  /** How fast its clock runs now: 1 unwatched, slower while ships work on it, never below the floor. */
+  rate: number;
+  /** Units a second, on its own clock. */
+  drift: Vec3;
+  /** Its clock ran out: gone from space, kept in the record and the logbook. */
+  faded: boolean;
+  fadingWarned: boolean;
   /** Given when first detected, in the order sightings are found ('' until then). */
   designation: string;
   /** 0 for the first sighting found, 1 for the next, … (-1 until detected). */
@@ -103,6 +118,15 @@ export interface LogEntry {
 }
 
 const BOUNDS = 5000;
+/** Too few sightings alive: the next one comes this soon after the last (seconds). */
+const SHORT_GAP_SECONDS = 20;
+
+/** A ship at work on a sighting from its station: it witnesses it, slowing its clock. */
+function witnessing(o: Order): o is Exclude<Order, { type: 'move' }> {
+  if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring';
+  if (o.type === 'pair') return o.phase === 'calibrating' || o.phase === 'live';
+  return false;
+}
 
 /**
  * The authoritative world. Each tick runs in fixed phases:
@@ -123,6 +147,14 @@ export class World {
   readonly logbook = new Logbook();
   readonly links: { tick: number; anomalyId: string; entryId: string }[] = [];
   readonly fieldNotes: FieldNote[] = [];
+  /** Sightings the player found that have faded since. */
+  readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
+  /** Where new sightings come from (sectors with a life), and when the next is due. */
+  private readonly source: SightingSource | null;
+  private waiting: Omit<AnomalyDef, 'pos'> | null = null;
+  private spawned = 0;
+  private nextSpawnTick = 0;
+  private lastSpawnTick = 0;
   private pending: Command[] = [];
   private outbox: ServerMessage[] = [];
   private obsCounter = 0;
@@ -140,23 +172,38 @@ export class World {
       forward: [0, 0, 1] as Vec3,
       order: null,
     }));
-    this.anomalies = sector.anomalies.map((def) => {
-      const model = createModel(def);
-      return {
-        def,
-        model,
-        designation: '',
-        foundOrder: -1,
-        embedding: randomOrthonormalColumns(SENSOR_DIM, model.n, forkRng(seed, 'embed/' + def.id)),
-        detected: false,
-        signalled: false,
-        evidence: {},
-        inconsistentReported: false,
-        views: 0,
-        shadowHistory: [],
-      };
-    });
+    this.anomalies = sector.anomalies.map((def) => this.runtime(def, Infinity, [0, 0, 0]));
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
+    this.source = sector.life ? new SightingSource(seed, sector.life.catalog) : null;
+    if (sector.life) {
+      // The first few are staggered, so they don't all fade together.
+      for (let i = 0; i < sector.life.startAlive; i++) this.spawn(1 - 0.2 * i);
+      this.nextSpawnTick = this.gapTicks();
+    }
+  }
+
+  private runtime(def: AnomalyDef, life: number, drift: Vec3): AnomalyRuntime {
+    const model = createModel(def);
+    return {
+      def,
+      model,
+      pos: [...def.pos] as Vec3,
+      life,
+      lifeMax: life,
+      rate: 1,
+      drift,
+      faded: false,
+      fadingWarned: false,
+      designation: '',
+      foundOrder: -1,
+      embedding: randomOrthonormalColumns(SENSOR_DIM, model.n, forkRng(this.seed, 'embed/' + def.id)),
+      detected: false,
+      signalled: false,
+      evidence: {},
+      inconsistentReported: false,
+      views: 0,
+      shadowHistory: [],
+    };
   }
 
   get time(): number {
@@ -194,6 +241,11 @@ export class World {
       const a = this.anomaly(id);
       return a && a.detected ? null : `no resolved anomaly ${id}`;
     };
+    // Instruments need it in space; the logbook works on faded sightings too.
+    const needLive = (id: string): string | null => {
+      const err = needAnomaly(id);
+      return err ?? (this.anomaly(id)!.faded ? `${this.anomaly(id)!.designation} has faded` : null);
+    };
     switch (cmd.type) {
       case 'move': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
@@ -210,9 +262,9 @@ export class World {
         return null;
       }
       case 'scan':
-        return needUnit(cmd.unitId, 'witness_frame') ?? needAnomaly(cmd.anomalyId);
+        return needUnit(cmd.unitId, 'witness_frame') ?? needLive(cmd.anomalyId);
       case 'probe':
-        return needUnit(cmd.unitId, 'flow_probe') ?? needAnomaly(cmd.anomalyId);
+        return needUnit(cmd.unitId, 'flow_probe') ?? needLive(cmd.anomalyId);
       case 'projectionScan':
       case 'positionPair': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
@@ -222,10 +274,10 @@ export class World {
           if (!v || ![v.azimuth, v.elevation, v.roll].every((x) => Number.isFinite(x)))
             return 'view needs finite azimuth, elevation and roll (radians)';
         }
-        return needUnit(cmd.unitIds[0], 'parallax_scout') ?? needUnit(cmd.unitIds[1], 'parallax_scout') ?? needAnomaly(cmd.anomalyId);
+        return needUnit(cmd.unitIds[0], 'parallax_scout') ?? needUnit(cmd.unitIds[1], 'parallax_scout') ?? needLive(cmd.anomalyId);
       }
       case 'capture':
-        return needAnomaly(cmd.anomalyId) ?? (this.pairAt(cmd.anomalyId, true) ? null : 'no parallax pair is live at that anomaly yet');
+        return needLive(cmd.anomalyId) ?? (this.pairAt(cmd.anomalyId, true) ? null : 'no parallax pair is live at that anomaly yet');
       case 'link': {
         const err = needAnomaly(cmd.anomalyId);
         if (err) return err;
@@ -277,12 +329,13 @@ export class World {
         this.cancel(u);
         const depth = cmd.type === 'scan' && cmd.depth === 'deep' ? 'deep' : 'quick';
         const standoff = cmd.type === 'scan' ? SCAN_MODES[depth].standoff : 15;
-        const dir = norm3(sub3(u.pos, an.def.pos), [1, 0, 0]);
-        const station = add3(an.def.pos, scale3(dir, an.def.radius + standoff));
+        const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
+        const offset = scale3(dir, an.def.radius + standoff);
+        const station = add3(an.pos, offset);
         u.order =
           cmd.type === 'scan'
-            ? { type: 'scan', anomalyId: an.def.id, station, phase: 'travel', ticks: 0, depth, seconds: SCAN_MODES[depth].seconds }
-            : { type: 'probe', anomalyId: an.def.id, station, phase: 'travel', ticks: 0, series: [] };
+            ? { type: 'scan', anomalyId: an.def.id, station, offset, phase: 'travel', ticks: 0, depth, seconds: SCAN_MODES[depth].seconds }
+            : { type: 'probe', anomalyId: an.def.id, station, offset, phase: 'travel', ticks: 0, series: [] };
         const verb = cmd.type === 'scan' ? `${depth} spatial scan of` : 'dynamics probe of';
         this.emit('order_issued', `${u.name}: ${verb} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
@@ -296,8 +349,8 @@ export class World {
         this.cancel(a);
         this.cancel(b);
         const view =
-          cmd.type === 'positionPair' ? normalizeView(cmd.view) : viewFrom(an.def.pos, scale3(add3(a.pos, b.pos), 0.5));
-        const [sa, sb] = pairStations(an.def.pos, an.def.radius, view);
+          cmd.type === 'positionPair' ? normalizeView(cmd.view) : viewFrom(an.pos, scale3(add3(a.pos, b.pos), 0.5));
+        const [sa, sb] = pairStations(an.pos, an.def.radius, view);
         an.views++;
         const base = {
           type: 'pair' as const,
@@ -372,17 +425,119 @@ export class World {
   step(): void {
     for (const c of this.pending) this.apply(c);
     this.pending = [];
-    for (const a of this.anomalies) a.model.advance(TICK_DT);
+    for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT);
+    this.ageSightings();
     for (const u of this.units) this.updateUnit(u);
     this.detect();
     this.sampleShadows();
     this.tick++;
   }
 
+  // ------------------------------------------------------------------ sightings come and go
+
+  /**
+   * Each sighting's clock: ships at work on it from their stations slow it (witnessing). Its
+   * life drains and it drifts at that rate; it warns when fading and goes when the clock runs
+   * out. Then any new sighting that is due appears.
+   */
+  private ageSightings(): void {
+    const watchers = new Map<string, number>();
+    for (const u of this.units) if (u.order && witnessing(u.order)) watchers.set(u.order.anomalyId, (watchers.get(u.order.anomalyId) ?? 0) + 1);
+    for (const an of this.anomalies) {
+      if (an.faded) continue;
+      an.rate = clockRate(watchers.get(an.def.id) ?? 0, false);
+      if (!Number.isFinite(an.life)) continue;
+      const dt = TICK_DT * an.rate;
+      an.life = Math.max(0, an.life - dt);
+      this.driftSighting(an, dt);
+      if (an.detected && !an.fadingWarned && an.life < FADING_BELOW * an.lifeMax) {
+        an.fadingWarned = true;
+        this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
+      }
+      if (an.life <= 0) this.fade(an);
+    }
+    this.spawnDue();
+  }
+
+  /** Drift on its own clock, turning back at the sector's edge. */
+  private driftSighting(an: AnomalyRuntime, dt: number): void {
+    if (an.drift.every((x) => x === 0)) return;
+    let pos = add3(an.pos, scale3(an.drift, dt));
+    const edge = this.sector.radius - an.def.radius;
+    const r = len3(pos);
+    if (r > edge) {
+      const n = scale3(pos, 1 / r);
+      an.drift = sub3(an.drift, scale3(n, 2 * dot3(an.drift, n)));
+      pos = scale3(n, edge);
+    }
+    an.pos = pos;
+  }
+
+  /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
+  private fade(an: AnomalyRuntime): void {
+    an.faded = true;
+    this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id } });
+    const released = this.units.filter((u) => u.order && u.order.type !== 'move' && u.order.anomalyId === an.def.id);
+    for (const u of released) u.order = null;
+    // Never found: it leaves no trace and nothing is said, so nothing hints it was there.
+    if (!an.detected) return;
+    this.fadedSightings.push({ anomalyId: an.def.id, tick: this.tick });
+    this.emit('anomaly_faded', `${an.designation} has faded${released.length ? `; ${names(released)} released` : ''}.`, {
+      anomalyId: an.def.id,
+      unitIds: released.map((u) => u.id),
+    });
+    this.checkLogbook();
+  }
+
+  /** A new sighting when one is due: on the schedule, sooner if too few are alive, never too many. */
+  private spawnDue(): void {
+    const life = this.sector.life;
+    if (!life) return;
+    const alive = this.anomalies.filter((a) => !a.faded).length;
+    if (alive >= life.maxAlive) return;
+    const short = alive < life.minAlive && this.tick - this.lastSpawnTick >= SHORT_GAP_SECONDS * TICK_HZ;
+    if (this.tick < this.nextSpawnTick && !short) return;
+    if (this.spawn()) this.nextSpawnTick = this.tick + this.gapTicks();
+  }
+
+  private gapTicks(): number {
+    return Math.round(spawnGap(this.seed, this.spawned, this.sector.life!) * TICK_HZ);
+  }
+
+  /** The next sighting appears somewhere clear; `share` of its life left (staggered at the start). */
+  private spawn(share = 1): boolean {
+    const life = this.sector.life!;
+    const next = this.waiting ?? this.source!.next();
+    const alive = this.anomalies.filter((a) => !a.faded).map((a) => a.pos);
+    const plan = spawnPlan(this.seed, this.spawned, life, this.sector.radius, next.radius, this.units.map((u) => u.pos), alive);
+    // Nowhere clear right now: the same sighting tries again later.
+    if (!plan) {
+      this.waiting = next;
+      return false;
+    }
+    this.waiting = null;
+    const an = this.runtime({ ...next, pos: plan.pos }, plan.lifetime, plan.drift);
+    an.life = round(plan.lifetime * share, 1);
+    this.anomalies.push(an);
+    this.spawned++;
+    this.lastSpawnTick = this.tick;
+    this.log.push({ tick: this.tick, type: 'spawned', data: { anomaly: an.def.id } });
+    return true;
+  }
+
+  /** Stations ride along with a drifting sighting. */
+  private follow(o: Exclude<Order, { type: 'move' }>, an: AnomalyRuntime): void {
+    if (o.type === 'pair') {
+      const [sa, sb] = pairStations(an.pos, an.def.radius, o.view);
+      o.station = o.leader ? sa : sb;
+    } else o.station = add3(an.pos, o.offset);
+  }
+
   /** Every half second, how clear each working pair's view is: the history strip under the meter. */
   private sampleShadows(): void {
     if (this.tick % HISTORY_EVERY !== 0) return;
     for (const an of this.anomalies) {
+      if (an.faded) continue;
       const p = this.pairAt(an.def.id);
       if (!p || (p.order.phase !== 'calibrating' && p.order.phase !== 'live')) continue;
       const s = an.model.structure();
@@ -408,9 +563,12 @@ export class World {
       return;
     }
     const an = this.anomaly(o.anomalyId)!;
+    this.follow(o, an);
+    // The station moves as the sighting drifts; the ship matches its pace.
+    const stationVel = scale3(an.drift, an.rate);
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     if (o.phase === 'travel') {
-      if (steer(u, o.station, dt)) {
+      if (steer(u, o.station, dt, stationVel)) {
         if (o.type === 'pair') o.phase = 'positioning';
         else {
           o.phase = 'measuring';
@@ -423,7 +581,8 @@ export class World {
       }
       return;
     }
-    brake(u, dt);
+    // On station: keep it, as the sighting drifts.
+    steer(u, o.station, dt, stationVel);
     if (o.type === 'pair') {
       if (!o.leader) return; // the leader drives the pair
       const partner = this.unit(o.partnerId);
@@ -466,7 +625,7 @@ export class World {
 
   /** 0.5..1 from distance to the surface; `onStation` is the distance that already counts as ideal. */
   private quality(u: Unit, an: AnomalyRuntime, onStation = 0): number {
-    const surface = Math.max(0, dist3(u.pos, an.def.pos) - an.def.radius - onStation);
+    const surface = Math.max(0, dist3(u.pos, an.pos) - an.def.radius - onStation);
     const range = UNIT_STATS[u.kind].instrumentRange;
     return round(Math.min(1, Math.max(0.5, 1 - (0.5 * surface) / range)), 3);
   }
@@ -639,9 +798,9 @@ export class World {
 
   private detect(): void {
     for (const an of this.anomalies) {
-      if (an.detected) continue;
+      if (an.detected || an.faded) continue;
       for (const u of this.units) {
-        const surface = dist3(u.pos, an.def.pos) - an.def.radius;
+        const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (surface <= UNIT_STATS[u.kind].detectRange) {
           an.detected = true;
           an.foundOrder = this.foundCount++;
@@ -655,7 +814,7 @@ export class World {
         if (!an.signalled && faint > 0 && surface <= faint) {
           an.signalled = true;
           this.log.push({ tick: this.tick, type: 'signal', data: { anomaly: an.def.id, by: u.id } });
-          const to = sub3(an.def.pos, u.pos);
+          const to = sub3(an.pos, u.pos);
           const bearing = Math.round(((Math.atan2(to[0], to[2]) * 180) / Math.PI + 360) % 360);
           this.emit('signal_detected', `${u.name} senses a faint distortion on bearing ${bearing}°. Distance unknown.`, { unitIds: [u.id] });
         }
@@ -766,6 +925,7 @@ export class World {
       designation: (id) => this.anomaly(id)?.designation ?? id,
       contradictions: (entryId) => this.entryContradictions(entryId),
       unlockedAt: (noteId) => this.fieldNotes.find((n) => n.id === noteId)?.tick,
+      faded: this.fadedSightings,
     };
   }
 

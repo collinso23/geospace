@@ -32,6 +32,8 @@ export interface GuideContext {
   contradictions(entryId: string): Contradiction[];
   /** Tick a note was unlocked at, if it has been. */
   unlockedAt(noteId: string): number | undefined;
+  /** Sightings the player found that have since faded, oldest first. */
+  faded: readonly { anomalyId: string; tick: number }[];
 }
 
 interface NoteDef {
@@ -224,6 +226,18 @@ const NOTES: NoteDef[] = [
           };
       }
       return null;
+    },
+  },
+  {
+    id: 'fade-1', page: 'sightings', depth: 1, title: 'Nothing waits',
+    find: (c) => {
+      const f = c.faded[0];
+      if (!f) return null;
+      const seen = c.observations.filter((o) => o.anomalyId === f.anomalyId).map((o) => o.id);
+      return {
+        cites: seen.slice(-3),
+        text: `${c.designation(f.anomalyId)} faded${seen.length ? ' before you were done with it' : ' before you got to it'}. Things out here don't wait. Ships at work on a sighting slow its clock; holding it truly steady takes something more.`,
+      };
     },
   },
   {

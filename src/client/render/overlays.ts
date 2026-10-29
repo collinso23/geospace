@@ -131,6 +131,7 @@ export class MapOverlay {
       live.add(u.id);
     }
     for (const a of anomalies) {
+      if (a.state === 'faded') continue;
       stalk(a.pos);
       const s = this.icon(a.id, a.state === 'classified' ? 'anomaly_classified' : 'anomaly');
       s.position.set(...a.pos);

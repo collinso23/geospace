@@ -34,8 +34,9 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
 
 export type Order =
   | { type: 'move'; target: Vec3 }
-  | { type: 'scan'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number }
-  | { type: 'probe'; anomalyId: string; station: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[] }
+  /** `station` rides with the sighting: it is the sighting's position plus `offset`, every tick. */
+  | { type: 'scan'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number }
+  | { type: 'probe'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[] }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';
@@ -85,18 +86,21 @@ function face(u: Unit, dt: number): void {
   u.forward = norm3(add3(u.forward, scale3(sub3(want, u.forward), k)), u.forward);
 }
 
-/** Steer toward a point with arrival braking. Returns true once settled at the target. */
-export function steer(u: Unit, target: Vec3, dt: number): boolean {
+/**
+ * Steer toward a point with arrival braking. A moving point (a station beside a drifting
+ * sighting) passes its velocity, which the ship matches. Returns true once settled there.
+ */
+export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0, 0]): boolean {
   const s = UNIT_STATS[u.kind];
   const to = sub3(target, u.pos);
   const dist = len3(to);
-  if (dist < 0.6 && len3(u.vel) < 1.5) {
+  if (dist < 0.6 && len3(sub3(u.vel, targetVel)) < 1.5) {
     u.pos = [...target];
-    u.vel = [0, 0, 0];
+    u.vel = [...targetVel];
     return true;
   }
   const desiredSpeed = Math.min(s.maxSpeed, Math.sqrt(2 * s.accel * dist) * 0.9);
-  const desired = scale3(to, desiredSpeed / Math.max(dist, 1e-9));
+  const desired = add3(targetVel, scale3(to, desiredSpeed / Math.max(dist, 1e-9)));
   u.vel = add3(u.vel, limit(sub3(desired, u.vel), s.accel * dt));
   u.pos = add3(u.pos, scale3(u.vel, dt));
   face(u, dt);

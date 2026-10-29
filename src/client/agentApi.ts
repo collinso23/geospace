@@ -44,6 +44,12 @@ Act (all orders are high-level and take game time):
   A crowded view can mislead: a moving path may seem to close when it doesn't. A path also
   needs a long watch before it can show whether it returns. anomaly.pair.history holds the
   last 30 s of clarity there ({tick, clarity, view}; view steps when the view moved).
+  Sightings come and go: each lasts a while on its own clock and then fades. anomaly.clock.left
+  is the share of its life left (0..1) and clock.rate how fast that drains now: 1 unwatched,
+  slower while ships work on it from their stations (each one slows it a little, with
+  diminishing returns), never below 0.25. It drifts slowly on that clock too; instrument ships
+  follow it. fading: true near the end; state 'faded' once gone (instruments are refused, the
+  logbook keeps it). New sightings keep appearing, found by bearing as before.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
   order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
                                                  guess that both are one thing (instant, even paused)
@@ -112,6 +118,8 @@ export function installAgentApi(deps: AgentDeps): void {
             pos: a.pos,
             radius: a.radius,
             state: a.state,
+            clock: a.clock ?? null,
+            fading: !!a.fading,
             entryId: a.entryId,
             evidence: a.evidence,
             discovery: d
