@@ -117,6 +117,12 @@ export class CameraRig {
     this.snap(name);
   }
 
+  /** The snapped view the camera sits in, or null once it has turned away from it. */
+  get snapView(): 'top-down' | 'side-on' | null {
+    const s = this.snapped;
+    return s && Math.abs(this.desiredPitch - s.pitch) < 0.01 ? (s.name as 'top-down' | 'side-on') : null;
+  }
+
   /** Return to the view before the last top-down / side-on snap. */
   restore(): void {
     this.snapped = null;

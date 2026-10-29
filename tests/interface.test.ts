@@ -2,6 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
+import * as THREE from 'three';
+import { climbLabel } from '../src/client/input/aim';
+import { CameraRig } from '../src/client/input/camera';
 import { HELD, Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
 
 /** An in-memory stand-in for localStorage. */
@@ -145,6 +148,28 @@ describe('mouse and keys', () => {
       for (const tag of src.match(/<button[^>]*>/g) ?? []) expect(tag, f).toMatch(/data-tip="/);
       expect(src, f).not.toMatch(/\.title = | title="/);
     }
+  });
+
+  it('a move preview reads its climb or dive in whole degrees', () => {
+    expect(climbLabel([0, 0, 0], [100, 0.3, 0])).toBe('level');
+    expect(climbLabel([0, 0, 0], [100, 100, 0])).toBe('climbs 45°');
+    expect(climbLabel([0, 0, 0], [0, -50, 100])).toBe('dives 27°');
+    expect(climbLabel([10, 5, 10], [10, 85, 10])).toBe('climbs 90°');
+    expect(climbLabel([0, 0, 0], [0.1, 0, 0.1])).toBe('');
+  });
+
+  it('the camera knows when it sits in a snapped view, until it turns away', () => {
+    const rig = new CameraRig(new THREE.PerspectiveCamera());
+    expect(rig.snapView).toBeNull();
+    rig.topDown();
+    expect(rig.snapView).toBe('top-down');
+    rig.sideOn();
+    expect(rig.snapView).toBe('side-on');
+    rig.rotate(0, 40);
+    expect(rig.snapView).toBeNull();
+    rig.sideOn();
+    rig.sideOn(); // again: back to the view before
+    expect(rig.snapView).toBeNull();
   });
 
   it('zoom has keys, held like panning', () => {

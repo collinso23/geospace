@@ -277,11 +277,11 @@ export class Hud {
     if (store.events.length !== this.lastEventCount) this.renderFeed();
     const hint = keymap.fill(
       controls.heightDrag
-        ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly'
+        ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly · {key:topDown} / {key:sideOn}: aim from above / the side'
         : controls.shiftPreview
-          ? 'Press the {button:heightMove} where to go, then drag up or down for height and release · let go of {pmod:movePreview} to cancel'
+          ? 'Press the {button:heightMove} where to go, then drag up or down for height and release · {key:topDown}: aim from above · {key:sideOn}: height from the side · let go of {pmod:movePreview} to cancel'
           : controls.gizmo
-          ? 'Move: aim on the disc · wheel or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
+          ? 'Move: aim on the disc · wheel or {pmod:movePreview}-drag for height · {key:topDown}: aim from above · {key:sideOn}: height from the side · {mouse:select} to commit · {mouse:order} cancels'
           : controls.selection.size > 0
             ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : '{Mouse:select} or {mouse:boxSelect} to select ships · {mouse:orbit}: turn · {mouse:pan}: pan · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
@@ -941,7 +941,7 @@ export class Hud {
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
         <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
-        <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
+        <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back · while aiming a move, from above the mouse aims across and from the side it sets height</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>

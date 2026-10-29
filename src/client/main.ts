@@ -8,6 +8,7 @@ import { Labels } from './render/labels';
 import { GameView } from './render/scene';
 import { ClientStore } from './store';
 import { Companion } from './ui/companion';
+import { settings } from './ui/framework/settings';
 import { Tooltips } from './ui/framework/tooltips';
 import { Hud } from './ui/hud';
 import './style.css';
@@ -154,7 +155,7 @@ function loop(now: number): void {
     controls.tick(frame, dt);
     view.render(
       frame,
-      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, ghost: controls.viewGhost },
+      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, ghost: controls.viewGhost, grid: settings.flag('view.spaceGrid') },
       dt,
     );
     recorder.sample(now, view.rig, controls.heldInput());

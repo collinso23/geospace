@@ -5,6 +5,8 @@ import type { InterpUnit } from '../store';
 import { iconTexture, type IconKind } from './textures';
 
 const MAX_STALKS = 64;
+/** Points along the move preview's angle arc. */
+const ARC_POINTS = 25;
 const MAX_TICKS = 1600;
 const TICK_EVERY = 50;
 
@@ -145,6 +147,84 @@ export class MapOverlay {
   }
 }
 
+/** Spacing of the 3D grid's lines: the floor grid's, thinning out as the camera pulls back. */
+function gridStep(distance: number): number {
+  return distance > 2200 ? 400 : distance > 1000 ? 200 : 100;
+}
+/** Cells drawn either side of the cell the camera looks at. */
+const GRID_CELLS = 4;
+const GRID_NODES = 2 * GRID_CELLS + 1;
+const GRID_SEGMENTS = 3 * GRID_NODES * GRID_NODES * (GRID_NODES - 1);
+const gridForward = new THREE.Vector3();
+
+/**
+ * The 3D grid: faint lines through space on the floor grid's spacing, fixed in the world, drawn
+ * only in front of the camera and fading out from the point it looks at, so depth and diagonal
+ * moves can be judged away from the floor. Fainter than the floor grid; a setting turns it off.
+ */
+export class SpaceGrid {
+  readonly group = new THREE.Group();
+  private readonly pos = new THREE.BufferAttribute(new Float32Array(GRID_SEGMENTS * 6), 3);
+  private readonly col = new THREE.BufferAttribute(new Float32Array(GRID_SEGMENTS * 6), 3);
+  private cell = '';
+
+  constructor() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', this.pos);
+    g.setAttribute('color', this.col);
+    // Additive: a line fades by darkening, and black adds nothing.
+    const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    lines.frustumCulled = false;
+    this.group.add(lines);
+  }
+
+  update(on: boolean, target: THREE.Vector3, camera: THREE.Camera, distance: number): void {
+    this.group.visible = on;
+    if (!on) return;
+    const s = gridStep(distance);
+    const at = [Math.round(target.x / s), Math.round(target.y / s), Math.round(target.z / s)];
+    const key = `${s}:${at.join(',')}`;
+    if (key !== this.cell) {
+      this.cell = key;
+      this.build(s, at);
+    }
+    const radius = (GRID_CELLS - 0.5) * s;
+    const eye = camera.position;
+    const fwd = camera.getWorldDirection(gridForward);
+    const p = this.pos.array as Float32Array;
+    const c = this.col.array as Float32Array;
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i], y = p[i + 1], z = p[i + 2];
+      const near = Math.max(0, 1 - Math.hypot(x - target.x, y - target.y, z - target.z) / radius);
+      const ahead = Math.min(1, Math.max(0, ((x - eye.x) * fwd.x + (y - eye.y) * fwd.y + (z - eye.z) * fwd.z) / s));
+      const k = near * near * ahead;
+      c[i] = 0.045 * k;
+      c[i + 1] = 0.06 * k;
+      c[i + 2] = 0.1 * k;
+    }
+    this.col.needsUpdate = true;
+  }
+
+  /** One-cell segments along x, y and z through every node of the block around `at`. */
+  private build(s: number, at: number[]): void {
+    const p = this.pos.array as Float32Array;
+    const [cx, cy, cz] = at;
+    let k = 0;
+    const seg = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+      p.set([x0 * s, y0 * s, z0 * s, x1 * s, y1 * s, z1 * s], k);
+      k += 6;
+    };
+    for (let a = -GRID_CELLS; a <= GRID_CELLS; a++)
+      for (let b = -GRID_CELLS; b <= GRID_CELLS; b++)
+        for (let t = -GRID_CELLS; t < GRID_CELLS; t++) {
+          seg(cx + t, cy + a, cz + b, cx + t + 1, cy + a, cz + b);
+          seg(cx + a, cy + t, cz + b, cx + a, cy + t + 1, cz + b);
+          seg(cx + a, cy + b, cz + t, cx + a, cy + b, cz + t + 1);
+        }
+    this.pos.needsUpdate = true;
+  }
+}
+
 export interface MoveGizmo {
   center: Vec3;
   ground: Vec3;
@@ -156,13 +236,19 @@ export interface ViewGhost {
   stations: [Vec3, Vec3];
 }
 
-/** Move-order preview (disc at the fleet's height, radial line, height stalk) and lines to current orders. */
+/**
+ * Move-order preview and lines to current orders. The preview is a triangle: a disc at the
+ * fleet's height with the flat leg across it, the height leg up or down, and the straight
+ * path the ships will fly, with an arc marking its climb or dive.
+ */
 export class OrderFx {
   readonly group = new THREE.Group();
   private readonly disc: THREE.LineLoop;
   private readonly fill: THREE.Mesh;
   private readonly radial: THREE.Line;
   private readonly vertical: THREE.Line;
+  private readonly slant: THREE.Line;
+  private readonly arc: THREE.Line;
   private readonly marker: THREE.Mesh;
   private readonly orderLines: THREE.LineSegments;
   private readonly ghostMarks: THREE.Mesh[];
@@ -179,10 +265,14 @@ export class OrderFx {
     this.disc = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle), lm);
     this.fill = new THREE.Mesh(new THREE.CircleGeometry(1, 96), gold(0.05));
     this.fill.rotation.x = -Math.PI / 2;
-    this.radial = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm);
-    this.vertical = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm);
+    // The two legs stay quieter than the path itself.
+    const leg = new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.45, depthWrite: false });
+    this.radial = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), leg);
+    this.vertical = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), leg);
+    this.slant = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), lm);
+    this.arc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: ARC_POINTS }, () => new THREE.Vector3())), lm);
     this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(2.2, 0), gold(0.95));
-    for (const o of [this.disc, this.fill, this.radial, this.vertical, this.marker]) {
+    for (const o of [this.disc, this.fill, this.radial, this.vertical, this.slant, this.arc, this.marker]) {
       o.visible = false;
       o.frustumCulled = false;
       this.group.add(o);
@@ -231,7 +321,7 @@ export class OrderFx {
       for (const m of this.ghostMarks) m.rotation.y = time * 2;
     }
     const on = !!gizmo;
-    for (const o of [this.disc, this.fill, this.radial, this.vertical, this.marker]) o.visible = on;
+    for (const o of [this.disc, this.fill, this.radial, this.vertical, this.slant, this.arc, this.marker]) o.visible = on;
     if (gizmo) {
       const [cx, cy, cz] = gizmo.center;
       const r = Math.max(2, Math.hypot(gizmo.ground[0] - cx, gizmo.ground[2] - cz));
@@ -241,6 +331,21 @@ export class OrderFx {
       this.fill.scale.setScalar(r);
       this.radial.geometry.setFromPoints([new THREE.Vector3(cx, cy, cz), new THREE.Vector3(...gizmo.ground)]);
       this.vertical.geometry.setFromPoints([new THREE.Vector3(...gizmo.ground), new THREE.Vector3(...gizmo.final)]);
+      this.slant.geometry.setFromPoints([new THREE.Vector3(cx, cy, cz), new THREE.Vector3(...gizmo.final)]);
+      // The angle between the flat leg and the path, as an arc at the ships.
+      const across = Math.hypot(gizmo.final[0] - cx, gizmo.final[2] - cz);
+      const theta = Math.atan2(gizmo.final[1] - cy, across);
+      this.arc.visible = across > 1 && Math.abs(theta) > 0.01;
+      if (this.arc.visible) {
+        const ux = (gizmo.final[0] - cx) / across, uz = (gizmo.final[2] - cz) / across;
+        const ra = Math.max(2, across * 0.28);
+        this.arc.geometry.setFromPoints(
+          Array.from({ length: ARC_POINTS }, (_, i) => {
+            const t = (theta * i) / (ARC_POINTS - 1);
+            return new THREE.Vector3(cx + ra * Math.cos(t) * ux, cy + ra * Math.sin(t), cz + ra * Math.cos(t) * uz);
+          }),
+        );
+      }
       this.marker.position.set(...gizmo.final);
       this.marker.rotation.y = time * 2;
     }

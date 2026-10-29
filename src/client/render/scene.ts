@@ -4,7 +4,7 @@ import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
 import { LandmarkLayer } from './landmarks';
-import { MapOverlay, OrderFx, type MoveGizmo, type ViewGhost } from './overlays';
+import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo, type ViewGhost } from './overlays';
 import { ShipLayer } from './ships';
 import { Sky } from './skybox';
 
@@ -13,6 +13,8 @@ export interface ViewState {
   selectedAnomaly: string | null;
   gizmo: MoveGizmo | null;
   ghost: ViewGhost | null;
+  /** Draw the 3D grid in front of the camera. */
+  grid: boolean;
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -27,6 +29,7 @@ export class GameView {
   private readonly signals = new SignalLayer();
   private readonly map = new MapOverlay();
   private readonly orders = new OrderFx();
+  private readonly space = new SpaceGrid();
   private readonly landmarks = new LandmarkLayer();
   private time = 0;
 
@@ -44,6 +47,7 @@ export class GameView {
       this.anomalies.group,
       this.signals.group,
       this.map.group,
+      this.space.group,
       this.orders.group,
     );
     const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
@@ -78,6 +82,7 @@ export class GameView {
     this.signals.update(frame.signals, frame.units, this.time);
     this.landmarks.update(dt);
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
+    this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance);
     this.orders.update(state.gizmo, state.ghost, frame.units, frame.anomalies, state.selection, this.time);
     this.renderer.render(this.scene, this.camera);
   }

@@ -6,6 +6,7 @@ import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 import { settings } from '../ui/framework/settings';
+import { climbLabel } from './aim';
 import { pairFor } from './dispatch';
 import { ControlGroups } from './groups';
 import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
@@ -426,9 +427,12 @@ export class Controls {
   /** Shift + right-press: fix the destination under the cursor; dragging up or down sets its height. */
   private startHeightMove(clientX: number, clientY: number): void {
     const c = this.selectedCenter();
-    const g = c ? this.view.rayToPlane(clientX, clientY, c[1]) : null;
-    if (!c || !g) return;
-    this.move = { y0: c[1], center: c, ground: [g.x, c[1], g.z], dy: 0, fixed: true };
+    if (!c) return;
+    // From the side the spot across stays under the ships: only the height is chosen there.
+    const side = this.view.rig.snapView === 'side-on';
+    const g = side ? null : this.view.rayToPlane(clientX, clientY, c[1]);
+    if (!side && !g) return;
+    this.move = { y0: c[1], center: c, ground: g ? [g.x, c[1], g.z] : c, dy: 0, fixed: true };
     this.updateReadout();
   }
 
@@ -446,8 +450,11 @@ export class Controls {
     }
     const y = m.y0 + m.dy;
     const sign = m.dy >= 0 ? '+' : '−';
+    const snap = this.view.rig.snapView;
+    const mode = snap === 'top-down' ? 'from above: across' : snap === 'side-on' ? 'from the side: height' : '';
+    const climb = climbLabel(m.center, [m.ground[0], y, m.ground[2]]);
     Object.assign(this.readout.style, { display: 'block', left: `${this.pointer.x + 18}px`, top: `${this.pointer.y + 14}px` });
-    this.readout.textContent = `height ${Math.round(y)}  (${sign}${Math.abs(Math.round(m.dy))})`;
+    this.readout.textContent = [mode, `height ${Math.round(y)}  (${sign}${Math.abs(Math.round(m.dy))})`, climb].filter(Boolean).join('  ·  ');
   }
 
   /** Z while aiming: put the destination at the selected anomaly's height. */
@@ -459,8 +466,9 @@ export class Controls {
     this.updateReadout();
   }
 
+  /** Aim across the plane at the fleet's height; from the side (G) the spot across stays put. */
   private updateMoveGround(clientX: number, clientY: number): void {
-    if (!this.move) return;
+    if (!this.move || this.view.rig.snapView === 'side-on') return;
     const hit = this.view.rayToPlane(clientX, clientY, this.move.y0);
     if (hit) this.move.ground = [hit.x, this.move.y0, hit.z];
   }
@@ -536,8 +544,11 @@ export class Controls {
     if (this.move?.preview && !previewHeld) this.endMoveMode();
     else if (previewHeld && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     if (this.move) {
-      // Pinned, or the preview modifier in M mode: the mouse sets height. Otherwise it aims across the plane.
-      if (this.move.fixed || (previewHeld && !this.move.preview)) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
+      // From the side (G) the mouse only sets height; from above (T) it only aims across the
+      // plane. Otherwise: pinned, or the preview modifier in M mode, sets height; else it aims.
+      const snap = this.view.rig.snapView;
+      const height = snap === 'side-on' || (snap !== 'top-down' && (this.move.fixed || (previewHeld && !this.move.preview)));
+      if (height) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
       else this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
@@ -761,10 +772,18 @@ export class Controls {
         break;
       case 'topDown':
         this.view.rig.topDown();
+        this.updateReadout(); // while aiming, the readout says what the mouse does now
         break;
       case 'sideOn':
         this.view.rig.sideOn();
+        this.updateReadout();
         break;
+      case 'toggleGrid': {
+        const on = !settings.flag('view.spaceGrid');
+        settings.set('view.spaceGrid', on);
+        this.hooks.toast(on ? '3D grid on.' : '3D grid off.');
+        break;
+      }
       case 'matchHeight':
         this.snapMoveHeight();
         break;

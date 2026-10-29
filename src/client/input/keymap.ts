@@ -12,7 +12,7 @@ export type GroupAction = `group${GroupDigit}`;
 export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
-  | 'focus' | 'topDown' | 'sideOn'
+  | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid'
   | 'moveMode' | 'matchHeight' | 'capture' | 'stop' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
@@ -42,6 +42,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'focus', group: 'Camera', label: 'Focus on the selection', defaults: ['KeyV'] },
   { id: 'topDown', group: 'Camera', label: 'View from above · again: back', defaults: ['KeyT'] },
   { id: 'sideOn', group: 'Camera', label: 'View from the side · again: back', defaults: ['KeyG'] },
+  { id: 'toggleGrid', group: 'Camera', label: 'Show or hide the 3D grid', defaults: [] },
   { id: 'moveMode', group: 'Orders', label: '3D move', defaults: ['KeyM'] },
   { id: 'matchHeight', group: 'Orders', label: "Move: match the anomaly's height", defaults: ['KeyZ'] },
   { id: 'capture', group: 'Orders', label: 'Capture the live shadow', defaults: ['KeyC'] },

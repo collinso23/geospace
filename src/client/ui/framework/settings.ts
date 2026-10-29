@@ -28,6 +28,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { id: 'ui.lockLayout', section: 'Interface', label: 'Lock panel layout', kind: 'toggle', default: false, help: 'Panels stop moving and resizing until you unlock them.' },
   { id: 'ui.tooltips', section: 'Interface', label: 'Tooltips', kind: 'toggle', default: true, help: 'Hover over a control, a ship or an anomaly to read what it is.' },
   { id: 'ui.tooltipDelay', section: 'Interface', label: 'Tooltips appear after', kind: 'range', default: 350, min: 0, max: 1500, step: 50, unit: 'ms' },
+  { id: 'view.spaceGrid', section: 'Interface', label: '3D grid', kind: 'toggle', default: true, help: 'Faint lines through space in front of the camera, for judging depth and diagonal moves.' },
   { id: 'lens.speed', section: 'Lens', label: 'Typing speed', kind: 'range', default: 28, min: 10, max: 120, step: 2, unit: 'characters a second' },
   { id: 'lens.hold', section: 'Lens', label: 'Each line stays for', kind: 'range', default: 9, min: 3, max: 30, step: 1, unit: 's', help: 'A little shorter while more lines are waiting.' },
   { id: 'lens.history', section: 'Lens', label: 'Lines kept to scroll back through', kind: 'range', default: 80, min: 20, max: 300, step: 10, unit: 'lines' },
