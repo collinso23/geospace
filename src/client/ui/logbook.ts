@@ -162,8 +162,13 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
     for (const c of e.contradictions) row.append(h('div', 'lb-contra', `Readings disagree — ${c.text}`));
     const sightings = h('div', 'lb-sightings');
     for (const id of e.anomalyIds) {
-      const chip = h('span', 'lb-chip');
-      const go = button('lb-go', designation(store, id), 'Select it and bring the camera there');
+      const faded = store.latest?.anomalies.find((a) => a.id === id)?.state === 'faded';
+      const chip = h('span', `lb-chip${faded ? ' faded' : ''}`);
+      const go = button(
+        'lb-go',
+        faded ? `${designation(store, id)} · faded` : designation(store, id),
+        faded ? 'Faded: gone from space; what you learned stays here. Shows where it was last.' : 'Select it and bring the camera there',
+      );
       go.onclick = () => deps.goTo(id);
       chip.append(go);
       if (store.discoveryFor(id)) {

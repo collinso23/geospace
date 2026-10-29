@@ -248,6 +248,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .kb-mod.on { border-color: var(--gold); color: var(--gold); }
 .toasts { z-index: 6000; }
 .state.faded { color: var(--faint); border-color: var(--faint); }
+.clockbar { display: inline-block; width: 46px; height: 5px; margin-left: 6px; vertical-align: middle; border-radius: 3px; overflow: hidden; background: rgba(143, 168, 214, 0.18); }
+.clockbar i { display: block; height: 100%; width: 0; }
+.lb-chip.faded .lb-go { color: var(--faint); }
 .tooltip { position: absolute; left: 0; top: 0; z-index: 7000; max-width: 300px; padding: 6px 9px; border-radius: 4px;
   background: rgba(7, 11, 22, 0.96); border: 1px solid var(--panel-edge); color: var(--ink); font-size: 12px; line-height: 1.4;
   white-space: pre-line; opacity: 0; transition: opacity 0.12s; }

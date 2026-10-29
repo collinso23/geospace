@@ -10,6 +10,7 @@ import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
+import { clockCss, clockState, clockWords } from './clock';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps } from './logbook';
 import { buildSettings } from './settingsWindow';
@@ -161,6 +162,8 @@ export class Hud {
   private readonly fleet: Panel;
   private readonly anomalyPanel: Panel;
   private readonly anomalyState: HTMLElement;
+  /** The selected sighting's clock, a small bar in the Anomaly panel's title bar. */
+  private readonly anomalyClock: HTMLElement;
   private readonly feed: Panel;
   private readonly toasts: HTMLElement;
   private readonly hint: Panel;
@@ -239,7 +242,12 @@ export class Hud {
     });
     for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
     this.anomalyState = h('span', 'state');
-    this.anomalyPanel.extra.append(this.anomalyState);
+    this.anomalyClock = tip(h('span', 'clockbar'), () => {
+      const a = deps.store.latest?.anomalies.find((x) => x.id === deps.controls.selectedAnomaly);
+      return a?.clock ? clockWords(a.clock, a.fading) : null;
+    });
+    this.anomalyClock.append(h('i'));
+    this.anomalyPanel.extra.append(this.anomalyState, this.anomalyClock);
 
     deps.store.on((e) => {
       if (e.type === 'observation') this.noteObservation(e.observation);
@@ -425,11 +433,18 @@ export class Hud {
     this.anomalyPanel.setTitle(a.designation);
     this.anomalyState.textContent = a.state;
     this.anomalyState.className = 'state ' + a.state;
-    p.querySelector('.identity')!.textContent = !d
+    this.anomalyClock.style.display = a.clock ? '' : 'none';
+    if (a.clock) {
+      const bar = this.anomalyClock.firstElementChild as HTMLElement;
+      bar.style.width = `${Math.round(a.clock.left * 100)}%`;
+      bar.style.background = clockCss(clockState(a.clock, a.fading));
+    }
+    const identity = !d
       ? 'Unclassified · three kinds of evidence decide'
       : d.tier === 'confirmed'
         ? `${d.title} — ${d.reveal?.label ?? ''}`
         : `Provisionally ${d.plainName} — some evidence could mislead`;
+    p.querySelector('.identity')!.textContent = a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
     const e = a.evidence;
     type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
     const HINT: Record<Slot, string> = { dimension: '— Witness Frame scan', structure: '— parallax pair', dynamics: '— Flow Probe' };
@@ -666,6 +681,7 @@ export class Hud {
     const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
     const lines = [a.designation, !d ? 'unclassified' : d.tier === 'confirmed' ? d.title : `provisionally ${d.plainName}`];
     if (a.pair) lines.push(a.pair.phase === 'live' ? 'scouts holding a view' : a.pair.phase === 'calibrating' ? 'scouts calibrating' : 'scouts en route');
+    if (a.clock) lines.push(clockWords(a.clock, a.fading));
     lines.push(keymap.fill(controls.selection.size > 0 ? '{Mouse:order}: send the selected ships' : '{Mouse:select}: open it in the Anomaly panel'));
     return { id: a.id, text: lines.join('\n') };
   }
@@ -971,6 +987,7 @@ export class Hud {
         <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
+        <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Anchor · Stabilize</td><td>holds a sighting steady: its clock slows a lot while the Anchor's charge lasts (about two minutes); the charge refills while it isn't holding</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>

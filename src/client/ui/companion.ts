@@ -65,6 +65,7 @@ export class Companion {
         for (const ev of s.events) this.seen.add('event:' + ev.type);
         for (const o of s.observations.values()) this.seen.add(`obs:${o.anomalyId}:${o.instrument}`);
         for (const n of s.fieldNotes.values()) this.seen.add('note:' + n.id);
+        if (s.latest?.anomalies.some((a) => a.clock)) this.seen.add('tip:clock');
         return;
       }
       case 'event': {
@@ -82,6 +83,11 @@ export class Companion {
         if (ev.type === 'auto_linked') this.say(LINES.autoLinked, [], 'tip:auto-linked');
         if (ev.type === 'auto_split') this.say(LINES.autoSplit, [], 'tip:auto-split');
         if (ev.type === 'anomaly_detected' && (s.latest?.anomalies.length ?? 0) >= 3) this.say(LINES.familiar, [], 'tip:familiar');
+        // Sightings that come and go: each fading and fade is said once (the first ring, in tick()).
+        const named = s.latest?.anomalies.find((a) => a.id === ev.refs.anomalyId);
+        if (ev.type === 'anomaly_fading' && named)
+          this.say(LINES.fading(named.designation), [], 'fading:' + named.id, () => s.latest?.anomalies.find((a) => a.id === named.id)?.state === 'faded');
+        if (ev.type === 'anomaly_faded' && named) this.say(LINES.faded(named.designation), [], 'faded:' + named.id);
         return;
       }
       case 'observation': {
@@ -132,6 +138,8 @@ export class Companion {
   }
 
   tick(dt: number): void {
+    // The first time a sighting with a clock is in view, say what its ring means (once).
+    if (this.store.latest?.anomalies.some((a) => a.clock && a.state !== 'faded')) this.say(LINES.firstClock, [], 'tip:clock');
     if (!this.current) {
       let next = this.queue.shift();
       while (next?.stale?.()) next = this.queue.shift();

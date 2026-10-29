@@ -7,7 +7,7 @@ export const COMPANION_NAME = 'Lens';
 
 export const LINES = {
   intro: [
-    'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
+    'Five hulls — three instruments and an Anchor — and one sector. Nothing out here is decoration, and little of it lasts: if something looks strange, measure it before you name it.',
     '{Mouse:orbit} or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
     'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. {Mouse:select} to commit. {Mouse:order} is a quick move at the same height; hold {pmod:movePreview} to see where you would go, drag with the {button:heightMove} to choose the height, and click it to send them.',
   ],
@@ -58,6 +58,10 @@ export const LINES = {
   familiar:
     'Not everything out here is new. If a contact behaves like one you have met, link it in the logbook ({key:logbook}): their readings will pool.',
   resumed: (tick: number) => `World restored at tick ${tick}. The instruments remember what they measured.`,
+  firstClock:
+    'Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the Anchor holds one steady for a while.',
+  fading: (designation: string) => `${designation} is fading: its ring is nearly empty.`,
+  faded: (designation: string) => `${designation} has faded. What you learned there stays in the logbook.`,
 };
 
 export const MISSING_LABELS = {

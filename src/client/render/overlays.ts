@@ -10,6 +10,8 @@ const ARC_POINTS = 25;
 /** Slot markers a move preview can show, and the most ships that also get a line to theirs. */
 const MAX_SLOTS = 64;
 const MAX_SLOT_LINES = 12;
+/** Ships that can be tethered to a sighting at once. */
+const MAX_TETHERS = 16;
 const slotMatrix = new THREE.Matrix4();
 const MAX_TICKS = 1600;
 const TICK_EVERY = 50;
@@ -281,6 +283,8 @@ export class OrderFx {
   private readonly ghostLines = segments(3, 0x8fdcff);
   private readonly slotMarks: THREE.InstancedMesh;
   private readonly slotLines = segments(MAX_SLOT_LINES, 0xffd27a);
+  /** Faint lines from each ship at work on a sighting to it; brighter for the Anchor holding one. */
+  private readonly tethers: THREE.LineSegments;
 
   constructor() {
     const gold = (opacity: number) =>
@@ -328,6 +332,12 @@ export class OrderFx {
     (this.slotLines.material as THREE.LineBasicMaterial).opacity = 0.3;
     this.slotLines.visible = false;
     this.group.add(this.slotMarks, this.slotLines);
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TETHERS * 6), 3));
+    tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX_TETHERS * 6), 3));
+    this.tethers = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.tethers.frustumCulled = false;
+    this.group.add(this.tethers);
   }
 
   update(
@@ -405,6 +415,25 @@ export class OrderFx {
       this.slotLines.geometry.setDrawRange(0, slots.length * 2);
     }
     const byAnomaly = new Map(anomalies.map((a) => [a.id, a]));
+    // Tethers: every ship on station at work on a sighting, the Anchor brightest.
+    const tp = this.tethers.geometry.attributes.position as THREE.BufferAttribute;
+    const tc = this.tethers.geometry.attributes.color as THREE.BufferAttribute;
+    let n = 0;
+    for (const u of units) {
+      const o = u.order;
+      const at = o?.anomalyId ? byAnomaly.get(o.anomalyId) : undefined;
+      if (!o || !at || at.state === 'faded' || n >= MAX_TETHERS) continue;
+      if (o.phase !== 'measuring' && o.phase !== 'calibrating' && o.phase !== 'live' && o.phase !== 'holding') continue;
+      const [r, g, b] = o.phase === 'holding' ? [0.6, 0.5, 0.25] : [0.2, 0.32, 0.4];
+      tp.setXYZ(n * 2, ...u.ipos);
+      tp.setXYZ(n * 2 + 1, ...at.pos);
+      tc.setXYZ(n * 2, r, g, b);
+      tc.setXYZ(n * 2 + 1, r * 0.3, g * 0.3, b * 0.3);
+      n++;
+    }
+    this.tethers.geometry.setDrawRange(0, n * 2);
+    tp.needsUpdate = true;
+    tc.needsUpdate = true;
     const pos = this.orderLines.geometry.attributes.position as THREE.BufferAttribute;
     let k = 0;
     for (const u of units) {

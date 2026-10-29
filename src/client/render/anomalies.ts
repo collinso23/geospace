@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import type { AnomalyView, Signal } from '../../shared/protocol';
 import type { InterpUnit } from '../store';
+import { CLOCK_COLOR, clockState } from '../ui/clock';
 import { glowTexture } from './textures';
 
 const COLOR_DETECTED = new THREE.Color(0xb59cff);
 const COLOR_PROJECTED = new THREE.Color(0x8fdcff);
 const COLOR_CLASSIFIED = new THREE.Color(0xffd27a);
+/** Points round a sighting's clock ring (one more closes it). */
+const CLOCK_STEPS = 96;
 
 interface AnomalyVisual {
   root: THREE.Group;
   haze: THREE.Sprite;
   shell: THREE.LineSegments;
   ring: THREE.Mesh;
+  /** The clock: a faint full circle, and the arc of time left over it (facing the camera). */
+  clock: THREE.Group;
+  clockArc: THREE.Line;
   holo?: THREE.LineSegments | THREE.Line;
   verts?: THREE.Points;
   holoKind?: 'discrete' | 'continuous';
@@ -56,8 +62,21 @@ export class AnomalyLayer {
     );
     ring.visible = false;
     root.add(ring);
+    // The clock ring: from the top, clockwise, as much of the circle as it has time left.
+    const circle = Array.from({ length: CLOCK_STEPS + 1 }, (_, i) => {
+      const t = Math.PI / 2 - (i / CLOCK_STEPS) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(t), Math.sin(t), 0);
+    });
+    const clock = new THREE.Group();
+    const track = new THREE.Line(new THREE.BufferGeometry().setFromPoints(circle), new THREE.LineBasicMaterial({ color: 0x3a4f78, transparent: true, opacity: 0.35, depthWrite: false }));
+    const clockArc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(circle), new THREE.LineBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false }));
+    for (const l of [track, clockArc]) l.frustumCulled = false;
+    clock.add(track, clockArc);
+    clock.scale.setScalar(a.radius * 1.55);
+    clock.visible = false;
+    root.add(clock);
     this.group.add(root);
-    const v: AnomalyVisual = { root, haze, shell, ring };
+    const v: AnomalyVisual = { root, haze, shell, ring, clock, clockArc };
     this.items.set(a.id, v);
     return v;
   }
@@ -125,6 +144,15 @@ export class AnomalyLayer {
       sm.opacity = a.state === 'detected' ? 0.2 + 0.08 * Math.sin(time * 2.3) : 0.05;
       v.ring.visible = a.id === selectedId;
       if (v.ring.visible) v.ring.quaternion.copy(camera.quaternion);
+      v.clock.visible = !!a.clock;
+      if (a.clock) {
+        v.clock.quaternion.copy(camera.quaternion);
+        v.clockArc.geometry.setDrawRange(0, Math.max(2, Math.round(a.clock.left * CLOCK_STEPS) + 1));
+        const m = v.clockArc.material as THREE.LineBasicMaterial;
+        const state = clockState(a.clock, a.fading);
+        m.color.setHex(CLOCK_COLOR[state]);
+        m.opacity = state === 'fading' ? 0.55 + 0.4 * Math.sin(time * 5) : 0.9;
+      }
 
       if (a.projection) {
         this.ensureHolo(v, a);
