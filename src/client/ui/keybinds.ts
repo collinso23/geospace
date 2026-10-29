@@ -12,9 +12,9 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
 /**
  * The key-binding menu: every action with two key slots. Click a slot, then press a key;
  * × clears a slot; Esc cancels. A key does one thing, so binding it takes it from
- * whatever had it, and the menu says so.
+ * whatever had it, and the menu says so. `dispose` stops it listening for keys.
  */
-export function buildKeybinds(): HTMLElement {
+export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
   const box = h('div', 'list keybinds');
   const body = h('div');
   const status = h('p', 'kb-status');
@@ -117,21 +117,11 @@ export function buildKeybinds(): HTMLElement {
     off();
   };
 
-  const reset = h('button', 'kb-reset', 'Reset to defaults');
-  reset.onclick = () => {
-    listening = null;
-    keymap.reset();
-    status.textContent = 'All keys are back to their defaults.';
-  };
-  const foot = h('div', 'kb-foot');
-  foot.append(status, reset);
-
   box.append(
-    h('h2', '', 'Key bindings'),
-    h('p', 'muted', 'Click a slot, then press a key. Each action can have two keys. Saved in this browser. Ctrl, Shift and Alt are modifiers: choose the control-group ones at the bottom. Esc always closes menus.'),
+    h('p', 'muted', 'Click a slot, then press a key. Each action can have two keys. Ctrl, Shift and Alt are modifiers: choose the control-group ones at the bottom. Esc always closes windows.'),
+    status,
     body,
-    foot,
   );
   render();
-  return box;
+  return { el: box, dispose: stop };
 }

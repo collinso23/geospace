@@ -7,8 +7,9 @@ import { MAX_GROUP_SIZE } from '../input/groups';
 import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
-import { buildKeybinds } from './keybinds';
+import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps } from './logbook';
+import { buildSettings } from './settingsWindow';
 
 const SAVE_KEY = 'geometrica.p1.save';
 /** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
@@ -113,26 +114,44 @@ function writeSave(save: SaveFile, key = SAVE_KEY): boolean {
   }
 }
 
-/** All DOM UI: top bar, fleet cards, anomaly evidence panel, event feed, toasts, modals. */
+/** Window ids, their titles until their content names them, and their default widths. */
+const WINDOWS: [id: string, title: string, width: number][] = [
+  ['logbook', 'Logbook', 680],
+  ['link', 'Link', 680],
+  ['settings', 'Settings', 640],
+  ['help', 'How to play', 600],
+  ['world', 'World', 560],
+  ['plate', 'Plate', 540],
+];
+
+/**
+ * All DOM UI: the top bar, toasts, and every panel and window. Panels and windows live in
+ * frames the panel manager owns (moved, resized, remembered); this class fills their bodies.
+ */
 export class Hud {
+  readonly panels: PanelManager;
+  /** Lens's panel; the companion fills its body. */
+  readonly lens: Panel;
   private readonly clock: HTMLElement;
   private readonly sector: HTMLElement;
   private readonly speedButtons = new Map<number, HTMLButtonElement>();
-  private readonly fleet: HTMLElement;
-  private readonly anomalyPanel: HTMLElement;
-  private readonly feed: HTMLElement;
+  private readonly fleet: Panel;
+  private readonly anomalyPanel: Panel;
+  private readonly anomalyState: HTMLElement;
+  private readonly feed: Panel;
   private readonly toasts: HTMLElement;
-  private readonly modal: HTMLElement;
-  private readonly modalBody: HTMLElement;
-  private readonly hint: HTMLElement;
+  private readonly hint: Panel;
+  private menu: HTMLElement | null = null;
+  private settingsTab = 'Controls';
   private since = 1;
   private lastEventCount = -1;
   private pendingSave: 'browser' | 'download' | 'auto' | null = null;
   private openPlateId: string | null = null;
   private plateKey = '';
   private logbookButton: HTMLButtonElement | null = null;
-  /** Which logbook view is open, so it can redraw after a link or unlink lands. */
-  private logbookOpen: { tab: 'entries' | 'guide' | null; anomalyId: string | null } | null = null;
+  /** The logbook's open tab and the link chooser's sighting, so both can redraw when the logbook changes. */
+  private logbookTab: 'entries' | 'guide' = 'entries';
+  private linkFor: string | null = null;
   /** What the open logbook view was drawn from; it redraws when this changes (an auto-link, a new note). */
   private logbookKey = '';
   /** Outcome of the last re-measure per anomaly row ("new reading kept" …), until that row's next measurement. */
@@ -148,41 +167,60 @@ export class Hud {
     const speeds = h('div', 'speeds');
     for (const s of SPEEDS) {
       const b = h('button', 'speed', s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`);
-      b.title = s === 0 ? `Pause (${keymap.label('pause')})` : `Speed ${s}×`;
       b.onclick = () => deps.setSpeed(s);
       this.speedButtons.set(s, b);
       speeds.append(b);
     }
+    const titleSpeeds = () => {
+      for (const [s, b] of this.speedButtons) b.title = s === 0 ? `Pause (${keymap.label('pause')})` : `Speed ${s}×`;
+    };
+    titleSpeeds();
+    keymap.onChange(titleSpeeds);
     const actions = h('div', 'actions');
     for (const [label, fn] of [
       ['Logbook', () => this.openLogbook()],
       ['World', () => this.openWorld()],
-      ['Keys', () => this.openKeys()],
+      ['Panels', (b: HTMLElement) => this.toggleMenu(b)],
+      ['Settings', () => this.openSettings()],
       ['Help', () => this.openHelp()],
     ] as const) {
+      const wrap = h('span', 'action-wrap');
       const b = h('button', 'action', label);
-      b.onclick = fn;
+      b.onclick = () => fn(wrap);
       if (label === 'Logbook') this.logbookButton = b;
-      actions.append(b);
+      wrap.append(b);
+      actions.append(wrap);
     }
     top.append(this.sector, this.clock, speeds, actions);
-
-    this.fleet = h('div', 'panel fleet');
-    this.anomalyPanel = h('div', 'panel anomaly hidden');
-    this.feed = h('div', 'panel feed');
     this.toasts = h('div', 'toasts');
-    this.hint = h('div', 'hint');
-    this.modal = h('div', 'modal hidden');
-    const card = h('div', 'modal-card');
-    const close = h('button', 'modal-close', '×');
-    close.onclick = () => this.closeModal();
-    this.modalBody = h('div', 'modal-body');
-    card.append(close, this.modalBody);
-    this.modal.append(card);
-    this.modal.addEventListener('pointerdown', (e) => {
-      if (e.target === this.modal) this.closeModal();
+    root.append(top, this.toasts);
+
+    // Every panel and window: registered once, then moved, resized and remembered by the manager.
+    this.panels = new PanelManager(root);
+    const { edge, belowBar } = DEFAULTS;
+    this.fleet = this.panels.register({
+      id: 'fleet', title: 'Fleet', kind: 'panel', className: 'fleet',
+      defaults: (vp) => ({ x: edge, y: belowBar, w: Math.min(236, vp.w * 0.3), h: 0 }),
     });
-    root.append(top, this.fleet, this.anomalyPanel, this.feed, this.toasts, this.hint, this.modal);
+    this.anomalyPanel = this.panels.register({
+      id: 'anomaly', title: 'Anomaly', kind: 'panel', className: 'anomaly', min: { w: 230, h: 120 },
+      defaults: (vp) => ({ x: vp.w - edge - Math.min(300, vp.w * 0.34), y: belowBar, w: Math.min(300, vp.w * 0.34), h: 0 }),
+    });
+    this.feed = this.panels.register({
+      id: 'chronicle', title: 'Chronicle', kind: 'panel', className: 'feed',
+      defaults: (vp) => ({ x: edge, y: vp.h - edge - 200, w: Math.min(420, vp.w * 0.4), h: 200 }),
+    });
+    this.lens = this.panels.register({
+      id: 'lens', title: 'Lens', kind: 'panel', className: 'companion idle',
+      defaults: (vp) => ({ x: vp.w - edge - Math.min(360, vp.w * 0.36), y: vp.h - edge - 180, w: Math.min(360, vp.w * 0.36), h: 180 }),
+    });
+    this.hint = this.panels.register({
+      id: 'hint', title: 'Hint', kind: 'panel', className: 'hint', bare: true,
+      defaults: (vp) => ({ x: (vp.w - Math.min(520, vp.w * 0.5)) / 2, y: vp.h - 14, w: Math.min(520, vp.w * 0.5), h: 0 }),
+    });
+    for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
+    this.anomalyState = h('span', 'state');
+    this.anomalyPanel.extra.append(this.anomalyState);
 
     deps.store.on((e) => {
       if (e.type === 'observation') this.noteObservation(e.observation);
@@ -222,7 +260,7 @@ export class Hud {
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
-    this.hint.textContent = keymap.fill(
+    const hint = keymap.fill(
       controls.heightDrag
         ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly'
         : controls.shiftPreview
@@ -233,6 +271,7 @@ export class Hud {
             ? '{key:moveMode} move · right-click quick move · hold Shift: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : 'Click or drag to select ships · right-drag turn · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
     );
+    if (this.hint.body.textContent !== hint) this.hint.body.textContent = hint;
     if (this.openPlateId) this.refreshPlate();
   }
 
@@ -251,9 +290,9 @@ export class Hud {
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
       return { u, status, progress: showBar ? o!.progress : 0 };
     });
-    if (this.fleet.childElementCount !== units.length + 1) {
-      this.fleet.innerHTML = '';
-      this.fleet.append(h('div', 'panel-title', 'Fleet'));
+    const body = this.fleet.body;
+    if (body.childElementCount !== units.length) {
+      body.innerHTML = '';
       units.forEach((u) => {
         const c = h('div', 'card');
         c.dataset.id = u.id;
@@ -267,11 +306,11 @@ export class Hud {
         c.ondblclick = (e) => {
           if (!(e.target as HTMLElement).closest('.groups')) controls.focusUnits([u.id], true, 'fleet card');
         };
-        this.fleet.append(c);
+        body.append(c);
       });
     }
     rows.forEach(({ u, status, progress }, i) => {
-      const c = this.fleet.children[i + 1] as HTMLElement;
+      const c = body.children[i] as HTMLElement;
       c.classList.toggle('selected', controls.selection.has(u.id));
       c.querySelector('.name')!.textContent = u.name;
       const groups = controls.groups.groupsOf(u.id).join(' ');
@@ -305,8 +344,8 @@ export class Hud {
   }
 
   private renderAnomaly(a: AnomalyView | null, frame: Frame): void {
-    const p = this.anomalyPanel;
-    p.classList.toggle('hidden', !a);
+    const p = this.anomalyPanel.body;
+    this.anomalyPanel.setActive(!!a);
     if (!a) {
       p.dataset.id = '';
       return;
@@ -316,7 +355,6 @@ export class Hud {
     if (p.dataset.id !== a.id) {
       p.dataset.id = a.id;
       p.innerHTML = `
-        <div class="panel-title"><span class="des"></span><span class="state"></span></div>
         <div class="identity"></div>
         <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
@@ -361,9 +399,9 @@ export class Hud {
         b.onclick = () => this.anomalyAction(a.id, b.dataset.a!, frame);
       });
     }
-    p.querySelector('.des')!.textContent = a.designation;
-    p.querySelector('.state')!.textContent = a.state;
-    p.querySelector('.state')!.className = 'state ' + a.state;
+    this.anomalyPanel.setTitle(a.designation);
+    this.anomalyState.textContent = a.state;
+    this.anomalyState.className = 'state ' + a.state;
     p.querySelector('.identity')!.textContent = !d
       ? 'Unclassified · three kinds of evidence decide'
       : d.tier === 'confirmed'
@@ -516,13 +554,16 @@ export class Hud {
   private renderFeed(): void {
     const { store } = this.deps;
     this.lastEventCount = store.events.length;
-    this.feed.innerHTML = '';
-    this.feed.append(h('div', 'panel-title', 'Chronicle'));
-    for (const ev of store.events.slice(-7)) {
+    const body = this.feed.body;
+    // Follow the newest event unless the player has scrolled back to read.
+    const following = body.scrollTop + body.clientHeight >= body.scrollHeight - 8;
+    body.innerHTML = '';
+    for (const ev of store.events.slice(-80)) {
       const row = h('div', 'feed-row ' + ev.type);
       row.append(h('span', 'feed-t', `${(ev.tick / 10).toFixed(0)}s`), h('span', 'feed-text', ev.text));
-      this.feed.append(row);
+      body.append(row);
     }
+    if (following) body.scrollTop = body.scrollHeight;
   }
 
   toast(message: string, kind: 'error' | 'info' | 'discovery' = 'info'): void {
@@ -532,19 +573,57 @@ export class Hud {
     setTimeout(() => t.remove(), 4400);
   }
 
-  // ---------------------------------------------------------------- modals
+  // ---------------------------------------------------------------- windows
 
-  private show(cls: string, content: HTMLElement): void {
-    this.modal.className = 'modal ' + cls;
-    this.modalBody.innerHTML = '';
-    this.modalBody.append(content);
+  /** Fill a window and bring it up; `dispose` runs when the window closes or is refilled. */
+  private openWindow(id: string, content: HTMLElement, dispose?: () => void): void {
+    const w = this.panels.get(id)!;
+    w.setContent(content, dispose);
+    w.open();
   }
 
+  /** Refill an open window in place, keeping where the player had scrolled to. */
+  private redrawWindow(id: string, content: HTMLElement, dispose?: () => void): void {
+    const w = this.panels.get(id)!;
+    const scroll = w.body.scrollTop;
+    w.setContent(content, dispose);
+    w.body.scrollTop = scroll;
+  }
+
+  private closeWindow(id: string): void {
+    this.panels.get(id)?.close();
+  }
+
+  /** Esc: close the Panels menu, else the window in front. True if something closed. */
   closeModal(): boolean {
-    if (this.modal.classList.contains('hidden')) return false;
-    this.modal.className = 'modal hidden';
-    this.openPlateId = null;
-    return true;
+    if (this.menu) {
+      this.closeMenu();
+      return true;
+    }
+    return this.panels.closeTopWindow();
+  }
+
+  /** The Panels menu under its top-bar button: show or hide panels, lock, reset. */
+  private toggleMenu(anchor: HTMLElement): void {
+    if (this.menu) return this.closeMenu();
+    const menu = this.panels.buildMenu(() => this.closeMenu());
+    menu.classList.add('popover');
+    anchor.append(menu);
+    this.menu = menu;
+    const outside = (e: PointerEvent) => {
+      if (!anchor.contains(e.target as Node)) this.closeMenu();
+    };
+    setTimeout(() => document.addEventListener('pointerdown', outside, true));
+    this.closeMenuListener = () => document.removeEventListener('pointerdown', outside, true);
+  }
+
+  private closeMenuListener: (() => void) | null = null;
+
+  private closeMenu(): void {
+    this.menu?.remove();
+    this.menu = null;
+    this.closeMenuListener?.();
+    this.closeMenuListener = null;
   }
 
   plateSvg(anomalyId: string): string | null {
@@ -580,7 +659,10 @@ export class Hud {
     const holder = h('div', 'plate-svg');
     holder.innerHTML = svg;
     wrap.append(bar, holder);
-    this.show('plate', wrap);
+    const plates = this.panels.get('plate')!;
+    const fill = plates.isOpen && this.openPlateId === anomalyId ? this.redrawWindow.bind(this) : this.openWindow.bind(this);
+    fill('plate', wrap, () => (this.openPlateId = null));
+    plates.setTitle(`Plate · ${d?.name ?? a.designation}`);
     this.openPlateId = anomalyId;
     this.plateKey = this.plateStateKey(anomalyId);
   }
@@ -625,15 +707,22 @@ export class Hud {
   }
 
   /** The logbook: entries found so far (completed of seen) and the field guide. */
-  openLogbook(tab: 'entries' | 'guide' = 'entries'): void {
-    this.logbookOpen = { tab, anomalyId: null };
-    this.show('logbook', buildLogbook(this.logbookDeps(), tab, (t) => this.openLogbook(t)));
+  openLogbook(tab: 'entries' | 'guide' = this.logbookTab): void {
+    this.logbookTab = tab;
+    this.openWindow('logbook', buildLogbook(this.logbookDeps(), tab, (t) => this.openLogbook(t)));
   }
 
-  /** `fromLogbook`: after linking, go back to the entries instead of closing. */
-  openLinkChooser(anomalyId: string, fromLogbook = false): void {
-    this.logbookOpen = { tab: null, anomalyId };
-    this.show('logbook', buildLinkChooser(this.logbookDeps(), anomalyId, () => (fromLogbook ? this.openLogbook('entries') : this.closeModal())));
+  /** The logbook key: open the logbook, or close it if it is already up. */
+  toggleLogbook(): void {
+    const w = this.panels.get('logbook')!;
+    if (w.isOpen) w.close();
+    else this.openLogbook();
+  }
+
+  /** Choose an entry to file a sighting under; the logbook, if open, stays open behind it. */
+  openLinkChooser(anomalyId: string): void {
+    this.linkFor = anomalyId;
+    this.openWindow('link', buildLinkChooser(this.logbookDeps(), anomalyId, () => this.closeWindow('link')), () => (this.linkFor = null));
   }
 
   private logbookDeps(): LogbookDeps {
@@ -643,16 +732,16 @@ export class Hud {
       issue,
       openPlate: (id) => this.openPlate(id),
       goTo: (id) => {
-        this.closeModal();
         controls.selectAnomaly(id);
         controls.focusAnomaly(id, 'logbook');
       },
-      openLinkChooser: (id) => this.openLinkChooser(id, true),
+      openLinkChooser: (id) => this.openLinkChooser(id),
       refresh: () => {
-        const o = this.logbookOpen;
-        if (!o || this.modal.classList.contains('hidden')) return;
-        if (o.tab) this.openLogbook(o.tab);
-        else if (o.anomalyId) this.openLinkChooser(o.anomalyId);
+        if (this.panels.get('logbook')!.isOpen)
+          this.redrawWindow('logbook', buildLogbook(this.logbookDeps(), this.logbookTab, (t) => this.openLogbook(t)));
+        const id = this.linkFor;
+        if (id && this.panels.get('link')!.isOpen)
+          this.redrawWindow('link', buildLinkChooser(this.logbookDeps(), id, () => this.closeWindow('link')), () => (this.linkFor = null));
       },
     };
   }
@@ -683,12 +772,12 @@ export class Hud {
       const s = readSave();
       if (!s) return this.toast('No browser save found.', 'error');
       send({ kind: 'load', save: s });
-      this.closeModal();
+      this.closeWindow('world');
     });
     if (auto) {
       mk('Load autosave', () => {
         send({ kind: 'load', save: auto });
-        this.closeModal();
+        this.closeWindow('world');
       });
     }
     mk('Download save file', () => {
@@ -704,7 +793,7 @@ export class Hud {
       if (!f) return;
       try {
         send({ kind: 'load', save: JSON.parse(await f.text()) as SaveFile });
-        this.closeModal();
+        this.closeWindow('world');
       } catch {
         this.toast('That file is not a readable save.', 'error');
       }
@@ -726,11 +815,11 @@ export class Hud {
         return;
       }
       send({ kind: 'newGame' });
-      this.closeModal();
+      this.closeWindow('world');
     });
     (row.lastElementChild as HTMLElement).dataset.role = 'new';
     box.append(row, file);
-    this.show('small', box);
+    this.openWindow('world', box);
   }
 
   private onSave(save: SaveFile): void {
@@ -741,14 +830,17 @@ export class Hud {
     } else if (mode === 'browser') {
       const ok = writeSave(save);
       this.toast(ok ? `Saved at tick ${save.tick}.` : 'Browser storage is unavailable.', ok ? 'info' : 'error');
-      if (!this.modal.classList.contains('hidden')) this.openWorld();
+      if (this.panels.get('world')!.isOpen) this.openWorld();
     } else if (mode === 'auto') {
       if (save.commandLog.length > 0) writeSave(save, AUTOSAVE_KEY);
     }
   }
 
-  openKeys(): void {
-    this.show('small', buildKeybinds());
+  /** Settings: key bindings, then everything in the settings registry, a tab per section. */
+  openSettings(tab = this.settingsTab): void {
+    this.settingsTab = tab;
+    const s = buildSettings(tab, (t) => this.openSettings(t), this.panels);
+    this.openWindow('settings', s.el, s.dispose);
   }
 
   openHelp(): void {
@@ -776,14 +868,14 @@ export class Hud {
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>
-      <p><button class="help-keys">Change keys (${k('keys')})</button></p>
+      <p><button class="help-keys">Settings and keys (${k('settings')})</button></p>
       <h3>Instruments</h3>
       <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
       <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the pair's baseline.<br>
       <b>Flow Probe</b> — dynamics: do nearby states diverge (Lyapunov exponent), and does the object keep its shape?</p>
       <h3>For AI players</h3>
       <p class="muted">The same game is exposed to agents as <code>window.geometrica</code>: <code>help()</code>, <code>getView()</code>, <code>order(cmd)</code>, <code>wait(ticks)</code>, <code>setSpeed(x)</code>, <code>observations()</code>, <code>discoveries()</code>, <code>plate(id)</code>. Agents see exactly what the HUD shows — nothing more.</p>`;
-    (box.querySelector('.help-keys') as HTMLButtonElement).onclick = () => this.openKeys();
-    this.show('small', box);
+    (box.querySelector('.help-keys') as HTMLButtonElement).onclick = () => this.openSettings('Controls');
+    this.openWindow('help', box);
   }
 }

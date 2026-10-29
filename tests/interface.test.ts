@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
+import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
+
+/** An in-memory stand-in for localStorage. */
+function memory(): KeyValueStore & { data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+}
+
+const vp = { w: 1600, h: 900 };
+const min = { w: 160, h: 48 };
+
+describe('panel layout', () => {
+  it('stores a panel against the sides it is nearest, and puts it back in the same place', () => {
+    for (const r of [
+      { x: 12, y: 56, w: 236, h: 300 }, // top left
+      { x: 1288, y: 56, w: 300, h: 500 }, // top right
+      { x: 12, y: 688, w: 420, h: 200 }, // bottom left
+      { x: 640, y: 700, w: 320, h: 60 }, // bottom centre
+    ]) {
+      const l = anchorRect(r, vp);
+      const b = placeBox(l, vp, min);
+      expect(b.left).toBeCloseTo(r.x, 0);
+      expect(b.width).toBe(r.w);
+      if (l.ay === 't') expect(b.top).toBe(r.y);
+      else expect(vp.h - b.bottom! - b.height!).toBeCloseTo(r.y, 0);
+    }
+    expect(anchorRect({ x: 1288, y: 56, w: 300, h: 500 }, vp)).toMatchObject({ ax: 'r', ay: 't', dx: 12 });
+    expect(anchorRect({ x: 640, y: 700, w: 320, h: 60 }, vp)).toMatchObject({ ax: 'c', ay: 'b', dx: 0 });
+  });
+
+  it('keeps its corner when the window changes size, and stays reachable when it shrinks', () => {
+    const l = anchorRect({ x: 1288, y: 56, w: 300, h: 0 }, vp, 0);
+    expect(placeBox(l, { w: 1000, h: 700 }, min).left).toBe(1000 - 12 - 300);
+    const far = anchorRect({ x: 1500, y: 800, w: 300, h: 100 }, { w: 2000, h: 1200 });
+    const b = placeBox({ ...far, ax: 'l', dx: 1900, ay: 't', dy: 1150 }, { w: 800, h: 600 }, min);
+    expect(b.left).toBeLessThanOrEqual(800 - 48);
+    expect(b.top).toBeLessThanOrEqual(600 - 48);
+    expect(placeBox({ ...far, ay: 't', dy: -50 }, vp, min).top).toBe(TOP); // never under the top bar
+  });
+
+  it('a panel as tall as its content has no fixed height, only a cap to the screen', () => {
+    const b = placeBox(anchorRect({ x: 12, y: 56, w: 236, h: 0 }, vp, 0), vp, min);
+    expect(b.height).toBeUndefined();
+    expect(b.maxHeight).toBe(vp.h - 56 - EDGE);
+  });
+
+  it('snaps to the screen margins and beside other panels', () => {
+    expect(snapMove({ x: 17, y: 60, w: 200, h: 100 }, [], vp)).toMatchObject({ x: EDGE, y: BELOW_BAR });
+    const other = { x: 12, y: 56, w: 236, h: 300 };
+    expect(snapMove({ x: 12 + 236 + 13, y: 200, w: 200, h: 100 }, [other], vp).x).toBe(12 + 236 + GAP);
+    expect(snapMove({ x: 400, y: 400, w: 200, h: 100 }, [other], vp)).toMatchObject({ x: 400, y: 400 }); // nothing near: stays
+  });
+
+  it('resizes from any edge, keeping a minimum size', () => {
+    const start = { x: 300, y: 300, w: 300, h: 200 };
+    expect(resizeRect(start, 'se', 50, 40, min, [], vp)).toEqual({ x: 300, y: 300, w: 350, h: 240 });
+    expect(resizeRect(start, 'w', -50, 0, min, [], vp)).toEqual({ x: 250, y: 300, w: 350, h: 200 });
+    expect(resizeRect(start, 'n', 0, 500, min, [], vp).h).toBe(min.h);
+  });
+
+  it('remembers layouts in storage, and forgets them on reset', () => {
+    const s = memory();
+    const a = new LayoutStore(s);
+    a.set('fleet', anchorRect({ x: 100, y: 100, w: 200, h: 0 }, vp, 0));
+    expect(new LayoutStore(s).get('fleet')).toMatchObject({ ax: 'l', ay: 't', dx: 100, dy: 100, w: 200 });
+    a.clear();
+    expect(new LayoutStore(s).get('fleet')).toBeUndefined();
+    s.setItem('geometrica.layout', 'not json');
+    expect(new LayoutStore(s).get('fleet')).toBeUndefined();
+  });
+});
+
+describe('settings', () => {
+  it('start at their defaults, and every declared setting has a tab and a sane range', () => {
+    const st = new Settings(SETTINGS, memory());
+    for (const d of SETTINGS) {
+      expect(st.get(d.id)).toBe(d.default);
+      if (d.kind === 'range') expect(d.min! <= (d.default as number) && (d.default as number) <= d.max!).toBe(true);
+    }
+    expect(st.sections()).toEqual(['Interface', 'Lens', 'Camera', 'Mouse']);
+  });
+
+  it('save, clamp, ignore wrong types, and reset one tab at a time', () => {
+    const s = memory();
+    const st = new Settings(SETTINGS, s);
+    const changed: string[] = [];
+    st.onChange((id) => changed.push(id));
+    st.set('ui.scale', 9);
+    st.set('lens.speed', 40);
+    st.set('camera.invertZoom', true);
+    st.set('lens.hold', 'slow');
+    expect(st.num('ui.scale')).toBe(1.5);
+    expect(changed).toEqual(['ui.scale', 'lens.speed', 'camera.invertZoom']);
+    const again = new Settings(SETTINGS, s);
+    expect([again.num('ui.scale'), again.num('lens.speed'), again.flag('camera.invertZoom')]).toEqual([1.5, 40, true]);
+    again.reset('Lens');
+    expect([again.num('ui.scale'), again.num('lens.speed')]).toEqual([1.5, 28]);
+    again.reset();
+    expect(new Settings(SETTINGS, s).num('ui.scale')).toBe(1);
+  });
+
+  it('work without any storage at all', () => {
+    const st = new Settings(SETTINGS, null);
+    st.set('ui.scale', 1.2);
+    expect(st.num('ui.scale')).toBe(1.2);
+  });
+});

@@ -5,19 +5,17 @@ import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
+import { settings } from '../ui/framework/settings';
 import { ControlGroups } from './groups';
-import { HELD, codeLabel, groupNumber, keymap, type Action } from './keymap';
+import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action } from './keymap';
 
-const DRAG_PX = 5;
-/** A right-click only counts as an order if it is quick; slower presses are camera intent. */
-const CLICK_MS = 350;
+// Drag distance, the right-click order time and the group double-press time are settings
+// (Mouse): see src/client/ui/framework/settings.ts.
 /** PointerEvent.button → bit in PointerEvent.buttons. */
 const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
 const INPUT_LOG_SIZE = 300;
 /** Wheel events closer together than this are one burst in the input log. */
 const WHEEL_BURST_GAP_MS = 250;
-/** A group key pressed twice within this also brings the camera to the group. */
-const DOUBLE_TAP_MS = 300;
 
 export interface InputLogEntry {
   t: number;
@@ -43,8 +41,10 @@ export interface ControlHooks {
   stepSpeed(dir: 1 | -1): void;
   selectionChanged(): void;
   openHelp(): void;
-  openKeys(): void;
+  openSettings(): void;
   openLogbook(): void;
+  /** Show or hide a HUD panel. */
+  togglePanel(id: string): void;
   toast(message: string, kind?: 'info' | 'error'): void;
   closeModal(): boolean;
   /** B: save the recent camera history for debugging. */
@@ -138,7 +138,7 @@ export class Controls {
         return;
       }
       this.noteWheel(e, 'zoom');
-      this.view.rig.zoom(e.deltaY);
+      this.view.rig.zoom(e.deltaY * settings.num('camera.zoomSpeed') * (settings.flag('camera.invertZoom') ? -1 : 1));
     }, { passive: false });
     canvas.addEventListener('dblclick', (e) => {
       const hit = this.pick(e.clientX, e.clientY);
@@ -267,7 +267,8 @@ export class Controls {
       this.viewport = size;
     }
     const rig = this.view.rig;
-    const speed = 600 * dt;
+    const speed = 600 * dt * settings.num('camera.panSpeed');
+    const turn = 240 * dt * settings.num('camera.turnSpeed');
     const held = (a: Action) => keymap.keysFor(a).some((code) => this.keys.has(code));
     if (held('panForward')) rig.pan(0, speed);
     if (held('panBack')) rig.pan(0, -speed);
@@ -275,8 +276,14 @@ export class Controls {
     if (held('panRight')) rig.pan(-speed, 0);
     if (held('rise')) rig.lift(speed);
     if (held('sink')) rig.lift(-speed);
-    if (held('turnLeft')) rig.rotate(-240 * dt, 0);
-    if (held('turnRight')) rig.rotate(240 * dt, 0);
+    if (held('turnLeft')) rig.rotate(-turn, 0);
+    if (held('turnRight')) rig.rotate(turn, 0);
+  }
+
+  /** Turn the camera with the mouse, at the player's speed and with their inversions. */
+  private orbit(dx: number, dy: number): void {
+    const k = settings.num('camera.orbitSpeed');
+    this.view.rig.rotate(dx * k * (settings.flag('camera.invertOrbitX') ? -1 : 1), dy * k * (settings.flag('camera.invertOrbitY') ? -1 : 1));
   }
 
   // ---------------------------------------------------------------- selection
@@ -487,10 +494,10 @@ export class Controls {
       this.release('button no longer held');
       return;
     }
-    if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > DRAG_PX) d.dragged = true;
+    if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > settings.num('mouse.dragPx')) d.dragged = true;
     if (!d.dragged) return;
     if (d.button === 2 && this.move?.fixed) return; // the drag is setting height, not turning
-    if (d.button === 2) this.view.rig.rotate(dx, dy);
+    if (d.button === 2) this.orbit(dx, dy);
     else if (d.button === 1) this.view.rig.pan(dx, dy);
     else if (d.button === 0 && this.viewDrag) {
       const v = this.viewDrag;
@@ -565,7 +572,7 @@ export class Controls {
       return;
     }
     if (d.button === 2 && !d.dragged) {
-      if (performance.now() - d.t > CLICK_MS) {
+      if (performance.now() - d.t > settings.num('mouse.clickMs')) {
         this.log('right press ignored', 'too slow for an order');
         return;
       }
@@ -615,7 +622,7 @@ export class Controls {
     }
     this.select(ids);
     const now = performance.now();
-    if (this.lastGroupTap.n === n && now - this.lastGroupTap.t < DOUBLE_TAP_MS) this.focusUnits(ids, ids.length === 1, `group ${n}`);
+    if (this.lastGroupTap.n === n && now - this.lastGroupTap.t < settings.num('mouse.doubleMs')) this.focusUnits(ids, ids.length === 1, `group ${n}`);
     this.lastGroupTap = { n, t: now };
   }
 
@@ -651,6 +658,11 @@ export class Controls {
     }
     // A bound key belongs to the game: Space must not scroll, Tab must not move focus.
     e.preventDefault();
+    const panel = ACTIONS.find((a) => a.id === action)?.panel;
+    if (panel) {
+      this.hooks.togglePanel(panel);
+      return;
+    }
     const key = `key ${codeLabel(e.code)}`;
     switch (action) {
       case 'moveMode':
@@ -701,8 +713,8 @@ export class Controls {
       case 'help':
         this.hooks.openHelp();
         break;
-      case 'keys':
-        this.hooks.openKeys();
+      case 'settings':
+        this.hooks.openSettings();
         break;
       case 'logbook':
         this.hooks.openLogbook();

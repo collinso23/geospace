@@ -29,7 +29,12 @@ npm run build
   landmarks for orientation. The map orbits freely: WASD pans, R and F rise and sink, Q and E
   turn, and T and G snap the view (press again to go back). Number keys recall control groups
   (Ctrl + number sets one, Shift + number adds, Alt + number removes). Holding Shift previews a
-  move; right-drag then sets its height. Every key can be rebound (Keys, or K).
+  move; right-drag then sets its height. Every key can be rebound (Settings, or K).
+- **A configurable interface.** Every panel and window can be dragged by its title bar, resized
+  from any edge or corner and folded (double-click the title); the layout is remembered in this
+  browser. The Panels menu shows or hides panels, locks the layout or resets it. Settings holds
+  the key bindings plus interface scale, Lens speed, camera and mouse feel, drawn from one
+  registry (`src/client/ui/framework/`).
 - **Look-alikes** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)):
   - four regular 4-polytopes, told apart by counting a clean shadow;
   - Lorenz-96 chaos at N=5 and N=6;

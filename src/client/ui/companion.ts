@@ -2,6 +2,7 @@ import { COMPANION_NAME, LINES, MISSING_LABELS } from '../../content/companionLi
 import type { InstrumentKind } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
 import type { ClientStore, StoreEvent } from '../store';
+import { settings } from './framework/settings';
 
 export interface CompanionLine {
   text: string;
@@ -11,15 +12,10 @@ export interface CompanionLine {
   stale?: () => boolean;
 }
 
-/** About reading speed, so the eye can follow the line as it types. */
-const CHARS_PER_SECOND = 28;
-const HOLD_SECONDS = 9;
-/** Lines kept in the scrollable log. */
-const LOG_LINES = 80;
-
 /**
  * The scripted director: lore and tips triggered by what actually happened, typed out
- * one line at a time into a log the player can scroll back through.
+ * one line at a time into a log the player can scroll back through. Typing speed, how long
+ * a line stays and how many are kept are settings (Lens).
  */
 export class Companion {
   readonly history: CompanionLine[] = [];
@@ -31,8 +27,9 @@ export class Companion {
   private readonly logEl: HTMLElement;
   private lineEl: HTMLElement | null = null;
 
-  constructor(private readonly el: HTMLElement, private readonly store: ClientStore) {
-    el.innerHTML = `<div class="companion-name">${COMPANION_NAME}</div><div class="companion-log" title="Scroll back for earlier lines · click to skip ahead"></div>`;
+  /** `el` holds the log; `frame` (the Lens panel) dims while Lens is quiet. */
+  constructor(el: HTMLElement, private readonly store: ClientStore, private readonly frame: HTMLElement = el) {
+    el.innerHTML = `<div class="companion-log" title="${COMPANION_NAME}: scroll back for earlier lines · click to skip ahead"></div>`;
     this.logEl = el.querySelector('.companion-log')!;
     el.addEventListener('click', () => this.skip());
     store.on((e) => this.onStoreEvent(e));
@@ -43,13 +40,14 @@ export class Companion {
       if (this.seen.has(key)) return;
       this.seen.add(key);
     }
-    this.queue.push({ text: keymap.fill(text), cites, stale });
+    // Key names are filled in when the line is spoken, so a rebind meanwhile is honoured.
+    this.queue.push({ text, cites, stale });
   }
 
   private skip(): void {
     if (!this.current) return;
     if (this.shown < this.current.text.length) this.shown = this.current.text.length;
-    else this.hold = HOLD_SECONDS;
+    else this.hold = settings.num('lens.hold');
   }
 
   private onStoreEvent(e: StoreEvent): void {
@@ -138,27 +136,28 @@ export class Companion {
       let next = this.queue.shift();
       while (next?.stale?.()) next = this.queue.shift();
       if (!next) {
-        this.el.classList.add('idle');
+        this.frame.classList.add('idle');
         return;
       }
+      next.text = keymap.fill(next.text);
       this.current = next;
       this.history.push(next);
       this.shown = 0;
       this.hold = 0;
-      this.el.classList.remove('idle');
+      this.frame.classList.remove('idle');
       this.lineEl?.classList.remove('current');
       this.lineEl = document.createElement('div');
       this.lineEl.className = 'companion-line current';
       this.logEl.append(this.lineEl);
-      while (this.logEl.childElementCount > LOG_LINES) this.logEl.firstElementChild!.remove();
+      while (this.logEl.childElementCount > settings.num('lens.history')) this.logEl.firstElementChild!.remove();
     }
     const c = this.current;
     if (this.shown < c.text.length) {
-      this.shown = Math.min(c.text.length, this.shown + dt * CHARS_PER_SECOND);
+      this.shown = Math.min(c.text.length, this.shown + dt * settings.num('lens.speed'));
     } else {
       // Linger, but move on a little sooner when more is waiting.
       this.hold += dt * (this.queue.length > 0 ? 1.5 : 1);
-      if (this.hold >= HOLD_SECONDS) this.current = null;
+      if (this.hold >= settings.num('lens.hold')) this.current = null;
     }
     const text = c.text.slice(0, Math.floor(this.shown));
     if (this.lineEl && this.lineEl.textContent !== text) {

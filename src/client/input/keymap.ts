@@ -15,13 +15,16 @@ export type Action =
   | 'moveMode' | 'matchHeight' | 'capture' | 'stop' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
-  | 'help' | 'keys' | 'logbook' | 'markCamera';
+  | 'help' | 'settings' | 'logbook' | 'markCamera'
+  | 'toggleFleet' | 'toggleAnomaly' | 'toggleChronicle' | 'toggleLens' | 'toggleHint';
 
 export interface ActionInfo {
   id: Action;
   group: string;
   label: string;
   defaults: string[];
+  /** Shows or hides this panel. */
+  panel?: string;
 }
 
 export const ACTIONS: readonly ActionInfo[] = [
@@ -53,8 +56,13 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'faster', group: 'Time', label: 'Faster', defaults: ['BracketRight', 'Equal'] },
   { id: 'logbook', group: 'Interface', label: 'Logbook and field guide', defaults: ['KeyL'] },
   { id: 'help', group: 'Interface', label: 'Help', defaults: ['KeyH', 'Slash'] },
-  { id: 'keys', group: 'Interface', label: 'Key bindings', defaults: ['KeyK'] },
+  { id: 'settings', group: 'Interface', label: 'Settings and key bindings', defaults: ['KeyK'] },
   { id: 'markCamera', group: 'Interface', label: 'Mark a camera glitch (debug)', defaults: ['KeyB'] },
+  { id: 'toggleFleet', group: 'Panels', label: 'Show or hide: Fleet', defaults: [], panel: 'fleet' },
+  { id: 'toggleAnomaly', group: 'Panels', label: 'Show or hide: Anomaly', defaults: [], panel: 'anomaly' },
+  { id: 'toggleChronicle', group: 'Panels', label: 'Show or hide: Chronicle', defaults: [], panel: 'chronicle' },
+  { id: 'toggleLens', group: 'Panels', label: 'Show or hide: Lens', defaults: [], panel: 'lens' },
+  { id: 'toggleHint', group: 'Panels', label: 'Show or hide: Hint', defaults: [], panel: 'hint' },
 ];
 
 /** Actions that work while their key is held, rather than once per press. */
@@ -228,7 +236,8 @@ export class Keymap {
       saved = {};
     }
     for (const a of ACTIONS) {
-      const keys = saved[a.id];
+      // 'settings' was 'keys' before the Settings window existed.
+      const keys = saved[a.id] ?? (a.id === 'settings' ? saved.keys : undefined);
       const valid = Array.isArray(keys) && keys.every((k) => typeof k === 'string');
       this.bindings.set(a.id, padded(valid ? (keys as string[]) : a.defaults));
     }

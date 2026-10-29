@@ -42,8 +42,9 @@ const controls = new Controls(canvas, view, store, {
   },
   selectionChanged: () => {},
   openHelp: () => hud.openHelp(),
-  openKeys: () => hud.openKeys(),
-  openLogbook: () => hud.openLogbook(),
+  openSettings: () => hud.openSettings(),
+  openLogbook: () => hud.toggleLogbook(),
+  togglePanel: (id) => hud.panels.get(id)?.toggle(),
   toast: (message, kind) => hud.toast(message, kind),
   closeModal: () => hud.closeModal(),
   markIncident: () => {
@@ -53,7 +54,7 @@ const controls = new Controls(canvas, view, store, {
 });
 hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed });
 const labels = new Labels(document.getElementById('labels')!);
-const companion = new Companion(document.getElementById('companion')!, store);
+const companion = new Companion(hud.lens.body, store, hud.lens.frame);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
 
 // ---- dev: keep the playtest world (and camera) across code reloads
