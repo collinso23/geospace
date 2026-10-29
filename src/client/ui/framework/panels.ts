@@ -1,5 +1,6 @@
 import { BELOW_BAR, EDGE, LayoutStore, anchorRect, placeBox, resizeRect, snapMove, type Edge, type PanelLayout, type Rect, type Viewport } from './layout';
 import { browserStorage, settings } from './settings';
+import { button } from './tooltips';
 
 /**
  * Every panel and window lives in a frame this module owns: a title bar to drag it by,
@@ -52,11 +53,9 @@ export class Panel {
     this.titleEl = h('span', 'gp-title', spec.title);
     this.extra = h('span', 'gp-extra');
     const buttons = h('span', 'gp-buttons');
-    const collapse = h('button', 'gp-collapse', '▾');
-    collapse.title = 'Collapse · double-click the title bar';
+    const collapse = button('gp-collapse', '▾', 'Fold · or double-click the title bar');
     collapse.onclick = () => this.setCollapsed(!this.layout.collapsed);
-    const close = h('button', 'gp-close', '×');
-    close.title = kind === 'window' ? 'Close (Esc)' : 'Hide · bring it back from the Panels menu';
+    const close = button('gp-close', '×', kind === 'window' ? 'Close · Esc' : 'Hide · bring it back from the Panels menu');
     close.onclick = () => this.close();
     if (!spec.bare) buttons.append(collapse);
     buttons.append(close);
@@ -359,8 +358,7 @@ export class PanelManager {
     lockBox.checked = settings.flag('ui.lockLayout');
     lockBox.onchange = () => settings.set('ui.lockLayout', lockBox.checked);
     lock.append(lockBox, document.createTextNode(' Lock layout'));
-    const reset = h('button', 'action', 'Reset layout');
-    reset.title = 'Every panel and window back to where it started';
+    const reset = button('action', 'Reset layout', 'Every panel and window back to where it started');
     reset.onclick = () => {
       this.resetLayout();
       onDone();

@@ -1,6 +1,7 @@
 import type { Command, EntryView, Evidence, ProjectionObservation } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
 import type { ClientStore } from '../store';
+import { button, tip } from './framework/tooltips';
 
 export type Slot = 'dimension' | 'structure' | 'dynamics';
 export const SLOTS: readonly Slot[] = ['dimension', 'structure', 'dynamics'];
@@ -129,7 +130,7 @@ export function buildLogbook(deps: LogbookDeps, tab: 'entries' | 'guide', switch
     ['entries', `Entries · ${lb ? `${lb.completed}/${lb.seen}` : '0/0'}`],
     ['guide', `Field guide · ${notes.length}/${total}`],
   ] as const) {
-    const b = h('button', id === tab ? 'on' : '', label);
+    const b = button(id === tab ? 'on' : '', label, id === 'entries' ? 'Every entry you have found so far' : 'What the field guide has written from your play');
     b.onclick = () => switchTab(id);
     tabs.append(b);
   }
@@ -162,24 +163,21 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
     const sightings = h('div', 'lb-sightings');
     for (const id of e.anomalyIds) {
       const chip = h('span', 'lb-chip');
-      const go = h('button', 'lb-go', designation(store, id));
-      go.title = 'Select it and bring the camera there';
+      const go = button('lb-go', designation(store, id), 'Select it and bring the camera there');
       go.onclick = () => deps.goTo(id);
       chip.append(go);
       if (store.discoveryFor(id)) {
-        const plate = h('button', '', 'plate');
+        const plate = button('', 'plate', 'Open this sighting’s plate');
         plate.onclick = () => deps.openPlate(id);
         chip.append(plate);
       }
       const together = keptTogether(store, e, id);
-      const link = h('button', '', 'link to…');
-      link.title = together ?? 'File this sighting under another entry: your guess that both are one thing';
+      const link = button('', 'link to…', together ?? 'File this sighting under another entry: your guess that both are one thing');
       link.disabled = !!together;
       link.onclick = () => deps.openLinkChooser(id);
       chip.append(link);
       if (e.anomalyIds.length > 1) {
-        const un = h('button', '', 'unlink');
-        un.title = together ?? 'Give this sighting an entry of its own again';
+        const un = button('', 'unlink', together ?? 'Give this sighting an entry of its own again');
         un.disabled = !!together;
         un.onclick = async () => {
           await deps.issue({ type: 'unlink', anomalyId: id });
@@ -239,7 +237,7 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
     const row = h('div', 'list-row lb-entry');
     const head = h('div', 'lb-head');
     head.append(h('span', 'list-main', entryName(store, e)), h('span', `state ${e.state === 'confirmed' ? 'classified' : e.state}`, STATE_LABEL[e.state]));
-    const link = h('button', 'lb-link', 'Link');
+    const link = button('lb-link', 'Link', `File ${a?.designation ?? 'this sighting'} under ${entryName(store, e)}: your guess that they are one thing`);
     const error = h('div', 'lb-contra');
     // Confirmed is never wrong: two different confirmed things can't be one.
     const apart =
@@ -247,7 +245,7 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
       e.confirmed.map((id) => store.discoveries.get(id)).find((d) => d && d.title !== own.title);
     if (apart) {
       link.disabled = true;
-      link.title = `${own!.designation} is confirmed as ${own!.title}, ${apart.designation} as ${apart.title}: not one thing`;
+      tip(link, `${own!.designation} is confirmed as ${own!.title}, ${apart.designation} as ${apart.title}: not one thing`);
     }
     link.onclick = async () => {
       const r = await deps.issue({ type: 'link', anomalyId, entryId: e.id });

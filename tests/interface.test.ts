@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
@@ -132,6 +133,17 @@ describe('mouse and keys', () => {
       expect(JSON.parse(s.getItem('geometrica.keys')!)['@mouse']).toBeUndefined();
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('every button the interface makes has a tooltip, and no native titles double them', () => {
+    const files = ['src/client/ui', 'src/client/ui/framework'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`));
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files.filter((x) => !x.endsWith('/tooltips.ts'))) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/h\('button'|createElement\('button'\)/); // buttons come from button(), which needs a tip
+      for (const tag of src.match(/<button[^>]*>/g) ?? []) expect(tag, f).toMatch(/data-tip="/);
+      expect(src, f).not.toMatch(/\.title = | title="/);
     }
   });
 

@@ -11,6 +11,7 @@ import {
   mouseGestureLabel,
   type Action,
 } from '../input/keymap';
+import { button } from './framework/tooltips';
 
 const labelOf = (a: Action) => ACTIONS.find((x) => x.id === a)?.label ?? a;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -52,14 +53,17 @@ export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
         const on = !!listening && listening.action === a.id && listening.slot === slot;
         const cell = h('td');
         const wrap = h('span', 'kb-cell');
-        const b = h('button', `kb-slot${code ? '' : ' empty'}${on ? ' listening' : ''}`, on ? 'press a key…' : code ? codeLabel(code) : '—');
+        const b = button(
+          `kb-slot${code ? '' : ' empty'}${on ? ' listening' : ''}`,
+          on ? 'press a key…' : code ? codeLabel(code) : '—',
+          on ? 'Press a key, or Esc to cancel' : `Click, then press a key for “${a.label}”`,
+        );
         b.onclick = () => {
           listening = on ? null : { action: a.id, slot };
           status.textContent = listening ? `Press a key (or the mouse's back or forward button) for “${a.label}”. Esc cancels.` : '';
           render();
         };
-        const x = h('button', 'kb-clear', '×');
-        x.title = 'Clear this slot';
+        const x = button('kb-clear', '×', 'Clear this slot');
         if (code) {
           x.onclick = () => {
             listening = null;
@@ -82,7 +86,7 @@ export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
       cell.colSpan = SLOTS;
       const wrap = h('span', 'kb-cell');
       for (const m of MODIFIERS) {
-        const b = h('button', `kb-mod${keymap.modifier(r.id) === m ? ' on' : ''}`, modifierLabel(m));
+        const b = button(`kb-mod${keymap.modifier(r.id) === m ? ' on' : ''}`, modifierLabel(m), `${modifierLabel(m)}: ${r.label.toLowerCase()}`);
         b.onclick = () => {
           listening = null;
           const other = keymap.setModifier(r.id, m);
@@ -108,7 +112,7 @@ export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
       cell.colSpan = SLOTS;
       const wrap = h('span', 'kb-cell');
       for (const m of MODIFIERS) {
-        const b = h('button', `kb-mod${keymap.pointerModifier(r.id) === m ? ' on' : ''}`, modifierLabel(m));
+        const b = button(`kb-mod${keymap.pointerModifier(r.id) === m ? ' on' : ''}`, modifierLabel(m), `${modifierLabel(m)}: ${r.label.toLowerCase()}`);
         b.onclick = () => {
           listening = null;
           keymap.setPointerModifier(r.id, m);

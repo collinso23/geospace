@@ -36,7 +36,8 @@ npm run build
   from any edge or corner and folded (double-click the title); the layout is remembered in this
   browser. The Panels menu shows or hides panels, locks the layout or resets it. Settings holds
   the key bindings plus interface scale, Lens speed, camera and mouse feel, drawn from one
-  registry (`src/client/ui/framework/`).
+  registry (`src/client/ui/framework/`). Every control, ship and anomaly has a tooltip; its
+  delay, or turning them off, is under Settings → Interface.
 - **Look-alikes** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)):
   - four regular 4-polytopes, told apart by counting a clean shadow;
   - Lorenz-96 chaos at N=5 and N=6;

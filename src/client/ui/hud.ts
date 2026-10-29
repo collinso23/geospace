@@ -8,6 +8,7 @@ import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
+import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps } from './logbook';
 import { buildSettings } from './settingsWindow';
 
@@ -46,6 +47,19 @@ function activity(o: OrderView, again: boolean): string {
   if (o.phase === 'calibrating') return `scouts calibrating · ${pct}`;
   if (o.phase === 'live') return 'live shadow · capture to record';
   return 'scouts en route';
+}
+
+/** What a ship is doing, in plain words: its fleet card and its tooltip. */
+function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
+  const des = (id?: string) => anomalies.find((a) => a.id === id)?.designation ?? '';
+  const o = u.order;
+  if (!o) return 'Holding';
+  if (o.type === 'move') return 'Moving';
+  if (o.phase === 'travel') return `En route · ${des(o.anomalyId)}`;
+  if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
+  if (o.phase === 'calibrating') return `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
+  if (o.phase === 'live') return `Holding a view of ${des(o.anomalyId)}`;
+  return `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -166,26 +180,22 @@ export class Hud {
     this.clock = h('div', 'clock');
     const speeds = h('div', 'speeds');
     for (const s of SPEEDS) {
-      const b = h('button', 'speed', s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`);
+      const label = s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`;
+      const b = button('speed', label, s === 0 ? 'Pause · {key:pause}' : `Game speed ${label} · {key:slower} and {key:faster} step it`);
       b.onclick = () => deps.setSpeed(s);
       this.speedButtons.set(s, b);
       speeds.append(b);
     }
-    const titleSpeeds = () => {
-      for (const [s, b] of this.speedButtons) b.title = s === 0 ? `Pause (${keymap.label('pause')})` : `Speed ${s}×`;
-    };
-    titleSpeeds();
-    keymap.onChange(titleSpeeds);
     const actions = h('div', 'actions');
-    for (const [label, fn] of [
-      ['Logbook', () => this.openLogbook()],
-      ['World', () => this.openWorld()],
-      ['Panels', (b: HTMLElement) => this.toggleMenu(b)],
-      ['Settings', () => this.openSettings()],
-      ['Help', () => this.openHelp()],
+    for (const [label, tipText, fn] of [
+      ['Logbook', 'What you have found, and the field guide · {key:logbook}', () => this.openLogbook()],
+      ['World', 'Save, load, or start a new world', () => this.openWorld()],
+      ['Panels', 'Show or hide panels · lock or reset the layout', (b: HTMLElement) => this.toggleMenu(b)],
+      ['Settings', 'Settings and key bindings · {key:settings}', () => this.openSettings()],
+      ['Help', 'How to play · {key:help}', () => this.openHelp()],
     ] as const) {
       const wrap = h('span', 'action-wrap');
-      const b = h('button', 'action', label);
+      const b = button('action', label, tipText);
       b.onclick = () => fn(wrap);
       if (label === 'Logbook') this.logbookButton = b;
       wrap.append(b);
@@ -277,24 +287,16 @@ export class Hud {
 
   private renderFleet(units: UnitView[], anomalies: AnomalyView[]): void {
     const { controls } = this.deps;
-    const des = (id?: string) => anomalies.find((a) => a.id === id)?.designation ?? '';
     const rows = units.map((u) => {
       const o = u.order;
-      let status = 'Holding';
-      if (o?.type === 'move') status = 'Moving';
-      else if (o?.phase === 'travel') status = `En route · ${des(o.anomalyId)}`;
-      else if (o?.phase === 'positioning') status = `Waiting for partner · ${des(o.anomalyId)}`;
-      else if (o?.phase === 'calibrating') status = `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
-      else if (o?.phase === 'live') status = `Holding a view of ${des(o.anomalyId)}`;
-      else if (o) status = `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
-      return { u, status, progress: showBar ? o!.progress : 0 };
+      return { u, status: unitStatus(u, anomalies), progress: showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
     if (body.childElementCount !== units.length) {
       body.innerHTML = '';
       units.forEach((u) => {
-        const c = h('div', 'card');
+        const c = tip(h('div', 'card'), 'Click: select · {pmod:selectAdd}-click: add to the selection · double-click: follow it');
         c.dataset.id = u.id;
         c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
         c.onclick = (e) => {
@@ -317,7 +319,7 @@ export class Hud {
       const badges = c.querySelector('.groups') as HTMLElement;
       if (badges.dataset.g !== groups) {
         badges.dataset.g = groups;
-        badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key" data-n="${n}" title="Remove from group ${n}">${n}</span>`).join('') : '';
+        badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key" data-n="${n}" data-tip="Remove from group ${n}">${n}</span>`).join('') : '';
       }
       c.querySelector('.role')!.textContent = ROLE[u.kind];
       c.querySelector('.status')!.textContent = status;
@@ -363,37 +365,37 @@ export class Hud {
           <div class="sv-head"><span class="ev-label">Logbook</span><span class="entry-name"></span></div>
           <div class="entry-contra"></div>
           <div class="buttons">
-            <button data-a="link" title="File this sighting under another entry: your guess that both are one thing">Link to…</button>
-            <button data-a="unlink" title="Give this sighting an entry of its own again">Unlink</button>
+            <button data-a="link" data-tip="File this sighting under another entry: your guess that both are one thing">Link to…</button>
+            <button data-a="unlink" data-tip="Give this sighting an entry of its own again">Unlink</button>
           </div>
         </div>
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
-          <div class="sv-history" title="The last 30 seconds of clarity here, newest on the right. A cut marks where the view moved."></div>
+          <div class="sv-history" data-tip="The last 30 seconds of clarity here, newest on the right. A cut marks where the view moved."></div>
           <div class="sv-hint"></div>
           <div class="buttons nudges">
-            <button data-a="az-" title="Swing the pair left">◀</button>
-            <button data-a="az+" title="Swing the pair right">▶</button>
-            <button data-a="el+" title="Swing the pair up">▲</button>
-            <button data-a="el-" title="Swing the pair down">▼</button>
-            <button data-a="roll-" title="Roll the baseline">⟲</button>
-            <button data-a="roll+" title="Roll the baseline">⟳</button>
-            <button data-a="capture" class="primary" title="Record this shadow">Capture</button>
+            <button data-a="az-" data-tip="Swing the pair left">◀</button>
+            <button data-a="az+" data-tip="Swing the pair right">▶</button>
+            <button data-a="el+" data-tip="Swing the pair up">▲</button>
+            <button data-a="el-" data-tip="Swing the pair down">▼</button>
+            <button data-a="roll-" data-tip="Roll the baseline">⟲</button>
+            <button data-a="roll+" data-tip="Roll the baseline">⟳</button>
+            <button data-a="capture" class="primary" data-tip="Record this shadow · {key:capture}">Capture</button>
           </div>
         </div>
         <div class="buttons">
-          <button data-a="scan" title="Witness Frame · quick scan from standoff (10 s)">Scan</button>
-          <button data-a="deep" title="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
-          <button data-a="view" title="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
-          <button data-a="probe" title="Flow Probe · dynamics">Probe</button>
+          <button data-a="scan" data-tip="Witness Frame · quick scan from standoff (10 s)">Scan</button>
+          <button data-a="deep" data-tip="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
+          <button data-a="view" data-tip="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
+          <button data-a="probe" data-tip="Flow Probe · dynamics">Probe</button>
         </div>
         <div class="buttons">
-          <button data-a="all" class="primary">Deploy all instruments</button>
+          <button data-a="all" class="primary" data-tip="Deploy every instrument on this anomaly">Deploy all instruments</button>
         </div>
         <div class="buttons">
-          <button data-a="plate">Open plate</button>
-          <button data-a="focus">Focus</button>
+          <button data-a="plate" data-tip="Open this sighting’s plate">Open plate</button>
+          <button data-a="focus" data-tip="Bring the camera to this anomaly">Focus</button>
         </div>`;
       p.querySelectorAll('button').forEach((b) => {
         b.onclick = () => this.anomalyAction(a.id, b.dataset.a!, frame);
@@ -459,7 +461,7 @@ export class Hud {
     ] as const) {
       const b = p.querySelector(`[data-a="${act}"]`) as HTMLButtonElement;
       b.disabled = !!together || (act === 'unlink' && others.length === 0);
-      b.title = together ?? title;
+      b.dataset.tip = together ?? title;
     }
     (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
     this.renderShadowView(p, a);
@@ -566,6 +568,30 @@ export class Hud {
     if (following) body.scrollTop = body.scrollHeight;
   }
 
+  /** A tooltip for the ship or anomaly under the pointer, written only from what the HUD shows. */
+  sceneTip(x: number, y: number): SceneTip | null {
+    const { controls, store } = this.deps;
+    const hit = controls.hover(x, y);
+    const f = store.latest;
+    if (!hit || !f) return null;
+    if (hit.type === 'unit') {
+      const u = f.units.find((v) => v.id === hit.id);
+      if (!u) return null;
+      const groups = controls.groups.groupsOf(u.id);
+      const lines = [`${u.name} · ${ROLE[u.kind]}`, unitStatus(u, f.anomalies)];
+      if (groups.length) lines.push(`group ${groups.join(', ')}`);
+      lines.push(keymap.fill('{Mouse:focusClick}: follow it'));
+      return { id: u.id, text: lines.join('\n') };
+    }
+    const a = f.anomalies.find((v) => v.id === hit.id);
+    if (!a) return null;
+    const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
+    const lines = [a.designation, !d ? 'unclassified' : d.tier === 'confirmed' ? d.title : `provisionally ${d.plainName}`];
+    if (a.pair) lines.push(a.pair.phase === 'live' ? 'scouts holding a view' : a.pair.phase === 'calibrating' ? 'scouts calibrating' : 'scouts en route');
+    lines.push(keymap.fill(controls.selection.size > 0 ? '{Mouse:order}: send the selected ships' : '{Mouse:select}: open it in the Anomaly panel'));
+    return { id: a.id, text: lines.join('\n') };
+  }
+
   toast(message: string, kind: 'error' | 'info' | 'discovery' = 'info'): void {
     const t = h('div', 'toast ' + kind, message);
     this.toasts.append(t);
@@ -648,14 +674,14 @@ export class Hud {
     const a = this.deps.store.latest!.anomalies.find((x) => x.id === anomalyId)!;
     const d = a.discoveryId ? this.deps.store.discoveries.get(a.discoveryId) : undefined;
     const slug = (d?.name ?? a.designation).replace(/[^\w-]+/g, '-').toLowerCase();
-    const mk = (label: string, fn: () => void) => {
-      const b = h('button', 'action', label);
+    const mk = (label: string, tipText: string, fn: () => void) => {
+      const b = button('action', label, tipText);
       b.onclick = fn;
       bar.append(b);
     };
-    mk('Download SVG', () => download(`geometrica-${slug}.svg`, new Blob([this.plateSvg(anomalyId)!], { type: 'image/svg+xml' })));
-    mk('Download PNG', () => this.downloadPng(anomalyId, slug));
-    if (d) mk('Export discovery', () => download(`discovery-${slug}.json`, new Blob([JSON.stringify(this.discoveryExport(anomalyId), null, 2)], { type: 'application/json' })));
+    mk('Download SVG', 'Save this plate as an SVG image', () => download(`geometrica-${slug}.svg`, new Blob([this.plateSvg(anomalyId)!], { type: 'image/svg+xml' })));
+    mk('Download PNG', 'Save this plate as a PNG image', () => this.downloadPng(anomalyId, slug));
+    if (d) mk('Export discovery', 'Save the discovery and the observations behind it as JSON', () => download(`discovery-${slug}.json`, new Blob([JSON.stringify(this.discoveryExport(anomalyId), null, 2)], { type: 'application/json' })));
     const holder = h('div', 'plate-svg');
     holder.innerHTML = svg;
     wrap.append(bar, holder);
@@ -759,28 +785,28 @@ export class Hud {
       h('p', 'muted', 'A save is the seed plus every command you gave; loading replays it exactly.'),
     );
     const row = h('div', 'buttons');
-    const mk = (label: string, fn: () => void, primary = false) => {
-      const b = h('button', primary ? 'action primary' : 'action', label);
+    const mk = (label: string, tipText: string, fn: () => void, primary = false) => {
+      const b = button(primary ? 'action primary' : 'action', label, tipText);
       b.onclick = fn;
       row.append(b);
     };
-    mk('Save to browser', () => {
+    mk('Save to browser', 'Save this world in this browser', () => {
       this.pendingSave = 'browser';
       send({ kind: 'requestSave' });
     }, true);
-    mk('Load browser save', () => {
+    mk('Load browser save', 'Replace this world with the one saved in this browser', () => {
       const s = readSave();
       if (!s) return this.toast('No browser save found.', 'error');
       send({ kind: 'load', save: s });
       this.closeWindow('world');
     });
     if (auto) {
-      mk('Load autosave', () => {
+      mk('Load autosave', 'Replace this world with the autosave, taken every minute', () => {
         send({ kind: 'load', save: auto });
         this.closeWindow('world');
       });
     }
-    mk('Download save file', () => {
+    mk('Download save file', 'Save this world to a file', () => {
       this.pendingSave = 'download';
       send({ kind: 'requestSave' });
     });
@@ -798,10 +824,10 @@ export class Hud {
         this.toast('That file is not a readable save.', 'error');
       }
     };
-    mk('Load save file', () => file.click());
+    mk('Load save file', 'Load a world from a save file', () => file.click());
     // In-app confirmation: native confirm() dialogs are suppressed in some embedded browsers.
     let armed = false;
-    mk('New game', () => {
+    mk('New game', 'Start a fresh world · click twice to confirm', () => {
       const b = [...row.querySelectorAll('button')].find((x) => x.dataset.role === 'new')!;
       if (!armed) {
         armed = true;
@@ -872,7 +898,7 @@ export class Hud {
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>
         <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>
-      <p><button class="help-keys">Settings and keys (${k('settings')})</button></p>
+      <p><button class="help-keys" data-tip="Open Settings on the key bindings">Settings and keys (${k('settings')})</button></p>
       <h3>Instruments</h3>
       <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
       <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the pair's baseline.<br>

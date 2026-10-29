@@ -8,6 +8,7 @@ import { Labels } from './render/labels';
 import { GameView } from './render/scene';
 import { ClientStore } from './store';
 import { Companion } from './ui/companion';
+import { Tooltips } from './ui/framework/tooltips';
 import { Hud } from './ui/hud';
 import './style.css';
 
@@ -56,6 +57,9 @@ hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, s
 const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(hud.lens.body, store, hud.lens.frame);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
+const tooltips = new Tooltips(document.getElementById('hud')!, canvas);
+tooltips.setBusy(() => controls.busy);
+tooltips.setScene((x, y) => hud.sceneTip(x, y));
 
 // ---- dev: keep the playtest world (and camera) across code reloads
 interface DevResume {

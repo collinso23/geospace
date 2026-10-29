@@ -29,7 +29,7 @@ export class Companion {
 
   /** `el` holds the log; `frame` (the Lens panel) dims while Lens is quiet. */
   constructor(el: HTMLElement, private readonly store: ClientStore, private readonly frame: HTMLElement = el) {
-    el.innerHTML = `<div class="companion-log" title="${COMPANION_NAME}: scroll back for earlier lines · click to skip ahead"></div>`;
+    el.innerHTML = `<div class="companion-log" data-tip="${COMPANION_NAME}: scroll back for earlier lines · click to skip ahead"></div>`;
     this.logEl = el.querySelector('.companion-log')!;
     el.addEventListener('click', () => this.skip());
     store.on((e) => this.onStoreEvent(e));

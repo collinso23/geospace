@@ -254,6 +254,16 @@ export class Controls {
     return !!this.move?.preview;
   }
 
+  /** The ship or anomaly under the pointer, for its tooltip. */
+  hover(clientX: number, clientY: number): { type: 'unit' | 'anomaly'; id: string } | null {
+    return this.pick(clientX, clientY);
+  }
+
+  /** Busy with the pointer: a press, a move being aimed, or a view being swung. */
+  get busy(): boolean {
+    return !!this.down || !!this.move || !!this.viewDrag;
+  }
+
   get gizmo(): MoveGizmo | null {
     if (!this.move) return null;
     const m = this.move;

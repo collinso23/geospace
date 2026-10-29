@@ -246,6 +246,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 .kb-mod { min-width: 52px; margin-right: 4px; background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 3px 8px; cursor: pointer; color: var(--muted); }
 .kb-mod.on { border-color: var(--gold); color: var(--gold); }
 .toasts { z-index: 6000; }
+.tooltip { position: absolute; left: 0; top: 0; z-index: 7000; max-width: 300px; padding: 6px 9px; border-radius: 4px;
+  background: rgba(7, 11, 22, 0.96); border: 1px solid var(--panel-edge); color: var(--ink); font-size: 12px; line-height: 1.4;
+  white-space: pre-line; opacity: 0; transition: opacity 0.12s; }
+#hud > .tooltip { pointer-events: none; }
+.tooltip.on { opacity: 1; }
 .gpanel.plate { background: #1a1712; }
 .gpanel.plate .gp-body { padding: 4px 10px 10px; }
 .plate-bar { display: flex; gap: 6px; padding: 2px 2px 8px; flex-wrap: wrap; }

@@ -1,6 +1,7 @@
 import { keymap } from '../input/keymap';
 import type { PanelManager } from './framework/panels';
 import { formatSetting, settings, type SettingDef } from './framework/settings';
+import { button } from './framework/tooltips';
 import { buildKeybinds } from './keybinds';
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -68,13 +69,13 @@ export function buildSettings(tab: string, switchTab: (t: string) => void, panel
   box.append(h('h2', '', 'Settings'));
   const tabs = h('div', 'lb-tabs');
   for (const t of settingsTabs()) {
-    const b = h('button', t === tab ? 'on' : '', t);
+    const b = button(t === tab ? 'on' : '', t, t === 'Controls' ? 'Key bindings and modifiers' : `${t} settings`);
     b.onclick = () => switchTab(t);
     tabs.append(b);
   }
   box.append(tabs);
   const disposers: (() => void)[] = [];
-  const reset = h('button', 'kb-reset', 'Reset this tab');
+  const reset = button('kb-reset', 'Reset this tab', 'Put this tab’s settings back to their defaults');
   if (tab === 'Controls') {
     const kb = buildKeybinds();
     disposers.push(kb.dispose);
