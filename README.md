@@ -31,7 +31,9 @@ npm run build
   climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
   Holding Shift previews a move: right-drag sets its height (release to aim again) and a
-  right-click sends it. The wheel or Page Up / Page Down zoom. Every key can be
+  right-click sends it. A group move spreads the ships evenly round the point, as close as their
+  hulls allow without touching, and the preview marks each ship's place. The wheel or Page Up /
+  Page Down zoom. Every key can be
   rebound and the mouse's back and forward buttons can stand in for keys (Settings, or K); the
   other mouse buttons are fixed.
 - **A configurable interface.** Every panel and window can be dragged by its title bar, resized

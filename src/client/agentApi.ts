@@ -22,7 +22,12 @@ Read:
   fieldGuide()         → field-guide pages (how many notes each) and the notes you unlocked
 
 Act (all orders are high-level and take game time):
-  order({type:'move', unitIds:[...], target:[x,y,z]})
+  order({type:'move', unitIds:[...], target:[x,y,z], formation:'even'})   formation is optional
+                                                 (even spacing is the default): several ships spread
+                                                 round the target as close as their hulls allow without
+                                                 touching, clear of where every other ship will rest
+                                                 (unit.order.restAt); a lone ship lands on the target
+                                                 unless another ship rests there
   order({type:'stop', unitIds:[...]})
   order({type:'scan', unitId:'wf-1', anomalyId, depth:'quick'|'deep'})   Witness Frame ·
                                                  dimension; deep = closer + longer, hears faint directions

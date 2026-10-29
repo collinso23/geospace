@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { UnitKind } from '../../shared/protocol';
+import { UNIT_STATS } from '../../sim/units';
 import type { InterpUnit } from '../store';
 import { glowTexture } from './textures';
 
@@ -41,7 +42,7 @@ function buildHull(kind: UnitKind): Hull {
       }
       g.add(cone(1.7, 3, 6, LENS, 7.4));
       g.add(cone(2.2, 2, 6, DARK, -6.8, false));
-      return { mesh: g, engine: new THREE.Vector3(0, 0, -7.8), radius: 7 };
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -7.8), radius: UNIT_STATS.witness_frame.radius };
     }
     case 'parallax_scout': {
       const body = new THREE.Mesh(new THREE.OctahedronGeometry(2, 0), HULL);
@@ -58,7 +59,7 @@ function buildHull(kind: UnitKind): Hull {
       const lens = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), LENS);
       lens.position.z = 4.5;
       g.add(lens);
-      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.8), radius: 4 };
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.8), radius: UNIT_STATS.parallax_scout.radius };
     }
     case 'flow_probe': {
       g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.1, 0), HULL));
@@ -67,7 +68,7 @@ function buildHull(kind: UnitKind): Hull {
       g.add(ring);
       g.add(cone(0.5, 4, 5, LENS, 3.7));
       g.add(cone(1.2, 2.6, 5, DARK, -2.9, false));
-      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.3), radius: 4.5 };
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.3), radius: UNIT_STATS.flow_probe.radius };
     }
   }
 }

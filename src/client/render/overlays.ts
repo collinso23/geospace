@@ -7,6 +7,10 @@ import { iconTexture, type IconKind } from './textures';
 const MAX_STALKS = 64;
 /** Points along the move preview's angle arc. */
 const ARC_POINTS = 25;
+/** Slot markers a move preview can show, and the most ships that also get a line to theirs. */
+const MAX_SLOTS = 64;
+const MAX_SLOT_LINES = 12;
+const slotMatrix = new THREE.Matrix4();
 const MAX_TICKS = 1600;
 const TICK_EVERY = 50;
 
@@ -242,9 +246,12 @@ export class SpaceGrid {
 }
 
 export interface MoveGizmo {
+  /** Where the selected ships are now (their centre). */
   center: Vec3;
   ground: Vec3;
   final: Vec3;
+  /** Where each ship will end up, from the same formation the sim uses. */
+  slots: { from: Vec3; to: Vec3 }[];
 }
 
 export interface ViewGhost {
@@ -253,9 +260,11 @@ export interface ViewGhost {
 }
 
 /**
- * Move-order preview and lines to current orders. The preview is a triangle: a disc at the
- * fleet's height with the flat leg across it, the height leg up or down, and the straight
- * path the ships will fly, with an arc marking its climb or dive.
+ * Move-order preview and lines to current orders. The preview is a triangle from where the
+ * ships are now: a disc at their height with the flat leg across it, the height leg up or
+ * down, and the straight path, with an arc marking its climb or dive. For a group, a small
+ * marker shows each ship's own place in the formation, with a faint line from each ship for
+ * small groups (a setting).
  */
 export class OrderFx {
   readonly group = new THREE.Group();
@@ -269,6 +278,8 @@ export class OrderFx {
   private readonly orderLines: THREE.LineSegments;
   private readonly ghostMarks: THREE.Mesh[];
   private readonly ghostLines = segments(3, 0x8fdcff);
+  private readonly slotMarks: THREE.InstancedMesh;
+  private readonly slotLines = segments(MAX_SLOT_LINES, 0xffd27a);
 
   constructor() {
     const gold = (opacity: number) =>
@@ -310,6 +321,12 @@ export class OrderFx {
     (this.ghostLines.material as THREE.LineBasicMaterial).opacity = 0.6;
     this.ghostLines.visible = false;
     this.group.add(this.ghostLines);
+    this.slotMarks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1.4, 0), gold(0.65), MAX_SLOTS);
+    this.slotMarks.count = 0;
+    this.slotMarks.frustumCulled = false;
+    (this.slotLines.material as THREE.LineBasicMaterial).opacity = 0.3;
+    this.slotLines.visible = false;
+    this.group.add(this.slotMarks, this.slotLines);
   }
 
   update(
@@ -319,6 +336,7 @@ export class OrderFx {
     anomalies: AnomalyView[],
     selection: Set<string>,
     time: number,
+    slotLines: boolean,
   ): void {
     this.ghostLines.visible = !!ghost;
     for (const m of this.ghostMarks) m.visible = !!ghost;
@@ -364,6 +382,26 @@ export class OrderFx {
       }
       this.marker.position.set(...gizmo.final);
       this.marker.rotation.y = time * 2;
+    }
+    // Each ship's own place: for a group, or a lone ship kept off a target another ship rests on.
+    const slots = gizmo?.slots ?? [];
+    const off = (s: { to: Vec3 }, f: Vec3) => Math.hypot(s.to[0] - f[0], s.to[1] - f[1], s.to[2] - f[2]);
+    const own = !!gizmo && (slots.length > 1 || (slots.length === 1 && off(slots[0], gizmo.final) > 0.5));
+    this.slotMarks.count = own ? Math.min(slots.length, MAX_SLOTS) : 0;
+    for (let i = 0; i < this.slotMarks.count; i++) {
+      slotMatrix.makeRotationY(time * 2).setPosition(...slots[i].to);
+      this.slotMarks.setMatrixAt(i, slotMatrix);
+    }
+    this.slotMarks.instanceMatrix.needsUpdate = true;
+    this.slotLines.visible = own && slotLines && slots.length <= MAX_SLOT_LINES;
+    if (this.slotLines.visible) {
+      const lp = this.slotLines.geometry.attributes.position as THREE.BufferAttribute;
+      slots.forEach((s, i) => {
+        lp.setXYZ(i * 2, ...s.from);
+        lp.setXYZ(i * 2 + 1, ...s.to);
+      });
+      lp.needsUpdate = true;
+      this.slotLines.geometry.setDrawRange(0, slots.length * 2);
     }
     const byAnomaly = new Map(anomalies.map((a) => [a.id, a]));
     const pos = this.orderLines.geometry.attributes.position as THREE.BufferAttribute;

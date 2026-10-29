@@ -13,20 +13,22 @@ export interface UnitStats {
   instrumentRange: number;
   /** Seconds of game time the measurement takes. */
   duration: number;
+  /** Hull radius: formations keep this much room round each ship, and the HUD draws it. */
+  radius: number;
 }
 
 export const UNIT_STATS: Record<UnitKind, UnitStats> = {
   witness_frame: {
     maxSpeed: 14, accel: 6, detectRange: 400, faintRange: 950,
-    instrument: 'spatial_analyzer', instrumentRange: 150, duration: 10,
+    instrument: 'spatial_analyzer', instrumentRange: 150, duration: 10, radius: 7,
   },
   parallax_scout: {
     maxSpeed: 26, accel: 14, detectRange: 160, faintRange: 0,
-    instrument: 'projection', instrumentRange: 80, duration: 8,
+    instrument: 'projection', instrumentRange: 80, duration: 8, radius: 4,
   },
   flow_probe: {
     maxSpeed: 18, accel: 9, detectRange: 120, faintRange: 0,
-    instrument: 'dynamics_probe', instrumentRange: 30, duration: 20,
+    instrument: 'dynamics_probe', instrumentRange: 30, duration: 20, radius: 4.5,
   },
 };
 
@@ -50,6 +52,12 @@ export type Order =
       /** Tick the pair started watching from this view (set when calibration begins). */
       watchFrom: number;
     };
+
+/** Where a ship will come to rest: its move's slot, its instrument's station, or where it is. */
+export function restPoint(u: Unit): Vec3 {
+  const o = u.order;
+  return !o ? u.pos : o.type === 'move' ? o.target : o.station;
+}
 
 /** Seconds a pair needs on station before its shadow is usable. */
 export const CALIBRATE_SECONDS = 3;

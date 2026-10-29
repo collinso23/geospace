@@ -15,6 +15,8 @@ export interface ViewState {
   ghost: ViewGhost | null;
   /** Draw the 3D grid in front of the camera. */
   grid: boolean;
+  /** Lines from each ship to its place while aiming a group move. */
+  slotLines: boolean;
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -83,7 +85,7 @@ export class GameView {
     this.landmarks.update(dt);
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
-    this.orders.update(state.gizmo, state.ghost, frame.units, frame.anomalies, state.selection, this.time);
+    this.orders.update(state.gizmo, state.ghost, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
     this.renderer.render(this.scene, this.camera);
   }
 

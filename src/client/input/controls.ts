@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Command, Vec3, ViewAngles } from '../../shared/protocol';
+import { DEFAULT_FORMATION, formationSlots, type FormationId } from '../../sim/formation';
 import { pairStations } from '../../sim/instruments/projection';
+import { UNIT_STATS } from '../../sim/units';
 import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
@@ -80,6 +82,8 @@ export interface ControlHooks {
  */
 export class Controls {
   readonly selection = new Set<string>();
+  /** How group moves place their ships. Only one formation exists yet; a picker comes with more. */
+  formation: FormationId = DEFAULT_FORMATION;
   readonly groups = new ControlGroups();
   selectedAnomaly: string | null = null;
   /** Ring buffer of raw input transitions — for diagnosing playtest glitches. */
@@ -282,10 +286,37 @@ export class Controls {
     return !!this.down || !!this.move || !!this.viewDrag;
   }
 
+  /**
+   * The move preview. It is drawn from where the ships are now, so a ship already flying
+   * carries it along; the destination itself only moves with the mouse.
+   */
   get gizmo(): MoveGizmo | null {
-    if (!this.move) return null;
     const m = this.move;
-    return { center: m.center, ground: m.ground, final: [m.ground[0], m.y0 + m.dy, m.ground[2]] };
+    if (!m) return null;
+    const c = this.selectedCenter() ?? m.center;
+    const final: Vec3 = [m.ground[0], m.y0 + m.dy, m.ground[2]];
+    return { center: c, ground: [m.ground[0], c[1], m.ground[2]], final, slots: this.slotsFor(final) };
+  }
+
+  /** The selected ships, in the order an order names them. */
+  private selectedUnits() {
+    const units = this.lastFrame?.units ?? [];
+    return [...this.selection].flatMap((id) => units.filter((u) => u.id === id));
+  }
+
+  /**
+   * Where each selected ship would end up: the formation the sim will use, run on the same
+   * view of the fleet (each other ship's resting place is in its order).
+   */
+  private slotsFor(target: Vec3): { from: Vec3; to: Vec3 }[] {
+    const ships = this.selectedUnits();
+    const others = (this.lastFrame?.units ?? []).filter((u) => !this.selection.has(u.id));
+    const slots = formationSlots(this.formation, {
+      ships: ships.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
+      target,
+      others: others.map((u) => ({ pos: u.order?.restAt ?? u.pos, radius: UNIT_STATS[u.kind].radius })),
+    });
+    return ships.map((u, i) => ({ from: u.ipos, to: slots[i] }));
   }
 
   /** Per-frame: keyboard panning and remembering the frame for picking. */
@@ -318,6 +349,8 @@ export class Controls {
     if (held('turnRight')) rig.rotate(turn, 0);
     if (held('zoomIn')) rig.zoom(-zoom);
     if (held('zoomOut')) rig.zoom(zoom);
+    // A moving group's readout keeps up with it, even while the mouse is still.
+    if (this.move) this.updateReadout();
   }
 
   /** Turn the camera with the mouse, at the player's speed and with their inversions. */
@@ -412,8 +445,9 @@ export class Controls {
   }
 
   private moveSelectionTo(target: Vec3): void {
-    if (this.selection.size === 0) return;
-    this.hooks.issue({ type: 'move', unitIds: [...this.selection], target });
+    const unitIds = this.selectedUnits().map((u) => u.id);
+    if (unitIds.length === 0) return;
+    this.hooks.issue({ type: 'move', unitIds, target, formation: this.formation });
   }
 
   private selectedCenter(): Vec3 | null {
@@ -462,10 +496,13 @@ export class Controls {
       return;
     }
     const y = m.y0 + m.dy;
-    const sign = m.dy >= 0 ? '+' : '−';
-    const climb = climbLabel(m.center, [m.ground[0], y, m.ground[2]]);
+    // Measured from where the ships are now.
+    const from = this.selectedCenter() ?? m.center;
+    const rise = Math.round(y - from[1]);
+    const sign = rise >= 0 ? '+' : '−';
+    const climb = climbLabel(from, [m.ground[0], y, m.ground[2]]);
     Object.assign(this.readout.style, { display: 'block', left: `${this.pointer.x + 18}px`, top: `${this.pointer.y + 14}px` });
-    this.readout.textContent = [`height ${Math.round(y)}  (${sign}${Math.abs(Math.round(m.dy))})`, climb].filter(Boolean).join('  ·  ');
+    this.readout.textContent = [`height ${Math.round(y)}  (${sign}${Math.abs(rise)})`, climb].filter(Boolean).join('  ·  ');
   }
 
   /** Z while aiming: put the destination at the selected anomaly's height. */

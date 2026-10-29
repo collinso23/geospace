@@ -22,6 +22,7 @@ import { createModel, revealFor } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
 import { unlockNotes, type GuideContext } from './fieldGuide';
+import { DEFAULT_FORMATION, FORMATIONS, formationSlots, isFormation } from './formation';
 import { measureDynamics } from './instruments/dynamicsProbe';
 import {
   CLEAR,
@@ -39,9 +40,9 @@ import {
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
-import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
+import { add3, dist3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
-import { CALIBRATE_SECONDS, UNIT_STATS, brake, steer, type Order, type Unit } from './units';
+import { CALIBRATE_SECONDS, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 
@@ -196,8 +197,10 @@ export class World {
     switch (cmd.type) {
       case 'move': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
+        if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x) && Math.abs(x) < BOUNDS))
           return 'target must be three finite numbers within sector bounds';
+        if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
         for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
         return null;
       }
@@ -247,14 +250,17 @@ export class World {
     switch (cmd.type) {
       case 'move': {
         const units = cmd.unitIds.map((id) => this.unit(id)!);
-        const center = scale3(units.reduce<Vec3>((s, u) => add3(s, u.pos), [0, 0, 0]), 1 / units.length);
-        for (const u of units) {
+        // The formation places each ship, clear of where every other ship will come to rest.
+        // The HUD's move preview runs the same function on the same view of the fleet.
+        const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
+          ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
+          target: cmd.target,
+          others: this.units.filter((u) => !cmd.unitIds.includes(u.id)).map((u) => ({ pos: restPoint(u), radius: UNIT_STATS[u.kind].radius })),
+        });
+        units.forEach((u, i) => {
           this.cancel(u);
-          // Keep the group's shape, compressed so it doesn't sprawl.
-          let offset = scale3(sub3(u.pos, center), 0.6);
-          if (len3(offset) > 30) offset = scale3(norm3(offset), 30);
-          u.order = { type: 'move', target: add3(cmd.target, units.length > 1 ? offset : [0, 0, 0]) };
-        }
+          u.order = { type: 'move', target: slots[i] };
+        });
         this.emit('order_issued', `${names(units)}: move.`, { unitIds: cmd.unitIds });
         return;
       }

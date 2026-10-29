@@ -15,7 +15,7 @@ const r3 = (v: Vec3): Vec3 => [round(v[0], 3), round(v[1], 3), round(v[2], 3)];
 function orderView(u: Unit): OrderView | null {
   const o = u.order;
   if (!o) return null;
-  if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), progress: 0 };
+  if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), restAt: r3(o.target), progress: 0 };
   if (o.type === 'pair') {
     const cal = Math.round(CALIBRATE_SECONDS * TICK_HZ);
     return {
@@ -23,6 +23,7 @@ function orderView(u: Unit): OrderView | null {
       phase: o.phase,
       anomalyId: o.anomalyId,
       view: { ...o.view },
+      restAt: r3(o.station),
       progress: o.phase === 'calibrating' ? round(Math.min(1, o.ticks / cal), 3) : o.phase === 'live' ? 1 : 0,
     };
   }
@@ -32,6 +33,7 @@ function orderView(u: Unit): OrderView | null {
     type: o.type,
     phase: o.phase,
     anomalyId: o.anomalyId,
+    restAt: r3(o.station),
     progress: o.phase === 'measuring' ? round(Math.min(1, o.ticks / need), 3) : 0,
   };
 }

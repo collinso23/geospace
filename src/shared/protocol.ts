@@ -17,7 +17,8 @@ export interface ViewAngles {
 }
 
 export type Command =
-  | { type: 'move'; unitIds: string[]; target: Vec3 }
+  /** Absent formation: the default, even spacing (src/sim/formation.ts). */
+  | { type: 'move'; unitIds: string[]; target: Vec3; formation?: FormationId }
   | { type: 'stop'; unitIds: string[] }
   /** quick (default): short, from standoff. deep: closer and longer — hears faint directions. */
   | { type: 'scan'; unitId: string; anomalyId: string; depth?: 'quick' | 'deep' }
@@ -35,11 +36,16 @@ export type Command =
 
 export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring';
 
+/** How a group move places its ships (src/sim/formation.ts). */
+export type FormationId = 'even';
+
 export interface OrderView {
   type: Command['type'];
   phase: OrderPhase;
   anomalyId?: string;
   target?: Vec3;
+  /** Where the ship comes to rest under this order (a move's slot, an instrument's station); formations keep clear of it. */
+  restAt?: Vec3;
   view?: ViewAngles;
   /** 0..1 progress of the measuring / calibrating phase (0 while travelling). */
   progress: number;

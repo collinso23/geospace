@@ -155,7 +155,7 @@ function loop(now: number): void {
     controls.tick(frame, dt);
     view.render(
       frame,
-      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, ghost: controls.viewGhost, grid: settings.flag('view.spaceGrid') },
+      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, ghost: controls.viewGhost, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines') },
       dt,
     );
     recorder.sample(now, view.rig, controls.heldInput());
