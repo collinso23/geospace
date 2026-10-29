@@ -78,7 +78,7 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 | Slot | Good when | Otherwise (weak), with reason |
 |---|---|---|
 | Dimension | the scan reached full sensitivity (deep) | "a quick scan can't hear directions fainter than X%" |
-| Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "N points overlapped from this angle" / "parts nearly overlap" |
+| Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "some points overlap from this angle" (never how many) / "parts nearly overlap" |
 | Shadow, continuous | clarity ≥ 0.8 **and** watched ≥ 50 s | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
 

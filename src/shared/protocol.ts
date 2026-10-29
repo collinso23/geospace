@@ -82,8 +82,8 @@ export interface ProjectionFeed {
   edges?: number[];
   /** Set when this is the live preview from a pair on station, not a captured shadow. */
   live?: boolean;
-  /** Point indices that overlap another point in this view. */
-  merged?: number[];
+  /** Seen points (indices into `points`) that hide more than one of the object's points in this view. */
+  stacked?: number[];
   observationId?: string;
 }
 
@@ -197,8 +197,8 @@ export interface ProjectionObservation extends ObservationBase {
   view: ViewAngles;
   /** 0..1 clarity of the view this shadow was captured from. */
   clarity: number;
-  /** How many points overlapped another in this view. */
-  mergedPoints: number;
+  /** How many seen points hid more than one of the object's points in this view (the amber dots). */
+  stackedSpots: number;
   /** Seconds the pair had been watching from this view when it captured. */
   watchedSeconds: number;
   structure: StructureReading;

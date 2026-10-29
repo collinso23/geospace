@@ -1,6 +1,6 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
-import { castShadow, shadowClarity, viewBasis } from './instruments/projection';
+import { castSeen, castShadow, seenShadow, shadowClarity, viewBasis } from './instruments/projection';
 import { entryState, pooledEvidence, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, UNIT_STATS, type Unit } from './units';
@@ -50,8 +50,10 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   const s = an.model.structure();
   const c = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);
   pair.clarity = c.clarity;
-  if (shadow.kind === 'discrete') pair.apparentPoints = new Set(c.clusters).size;
-  return { pair, feed: { ...shadow, live: true, merged: c.merged } };
+  // Only what the view shows leaves the sim: overlapping points arrive as one.
+  const seen = seenShadow(shadow, c.clusters);
+  if (shadow.kind === 'discrete') pair.apparentPoints = seen.points.length / 3;
+  return { pair, feed: { ...seen, live: true } };
 }
 
 export function buildSnapshot(world: World, speed: number): Snapshot {
@@ -93,7 +95,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     if (live?.feed) {
       view.projection = live.feed;
     } else if (an.basis && an.projectionObservationId) {
-      view.projection = { ...castShadow(an.model, an.basis), observationId: an.projectionObservationId };
+      view.projection = { ...castSeen(an.model, an.basis), observationId: an.projectionObservationId };
     }
     if (an.discovery) view.discoveryId = an.discovery.id;
     found.push({ order: an.foundOrder, view });

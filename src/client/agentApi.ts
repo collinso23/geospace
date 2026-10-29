@@ -32,7 +32,8 @@ Act (all orders are high-level and take game time):
   order({type:'capture', anomalyId})              record the live pair's current shadow
   order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   shortcut: view from
                                                  where the scouts are, capture once
-  Shadows are counted as seen: points that overlap from a view count as one. Clarity 0..1
+  Shadows arrive as seen: points that overlap from a view are one point (shadow.stacked lists
+  those spots), in the live view and in captures alike. Clarity 0..1
   says how cleanly a view separates the parts, measured against the shadow's own spacing;
   0.8 or more shows as clear on the meter, and about one random view in three gets there.
   A crowded view can mislead: a moving path may seem to close when it doesn't. A path also
@@ -113,7 +114,7 @@ export function installAgentApi(deps: AgentDeps): void {
               : null,
             pair: a.pair ?? null,
             shadow: a.projection
-              ? { kind: a.projection.kind, live: !!a.projection.live, points: a.projection.points, edges: a.projection.edges ?? null, overlapping: a.projection.merged ?? [] }
+              ? { kind: a.projection.kind, live: !!a.projection.live, points: a.projection.points, edges: a.projection.edges ?? null, stacked: a.projection.stacked ?? [] }
               : null,
           };
         }),

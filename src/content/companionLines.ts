@@ -21,9 +21,9 @@ export const LINES = {
     k > 3
       ? `The Analyzer finds variance in ${numberWord(k)} independent directions. Our space has three. Everything you will see of this is a shadow.`
       : `The Analyzer finds variance in ${numberWord(k)} directions. Nothing beyond our three — yet.`,
-  projectionDiscrete: (v: number, e: number, regular: boolean, overlapped: number) =>
-    overlapped > 0
-      ? `The scouts counted ${v} points — but ${overlapped} of them sat on top of each other from that angle. A shadow can hide parts of a thing. Swing the pair and look again.`
+  projectionDiscrete: (v: number, e: number, regular: boolean, stacked: boolean) =>
+    stacked
+      ? `The scouts counted ${v} points — but some of them sat on top of each other from that angle. A shadow can hide parts of a thing. Swing the pair and look again.`
       : `The scouts caught a clean shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
   pairLive:
     'The scouts are on station; what you see now is the live shadow. {Mouse:swingView} on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press {key:capture} when the parts stand clear. The strip under the meter shows whether you are getting warmer.',

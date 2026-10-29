@@ -121,6 +121,53 @@ export interface ShadowReading {
   clarity: number;
   /** Point indices that merged with another point in this view. */
   merged: number[];
+  /** For each point, the stack it falls in (discrete only): see `seenShadow`. */
+  clusters: number[];
+}
+
+/** A shadow as the observer sees it. `stacked`: the seen points that hide more than one of the object's. */
+export interface SeenShadow extends Shadow {
+  stacked: number[];
+}
+
+/**
+ * The shadow as an observer can see it, and all that ever leaves the sim. Points that
+ * overlap from this view arrive as one (at their middle); edges are re-pointed to them, and
+ * edges inside a stack or seen twice drop out, so the counts are the ones the pair reads.
+ * Continuous shadows pass through unchanged.
+ */
+export function seenShadow(shadow: Shadow, clusters: number[]): SeenShadow {
+  if (shadow.kind !== 'discrete') return { ...shadow, stacked: [] };
+  const index = new Map<number, number>();
+  const members: number[][] = [];
+  clusters.forEach((root, i) => {
+    let k = index.get(root);
+    if (k === undefined) {
+      k = members.length;
+      index.set(root, k);
+      members.push([]);
+    }
+    members[k].push(i);
+  });
+  const points = members.flatMap((m) => [0, 1, 2].map((c) => round(m.reduce((s, i) => s + shadow.points[i * 3 + c], 0) / m.length, 4)));
+  const seen = new Set<string>();
+  const edges: number[] = [];
+  const e = shadow.edges ?? [];
+  for (let k = 0; k < e.length; k += 2) {
+    const a = index.get(clusters[e[k]])!, b = index.get(clusters[e[k + 1]])!;
+    if (a === b) continue;
+    const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    edges.push(a, b);
+  }
+  return { kind: 'discrete', points, edges, stacked: members.flatMap((m, k) => (m.length > 1 ? [k] : [])) };
+}
+
+/** Cast a shadow and keep only what the view shows. */
+export function castSeen(model: AnomalyModel, basis: number[][]): SeenShadow {
+  const shadow = castShadow(model, basis);
+  return shadow.kind === 'discrete' ? seenShadow(shadow, shadowClarity(shadow).clusters) : { ...shadow, stacked: [] };
 }
 
 /**
@@ -203,6 +250,7 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
       reading: { kind: 'discrete', vertexCount: new Set(clusters).size, edgeCount: seen.size, edgeCV, regular: edgeCV < 0.05 },
       clarity,
       merged,
+      clusters,
     };
   }
   // Only what was watched counts: a loop slower than the watch can't be seen to close.
@@ -222,5 +270,6 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
     reading: { kind: 'continuous', periodicityResidual: round(residual, 4), nonRepeating: residual > 0.05 },
     clarity,
     merged,
+    clusters,
   };
 }

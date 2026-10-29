@@ -35,6 +35,9 @@ The command log, together with the seed, is the save.
 - **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
   live projection feed with the pair's clarity, watch time and the last 30 s of clarity
   history, bearing-only signals).
+- **Shadows carry only what can be seen,** live and captured alike: points that overlap from
+  the view arrive as one point (listed in `stacked`), with edges re-pointed and doubles
+  dropped. Nothing the view hides leaves the sim.
 - **Every snapshot also carries the logbook:** entries (sightings the player filed as one
   thing) with pooled evidence, contradictions and state, plus counts seen / completed. Never
   how many sightings or objects exist.

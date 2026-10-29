@@ -31,6 +31,7 @@ import {
   castShadow,
   pairStations,
   readShadow,
+  seenShadow,
   shadowClarity,
   viewBasis,
   viewFrom,
@@ -502,11 +503,13 @@ export class World {
     const sr = readShadow(an.model, shadow, q, forkRng(this.seed, 'obs/' + id), watchedTicks);
     const confidence = round(q * (0.3 + 0.7 * sr.clarity), 3);
     const reading = sr.reading;
+    // The record keeps the shadow as seen: what the view hid is not in it.
+    const seen = seenShadow(shadow, sr.clusters);
     const obs: ProjectionObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [leader.id, follower.id], quality: q,
       instrument: 'projection', baseline: round(dist3(leader.pos, follower.pos), 2), view: { ...o.view },
-      clarity: sr.clarity, mergedPoints: sr.merged.length, watchedSeconds, structure: reading,
-      kind: shadow.kind, points: shadow.points, edges: shadow.edges,
+      clarity: sr.clarity, stackedSpots: seen.stacked.length, watchedSeconds, structure: reading,
+      kind: seen.kind, points: seen.points, edges: seen.edges,
     };
     if (release) {
       leader.order = null;
@@ -516,7 +519,7 @@ export class World {
     an.projectionObservationId = id;
     const reasons: string[] = [];
     if (reading.kind === 'discrete') {
-      if (sr.merged.length > 0) reasons.push(`${sr.merged.length} points overlapped from this angle — some parts may be hidden behind others`);
+      if (seen.stacked.length > 0) reasons.push('some points overlap from this angle — parts may be hidden behind others');
       else if (sr.clarity < CLEAR) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
     } else {
       if (watchedSeconds < WATCH_SECONDS)
@@ -532,7 +535,7 @@ export class World {
     const text =
       reading.kind === 'discrete'
         ? `Parallax pair → ${an.designation}: ${reading.vertexCount} distinct points, ${reading.edgeCount} edges seen; ${clarity}` +
-          (sr.merged.length > 0 ? ` — ${sr.merged.length} points overlapped in this view.` : '.')
+          (seen.stacked.length > 0 ? ' — some points overlapped in this view.' : '.')
         : `Parallax pair → ${an.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
     this.record(obs, an, text);
   }

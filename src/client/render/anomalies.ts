@@ -141,11 +141,11 @@ export class AnomalyLayer {
           const vp = v.verts!.geometry.attributes.position as THREE.BufferAttribute;
           for (let i = 0; i < p.points.length; i++) (vp.array as Float32Array)[i] = p.points[i] * r;
           vp.needsUpdate = true;
-          // Points that overlap another point in this view glow amber: the view hides them.
+          // Points that hide others from this view glow amber.
           const vc = v.verts!.geometry.attributes.color as THREE.BufferAttribute;
-          const merged = new Set(p.merged ?? []);
+          const stacked = new Set(p.stacked ?? []);
           for (let i = 0; i < vc.count; i++) {
-            if (merged.has(i)) vc.setXYZ(i, 1, 0.55, 0.25);
+            if (stacked.has(i)) vc.setXYZ(i, 1, 0.55, 0.25);
             else vc.setXYZ(i, 1, 1, 1);
           }
           vc.needsUpdate = true;

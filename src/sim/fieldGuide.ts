@@ -127,7 +127,7 @@ const NOTES: NoteDef[] = [
       const p = pairUp(
         c,
         shadows(c),
-        (a) => a.structure.kind === 'discrete' && a.mergedPoints > 0,
+        (a) => a.structure.kind === 'discrete' && a.stackedSpots > 0,
         (a, b) => a.structure.kind === 'discrete' && b.structure.kind === 'discrete' && b.structure.vertexCount > a.structure.vertexCount,
       );
       if (!p) return null;
