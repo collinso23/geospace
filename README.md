@@ -29,7 +29,8 @@ npm run build
   landmarks for orientation. The map orbits freely: WASD pans, R and F rise and sink, Q and E
   turn, and T and G snap the view (press again to go back). Number keys recall control groups
   (Ctrl + number sets one, Shift + number adds, Alt + number removes). Holding Shift previews a
-  move; right-drag then sets its height. Every key can be rebound (Settings, or K).
+  move; right-drag then sets its height. Every key and mouse button can be rebound, and the
+  mouse's back and forward buttons can stand in for keys (Settings, or K).
 - **A configurable interface.** Every panel and window can be dragged by its title bar, resized
   from any edge or corner and folded (double-click the title); the layout is remembered in this
   browser. The Panels menu shows or hides panels, locks the layout or resets it. Settings holds

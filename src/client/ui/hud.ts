@@ -264,12 +264,12 @@ export class Hud {
       controls.heightDrag
         ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly'
         : controls.shiftPreview
-          ? 'Right-press where to go, then drag up or down for height and release · let go of Shift to cancel'
+          ? 'Press the {button:heightMove} where to go, then drag up or down for height and release · let go of {pmod:movePreview} to cancel'
           : controls.gizmo
-          ? 'Move: aim on the disc · wheel or Shift-drag for height · {key:matchHeight}: match the selected anomaly · click to commit · right-click cancels'
+          ? 'Move: aim on the disc · wheel or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
           : controls.selection.size > 0
-            ? '{key:moveMode} move · right-click quick move · hold Shift: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
-            : 'Click or drag to select ships · right-drag turn · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
+            ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
+            : '{Mouse:select} or {mouse:boxSelect} to select ships · {mouse:orbit}: turn · {mouse:pan}: pan · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
     );
     if (this.hint.body.textContent !== hint) this.hint.body.textContent = hint;
     if (this.openPlateId) this.refreshPlate();
@@ -301,7 +301,7 @@ export class Hud {
           // A group badge on the card takes this ship out of that group.
           const badge = (e.target as HTMLElement).closest<HTMLElement>('.groups .key');
           if (badge) controls.removeFromGroup(Number(badge.dataset.n), u.id);
-          else controls.select([u.id], e.shiftKey);
+          else controls.select([u.id], keymap.pointerHeld('selectAdd', e));
         };
         c.ondblclick = (e) => {
           if (!(e.target as HTMLElement).closest('.groups')) controls.focusUnits([u.id], true, 'fleet card');
@@ -479,7 +479,7 @@ export class Hud {
     p.querySelector('.sv-history')!.innerHTML = historyStrip(pair?.history ?? [], this.deps.store.latest?.tick ?? 0);
     if (!pair) {
       state.textContent = 'no pair';
-      hint.textContent = '“Hold view” brings the scouts. Then drag on the anomaly to swing them around it.';
+      hint.textContent = keymap.fill('“Hold view” brings the scouts. Then {mouse:swingView} on the anomaly to swing them around it.');
       return;
     }
     if (pair.phase === 'travel') {
@@ -495,7 +495,7 @@ export class Hud {
       pair.phase === 'calibrating'
         ? 'Holding still to calibrate…'
         : pair.clarity < CLEAR / 2
-          ? 'Parts crowd together from here (amber). Drag the anomaly or nudge the view; wheel while dragging rolls. The strip below shows whether you are getting warmer.'
+          ? keymap.fill('Parts crowd together from here (amber). {Mouse:swingView} on the anomaly or nudge the view; the wheel rolls while you drag. The strip below shows whether you are getting warmer.')
           : pair.clarity >= CLEAR
             ? keymap.fill(path ? 'A clean view. A moving path needs time to show whether it returns; hold it, then capture ({key:capture}).' : 'A clean view. Capture it ({key:capture}).')
             : 'Getting clearer. A cleaner view makes stronger evidence; a crowded one can mislead.';
@@ -846,19 +846,22 @@ export class Hud {
   openHelp(): void {
     const k = (a: Parameters<typeof keymap.label>[0]) => keymap.label(a);
     const m = (r: ModifierRole) => modifierLabel(keymap.modifier(r));
+    const f = (text: string) => keymap.fill(text);
     const box = h('div', 'list help');
     box.innerHTML = `
       <h2>How to play</h2>
       <p class="muted">Fly instrument ships to distortions, gather three kinds of evidence, and let the rules classify what you found. Each classification draws a plate from your measurements.</p>
       <table>
-        <tr><td>Left click / drag</td><td>select ships (Shift adds) · select an anomaly</td></tr>
-        <tr><td>Right drag · ${k('turnLeft')} / ${k('turnRight')}</td><td>turn the camera</td></tr>
+        <tr><td>${f('{Mouse:select} · {mouse:boxSelect}')}</td><td>${f('select ships ({pmod:selectAdd} adds) · select an anomaly')}</td></tr>
+        <tr><td>${f('{Mouse:focusClick}')}</td><td>bring the camera to a ship or an anomaly</td></tr>
+        <tr><td>${f('{Mouse:orbit}')} · ${k('turnLeft')} / ${k('turnRight')}</td><td>turn the camera</td></tr>
         <tr><td>Wheel</td><td>zoom from one hull out to the sector map</td></tr>
-        <tr><td>Middle drag · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
+        <tr><td>${f('{Mouse:pan}')} · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
+        <tr><td>${f('{Mouse:swingView} on an anomaly')}</td><td>swing its parallax pair around it · the wheel rolls the baseline while you drag</td></tr>
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
-        <tr><td>${k('moveMode')}</td><td>3D move: aim on the disc, wheel or Shift-drag for height, ${k('matchHeight')} matches the selected anomaly, click to commit</td></tr>
-        <tr><td>Right click</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
-        <tr><td>Hold Shift · right drag</td><td>move with height: Shift shows where you'd go; right-press there, drag up or down, release</td></tr>
+        <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, wheel or {pmod:movePreview}-drag for height, ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit`)}</td></tr>
+        <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
+        <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f("move with height: {pmod:movePreview} shows where you'd go; press the {button:heightMove} there, drag up or down, release")}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
         <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
@@ -866,6 +869,7 @@ export class Hud {
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
+        <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>
         <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>
       <p><button class="help-keys">Settings and keys (${k('settings')})</button></p>

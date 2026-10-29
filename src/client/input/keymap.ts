@@ -1,7 +1,8 @@
 /**
- * Every keyboard action, its default keys, and the player's rebinds (saved in the
- * browser). Bindings are physical key codes (KeyboardEvent.code), so the defaults sit in
- * the same place on any layout and Shift can't change which key was released.
+ * Every keyboard and mouse action, its defaults, and the player's rebinds (saved in the
+ * browser). Key bindings are physical key codes (KeyboardEvent.code), so the defaults sit in
+ * the same place on any layout and Shift can't change which key was released. The mouse's
+ * back and forward buttons can be bound like keys ("Mouse3", "Mouse4").
  */
 
 type GroupDigit = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -86,18 +87,64 @@ export const MODIFIER_ROLES: readonly { id: ModifierRole; label: string; default
 
 export const modifierLabel = (m: Modifier): string => (m === 'Control' ? 'Ctrl' : m);
 
+/** What a modifier does with the mouse. Both may share one key: they work on different buttons. */
+export type PointerRole = 'selectAdd' | 'movePreview';
+export const POINTER_ROLES: readonly { id: PointerRole; label: string; defaults: Modifier }[] = [
+  { id: 'selectAdd', label: 'Hold to add to the selection (click or box)', defaults: 'Shift' },
+  { id: 'movePreview', label: 'Hold to preview a move; press the height-move button there and drag for height', defaults: 'Shift' },
+];
+
+/** Mouse buttons, by PointerEvent.button. */
+export const BUTTON_NAMES = ['left', 'middle', 'right', 'back', 'forward'] as const;
+
+export type MouseAction = 'select' | 'boxSelect' | 'swingView' | 'order' | 'orbit' | 'pan' | 'heightMove' | 'focusClick';
+
+export interface MouseActionInfo {
+  id: MouseAction;
+  label: string;
+  gesture: 'click' | 'drag' | 'double';
+  /**
+   * Actions of one kind can't share a button; different kinds can. A click and a drag share
+   * one (right: order on a click, turn on a drag), as do a plain drag and a drag that only
+   * starts on a live anomaly or with the move-preview modifier held.
+   */
+  kind: 'click' | 'drag' | 'swing' | 'height' | 'double';
+  defaults: number;
+}
+
+export const MOUSE_ACTIONS: readonly MouseActionInfo[] = [
+  { id: 'select', label: 'Select a ship or an anomaly · confirm a 3D move', gesture: 'click', kind: 'click', defaults: 0 },
+  { id: 'boxSelect', label: 'Box-select ships', gesture: 'drag', kind: 'drag', defaults: 0 },
+  { id: 'swingView', label: 'Swing a parallax pair around its anomaly (press on the anomaly)', gesture: 'drag', kind: 'swing', defaults: 0 },
+  { id: 'order', label: 'Order: move here, or deploy on an anomaly · cancel a 3D move', gesture: 'click', kind: 'click', defaults: 2 },
+  { id: 'orbit', label: 'Turn the camera', gesture: 'drag', kind: 'drag', defaults: 2 },
+  { id: 'pan', label: 'Pan the camera', gesture: 'drag', kind: 'drag', defaults: 1 },
+  { id: 'heightMove', label: 'Move with height (with the move-preview modifier held)', gesture: 'drag', kind: 'height', defaults: 2 },
+  { id: 'focusClick', label: 'Focus the camera on a ship or anomaly', gesture: 'double', kind: 'double', defaults: 0 },
+];
+
+/** "right" → "right-click" / "right-drag" / "double right-click"; unbound → "unbound". */
+export function mouseGestureLabel(info: MouseActionInfo, button: number): string {
+  const b = BUTTON_NAMES[button];
+  if (!b) return 'unbound';
+  if (info.gesture === 'double') return b === 'left' ? 'double-click' : `double ${b}-click`;
+  return `${b}-${info.gesture}`;
+}
+
 /** Each action has this many key slots. */
 export const SLOTS = 2;
 
 /**
- * Modifiers stay modifiers (Shift adds to a selection and sets height; the control-group
- * modifiers are chosen separately); they can't be bound to actions.
+ * Modifiers stay modifiers (their roles are chosen separately), and the left, middle and
+ * right buttons belong to the mouse actions; none of them can be bound to a key action.
  */
-const RESERVED = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight']);
+const RESERVED = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'Mouse0', 'Mouse1', 'Mouse2']);
 
 const STORAGE_KEY = 'geometrica.keys';
-/** Where the modifier choices sit inside the saved bindings. */
+/** Where the modifier choices and mouse bindings sit inside the saved bindings. */
 const MODIFIER_KEY = '@modifiers';
+const POINTER_KEY = '@pointer';
+const MOUSE_KEY = '@mouse';
 
 const NAMED: Record<string, string> = {
   Space: 'Space', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: 'Backspace', Delete: 'Delete',
@@ -106,6 +153,7 @@ const NAMED: Record<string, string> = {
   Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Backquote: '`', CapsLock: 'Caps Lock',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
   Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'Page Up', PageDown: 'Page Down',
+  Mouse3: 'Mouse back', Mouse4: 'Mouse forward',
 };
 
 /** "KeyW" → "W", "Digit1" → "1", "BracketLeft" → "[". */
@@ -123,6 +171,9 @@ export class Keymap {
   private readonly byCode = new Map<string, Action>();
   private readonly listeners: (() => void)[] = [];
   private readonly modifiers = new Map<ModifierRole, Modifier>();
+  private readonly pointerModifiers = new Map<PointerRole, Modifier>();
+  /** Mouse action → button (-1: unbound). */
+  private readonly mouse = new Map<MouseAction, number>();
 
   constructor() {
     this.load();
@@ -148,11 +199,67 @@ export class Keymap {
     return keys.length ? keys.map(codeLabel).join(' / ') : 'unbound';
   }
 
-  /** Replace {key:action} and {mod:role} tokens in UI text with the current bindings. */
+  /**
+   * Replace binding tokens in UI text with the current bindings: {key:action}, {mod:role}
+   * (control groups), {pmod:role} (mouse modifiers), {mouse:action} ("right-drag"; {Mouse:…}
+   * capitalised) and {button:action} ("right button").
+   */
   fill(text: string): string {
     return text
       .replace(/\{key:(\w+)\}/g, (_, a: string) => this.keysFor(a as Action).map(codeLabel)[0] ?? 'unbound')
-      .replace(/\{mod:(\w+)\}/g, (_, r: string) => modifierLabel(this.modifier(r as ModifierRole)));
+      .replace(/\{mod:(\w+)\}/g, (_, r: string) => modifierLabel(this.modifier(r as ModifierRole)))
+      .replace(/\{pmod:(\w+)\}/g, (_, r: string) => modifierLabel(this.pointerModifier(r as PointerRole)))
+      .replace(/\{([Mm])ouse:(\w+)\}/g, (_, m: string, a: string) => {
+        const label = this.mouseLabel(a as MouseAction);
+        return m === 'M' ? label[0].toUpperCase() + label.slice(1) : label;
+      })
+      .replace(/\{button:(\w+)\}/g, (_, a: string) => `${BUTTON_NAMES[this.mouseButton(a as MouseAction)] ?? 'unbound'} button`);
+  }
+
+  // ---------------------------------------------------------------- mouse
+
+  /** The button bound to a mouse action; -1 when it has none. */
+  mouseButton(action: MouseAction): number {
+    return this.mouse.get(action) ?? -1;
+  }
+
+  /** "right-drag", "double-click"… for display; "unbound" when it has no button. */
+  mouseLabel(action: MouseAction): string {
+    const info = MOUSE_ACTIONS.find((m) => m.id === action);
+    return info ? mouseGestureLabel(info, this.mouseButton(action)) : 'unbound';
+  }
+
+  /**
+   * Bind a mouse action to a button. Actions of one kind can't share a button, so one that
+   * had it is left without a button; it is returned so the menu can say so.
+   */
+  bindMouse(action: MouseAction, button: number): MouseAction | null {
+    const kind = MOUSE_ACTIONS.find((m) => m.id === action)!.kind;
+    const previous = MOUSE_ACTIONS.find((m) => m.id !== action && m.kind === kind && this.mouseButton(m.id) === button)?.id ?? null;
+    if (previous) this.mouse.set(previous, -1);
+    this.mouse.set(action, button);
+    this.changed();
+    return previous;
+  }
+
+  unbindMouse(action: MouseAction): void {
+    this.mouse.set(action, -1);
+    this.changed();
+  }
+
+  pointerModifier(role: PointerRole): Modifier {
+    return this.pointerModifiers.get(role) ?? 'Shift';
+  }
+
+  /** Is this mouse role's modifier held during the event? */
+  pointerHeld(role: PointerRole, e: { ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): boolean {
+    const m = this.pointerModifier(role);
+    return m === 'Control' ? e.ctrlKey : m === 'Shift' ? e.shiftKey : e.altKey;
+  }
+
+  setPointerModifier(role: PointerRole, m: Modifier): void {
+    this.pointerModifiers.set(role, m);
+    this.changed();
   }
 
   modifier(role: ModifierRole): Modifier {
@@ -206,6 +313,8 @@ export class Keymap {
   reset(): void {
     for (const a of ACTIONS) this.bindings.set(a.id, padded(a.defaults));
     for (const r of MODIFIER_ROLES) this.modifiers.set(r.id, r.defaults);
+    for (const r of POINTER_ROLES) this.pointerModifiers.set(r.id, r.defaults);
+    for (const m of MOUSE_ACTIONS) this.mouse.set(m.id, m.defaults);
     this.changed();
   }
 
@@ -221,7 +330,15 @@ export class Keymap {
   private changed(): void {
     this.index();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...Object.fromEntries(this.bindings), [MODIFIER_KEY]: Object.fromEntries(this.modifiers) }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...Object.fromEntries(this.bindings),
+          [MODIFIER_KEY]: Object.fromEntries(this.modifiers),
+          [POINTER_KEY]: Object.fromEntries(this.pointerModifiers),
+          [MOUSE_KEY]: Object.fromEntries(this.mouse),
+        }),
+      );
     } catch {
       /* best-effort: the binds still work for this session */
     }
@@ -259,6 +376,20 @@ export class Keymap {
       this.modifiers.set(r.id, m);
       used.add(m);
     }
+    const pointer = (saved[POINTER_KEY] ?? {}) as Record<string, unknown>;
+    for (const r of POINTER_ROLES) {
+      const m = pointer[r.id] as Modifier;
+      this.pointerModifiers.set(r.id, MODIFIERS.includes(m) ? m : r.defaults);
+    }
+    // Saved mouse buttons win (one per kind); actions never saved take their default if it is free.
+    const mouse = (saved[MOUSE_KEY] ?? {}) as Record<string, unknown>;
+    this.mouse.clear();
+    const taken = (kind: string, b: number) => b >= 0 && MOUSE_ACTIONS.some((x) => x.kind === kind && this.mouse.get(x.id) === b);
+    for (const m of MOUSE_ACTIONS) {
+      const b = mouse[m.id];
+      if (typeof b === 'number' && Number.isInteger(b) && b >= -1 && b < BUTTON_NAMES.length && !taken(m.kind, b)) this.mouse.set(m.id, b);
+    }
+    for (const m of MOUSE_ACTIONS) if (!this.mouse.has(m.id)) this.mouse.set(m.id, taken(m.kind, m.defaults) ? -1 : m.defaults);
     this.index();
   }
 

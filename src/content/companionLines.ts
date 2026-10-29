@@ -8,15 +8,15 @@ export const COMPANION_NAME = 'Lens';
 export const LINES = {
   intro: [
     'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
-    'Right-drag or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
-    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. Click to commit. Right-click is a quick move at the same height; hold Shift to see where you would go, then right-drag up or down to choose the height.',
+    '{Mouse:orbit} or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
+    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. {Mouse:select} to commit. {Mouse:order} is a quick move at the same height; hold {pmod:movePreview} to see where you would go, then press the {button:heightMove} there and drag up or down to choose the height.',
   ],
   firstSignal:
     'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',
   detected: (designation: string) =>
     `${designation} resolved. Perception proposes; it does not decide. Three kinds of evidence settle what a thing is: how many directions it spans, the shape of its shadow, and how it moves.`,
   detectedTip:
-    'Select the contact to open its evidence panel — or select ships and right-click it. Each ship deploys its own instrument; the scouts always work as a pair.',
+    'Select the contact to open its evidence panel — or select ships and {mouse:order} it. Each ship deploys its own instrument; the scouts always work as a pair.',
   spatial: (k: number) =>
     k > 3
       ? `The Analyzer finds variance in ${numberWord(k)} independent directions. Our space has three. Everything you will see of this is a shadow.`
@@ -26,7 +26,7 @@ export const LINES = {
       ? `The scouts counted ${v} points — but ${overlapped} of them sat on top of each other from that angle. A shadow can hide parts of a thing. Swing the pair and look again.`
       : `The scouts caught a clean shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
   pairLive:
-    'The scouts are on station; what you see now is the live shadow. Drag on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press {key:capture} when the parts stand clear.',
+    'The scouts are on station; what you see now is the live shadow. {Mouse:swingView} on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press {key:capture} when the parts stand clear. The strip under the meter shows whether you are getting warmer.',
   projectionContinuous: (nonRepeating: boolean) =>
     nonRepeating
       ? 'Not a solid — a path. In this shadow, no stretch of it came back to repeat itself.'

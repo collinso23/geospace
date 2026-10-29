@@ -7,12 +7,15 @@ import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 import { settings } from '../ui/framework/settings';
 import { ControlGroups } from './groups';
-import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action } from './keymap';
+import { ACTIONS, HELD, MOUSE_ACTIONS, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
 
 // Drag distance, the right-click order time and the group double-press time are settings
 // (Mouse): see src/client/ui/framework/settings.ts.
 /** PointerEvent.button → bit in PointerEvent.buttons. */
-const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2 };
+const BUTTON_BIT: Record<number, number> = { 0: 1, 1: 4, 2: 2, 3: 8, 4: 16 };
+/** Two clicks of the focus button this close together are a double-click. */
+const DOUBLE_CLICK_MS = 400;
+const button = (a: MouseAction) => keymap.mouseButton(a);
 const INPUT_LOG_SIZE = 300;
 /** Wheel events closer together than this are one burst in the input log. */
 const WHEEL_BURST_GAP_MS = 250;
@@ -52,11 +55,12 @@ export interface ControlHooks {
 }
 
 /**
- * Mouse and keyboard → selection, camera, and high-level orders. Keys come from the
- * keymap and can be rebound; the mouse is fixed:
- *   Left: select / box-select / confirm move.  Right-drag: orbit.  Right-click: order.
- *   Hold Shift: preview a move; right-drag then sets its height.  Middle-drag: pan.
- *   Wheel: zoom ship ↔ map.
+ * Mouse and keyboard → selection, camera, and high-level orders. Keys, mouse buttons and
+ * the mouse modifiers all come from the keymap and can be rebound. By default:
+ *   Left: select / box-select / swing a pair (on its anomaly) / confirm move; double: focus.
+ *   Right-click: order.  Right-drag: orbit.  Middle-drag: pan.
+ *   Hold Shift: preview a move; a right-press there and a drag sets its height.
+ *   Wheel: zoom ship ↔ map (rolls a pair's baseline while swinging; sets height in move mode).
  */
 export class Controls {
   readonly selection = new Set<string>();
@@ -87,6 +91,7 @@ export class Controls {
   private viewport = '';
   private hadFocus = false;
   private lastGroupTap = { n: 0, t: 0 };
+  private lastClick: { button: number; t: number; x: number; y: number } | null = null;
   private overCanvas = false;
 
   constructor(
@@ -140,14 +145,16 @@ export class Controls {
       this.noteWheel(e, 'zoom');
       this.view.rig.zoom(e.deltaY * settings.num('camera.zoomSpeed') * (settings.flag('camera.invertZoom') ? -1 : 1));
     }, { passive: false });
-    canvas.addEventListener('dblclick', (e) => {
-      const hit = this.pick(e.clientX, e.clientY);
-      if (hit?.type === 'unit') this.focusUnits([hit.id], true, 'double-click');
-      if (hit?.type === 'anomaly') this.focusAnomaly(hit.id, 'double-click');
-    });
+    // Back and forward navigate away from the page, unless the game uses them.
+    const navButton = (e: MouseEvent) => {
+      if ((e.button === 3 || e.button === 4) && (keymap.action(`Mouse${e.button}`) || MOUSE_ACTIONS.some((m) => button(m.id) === e.button))) e.preventDefault();
+    };
+    window.addEventListener('mousedown', navButton);
+    window.addEventListener('mouseup', navButton);
+    window.addEventListener('pointerup', navButton);
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => {
-      if (e.key === 'Shift' && this.move?.preview) this.endMoveMode();
+      if (e.key === keymap.pointerModifier('movePreview') && this.move?.preview) this.endMoveMode();
       if (this.keys.delete(e.code)) this.log('keyup', codeLabel(e.code));
     });
     window.addEventListener('blur', () => this.resetHeld('window blur'));
@@ -441,7 +448,32 @@ export class Controls {
 
   // ---------------------------------------------------------------- pointer
 
+  /**
+   * Back or forward bound to a key action: pressed like that key (a held action while held).
+   * False if the button has no key action, so it can still do a mouse action.
+   */
+  private mouseKey(b: number, down: boolean): boolean {
+    const code = `Mouse${b}`;
+    const action = keymap.action(code);
+    if (!action) return false;
+    if (HELD.has(action)) {
+      if (down) this.keys.add(code);
+      else this.keys.delete(code);
+      this.log(down ? 'keydown' : 'keyup', codeLabel(code));
+      return true;
+    }
+    if (!down) return true;
+    const group = groupNumber(action);
+    if (group > 0) this.groupKey(group, 'select');
+    else this.perform(action, `mouse ${codeLabel(code)}`);
+    return true;
+  }
+
   private onDown(e: PointerEvent): void {
+    if (e.button >= 3 && this.mouseKey(e.button, true)) {
+      e.preventDefault();
+      return;
+    }
     if (this.down) this.release('new press');
     this.down = { button: e.button, x: e.clientX, y: e.clientY, t: performance.now(), dragged: false };
     this.pointer = { x: e.clientX, y: e.clientY };
@@ -451,22 +483,22 @@ export class Controls {
     } catch {
       /* capture is best-effort */
     }
-    if (e.button === 1) e.preventDefault();
+    if (e.button === 1 || e.button >= 3) e.preventDefault(); // no autoscroll, no back/forward
     const onAnomaly = () => this.pick(e.clientX, e.clientY)?.type === 'anomaly';
     if (this.move?.preview) {
-      // The Shift preview becomes a move only on a right-press away from anomalies. Anything
-      // else (Shift-click to add to the selection, a box, a right-click on an anomaly) drops it.
-      if (e.button === 2 && !onAnomaly()) {
+      // The preview becomes a move only on a height-move press away from anomalies. Anything
+      // else (a click to add to the selection, a box, an order on an anomaly) drops it.
+      if (e.button === button('heightMove') && !onAnomaly()) {
         this.move.preview = false;
         this.move.fixed = true;
         this.updateMoveGround(e.clientX, e.clientY);
         this.updateReadout();
       } else this.endMoveMode();
-    } else if (e.button === 2 && e.shiftKey && !this.move && this.selection.size > 0 && !onAnomaly()) {
+    } else if (e.button === button('heightMove') && keymap.pointerHeld('movePreview', e) && !this.move && this.selection.size > 0 && !onAnomaly()) {
       this.startHeightMove(e.clientX, e.clientY);
     }
     // Pressing on an anomaly that has a parallax pair starts a view drag.
-    if (e.button === 0 && !this.move) {
+    if (e.button === button('swingView') && !this.move) {
       const hit = this.pick(e.clientX, e.clientY);
       const a = hit?.type === 'anomaly' ? this.lastFrame?.anomalies.find((x) => x.id === hit.id) : undefined;
       if (a?.pair) {
@@ -479,11 +511,14 @@ export class Controls {
     const dx = e.clientX - this.pointer.x, dy = e.clientY - this.pointer.y;
     this.pointer = { x: e.clientX, y: e.clientY };
     this.overCanvas = e.target === this.canvas;
-    if (this.move?.preview && !e.shiftKey) this.endMoveMode();
-    else if (e.shiftKey && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
+    // Back or forward held as a key: drop it if the browser says it was let go unseen.
+    for (const b of [3, 4]) if (this.keys.has(`Mouse${b}`) && (e.buttons & BUTTON_BIT[b]) === 0) this.mouseKey(b, false);
+    const previewHeld = keymap.pointerHeld('movePreview', e);
+    if (this.move?.preview && !previewHeld) this.endMoveMode();
+    else if (previewHeld && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     if (this.move) {
-      // Pinned, or Shift in M mode: the mouse sets height. Otherwise it aims across the plane.
-      if (this.move.fixed || (e.shiftKey && !this.move.preview)) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
+      // Pinned, or the preview modifier in M mode: the mouse sets height. Otherwise it aims across the plane.
+      if (this.move.fixed || (previewHeld && !this.move.preview)) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
       else this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
@@ -496,14 +531,14 @@ export class Controls {
     }
     if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > settings.num('mouse.dragPx')) d.dragged = true;
     if (!d.dragged) return;
-    if (d.button === 2 && this.move?.fixed) return; // the drag is setting height, not turning
-    if (d.button === 2) this.orbit(dx, dy);
-    else if (d.button === 1) this.view.rig.pan(dx, dy);
-    else if (d.button === 0 && this.viewDrag) {
+    if (d.button === button('heightMove') && this.move?.fixed) return; // the drag is setting height, not turning
+    if (this.viewDrag && d.button === button('swingView')) {
       const v = this.viewDrag;
       v.view.azimuth = v.base.azimuth - (e.clientX - d.x) * 0.008;
       v.view.elevation = Math.max(-1.4, Math.min(1.4, v.base.elevation + (e.clientY - d.y) * 0.008));
-    } else if (d.button === 0 && !this.move) {
+    } else if (d.button === button('orbit')) this.orbit(dx, dy);
+    else if (d.button === button('pan')) this.view.rig.pan(dx, dy);
+    else if (d.button === button('boxSelect') && !this.move) {
       const x0 = Math.min(d.x, e.clientX), y0 = Math.min(d.y, e.clientY);
       Object.assign(this.box.style, {
         display: 'block',
@@ -516,12 +551,14 @@ export class Controls {
   }
 
   private onUp(e: PointerEvent): void {
+    if (e.button >= 3 && this.keys.has(`Mouse${e.button}`)) this.mouseKey(e.button, false);
     const d = this.down;
     if (!d || d.button !== e.button) return;
     this.down = null;
     this.log('up', `button ${e.button}${d.dragged ? ' after drag' : ''}`);
     if (e.target !== this.canvas && !d.dragged) return; // clicks on HUD panels are theirs
-    if (d.button === 0 && this.viewDrag) {
+    if (!d.dragged && d.button === button('focusClick')) this.maybeDoubleClick(e);
+    if (this.viewDrag && d.button === button('swingView')) {
       const v = this.viewDrag;
       this.viewDrag = null;
       if (d.dragged || v.view.roll !== v.base.roll) {
@@ -536,14 +573,15 @@ export class Controls {
         return;
       }
     }
-    if (d.button === 0) {
-      if (this.move) {
-        const g = this.gizmo!;
-        this.moveSelectionTo(g.final.map((x) => Math.round(x * 10) / 10) as Vec3);
-        this.endMoveMode();
-        return;
-      }
-      if (d.dragged) {
+    const adding = keymap.pointerHeld('selectAdd', e);
+    if (d.button === button('select') && this.move && !this.move.fixed) {
+      const g = this.gizmo!;
+      this.moveSelectionTo(g.final.map((x) => Math.round(x * 10) / 10) as Vec3);
+      this.endMoveMode();
+      return;
+    }
+    if (d.button === button('boxSelect') || d.button === button('select')) {
+      if (d.dragged && d.button === button('boxSelect')) {
         this.box.style.display = 'none';
         const rect = this.canvas.getBoundingClientRect();
         const x0 = Math.min(d.x, e.clientX) - rect.left, x1 = Math.max(d.x, e.clientX) - rect.left;
@@ -554,24 +592,26 @@ export class Controls {
             return s.visible && s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1;
           })
           .map((u) => u.id);
-        this.select(ids, e.shiftKey);
+        this.select(ids, adding);
         return;
       }
-      const hit = this.pick(e.clientX, e.clientY);
-      if (hit?.type === 'unit') this.select([hit.id], e.shiftKey);
-      else if (hit?.type === 'anomaly') this.selectAnomaly(hit.id);
-      else if (!e.shiftKey) {
-        this.select([]);
-        this.selectAnomaly(null);
+      if (!d.dragged && d.button === button('select')) {
+        const hit = this.pick(e.clientX, e.clientY);
+        if (hit?.type === 'unit') this.select([hit.id], adding);
+        else if (hit?.type === 'anomaly') this.selectAnomaly(hit.id);
+        else if (!adding) {
+          this.select([]);
+          this.selectAnomaly(null);
+        }
+        return;
       }
-      return;
     }
-    if (d.button === 2 && this.move?.fixed) {
+    if (d.button === button('heightMove') && this.move?.fixed) {
       this.moveSelectionTo(this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3);
       this.endMoveMode();
       return;
     }
-    if (d.button === 2 && !d.dragged) {
+    if (d.button === button('order') && !d.dragged) {
       if (performance.now() - d.t > settings.num('mouse.clickMs')) {
         this.log('right press ignored', 'too slow for an order');
         return;
@@ -592,6 +632,18 @@ export class Controls {
         if (p) this.moveSelectionTo([Math.round(p.x * 10) / 10, Math.round(c[1] * 10) / 10, Math.round(p.z * 10) / 10]);
       }
     }
+  }
+
+  /** The second click of the focus button, close in time and place: bring the camera there. */
+  private maybeDoubleClick(e: PointerEvent): void {
+    const now = performance.now();
+    const last = this.lastClick;
+    this.lastClick = { button: e.button, t: now, x: e.clientX, y: e.clientY };
+    if (!last || last.button !== e.button || now - last.t > DOUBLE_CLICK_MS || Math.hypot(e.clientX - last.x, e.clientY - last.y) > 8) return;
+    this.lastClick = null;
+    const hit = this.pick(e.clientX, e.clientY);
+    if (hit?.type === 'unit') this.focusUnits([hit.id], true, 'double-click');
+    if (hit?.type === 'anomaly') this.focusAnomaly(hit.id, 'double-click');
   }
 
   // ---------------------------------------------------------------- control groups
@@ -631,7 +683,7 @@ export class Controls {
   private onKey(e: KeyboardEvent): void {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (e.key === 'Shift' && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
+    if (e.key === keymap.pointerModifier('movePreview') && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     // Esc always lets go of held keys and closes menus, whatever it is bound to.
     if (e.code === 'Escape') {
       this.resetHeld('escape');
@@ -658,12 +710,16 @@ export class Controls {
     }
     // A bound key belongs to the game: Space must not scroll, Tab must not move focus.
     e.preventDefault();
+    this.perform(action, `key ${codeLabel(e.code)}`);
+  }
+
+  /** What a bound key — or a mouse button bound like one — does, once per press. */
+  private perform(action: Action, key: string): void {
     const panel = ACTIONS.find((a) => a.id === action)?.panel;
     if (panel) {
       this.hooks.togglePanel(panel);
       return;
     }
-    const key = `key ${codeLabel(e.code)}`;
     switch (action) {
       case 'moveMode':
         if (this.move) this.endMoveMode();

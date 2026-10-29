@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
+import { Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
 
 /** An in-memory stand-in for localStorage. */
 function memory(): KeyValueStore & { data: Map<string, string> } {
@@ -105,5 +106,39 @@ describe('settings', () => {
     const st = new Settings(SETTINGS, null);
     st.set('ui.scale', 1.2);
     expect(st.num('ui.scale')).toBe(1.2);
+  });
+});
+
+describe('mouse bindings', () => {
+  it('default to the controls the game always had', () => {
+    const k = new Keymap();
+    const buttons = Object.fromEntries(MOUSE_ACTIONS.map((m) => [m.id, k.mouseButton(m.id)]));
+    expect(buttons).toEqual({ select: 0, boxSelect: 0, swingView: 0, order: 2, orbit: 2, pan: 1, heightMove: 2, focusClick: 0 });
+    expect([k.pointerModifier('selectAdd'), k.pointerModifier('movePreview')]).toEqual(['Shift', 'Shift']);
+    expect(k.fill('{Mouse:select} or {mouse:boxSelect} · {mouse:orbit} · {mouse:focusClick} · hold {pmod:movePreview}, press the {button:heightMove}')).toBe(
+      'Left-click or left-drag · right-drag · double-click · hold Shift, press the right button',
+    );
+  });
+
+  it('a click and a drag share a button, but two drags take it from each other', () => {
+    const k = new Keymap();
+    expect(k.bindMouse('pan', 2)).toBe('orbit'); // pan takes the right drag; turning needs a new button
+    expect(k.mouseButton('orbit')).toBe(-1);
+    expect(k.mouseButton('order')).toBe(2); // the right click still orders
+    expect(k.bindMouse('orbit', 1)).toBeNull(); // the middle drag was free again
+    expect(k.mouseLabel('orbit')).toBe('middle-drag');
+    k.unbindMouse('focusClick');
+    expect(k.fill('{mouse:focusClick}')).toBe('unbound');
+    k.reset();
+    expect([k.mouseButton('orbit'), k.mouseButton('pan'), k.mouseButton('focusClick')]).toEqual([2, 1, 0]);
+  });
+
+  it('back and forward can be bound like keys; the main buttons cannot', () => {
+    const k = new Keymap();
+    expect(k.canBind('Mouse3')).toBe(true);
+    expect(k.canBind('Mouse0')).toBe(false);
+    k.bind('focus', 1, 'Mouse4');
+    expect(k.action('Mouse4')).toBe('focus');
+    expect(k.label('focus')).toBe('V / Mouse forward');
   });
 });
