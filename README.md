@@ -27,11 +27,11 @@ npm run build
 
 - **A seeded 3D sector.** Nine hidden objects anywhere in a 1,400-unit ball, plus distant
   landmarks for orientation. The map orbits freely: WASD pans, R and F rise and sink, Q and E
-  turn, and T and G snap the view (press again to go back); while aiming a move, from above the
-  mouse aims across and from the side it sets height, and the preview shows the path's climb in
-  degrees. A faint 3D grid in front of the camera helps judge depth. Number keys recall control groups
-  (Ctrl + number sets one, Shift + number adds, Alt + number removes). Holding Shift previews a
-  move; right-drag then sets its height. The wheel or Page Up / Page Down zoom. Every key can be
+  turn, and T and G snap the view (press again to go back). A move's preview draws its path and
+  climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
+  recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
+  Holding Shift previews a move: right-drag sets its height (release to aim again) and a
+  right-click sends it. The wheel or Page Up / Page Down zoom. Every key can be
   rebound and the mouse's back and forward buttons can stand in for keys (Settings, or K); the
   other mouse buttons are fixed.
 - **A configurable interface.** Every panel and window can be dragged by its title bar, resized

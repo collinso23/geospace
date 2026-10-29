@@ -82,7 +82,7 @@ export class GameView {
     this.signals.update(frame.signals, frame.units, this.time);
     this.landmarks.update(dt);
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
-    this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance);
+    this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
     this.orders.update(state.gizmo, state.ghost, frame.units, frame.anomalies, state.selection, this.time);
     this.renderer.render(this.scene, this.camera);
   }

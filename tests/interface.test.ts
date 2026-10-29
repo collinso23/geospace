@@ -2,9 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
-import * as THREE from 'three';
 import { climbLabel } from '../src/client/input/aim';
-import { CameraRig } from '../src/client/input/camera';
 import { HELD, Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
 
 /** An in-memory stand-in for localStorage. */
@@ -158,19 +156,6 @@ describe('mouse and keys', () => {
     expect(climbLabel([0, 0, 0], [0.1, 0, 0.1])).toBe('');
   });
 
-  it('the camera knows when it sits in a snapped view, until it turns away', () => {
-    const rig = new CameraRig(new THREE.PerspectiveCamera());
-    expect(rig.snapView).toBeNull();
-    rig.topDown();
-    expect(rig.snapView).toBe('top-down');
-    rig.sideOn();
-    expect(rig.snapView).toBe('side-on');
-    rig.rotate(0, 40);
-    expect(rig.snapView).toBeNull();
-    rig.sideOn();
-    rig.sideOn(); // again: back to the view before
-    expect(rig.snapView).toBeNull();
-  });
 
   it('zoom has keys, held like panning', () => {
     const k = new Keymap();

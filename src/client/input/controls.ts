@@ -33,10 +33,22 @@ interface MoveMode {
   center: Vec3;
   ground: Vec3;
   dy: number;
-  /** Pinned by a right-press: the destination stays put and dragging sets its height. */
-  fixed?: boolean;
-  /** Shift held: the disc follows the cursor to show where a right-press would send the ships. */
+  /** Shift held: the disc follows the cursor, showing where the ships would go. */
   preview?: boolean;
+  /** The height-move button held during a preview: the spot across stays put and dragging sets height. */
+  pinned?: boolean;
+  /** Added to the aim across after a height drag, so the spot carries on from where it was, not from the cursor. */
+  offset?: [number, number];
+}
+
+interface Press {
+  button: number;
+  x: number;
+  y: number;
+  t: number;
+  dragged: boolean;
+  /** Taken by a Shift-move: its release is never a plain order, and its drag never turns the camera. */
+  consumed?: boolean;
 }
 
 export interface ControlHooks {
@@ -61,7 +73,8 @@ export interface ControlHooks {
  * modifiers come from the keymap and can be rebound; the mouse buttons are fixed:
  *   Left: select / box-select / swing a pair (on its anomaly) / confirm move; double: focus.
  *   Right-click: order.  Right-drag: orbit.  Middle-drag: pan.
- *   Hold Shift: preview a move; a right-press there and a drag sets its height.
+ *   Hold Shift: preview a move · right-drag sets its height, then aim again · right-click
+ *   sends it (over an anomaly too) · let go of Shift to cancel.
  *   Wheel or the zoom keys: zoom ship ↔ map (the wheel rolls a pair's baseline while swinging
  *   and sets height in move mode).
  */
@@ -81,7 +94,7 @@ export class Controls {
     center: Vec3;
     radius: number;
   } | null = null;
-  private down: { button: number; x: number; y: number; t: number; dragged: boolean } | null = null;
+  private down: Press | null = null;
   private readonly box: HTMLDivElement;
   private readonly readout: HTMLDivElement;
   /** Physical codes of held keys whose actions work while held. */
@@ -208,12 +221,15 @@ export class Controls {
   private resetHeld(reason: string): void {
     if (this.keys.size > 0) this.log('keys cleared', `${[...this.keys].map(codeLabel).join('')} (${reason})`);
     this.keys.clear();
+    // Shift's release may have been missed too: a Shift-move can't be trusted any more.
+    if (this.move?.preview) this.endMoveMode();
     this.release(reason);
   }
 
   private release(reason: string): void {
     this.viewDrag = null;
-    if (this.move?.fixed || this.move?.preview) this.endMoveMode();
+    // A height drag can't outlive its press. (A Shift-move between presses can: Shift ends it.)
+    if (this.move?.pinned) this.endMoveMode();
     if (!this.down) return;
     this.log('press released', `button ${this.down.button}${this.down.dragged ? ' dragging' : ''} (${reason})`);
     this.down = null;
@@ -246,12 +262,12 @@ export class Controls {
     if (a?.pair?.phase === 'live') this.hooks.issue({ type: 'capture', anomalyId: a.id });
   }
 
-  /** True while a Shift + right-drag is choosing a destination's height. */
+  /** True while the height-move button is held in a Shift-move, choosing its height. */
   get heightDrag(): boolean {
-    return !!this.move?.fixed;
+    return !!this.move?.pinned;
   }
 
-  /** True while Shift shows where a right-press would send the selection. */
+  /** True while Shift previews a move. */
   get shiftPreview(): boolean {
     return !!this.move?.preview;
   }
@@ -424,15 +440,12 @@ export class Controls {
     this.updateReadout();
   }
 
-  /** Shift + right-press: fix the destination under the cursor; dragging up or down sets its height. */
+  /** Shift + right-press before any preview showed: start one, pinned at the spot under the cursor. */
   private startHeightMove(clientX: number, clientY: number): void {
     const c = this.selectedCenter();
-    if (!c) return;
-    // From the side the spot across stays under the ships: only the height is chosen there.
-    const side = this.view.rig.snapView === 'side-on';
-    const g = side ? null : this.view.rayToPlane(clientX, clientY, c[1]);
-    if (!side && !g) return;
-    this.move = { y0: c[1], center: c, ground: g ? [g.x, c[1], g.z] : c, dy: 0, fixed: true };
+    const g = c ? this.view.rayToPlane(clientX, clientY, c[1]) : null;
+    if (!c || !g) return;
+    this.move = { y0: c[1], center: c, ground: [g.x, c[1], g.z], dy: 0, preview: true, pinned: true };
     this.updateReadout();
   }
 
@@ -450,11 +463,9 @@ export class Controls {
     }
     const y = m.y0 + m.dy;
     const sign = m.dy >= 0 ? '+' : '−';
-    const snap = this.view.rig.snapView;
-    const mode = snap === 'top-down' ? 'from above: across' : snap === 'side-on' ? 'from the side: height' : '';
     const climb = climbLabel(m.center, [m.ground[0], y, m.ground[2]]);
     Object.assign(this.readout.style, { display: 'block', left: `${this.pointer.x + 18}px`, top: `${this.pointer.y + 14}px` });
-    this.readout.textContent = [mode, `height ${Math.round(y)}  (${sign}${Math.abs(Math.round(m.dy))})`, climb].filter(Boolean).join('  ·  ');
+    this.readout.textContent = [`height ${Math.round(y)}  (${sign}${Math.abs(Math.round(m.dy))})`, climb].filter(Boolean).join('  ·  ');
   }
 
   /** Z while aiming: put the destination at the selected anomaly's height. */
@@ -466,11 +477,12 @@ export class Controls {
     this.updateReadout();
   }
 
-  /** Aim across the plane at the fleet's height; from the side (G) the spot across stays put. */
+  /** Aim across the plane at the fleet's height (carrying on from the spot after a height drag). */
   private updateMoveGround(clientX: number, clientY: number): void {
-    if (!this.move || this.view.rig.snapView === 'side-on') return;
+    if (!this.move) return;
     const hit = this.view.rayToPlane(clientX, clientY, this.move.y0);
-    if (hit) this.move.ground = [hit.x, this.move.y0, hit.z];
+    const [ox, oz] = this.move.offset ?? [0, 0];
+    if (hit) this.move.ground = [hit.x + ox, this.move.y0, hit.z + oz];
   }
 
   // ---------------------------------------------------------------- pointer
@@ -502,7 +514,8 @@ export class Controls {
       return;
     }
     if (this.down) this.release('new press');
-    this.down = { button: e.button, x: e.clientX, y: e.clientY, t: performance.now(), dragged: false };
+    const press: Press = { button: e.button, x: e.clientX, y: e.clientY, t: performance.now(), dragged: false };
+    this.down = press;
     this.pointer = { x: e.clientX, y: e.clientY };
     this.log('down', `button ${e.button}`);
     try {
@@ -511,18 +524,19 @@ export class Controls {
       /* capture is best-effort */
     }
     if (e.button === 1 || e.button >= 3) e.preventDefault(); // no autoscroll, no back/forward
-    const onAnomaly = () => this.pick(e.clientX, e.clientY)?.type === 'anomaly';
     if (this.move?.preview) {
-      // The preview becomes a move only on a height-move press away from anomalies. Anything
-      // else (a click to add to the selection, a box, an order on an anomaly) drops it.
-      if (e.button === button('heightMove') && !onAnomaly()) {
-        this.move.preview = false;
-        this.move.fixed = true;
-        this.updateMoveGround(e.clientX, e.clientY);
+      // The height-move button pins the spot, wherever the cursor is: an anomaly under it
+      // doesn't take the press (deploying is a plain right-click). Drag for height, release to
+      // aim again, or click to send. Any other press (a click to add to the selection, a box)
+      // drops the preview.
+      if (e.button === button('heightMove')) {
+        this.move.pinned = true;
+        press.consumed = true;
         this.updateReadout();
       } else this.endMoveMode();
-    } else if (e.button === button('heightMove') && keymap.pointerHeld('movePreview', e) && !this.move && this.selection.size > 0 && !onAnomaly()) {
+    } else if (e.button === button('heightMove') && keymap.pointerHeld('movePreview', e) && !this.move && this.selection.size > 0) {
       this.startHeightMove(e.clientX, e.clientY);
+      press.consumed = !!this.move;
     }
     // Pressing on an anomaly that has a parallax pair starts a view drag.
     if (e.button === button('swingView') && !this.move) {
@@ -544,11 +558,9 @@ export class Controls {
     if (this.move?.preview && !previewHeld) this.endMoveMode();
     else if (previewHeld && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     if (this.move) {
-      // From the side (G) the mouse only sets height; from above (T) it only aims across the
-      // plane. Otherwise: pinned, or the preview modifier in M mode, sets height; else it aims.
-      const snap = this.view.rig.snapView;
-      const height = snap === 'side-on' || (snap !== 'top-down' && (this.move.fixed || (previewHeld && !this.move.preview)));
-      if (height) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
+      // Pinned (the height-move button held in a Shift-move), or the preview modifier held in
+      // M mode: the mouse sets height. Otherwise it aims across the plane.
+      if (this.move.pinned || (previewHeld && !this.move.preview)) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
       else this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
@@ -561,7 +573,7 @@ export class Controls {
     }
     if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > settings.num('mouse.dragPx')) d.dragged = true;
     if (!d.dragged) return;
-    if (d.button === button('heightMove') && this.move?.fixed) return; // the drag is setting height, not turning
+    if (d.consumed) return; // the press belongs to a Shift-move: it sets height, never turns the camera
     if (this.viewDrag && d.button === button('swingView')) {
       const v = this.viewDrag;
       v.view.azimuth = v.base.azimuth - (e.clientX - d.x) * 0.008;
@@ -586,6 +598,22 @@ export class Controls {
     if (!d || d.button !== e.button) return;
     this.down = null;
     this.log('up', `button ${e.button}${d.dragged ? ' after drag' : ''}`);
+    // A Shift-move's press: after a drag the height is set and aiming carries on from the same
+    // spot; a click sends the ships. If the move was cancelled meanwhile, the press does nothing.
+    if (d.consumed) {
+      const m = this.move;
+      if (!m?.pinned) return;
+      if (d.dragged) {
+        m.pinned = false;
+        const hit = this.view.rayToPlane(e.clientX, e.clientY, m.y0);
+        if (hit) m.offset = [m.ground[0] - hit.x, m.ground[2] - hit.z];
+        this.updateReadout();
+      } else {
+        this.moveSelectionTo(this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3);
+        this.endMoveMode();
+      }
+      return;
+    }
     if (e.target !== this.canvas && !d.dragged) return; // clicks on HUD panels are theirs
     if (!d.dragged && d.button === button('focusClick')) this.maybeDoubleClick(e);
     if (this.viewDrag && d.button === button('swingView')) {
@@ -604,7 +632,7 @@ export class Controls {
       }
     }
     const adding = keymap.pointerHeld('selectAdd', e);
-    if (d.button === button('select') && this.move && !this.move.fixed) {
+    if (d.button === button('select') && this.move && !this.move.pinned) {
       const g = this.gizmo!;
       this.moveSelectionTo(g.final.map((x) => Math.round(x * 10) / 10) as Vec3);
       this.endMoveMode();
@@ -636,11 +664,7 @@ export class Controls {
         return;
       }
     }
-    if (d.button === button('heightMove') && this.move?.fixed) {
-      this.moveSelectionTo(this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3);
-      this.endMoveMode();
-      return;
-    }
+
     if (d.button === button('order') && !d.dragged) {
       if (performance.now() - d.t > settings.num('mouse.clickMs')) {
         this.log('right press ignored', 'too slow for an order');
@@ -772,11 +796,9 @@ export class Controls {
         break;
       case 'topDown':
         this.view.rig.topDown();
-        this.updateReadout(); // while aiming, the readout says what the mouse does now
         break;
       case 'sideOn':
         this.view.rig.sideOn();
-        this.updateReadout();
         break;
       case 'toggleGrid': {
         const on = !settings.flag('view.spaceGrid');

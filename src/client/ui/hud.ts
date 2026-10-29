@@ -277,11 +277,11 @@ export class Hud {
     if (store.events.length !== this.lastEventCount) this.renderFeed();
     const hint = keymap.fill(
       controls.heightDrag
-        ? 'Drag up or down to set the height · release to move · wheel fine-tunes · {key:matchHeight}: match the selected anomaly · {key:topDown} / {key:sideOn}: aim from above / the side'
+        ? 'Drag up or down for height · release to aim across again, keeping it · let go of {pmod:movePreview} to cancel'
         : controls.shiftPreview
-          ? 'Press the {button:heightMove} where to go, then drag up or down for height and release · {key:topDown}: aim from above · {key:sideOn}: height from the side · let go of {pmod:movePreview} to cancel'
+          ? 'Aim across · drag with the {button:heightMove} for height · click the {button:heightMove} to send · wheel: height · {key:matchHeight}: the selected anomaly’s height · let go of {pmod:movePreview} to cancel'
           : controls.gizmo
-          ? 'Move: aim on the disc · wheel or {pmod:movePreview}-drag for height · {key:topDown}: aim from above · {key:sideOn}: height from the side · {mouse:select} to commit · {mouse:order} cancels'
+          ? 'Move: aim on the disc · wheel or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
           : controls.selection.size > 0
             ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : '{Mouse:select} or {mouse:boxSelect} to select ships · {mouse:orbit}: turn · {mouse:pan}: pan · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
@@ -936,12 +936,12 @@ export class Hud {
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
         <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, wheel or {pmod:movePreview}-drag for height, ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit`)}</td></tr>
         <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
-        <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f("move with height: {pmod:movePreview} shows where you'd go; press the {button:heightMove} there, drag up or down, release")}</td></tr>
+        <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
         <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
-        <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back · while aiming a move, from above the mouse aims across and from the side it sets height</td></tr>
+        <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>

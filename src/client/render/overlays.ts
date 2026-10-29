@@ -147,57 +147,71 @@ export class MapOverlay {
   }
 }
 
-/** Spacing of the 3D grid's lines: the floor grid's, thinning out as the camera pulls back. */
-function gridStep(distance: number): number {
-  return distance > 2200 ? 400 : distance > 1000 ? 200 : 100;
-}
-/** Cells drawn either side of the cell the camera looks at. */
-const GRID_CELLS = 4;
-const GRID_NODES = 2 * GRID_CELLS + 1;
-const GRID_SEGMENTS = 3 * GRID_NODES * GRID_NODES * (GRID_NODES - 1);
+/** The 3D grid's spacing: the floor grid's (3200 across in 32 cells), at every zoom. */
+const GRID_STEP = 100;
+/**
+ * How many cells it reaches from the point the camera looks at: about the camera's distance,
+ * 4 to 7. Much further and, zoomed out, the ball reads as a dense mesh rather than a guide.
+ */
+const GRID_REACH_MIN = 4;
+const GRID_REACH_MAX = 7;
+/** How much of its brightness the grid gives up at map scale, where the floor grid leads. */
+const GRID_MAP_DIM = 0.65;
+/** Room for a ball of nodes GRID_REACH_MAX cells across, three one-cell segments from each. */
+const GRID_SEGMENTS = 3 * Math.ceil((4 / 3) * Math.PI * (GRID_REACH_MAX + 1) ** 3);
 const gridForward = new THREE.Vector3();
+
+/** Cells the 3D grid reaches at this camera distance. */
+export function gridReach(distance: number): number {
+  return Math.max(GRID_REACH_MIN, Math.min(GRID_REACH_MAX, Math.round(distance / GRID_STEP)));
+}
 
 /**
  * The 3D grid: faint lines through space on the floor grid's spacing, fixed in the world, drawn
- * only in front of the camera and fading out from the point it looks at, so depth and diagonal
- * moves can be judged away from the floor. Fainter than the floor grid; a setting turns it off.
+ * only in front of the camera within a ball around the point it looks at, and fading out to its
+ * edge, so depth and diagonal moves can be judged away from the floor. The ball grows as the
+ * camera pulls back; at map scale the grid dims so the floor grid leads. A setting turns it off.
  */
 export class SpaceGrid {
   readonly group = new THREE.Group();
+  private readonly lines: THREE.LineSegments;
   private readonly pos = new THREE.BufferAttribute(new Float32Array(GRID_SEGMENTS * 6), 3);
   private readonly col = new THREE.BufferAttribute(new Float32Array(GRID_SEGMENTS * 6), 3);
   private cell = '';
+  private used = 0;
 
   constructor() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', this.pos);
     g.setAttribute('color', this.col);
     // Additive: a line fades by darkening, and black adds nothing.
-    const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    lines.frustumCulled = false;
-    this.group.add(lines);
+    this.lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.lines.frustumCulled = false;
+    this.group.add(this.lines);
   }
 
-  update(on: boolean, target: THREE.Vector3, camera: THREE.Camera, distance: number): void {
+  update(on: boolean, target: THREE.Vector3, camera: THREE.Camera, distance: number, mapBlend: number): void {
     this.group.visible = on;
     if (!on) return;
-    const s = gridStep(distance);
+    const s = GRID_STEP;
+    const reach = gridReach(distance);
     const at = [Math.round(target.x / s), Math.round(target.y / s), Math.round(target.z / s)];
-    const key = `${s}:${at.join(',')}`;
+    const key = `${reach}:${at.join(',')}`;
     if (key !== this.cell) {
       this.cell = key;
-      this.build(s, at);
+      this.build(reach, at);
     }
-    const radius = (GRID_CELLS - 0.5) * s;
+    const radius = (reach - 0.5) * s;
+    const dim = 1 - GRID_MAP_DIM * mapBlend;
     const eye = camera.position;
     const fwd = camera.getWorldDirection(gridForward);
     const p = this.pos.array as Float32Array;
     const c = this.col.array as Float32Array;
-    for (let i = 0; i < p.length; i += 3) {
+    for (let i = 0; i < this.used * 6; i += 3) {
       const x = p[i], y = p[i + 1], z = p[i + 2];
       const near = Math.max(0, 1 - Math.hypot(x - target.x, y - target.y, z - target.z) / radius);
       const ahead = Math.min(1, Math.max(0, ((x - eye.x) * fwd.x + (y - eye.y) * fwd.y + (z - eye.z) * fwd.z) / s));
-      const k = near * near * ahead;
+      const k = near * near * ahead * dim;
       c[i] = 0.045 * k;
       c[i + 1] = 0.06 * k;
       c[i + 2] = 0.1 * k;
@@ -205,22 +219,24 @@ export class SpaceGrid {
     this.col.needsUpdate = true;
   }
 
-  /** One-cell segments along x, y and z through every node of the block around `at`. */
-  private build(s: number, at: number[]): void {
+  /** One-cell segments along x, y and z between the nodes within `reach` cells of `at`. */
+  private build(reach: number, at: number[]): void {
+    const s = GRID_STEP;
     const p = this.pos.array as Float32Array;
     const [cx, cy, cz] = at;
+    const inside = (a: number, b: number, t: number) => a * a + b * b + t * t <= reach * reach;
     let k = 0;
-    const seg = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
-      p.set([x0 * s, y0 * s, z0 * s, x1 * s, y1 * s, z1 * s], k);
-      k += 6;
-    };
-    for (let a = -GRID_CELLS; a <= GRID_CELLS; a++)
-      for (let b = -GRID_CELLS; b <= GRID_CELLS; b++)
-        for (let t = -GRID_CELLS; t < GRID_CELLS; t++) {
-          seg(cx + t, cy + a, cz + b, cx + t + 1, cy + a, cz + b);
-          seg(cx + a, cy + t, cz + b, cx + a, cy + t + 1, cz + b);
-          seg(cx + a, cy + b, cz + t, cx + a, cy + b, cz + t + 1);
+    for (let a = -reach; a <= reach; a++)
+      for (let b = -reach; b <= reach; b++)
+        for (let t = -reach; t <= reach; t++) {
+          if (!inside(a, b, t)) continue;
+          const x = (cx + a) * s, y = (cy + b) * s, z = (cz + t) * s;
+          if (inside(a + 1, b, t)) p.set([x, y, z, x + s, y, z], (k++) * 6);
+          if (inside(a, b + 1, t)) p.set([x, y, z, x, y + s, z], (k++) * 6);
+          if (inside(a, b, t + 1)) p.set([x, y, z, x, y, z + s], (k++) * 6);
         }
+    this.used = k;
+    this.lines.geometry.setDrawRange(0, k * 2);
     this.pos.needsUpdate = true;
   }
 }

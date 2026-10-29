@@ -9,7 +9,7 @@ export const LINES = {
   intro: [
     'Four hulls, three instruments, one sector. Nothing out here is decoration — if something looks strange, measure it before you name it.',
     '{Mouse:orbit} or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
-    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. {Mouse:select} to commit. {Mouse:order} is a quick move at the same height; hold {pmod:movePreview} to see where you would go, then press the {button:heightMove} there and drag up or down to choose the height.',
+    'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. {Mouse:select} to commit. {Mouse:order} is a quick move at the same height; hold {pmod:movePreview} to see where you would go, drag with the {button:heightMove} to choose the height, and click it to send them.',
   ],
   firstSignal:
     'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',

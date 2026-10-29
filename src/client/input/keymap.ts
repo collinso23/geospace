@@ -94,7 +94,7 @@ export const modifierLabel = (m: Modifier): string => (m === 'Control' ? 'Ctrl' 
 export type PointerRole = 'selectAdd' | 'movePreview';
 export const POINTER_ROLES: readonly { id: PointerRole; label: string; defaults: Modifier }[] = [
   { id: 'selectAdd', label: 'Hold to add to the selection (click or box)', defaults: 'Shift' },
-  { id: 'movePreview', label: 'Hold to preview a move; press the height-move button there and drag for height', defaults: 'Shift' },
+  { id: 'movePreview', label: 'Hold to preview a move: drag with the height-move button for height, click it to send', defaults: 'Shift' },
 ];
 
 /** Mouse buttons, by PointerEvent.button. */
@@ -117,7 +117,7 @@ export const MOUSE_ACTIONS: readonly MouseActionInfo[] = [
   { id: 'order', label: 'Order: move here, or deploy on an anomaly · cancel a 3D move', gesture: 'click', button: 2 },
   { id: 'orbit', label: 'Turn the camera', gesture: 'drag', button: 2 },
   { id: 'pan', label: 'Pan the camera', gesture: 'drag', button: 1 },
-  { id: 'heightMove', label: 'Move with height (with the move-preview modifier held)', gesture: 'drag', button: 2 },
+  { id: 'heightMove', label: 'Move with height (move-preview modifier held): drag for height, click to send', gesture: 'drag', button: 2 },
   { id: 'focusClick', label: 'Focus the camera on a ship or anomaly', gesture: 'double', button: 0 },
 ];
 
