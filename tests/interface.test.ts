@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
-import { Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
+import { HELD, Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
 
 /** An in-memory stand-in for localStorage. */
 function memory(): KeyValueStore & { data: Map<string, string> } {
@@ -109,8 +109,8 @@ describe('settings', () => {
   });
 });
 
-describe('mouse bindings', () => {
-  it('default to the controls the game always had', () => {
+describe('mouse and keys', () => {
+  it('the mouse buttons are the fixed gestures the game always had', () => {
     const k = new Keymap();
     const buttons = Object.fromEntries(MOUSE_ACTIONS.map((m) => [m.id, k.mouseButton(m.id)]));
     expect(buttons).toEqual({ select: 0, boxSelect: 0, swingView: 0, order: 2, orbit: 2, pan: 1, heightMove: 2, focusClick: 0 });
@@ -120,17 +120,25 @@ describe('mouse bindings', () => {
     );
   });
 
-  it('a click and a drag share a button, but two drags take it from each other', () => {
+  it('mouse rebinds saved by an earlier build are ignored', () => {
+    const s = memory();
+    s.setItem('geometrica.keys', JSON.stringify({ '@mouse': { orbit: 1, pan: 2 }, focus: ['KeyF', ''] }));
+    vi.stubGlobal('localStorage', s);
+    try {
+      const k = new Keymap();
+      expect([k.mouseButton('orbit'), k.mouseButton('pan'), k.mouseLabel('pan')]).toEqual([2, 1, 'middle-drag']);
+      expect(k.label('focus')).toBe('F'); // the rest of the saved keys still load
+      k.bind('pause', 1, 'KeyP');
+      expect(JSON.parse(s.getItem('geometrica.keys')!)['@mouse']).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('zoom has keys, held like panning', () => {
     const k = new Keymap();
-    expect(k.bindMouse('pan', 2)).toBe('orbit'); // pan takes the right drag; turning needs a new button
-    expect(k.mouseButton('orbit')).toBe(-1);
-    expect(k.mouseButton('order')).toBe(2); // the right click still orders
-    expect(k.bindMouse('orbit', 1)).toBeNull(); // the middle drag was free again
-    expect(k.mouseLabel('orbit')).toBe('middle-drag');
-    k.unbindMouse('focusClick');
-    expect(k.fill('{mouse:focusClick}')).toBe('unbound');
-    k.reset();
-    expect([k.mouseButton('orbit'), k.mouseButton('pan'), k.mouseButton('focusClick')]).toEqual([2, 1, 0]);
+    expect([k.label('zoomIn'), k.label('zoomOut')]).toEqual(['Page Up', 'Page Down']);
+    expect(HELD.has('zoomIn') && HELD.has('zoomOut')).toBe(true);
   });
 
   it('back and forward can be bound like keys; the main buttons cannot', () => {

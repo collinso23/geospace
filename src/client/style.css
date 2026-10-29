@@ -264,4 +264,4 @@ button:disabled { opacity: 0.4; cursor: default; }
   .wordmark { display: none; }
   .speed, .action { padding: 4px 6px; }
 }
-.kb-slot.kb-mouse { min-width: 132px; }
+.keybinds td.kb-fixed { color: var(--muted); padding-left: 8px; }

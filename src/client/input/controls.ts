@@ -7,7 +7,7 @@ import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 import { settings } from '../ui/framework/settings';
 import { ControlGroups } from './groups';
-import { ACTIONS, HELD, MOUSE_ACTIONS, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
+import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
 
 // Drag distance, the right-click order time and the group double-press time are settings
 // (Mouse): see src/client/ui/framework/settings.ts.
@@ -55,12 +55,13 @@ export interface ControlHooks {
 }
 
 /**
- * Mouse and keyboard → selection, camera, and high-level orders. Keys, mouse buttons and
- * the mouse modifiers all come from the keymap and can be rebound. By default:
+ * Mouse and keyboard → selection, camera, and high-level orders. Keys and the mouse
+ * modifiers come from the keymap and can be rebound; the mouse buttons are fixed:
  *   Left: select / box-select / swing a pair (on its anomaly) / confirm move; double: focus.
  *   Right-click: order.  Right-drag: orbit.  Middle-drag: pan.
  *   Hold Shift: preview a move; a right-press there and a drag sets its height.
- *   Wheel: zoom ship ↔ map (rolls a pair's baseline while swinging; sets height in move mode).
+ *   Wheel or the zoom keys: zoom ship ↔ map (the wheel rolls a pair's baseline while swinging
+ *   and sets height in move mode).
  */
 export class Controls {
   readonly selection = new Set<string>();
@@ -145,9 +146,9 @@ export class Controls {
       this.noteWheel(e, 'zoom');
       this.view.rig.zoom(e.deltaY * settings.num('camera.zoomSpeed') * (settings.flag('camera.invertZoom') ? -1 : 1));
     }, { passive: false });
-    // Back and forward navigate away from the page, unless the game uses them.
+    // Back and forward navigate away from the page, unless they are bound to a key action.
     const navButton = (e: MouseEvent) => {
-      if ((e.button === 3 || e.button === 4) && (keymap.action(`Mouse${e.button}`) || MOUSE_ACTIONS.some((m) => button(m.id) === e.button))) e.preventDefault();
+      if ((e.button === 3 || e.button === 4) && keymap.action(`Mouse${e.button}`)) e.preventDefault();
     };
     window.addEventListener('mousedown', navButton);
     window.addEventListener('mouseup', navButton);
@@ -276,6 +277,8 @@ export class Controls {
     const rig = this.view.rig;
     const speed = 600 * dt * settings.num('camera.panSpeed');
     const turn = 240 * dt * settings.num('camera.turnSpeed');
+    // About 2.5× closer or farther per second held, at zoom speed 1.
+    const zoom = 760 * dt * settings.num('camera.zoomSpeed');
     const held = (a: Action) => keymap.keysFor(a).some((code) => this.keys.has(code));
     if (held('panForward')) rig.pan(0, speed);
     if (held('panBack')) rig.pan(0, -speed);
@@ -285,6 +288,8 @@ export class Controls {
     if (held('sink')) rig.lift(-speed);
     if (held('turnLeft')) rig.rotate(-turn, 0);
     if (held('turnRight')) rig.rotate(turn, 0);
+    if (held('zoomIn')) rig.zoom(-zoom);
+    if (held('zoomOut')) rig.zoom(zoom);
   }
 
   /** Turn the camera with the mouse, at the player's speed and with their inversions. */

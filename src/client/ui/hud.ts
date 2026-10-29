@@ -855,7 +855,7 @@ export class Hud {
         <tr><td>${f('{Mouse:select} · {mouse:boxSelect}')}</td><td>${f('select ships ({pmod:selectAdd} adds) · select an anomaly')}</td></tr>
         <tr><td>${f('{Mouse:focusClick}')}</td><td>bring the camera to a ship or an anomaly</td></tr>
         <tr><td>${f('{Mouse:orbit}')} · ${k('turnLeft')} / ${k('turnRight')}</td><td>turn the camera</td></tr>
-        <tr><td>Wheel</td><td>zoom from one hull out to the sector map</td></tr>
+        <tr><td>Wheel · ${k('zoomIn')} / ${k('zoomOut')}</td><td>zoom from one hull out to the sector map</td></tr>
         <tr><td>${f('{Mouse:pan}')} · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
         <tr><td>${f('{Mouse:swingView} on an anomaly')}</td><td>swing its parallax pair around it · the wheel rolls the baseline while you drag</td></tr>
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
