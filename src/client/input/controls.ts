@@ -6,6 +6,7 @@ import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 import { settings } from '../ui/framework/settings';
+import { pairFor } from './dispatch';
 import { ControlGroups } from './groups';
 import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
 
@@ -373,19 +374,22 @@ export class Controls {
 
   // ---------------------------------------------------------------- orders
 
-  /** Deploy every selected unit's instrument against an anomaly (scouts always work in pairs). */
+  /**
+   * Deploy these units' instruments against an anomaly. Scouts work in pairs: a lone scout
+   * takes the nearest idle partner, never a busy one (see dispatch.ts).
+   */
   instrumentOrders(anomalyId: string, unitIds: string[]): Command[] {
     const units = this.lastFrame?.units ?? [];
+    const at = this.lastFrame?.anomalies.find((a) => a.id === anomalyId)?.pos;
     const chosen = units.filter((u) => unitIds.includes(u.id));
     const cmds: Command[] = [];
     for (const u of chosen) {
       if (u.kind === 'witness_frame') cmds.push({ type: 'scan', unitId: u.id, anomalyId });
       if (u.kind === 'flow_probe') cmds.push({ type: 'probe', unitId: u.id, anomalyId });
     }
-    const scouts = chosen.filter((u) => u.kind === 'parallax_scout');
-    if (scouts.length > 0) {
-      const partner = scouts[1] ?? units.find((u) => u.kind === 'parallax_scout' && u.id !== scouts[0].id);
-      if (partner) cmds.push({ type: 'projectionScan', unitIds: [scouts[0].id, partner.id], anomalyId });
+    if (at && chosen.some((u) => u.kind === 'parallax_scout')) {
+      const pair = pairFor(at, units, new Set(unitIds)).ids;
+      if (pair.length === 2) cmds.push({ type: 'projectionScan', unitIds: [pair[0], pair[1]], anomalyId });
     }
     return cmds;
   }
@@ -638,7 +642,10 @@ export class Controls {
       const hit = this.pick(e.clientX, e.clientY);
       if (hit?.type === 'anomaly') {
         this.selectAnomaly(hit.id);
-        for (const c of this.instrumentOrders(hit.id, [...this.selection])) this.hooks.issue(c);
+        const cmds = this.instrumentOrders(hit.id, [...this.selection]);
+        for (const c of cmds) this.hooks.issue(c);
+        const scout = this.lastFrame?.units.some((u) => u.kind === 'parallax_scout' && this.selection.has(u.id));
+        if (scout && !cmds.some((c) => c.type === 'projectionScan')) this.hooks.toast('Scouts work in pairs, and no idle scout is free to pair with. Select two scouts.', 'error');
         return;
       }
       const c = this.selectedCenter();

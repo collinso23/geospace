@@ -3,6 +3,7 @@ import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, viewFrom } from '../../sim/instruments/projection';
 import type { Controls } from '../input/controls';
+import { pairFor, shipsFor, type ShipPick } from '../input/dispatch';
 import { MAX_GROUP_SIZE } from '../input/groups';
 import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
@@ -63,6 +64,10 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Anomaly-panel buttons that send instruments: who goes comes from the selection, else the nearest idle ship. */
+const DISPATCH = ['scan', 'deep', 'view', 'probe', 'all'] as const;
+type Dispatch = (typeof DISPATCH)[number];
 
 /** Seconds of clarity history the strip under the meter shows. */
 const HISTORY_SECONDS = 30;
@@ -391,15 +396,17 @@ export class Hud {
           <button data-a="probe" data-tip="Flow Probe · dynamics">Probe</button>
         </div>
         <div class="buttons">
-          <button data-a="all" class="primary" data-tip="Deploy every instrument on this anomaly">Deploy all instruments</button>
+          <button data-a="all" class="primary" data-tip="Deploy the selection, or the nearest idle ship of each kind">Deploy</button>
         </div>
         <div class="buttons">
           <button data-a="plate" data-tip="Open this sighting’s plate">Open plate</button>
           <button data-a="focus" data-tip="Bring the camera to this anomaly">Focus</button>
         </div>`;
       p.querySelectorAll('button').forEach((b) => {
-        b.onclick = () => this.anomalyAction(a.id, b.dataset.a!, frame);
+        b.onclick = () => this.anomalyAction(a.id, b.dataset.a!);
       });
+      // Their tips say who would go, live: the selection changes, ships finish their work.
+      for (const act of DISPATCH) tip(p.querySelector<HTMLElement>(`[data-a="${act}"]`)!, () => this.dispatchPlan(a.id, act).tip);
     }
     this.anomalyPanel.setTitle(a.designation);
     this.anomalyState.textContent = a.state;
@@ -463,7 +470,7 @@ export class Hud {
       b.disabled = !!together || (act === 'unlink' && others.length === 0);
       b.dataset.tip = together ?? title;
     }
-    (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
+    for (const act of DISPATCH) (p.querySelector(`[data-a="${act}"]`) as HTMLButtonElement).disabled = this.dispatchPlan(a.id, act).cmds.length === 0;
     this.renderShadowView(p, a);
   }
 
@@ -503,27 +510,73 @@ export class Hud {
             : 'Getting clearer. A cleaner view makes stronger evidence; a crowded one can mislead.';
   }
 
-  private anomalyAction(anomalyId: string, action: string, frame: Frame): void {
+  /**
+   * What an instrument button on the anomaly panel would send, and its tooltip: who goes, or
+   * why nobody would (the button greys out). The selected ships of that kind go, even busy
+   * ones; with none selected, the nearest idle one. Never a busy ship the player didn't pick.
+   */
+  private dispatchPlan(anomalyId: string, action: Dispatch): { cmds: Command[]; tip: string } {
+    const { controls, store } = this.deps;
+    const f = store.latest;
+    const a = f?.anomalies.find((x) => x.id === anomalyId);
+    if (!f || !a) return { cmds: [], tip: '' };
+    const units = f.units;
+    const sel = controls.selection;
+    const name = (id: string) => units.find((u) => u.id === id)?.name ?? id;
+    const who = (p: ShipPick) => `${p.ids.map(name).join(' + ')} · ${p.selected ? 'selected' : 'nearest idle'}`;
+    const nobody = (kind: string) => `No idle ${kind}: select one to send it anyway`;
+    if (action === 'scan' || action === 'deep') {
+      const what = action === 'scan' ? 'Quick scan from standoff (10 s)' : 'Deep scan: closer and longer (25 s), hears faint directions';
+      const p = shipsFor('witness_frame', a.pos, units, sel);
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Witness Frame')}` };
+      const cmds = p.ids.map((unitId): Command => (action === 'deep' ? { type: 'scan', unitId, anomalyId, depth: 'deep' } : { type: 'scan', unitId, anomalyId }));
+      return { cmds, tip: `${what}\n${who(p)}` };
+    }
+    if (action === 'probe') {
+      const what = 'Dynamics: do nearby paths drift apart, and does it keep its shape?';
+      const p = shipsFor('flow_probe', a.pos, units, sel);
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Flow Probe')}` };
+      return { cmds: p.ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })), tip: `${what}\n${who(p)}` };
+    }
+    if (action === 'view') {
+      const what = 'Take up a view and show the live shadow';
+      const picked = units.some((u) => u.kind === 'parallax_scout' && sel.has(u.id));
+      if (a.pair && !picked) return { cmds: [], tip: `${what}\nThe scouts already hold a view here: {Mouse:swingView} on the anomaly to swing them` };
+      const pair = pairFor(a.pos, units, sel);
+      if (pair.ids.length === 0) return { cmds: [], tip: `${what}\nNeeds two scouts, and no idle pair is free: select scouts to send them anyway` };
+      const [s, t] = pair.ids.map((id) => units.find((u) => u.id === id)!);
+      const mid: Vec3 = [(s.pos[0] + t.pos[0]) / 2, (s.pos[1] + t.pos[1]) / 2, (s.pos[2] + t.pos[2]) / 2];
+      const how = pair.selected === 2 ? 'selected' : pair.selected === 1 ? 'selected, with the nearest idle scout' : 'nearest idle';
+      return { cmds: [{ type: 'positionPair', unitIds: [s.id, t.id], anomalyId, view: viewFrom(a.pos, mid) }], tip: `${what}\n${s.name} + ${t.name} · ${how}` };
+    }
+    // Deploy: the selection's instruments, or with nothing selected the nearest idle ship of each kind.
+    const what = 'Deploy every instrument';
+    if (a.state === 'classified') return { cmds: [], tip: `${what}\nAlready classified` };
+    const ids = (cmds: Command[]) => [...new Set(cmds.flatMap((c) => ('unitIds' in c ? c.unitIds : 'unitId' in c ? [c.unitId] : [])))].map(name).join(' + ');
+    if (sel.size > 0) {
+      const cmds = controls.instrumentOrders(anomalyId, [...sel]);
+      // A selected scout with no idle partner stays behind; say so.
+      const lone = units.some((u) => u.kind === 'parallax_scout' && sel.has(u.id)) && !cmds.some((c) => c.type === 'projectionScan');
+      const lines = [what];
+      if (cmds.length) lines.push(`${ids(cmds)} · selected`);
+      if (lone) lines.push('A scout works in a pair, and no idle scout is free: select two scouts');
+      else if (!cmds.length) lines.push('The selected ships carry no instrument for this');
+      return { cmds, tip: lines.join('\n') };
+    }
+    const pair = pairFor(a.pos, units, sel).ids;
+    const cmds: Command[] = [
+      ...shipsFor('witness_frame', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'scan', unitId, anomalyId })),
+      ...shipsFor('flow_probe', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })),
+      ...(pair.length === 2 ? [{ type: 'projectionScan', unitIds: [pair[0], pair[1]], anomalyId } as Command] : []),
+    ];
+    return { cmds, tip: cmds.length ? `${what}\n${ids(cmds)} · nearest idle of each kind` : `${what}\nNo idle ships: select some to send them anyway` };
+  }
+
+  private anomalyAction(anomalyId: string, action: string): void {
     const { controls, issue } = this.deps;
-    const units = this.deps.store.latest?.units ?? frame.units;
-    const ofKind = (k: UnitKind) => units.filter((u) => u.kind === k).map((u) => u.id);
     const send = (cmds: Command[]) => cmds.forEach((c) => void issue(c));
+    if ((DISPATCH as readonly string[]).includes(action)) return send(this.dispatchPlan(anomalyId, action as Dispatch).cmds);
     switch (action) {
-      case 'scan':
-        return send(controls.instrumentOrders(anomalyId, ofKind('witness_frame')));
-      case 'deep':
-        return send(ofKind('witness_frame').map((unitId) => ({ type: 'scan' as const, unitId, anomalyId, depth: 'deep' as const })));
-      case 'view': {
-        const scouts = units.filter((u) => u.kind === 'parallax_scout');
-        const an = frame.anomalies.find((x) => x.id === anomalyId);
-        if (scouts.length < 2 || !an) return;
-        const mid: Vec3 = [
-          (scouts[0].pos[0] + scouts[1].pos[0]) / 2,
-          (scouts[0].pos[1] + scouts[1].pos[1]) / 2,
-          (scouts[0].pos[2] + scouts[1].pos[2]) / 2,
-        ];
-        return send([{ type: 'positionPair', unitIds: [scouts[0].id, scouts[1].id], anomalyId, view: viewFrom(an.pos, mid) }]);
-      }
       case 'az-':
         return controls.nudgeView(anomalyId, -0.25, 0, 0);
       case 'az+':
@@ -538,10 +591,6 @@ export class Hud {
         return controls.nudgeView(anomalyId, 0, 0, 0.35);
       case 'capture':
         return controls.capture(anomalyId);
-      case 'probe':
-        return send(controls.instrumentOrders(anomalyId, ofKind('flow_probe')));
-      case 'all':
-        return send(controls.instrumentOrders(anomalyId, units.map((u) => u.id)));
       case 'plate':
         return this.openPlate(anomalyId);
       case 'focus':
