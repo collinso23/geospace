@@ -1,13 +1,14 @@
-import type { AnomalyView, ClientMessage, Command, InstrumentKind, Observation, OrderView, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
+import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
 import { SPEEDS } from '../../shared/protocol';
-import { viewFrom } from '../../sim/instruments/projection';
+import { TICK_HZ } from '../../shared/version';
+import { CLEAR, viewFrom } from '../../sim/instruments/projection';
 import type { Controls } from '../input/controls';
 import { MAX_GROUP_SIZE } from '../input/groups';
 import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { buildKeybinds } from './keybinds';
-import { SLOTS, buildLinkChooser, buildLogbook, slotText, type LogbookDeps } from './logbook';
+import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps } from './logbook';
 
 const SAVE_KEY = 'geometrica.p1.save';
 /** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
@@ -47,6 +48,29 @@ function activity(o: OrderView, again: boolean): string {
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Seconds of clarity history the strip under the meter shows. */
+const HISTORY_SECONDS = 30;
+
+/**
+ * The last half-minute of clarity, warmer or colder: one bar per sample, newest on the right,
+ * and a cut where the view moved. No numbers and no target line — the meter's colour is all.
+ */
+function historyStrip(history: NonNullable<LivePair['history']>, now: number): string {
+  const span = HISTORY_SECONDS * TICK_HZ;
+  const slot = 100 / (HISTORY_SECONDS * 2);
+  let out = '';
+  let view = -1;
+  for (const s of history) {
+    const left = ((s.tick - (now - span)) / span) * 100;
+    if (left < 0 || left > 100) continue;
+    if (view !== -1 && s.view !== view) out += `<b style="left:${left.toFixed(2)}%"></b>`;
+    view = s.view;
+    const cls = s.clarity >= CLEAR ? 'clear' : s.clarity < CLEAR / 2 ? 'poor' : '';
+    out += `<i class="${cls}" style="left:${left.toFixed(2)}%;width:${(slot * 0.7).toFixed(2)}%;height:${Math.max(4, Math.round(s.clarity * 100))}%"></i>`;
+  }
+  return out;
+}
 
 export interface HudDeps {
   store: ClientStore;
@@ -109,6 +133,8 @@ export class Hud {
   private logbookButton: HTMLButtonElement | null = null;
   /** Which logbook view is open, so it can redraw after a link or unlink lands. */
   private logbookOpen: { tab: 'entries' | 'guide' | null; anomalyId: string | null } | null = null;
+  /** What the open logbook view was drawn from; it redraws when this changes (an auto-link, a new note). */
+  private logbookKey = '';
   /** Outcome of the last re-measure per anomaly row ("new reading kept" …), until that row's next measurement. */
   private readonly rowNotes = new Map<string, string>();
   /** Re-measures waiting for the snapshot that shows which reading the slot kept. */
@@ -186,6 +212,11 @@ export class Hud {
     // Completed of seen — never how many exist.
     const lb = store.latest?.logbook;
     if (this.logbookButton) this.logbookButton.textContent = lb && lb.seen > 0 ? `Logbook ${lb.completed}/${lb.seen}` : 'Logbook';
+    const lbKey = `${JSON.stringify(lb?.entries ?? [])}|${store.fieldNotes.size}|${store.discoveries.size}`;
+    if (lbKey !== this.logbookKey) {
+      this.logbookKey = lbKey;
+      this.logbookDeps().refresh();
+    }
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
     this.renderFleet(frame.units, frame.anomalies);
     this.resolveNotes();
@@ -301,6 +332,7 @@ export class Hud {
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
+          <div class="sv-history" title="The last 30 seconds of clarity here, newest on the right. A cut marks where the view moved."></div>
           <div class="sv-hint"></div>
           <div class="buttons nudges">
             <button data-a="az-" title="Swing the pair left">◀</button>
@@ -381,7 +413,16 @@ export class Hud {
     }
     p.querySelector('.entry-name')!.textContent = others.length ? `filed with ${others.map(desOf).join(', ')}` : 'an entry of its own';
     p.querySelector('.entry-contra')!.textContent = (entry?.contradictions ?? []).map((c) => `Readings disagree — ${c.text}`).join(' · ');
-    (p.querySelector('[data-a="unlink"]') as HTMLButtonElement).disabled = others.length === 0;
+    // Two confirmations of one thing stay filed together.
+    const together = keptTogether(store, entry, a.id);
+    for (const [act, title] of [
+      ['link', 'File this sighting under another entry: your guess that both are one thing'],
+      ['unlink', 'Give this sighting an entry of its own again'],
+    ] as const) {
+      const b = p.querySelector(`[data-a="${act}"]`) as HTMLButtonElement;
+      b.disabled = !!together || (act === 'unlink' && others.length === 0);
+      b.title = together ?? title;
+    }
     (p.querySelector('[data-a="all"]') as HTMLButtonElement).disabled = a.state === 'classified';
     this.renderShadowView(p, a);
   }
@@ -396,7 +437,8 @@ export class Hud {
     p.querySelectorAll('.nudges button').forEach((b) => ((b as HTMLButtonElement).disabled = !pair || pair.phase === 'travel'));
     (p.querySelector('[data-a="capture"]') as HTMLButtonElement).disabled = !live;
     meter.style.width = `${Math.round((pair?.clarity ?? 0) * 100)}%`;
-    meter.className = pair && pair.clarity >= 0.8 ? 'good' : pair && pair.clarity < 0.3 ? 'poor' : '';
+    meter.className = pair && pair.clarity >= CLEAR ? 'good' : pair && pair.clarity < CLEAR / 2 ? 'poor' : '';
+    p.querySelector('.sv-history')!.innerHTML = historyStrip(pair?.history ?? [], this.deps.store.latest?.tick ?? 0);
     if (!pair) {
       state.textContent = 'no pair';
       hint.textContent = '“Hold view” brings the scouts. Then drag on the anomaly to swing them around it.';
@@ -410,14 +452,15 @@ export class Hud {
     const points = pair.apparentPoints !== undefined ? `${pair.apparentPoints} distinct points · ` : '';
     const watching = pair.watchedSeconds !== undefined ? ` · watching ${clock(pair.watchedSeconds)}` : '';
     state.textContent = (pair.phase === 'calibrating' ? 'calibrating' : `${points}clarity ${Math.round(pair.clarity * 100)}%`) + watching;
+    const path = pair.apparentPoints === undefined;
     hint.textContent =
       pair.phase === 'calibrating'
         ? 'Holding still to calibrate…'
-        : pair.clarity < 0.3
-          ? 'Parts overlap from here (amber). Drag the anomaly or nudge the view; wheel while dragging rolls.'
-          : pair.clarity >= 0.8
-            ? keymap.fill('A clean view. Capture it ({key:capture}).')
-            : 'Getting clearer. A cleaner view makes stronger evidence.';
+        : pair.clarity < CLEAR / 2
+          ? 'Parts crowd together from here (amber). Drag the anomaly or nudge the view; wheel while dragging rolls. The strip below shows whether you are getting warmer.'
+          : pair.clarity >= CLEAR
+            ? keymap.fill(path ? 'A clean view. A moving path needs time to show whether it returns; hold it, then capture ({key:capture}).' : 'A clean view. Capture it ({key:capture}).')
+            : 'Getting clearer. A cleaner view makes stronger evidence; a crowded one can mislead.';
   }
 
   private anomalyAction(anomalyId: string, action: string, frame: Frame): void {
@@ -587,9 +630,10 @@ export class Hud {
     this.show('logbook', buildLogbook(this.logbookDeps(), tab, (t) => this.openLogbook(t)));
   }
 
-  openLinkChooser(anomalyId: string): void {
+  /** `fromLogbook`: after linking, go back to the entries instead of closing. */
+  openLinkChooser(anomalyId: string, fromLogbook = false): void {
     this.logbookOpen = { tab: null, anomalyId };
-    this.show('logbook', buildLinkChooser(this.logbookDeps(), anomalyId, () => this.closeModal()));
+    this.show('logbook', buildLinkChooser(this.logbookDeps(), anomalyId, () => (fromLogbook ? this.openLogbook('entries') : this.closeModal())));
   }
 
   private logbookDeps(): LogbookDeps {
@@ -603,6 +647,7 @@ export class Hud {
         controls.selectAnomaly(id);
         controls.focusAnomaly(id, 'logbook');
       },
+      openLinkChooser: (id) => this.openLinkChooser(id, true),
       refresh: () => {
         const o = this.logbookOpen;
         if (!o || this.modal.classList.contains('hidden')) return;

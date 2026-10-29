@@ -39,6 +39,11 @@ export class Logbook {
     this.entry(entryId)!.anomalyIds.push(anomalyId);
   }
 
+  /** Move every sighting of one entry into another, except those in `stay`. */
+  merge(fromEntryId: string, intoEntryId: string, stay: string[] = []): void {
+    for (const id of [...this.entry(fromEntryId)!.anomalyIds]) if (!stay.includes(id)) this.link(id, intoEntryId);
+  }
+
   /** Take a sighting out of its entry and give it one of its own again. */
   unlink(anomalyId: string): Entry {
     this.detach(anomalyId);

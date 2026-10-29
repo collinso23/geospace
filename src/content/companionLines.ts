@@ -27,7 +27,10 @@ export const LINES = {
       : `The scouts caught a clean shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. Move the pair and the shadow changes. The counts will not.`,
   pairLive:
     'The scouts are on station; what you see now is the live shadow. Drag on the anomaly to swing them around it, roll the wheel while dragging to turn the baseline, and press {key:capture} when the parts stand clear.',
-  projectionContinuous: 'Not a solid — a path. The scouts found no stretch of it that comes back to repeat itself.',
+  projectionContinuous: (nonRepeating: boolean) =>
+    nonRepeating
+      ? 'Not a solid — a path. In this shadow, no stretch of it came back to repeat itself.'
+      : 'Not a solid — a path, and in this shadow it came back around on itself. A shadow can fold strands together; a clear view says whether it truly closes.',
   probeChaotic: (lambda: number) =>
     `Two copies of this, started a hair apart, separate at λ ≈ ${lambda.toFixed(2)}. Bounded, but never the same twice.`,
   probeNeutral: (rigidity: number) =>
@@ -48,6 +51,9 @@ export const LINES = {
   linked:
     'Linked. The logbook now pools what these sightings have shown you; a confirmed verdict still has to be earned on one of them.',
   contradicted: 'Those readings cannot both be true of one thing. One of your links is wrong — unlinking costs nothing.',
+  autoLinked:
+    'Two confirmations of one thing. A confirmed reading cannot be wrong, so the logbook files those sightings as one entry by itself. Links are for your guesses before that.',
+  autoSplit: 'A confirmation settled one of your guesses: those sightings were never one thing, so the logbook pulled them apart.',
   fieldNote: (title: string) => `A new note in your field guide: “${title}”. {key:logbook} opens it.`,
   familiar:
     'Not everything out here is new. If a contact behaves like one you have met, link it in the logbook ({key:logbook}): their readings will pool.',

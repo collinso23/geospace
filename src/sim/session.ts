@@ -44,7 +44,8 @@ export function runSession(script: SessionScript, sector?: SectorDef, snapshotEv
 /** Rebuild a world from a save by replaying its command log. The save names its own sector. */
 export function replay(save: SaveFile): World {
   if (save.format !== 'geometrica-save') throw new Error('not a Geometrica save file');
-  if (save.rulesVersion !== RULES_VERSION) throw new Error(`save uses rules v${save.rulesVersion}; this build runs v${RULES_VERSION}`);
+  if (save.rulesVersion !== RULES_VERSION)
+    throw new Error(`That world was played under rules v${save.rulesVersion}; this build plays v${RULES_VERSION}, so it can't be replayed`);
   const sector = sectorById(save.sectorId);
   const { world } = runSession({ seed: save.seed, untilTick: save.tick, commands: save.commandLog }, sector);
   world.drainOutbox();

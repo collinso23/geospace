@@ -9,6 +9,7 @@ import type {
   ProjectionObservation,
   SpatialObservation,
 } from '../shared/protocol';
+import { CLEAR, WATCH_SECONDS } from './instruments/projection';
 
 /**
  * The field guide: notes about how the senses work, unlocked by experience — mostly by
@@ -139,13 +140,33 @@ const NOTES: NoteDef[] = [
     },
   },
   {
-    id: 'shadow-3', page: 'shadow', depth: 3, title: 'Slow returns', requires: 'shadow-1',
+    id: 'shadow-4', page: 'shadow', depth: 2, title: 'Folded paths', requires: 'shadow-1',
     find: (c) => {
+      // Misled by a crowded view into a "return", then shown otherwise by a clear one.
       const p = pairUp(
         c,
         shadows(c),
-        (a) => a.structure.kind === 'continuous' && a.structure.nonRepeating,
-        (a, b) => b.structure.kind === 'continuous' && !b.structure.nonRepeating && b.watchedSeconds > a.watchedSeconds,
+        (a) => a.structure.kind === 'continuous' && !a.structure.nonRepeating && a.clarity < CLEAR,
+        (_, b) => b.structure.kind === 'continuous' && b.structure.nonRepeating && b.clarity >= CLEAR,
+      );
+      if (!p) return null;
+      const [a, b] = p, w = where(c, a, b);
+      return {
+        cites: [a.id, b.id],
+        text: `${w.first} the path seemed to come back on itself;${w.second} from a clearer angle it never did. Where strands crowd in a shadow, the eye can follow the wrong one, and a near miss looks like a return. Trust a return only from a clear view.`,
+      };
+    },
+  },
+  {
+    id: 'shadow-3', page: 'shadow', depth: 3, title: 'Slow returns', requires: 'shadow-1',
+    find: (c) => {
+      // A short watch hid a real return, which a long watch from a clear view then showed.
+      const p = pairUp(
+        c,
+        shadows(c),
+        (a) => a.structure.kind === 'continuous' && a.structure.nonRepeating && a.watchedSeconds < WATCH_SECONDS,
+        (a, b) =>
+          b.structure.kind === 'continuous' && !b.structure.nonRepeating && b.watchedSeconds >= WATCH_SECONDS && b.clarity >= CLEAR && b.watchedSeconds > a.watchedSeconds,
       );
       if (!p) return null;
       const [a, b] = p, w = where(c, a, b);

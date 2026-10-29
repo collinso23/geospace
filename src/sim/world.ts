@@ -24,11 +24,14 @@ import { classify } from './classify';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { measureDynamics } from './instruments/dynamicsProbe';
 import {
+  CLEAR,
   PAIR_HALF_BASELINE,
   PAIR_STANDOFF,
+  WATCH_SECONDS,
   castShadow,
   pairStations,
   readShadow,
+  shadowClarity,
   viewBasis,
   viewFrom,
 } from './instruments/projection';
@@ -41,11 +44,9 @@ import { CALIBRATE_SECONDS, UNIT_STATS, brake, steer, type Order, type Unit } fr
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 
-/** A discrete shadow this clear has no overlapping points: its counts are true. */
-const CLEAR_VIEW = 0.8;
-/** Continuous shadows need a readable view and a watch longer than any loop's period. */
-const CLEAR_STRANDS = 0.5;
-const WATCH_SECONDS = 50;
+/** The clarity history behind the meter: a sample every half second, the last 30 seconds kept. */
+const HISTORY_EVERY = 5;
+const HISTORY_TICKS = 300;
 
 const GREEK = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];
 /** Sightings are named in the order they are found, so names say nothing about what is still out there. */
@@ -86,6 +87,10 @@ export interface AnomalyRuntime {
   evidence: Evidence;
   discovery?: Discovery;
   inconsistentReported: boolean;
+  /** How many views the player has held here; each new view starts a new stretch of history. */
+  views: number;
+  /** Clarity while a pair worked here, newest last (interface aid; derived, never logged). */
+  shadowHistory: { tick: number; clarity: number; view: number }[];
 }
 
 /** One entry of the honest record. Never sent to clients. */
@@ -145,6 +150,8 @@ export class World {
         signalled: false,
         evidence: {},
         inconsistentReported: false,
+        views: 0,
+        shadowHistory: [],
       };
     });
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
@@ -219,12 +226,15 @@ export class World {
         const err = needAnomaly(cmd.anomalyId);
         if (err) return err;
         if (!this.logbook.entry(cmd.entryId)) return `no logbook entry ${cmd.entryId}`;
-        return this.logbook.entryOf(cmd.anomalyId)?.id === cmd.entryId ? 'that sighting is already in this entry' : null;
+        if (this.logbook.entryOf(cmd.anomalyId)?.id === cmd.entryId) return 'that sighting is already in this entry';
+        const an = this.anomaly(cmd.anomalyId)!;
+        return this.keptTogether(an) ?? this.keptApart(an, cmd.entryId);
       }
       case 'unlink': {
         const err = needAnomaly(cmd.anomalyId);
         if (err) return err;
-        return (this.logbook.entryOf(cmd.anomalyId)?.anomalyIds.length ?? 0) > 1 ? null : 'that sighting is not linked to anything';
+        if ((this.logbook.entryOf(cmd.anomalyId)?.anomalyIds.length ?? 0) <= 1) return 'that sighting is not linked to anything';
+        return this.keptTogether(this.anomaly(cmd.anomalyId)!);
       }
       default:
         return 'unknown command';
@@ -281,6 +291,7 @@ export class World {
         const view =
           cmd.type === 'positionPair' ? normalizeView(cmd.view) : viewFrom(an.def.pos, scale3(add3(a.pos, b.pos), 0.5));
         const [sa, sb] = pairStations(an.def.pos, an.def.radius, view);
+        an.views++;
         const base = {
           type: 'pair' as const,
           issuedAs: cmd.type,
@@ -357,7 +368,22 @@ export class World {
     for (const a of this.anomalies) a.model.advance(TICK_DT);
     for (const u of this.units) this.updateUnit(u);
     this.detect();
+    this.sampleShadows();
     this.tick++;
+  }
+
+  /** Every half second, how clear each working pair's view is: the history strip under the meter. */
+  private sampleShadows(): void {
+    if (this.tick % HISTORY_EVERY !== 0) return;
+    for (const an of this.anomalies) {
+      const p = this.pairAt(an.def.id);
+      if (!p || (p.order.phase !== 'calibrating' && p.order.phase !== 'live')) continue;
+      const s = an.model.structure();
+      const shadow = castShadow(an.model, viewBasis(an.model.n, p.order.view));
+      const { clarity } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);
+      an.shadowHistory.push({ tick: this.tick, clarity, view: an.views });
+      while (an.shadowHistory[0].tick <= this.tick - HISTORY_TICKS) an.shadowHistory.shift();
+    }
   }
 
   private updateUnit(u: Unit): void {
@@ -491,12 +517,14 @@ export class World {
     const reasons: string[] = [];
     if (reading.kind === 'discrete') {
       if (sr.merged.length > 0) reasons.push(`${sr.merged.length} points overlapped from this angle — some parts may be hidden behind others`);
-      else if (sr.clarity < CLEAR_VIEW) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
+      else if (sr.clarity < CLEAR) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
     } else {
       if (watchedSeconds < WATCH_SECONDS)
         reasons.push(`watched for only ${Math.round(watchedSeconds)} s — a slow loop may not have come back around yet; hold the view longer before capturing`);
-      if (sr.clarity < CLEAR_STRANDS)
-        reasons.push(`strands overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
+      if (sr.clarity < CLEAR)
+        reasons.push(
+          `strands crowd from this angle (clarity ${Math.round(sr.clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
+        );
     }
     const slot = { reading, confidence, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.structure)) an.evidence = { ...an.evidence, structure: slot };
@@ -597,6 +625,7 @@ export class World {
         ? `${an.designation} confirmed: ${r.title}.` + (revisedFrom ? ` The earlier reading — ${revisedFrom} — was wrong.` : '')
         : `${an.designation}, provisionally: ${r.plainName}. Some evidence could still mislead.`;
     this.emit('classified', text, { anomalyId: an.def.id, discoveryId: discovery.id });
+    if (r.tier === 'confirmed') this.fileConfirmed(an);
   }
 
   private detect(): void {
@@ -631,6 +660,65 @@ export class World {
   private members(entryId: string): AnomalyRuntime[] {
     const e = this.logbook.entry(entryId);
     return (e?.anomalyIds ?? []).map((id) => this.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+  }
+
+  /** Both confirmed as the same object. Confirmed is never wrong, so the player knows this too. */
+  private knownSame(a: AnomalyRuntime, b: AnomalyRuntime): boolean {
+    return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && !!a.def.identity && a.def.identity === b.def.identity;
+  }
+
+  /** Both confirmed, as different things. */
+  private knownDifferent(a: AnomalyRuntime, b: AnomalyRuntime): boolean {
+    return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && a.discovery.title !== b.discovery.title;
+  }
+
+  /** A confirmed sighting can't leave an entry that holds another confirmation of the same object. */
+  private keptTogether(an: AnomalyRuntime): string | null {
+    const twin = this.members(this.logbook.entryOf(an.def.id)!.id).find((m) => this.knownSame(an, m));
+    return twin ? `${an.designation} and ${twin.designation} are both confirmed as ${an.discovery!.title}; they stay together` : null;
+  }
+
+  /** A confirmed sighting can't join an entry that holds something confirmed as a different thing. */
+  private keptApart(an: AnomalyRuntime, entryId: string): string | null {
+    const other = this.members(entryId).find((m) => this.knownDifferent(an, m));
+    return other ? `${an.designation} and ${other.designation} are confirmed as different things` : null;
+  }
+
+  /**
+   * Confirmed sightings file themselves. A second confirmation of the same object joins the
+   * first one's entry, bringing the player's own guesses along; a sighting confirmed as something
+   * else than an entry-mate leaves. Not a command: replays re-derive it, and the field guide's
+   * notes about linking stay about the player's guesses.
+   */
+  private fileConfirmed(an: AnomalyRuntime): void {
+    const from = this.logbook.entryOf(an.def.id)!;
+    const twin = this.anomalies.filter((m) => this.knownSame(an, m)).sort((a, b) => a.foundOrder - b.foundOrder)[0];
+    if (twin) {
+      const into = this.logbook.entryOf(twin.def.id)!;
+      if (into === from) return;
+      const members = this.members(from.id);
+      const stay = members.filter((m) => this.knownDifferent(an, m)).map((m) => m.def.id);
+      const moved = members.map((m) => m.def.id).filter((id) => !stay.includes(id));
+      this.logbook.merge(from.id, into.id, stay);
+      this.log.push({ tick: this.tick, type: 'auto_linked', data: { anomalyIds: moved, entryId: into.id } });
+      const along = moved.filter((id) => id !== an.def.id).map((id) => this.anomaly(id)!.designation);
+      this.emit(
+        'auto_linked',
+        `Logbook: ${an.designation} and ${twin.designation} are both confirmed as ${an.discovery!.title} — one entry now` +
+          (along.length ? `; ${along.join(' and ')} came along.` : '.'),
+        { anomalyId: an.def.id, entryId: into.id },
+      );
+      return;
+    }
+    const other = this.members(from.id).find((m) => this.knownDifferent(an, m));
+    if (!other) return;
+    const entry = this.logbook.unlink(an.def.id);
+    this.log.push({ tick: this.tick, type: 'auto_split', data: { anomalyId: an.def.id, entryId: entry.id } });
+    this.emit(
+      'auto_split',
+      `Logbook: ${an.designation} is confirmed as ${an.discovery!.title}, ${other.designation} as ${other.discovery!.title} — not one thing, so ${an.designation} has an entry of its own again.`,
+      { anomalyId: an.def.id, entryId: entry.id },
+    );
   }
 
   /** Good readings in one entry that cannot both be true of one thing. */

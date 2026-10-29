@@ -33,11 +33,17 @@ Act (all orders are high-level and take game time):
   order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   shortcut: view from
                                                  where the scouts are, capture once
   Shadows are counted as seen: points that overlap from a view count as one. Clarity 0..1
-  says how cleanly a view separates the parts; clearer captures make stronger evidence.
+  says how cleanly a view separates the parts, measured against the shadow's own spacing;
+  0.8 or more shows as clear on the meter, and about one random view in three gets there.
+  A crowded view can mislead: a moving path may seem to close when it doesn't. A path also
+  needs a long watch before it can show whether it returns. anomaly.pair.history holds the
+  last 30 s of clarity there ({tick, clarity, view}; view steps when the view moved).
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
   order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
                                                  guess that both are one thing (instant, even paused)
   order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again
+  Refused when a confirmation already settles it: two sightings confirmed as the same thing
+  stay together, and sightings confirmed as different things can't share an entry.
   → each returns Promise<{ok, error?}>
 
 Time:
@@ -56,9 +62,12 @@ a short watch can't see a slow loop close). Verdicts from weak evidence are 'pro
 verdict with the real name; confirmed verdicts are never wrong.
 
 Recurrences: one object can be sighted more than once, each time with a new id, place, size
-and phase. Nothing in the view says which sightings are one thing; that is your call (link).
-Pooled readings give provisional verdicts only; a confirmed verdict needs one sighting's own
-evidence. Good readings that disagree inside an entry are flagged: that link is wrong.
+and phase. Nothing in the view says which sightings are one thing. Before confirmation that is
+your call (link). Once two sightings are both confirmed as the same thing, the logbook files
+them as one entry by itself (event auto_linked); a sighting confirmed as something else than
+an entry-mate is given an entry of its own (auto_split). Pooled readings give provisional
+verdicts only; a confirmed verdict needs one sighting's own evidence. Good readings that
+disagree inside an entry are flagged: that link is wrong.
 
 Hints: anomalies must be resolved (within some ship's detect range) before instruments can
 target them. Signals give a bearing from the Witness Frame, not a distance.`;

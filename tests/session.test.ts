@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sectorById } from '../src/content/sector01';
 import type { Command, Evidence, ServerMessage } from '../src/shared/protocol';
 import { classify } from '../src/sim/classify';
+import { CLEAR } from '../src/sim/instruments/projection';
 import { replay, runSession, type SessionScript } from '../src/sim/session';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World } from '../src/sim/world';
@@ -65,13 +66,16 @@ class Agent {
   anomaly(id: string) {
     return this.view().anomalies.find((a) => a.id === id)!;
   }
-  /** Swing the pair through candidate views, reading only the reported clarity, and keep the best. */
-  findCleanView(id: string, minClarity: number): void {
-    const candidates = [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1, 5.9].flatMap((az) => [-0.5, 0.4].map((el) => ({ azimuth: az, elevation: el, roll: az * 0.7 })));
+  /** Swing the pair through candidate views, reading only the reported clarity, until one reads clear. */
+  findCleanView(id: string): void {
+    const candidates = [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1, 5.9].flatMap((az) =>
+      [-0.9, -0.3, 0.4, 1.0].flatMap((el) => [az * 0.7, az * 0.7 + 1.6].map((roll) => ({ azimuth: az, elevation: el, roll }))),
+    );
     for (const view of candidates) {
       this.order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view });
+      this.run(1); // the new view takes over on the next tick
       for (let t = 0; t < 400 && this.anomaly(id).pair?.phase !== 'live'; t += 10) this.run(10);
-      if ((this.anomaly(id).pair?.clarity ?? 0) >= minClarity) return;
+      if ((this.anomaly(id).pair?.clarity ?? 0) >= CLEAR) return;
     }
     throw new Error('no clean view found');
   }
@@ -95,9 +99,12 @@ function rushed(agent: Agent, id: string): void {
 function careful(agent: Agent, id: string, kind: 'discrete' | 'continuous'): void {
   agent.order({ type: 'scan', unitId: 'wf-1', anomalyId: id, depth: 'deep' });
   agent.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
-  agent.findCleanView(id, kind === 'discrete' ? 0.8 : 0.5);
-  // Watch a continuous object for longer than any loop could take before capturing.
-  if (kind === 'continuous') agent.run(560);
+  agent.findCleanView(id);
+  // Watch a continuous object for longer than any loop could take, then capture on a clear moment.
+  if (kind === 'continuous') {
+    agent.run(560);
+    agent.until(() => (agent.anomaly(id).pair?.clarity ?? 0) >= CLEAR, 600);
+  }
   agent.order({ type: 'capture', anomalyId: id });
   agent.until(() => agent.discovery(id)?.tier === 'confirmed', 1500);
 }

@@ -33,10 +33,13 @@ The command log, together with the seed, is the save.
 ## Server → client
 
 - **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
-  live projection feed with the pair's clarity and watch time, bearing-only signals).
+  live projection feed with the pair's clarity, watch time and the last 30 s of clarity
+  history, bearing-only signals).
 - **Every snapshot also carries the logbook:** entries (sightings the player filed as one
   thing) with pooled evidence, contradictions and state, plus counts seen / completed. Never
   how many sightings or objects exist.
+- **Logbook events:** `linked` / `unlinked` (the player's guesses), `link_contradicted`, and
+  `auto_linked` / `auto_split` when a confirmation files a sighting by itself.
 - **As things happen:** `event`, `observation`, `discovery` and `fieldNote` messages. The
   `welcome` says how many notes each field-guide page has; note text arrives only as notes
   unlock. Locked notes never leave the server.

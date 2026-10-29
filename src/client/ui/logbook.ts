@@ -13,6 +13,8 @@ export interface LogbookDeps {
   openPlate(anomalyId: string): void;
   /** Select a sighting and bring the camera to it. */
   goTo(anomalyId: string): void;
+  /** Choose an entry to file this sighting under, coming back to the logbook afterwards. */
+  openLinkChooser(anomalyId: string): void;
   /** Redraw whatever logbook view is open, after a link or unlink lands. */
   refresh(): void;
 }
@@ -62,6 +64,32 @@ export function shadowThumb(o: ProjectionObservation | undefined, size = 84): st
 const designation = (store: ClientStore, id: string) => store.latest?.anomalies.find((a) => a.id === id)?.designation ?? id;
 const short = (des: string) => des.replace(/^Anomaly /, '');
 export const entryName = (store: ClientStore, e: EntryView) => e.anomalyIds.map((id) => short(designation(store, id))).join(' + ');
+
+/** What one sighting has been shown to be, in the words the rules gave it. */
+function sightingVerdict(store: ClientStore, anomalyId: string): string {
+  const d = store.discoveryFor(anomalyId);
+  if (!d) return 'no verdict yet';
+  return d.tier === 'confirmed' ? d.title : `provisionally ${d.plainName}`;
+}
+
+/** What an entry has been shown to be: a confirmed title, the pooled plain words, or how far it got. */
+function entryVerdict(store: ClientStore, e: EntryView): string {
+  const confirmed = e.confirmed.map((id) => store.discoveries.get(id)).filter((d) => !!d);
+  if (confirmed.length) return [...new Set(confirmed.map((d) => d!.title))].join(' · ');
+  if (e.pooled) return `Provisionally ${e.pooled}${e.anomalyIds.length > 1 ? ', from the linked sightings together' : ''}`;
+  return e.state === 'trace' ? 'Found; nothing measured yet.' : 'Some readings; not enough for a verdict.';
+}
+
+/**
+ * Why a sighting can't leave its entry, if it can't: it and another sighting there are both
+ * confirmed as the same thing (confirmed is never wrong). Mirrors the server's own check.
+ */
+export function keptTogether(store: ClientStore, e: EntryView | undefined, anomalyId: string): string | null {
+  const own = store.discoveryFor(anomalyId);
+  if (!e || own?.tier !== 'confirmed') return null;
+  const twin = e.anomalyIds.map((id) => store.discoveryFor(id)).find((d) => d && d.anomalyId !== anomalyId && d.tier === 'confirmed' && d.title === own.title);
+  return twin ? `${own.designation} and ${twin.designation} are both confirmed as ${own.title}; they stay together` : null;
+}
 
 /** The newest captured shadow among some sightings, for a thumbnail. */
 function latestShadow(store: ClientStore, anomalyIds: string[]): ProjectionObservation | undefined {
@@ -116,7 +144,7 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
   const wrap = h('div');
   const entries = store.latest?.logbook.entries ?? [];
   wrap.append(
-    h('p', 'muted', 'Completed of seen: an entry is complete once one of its sightings is confirmed. A link is your guess that two sightings are one thing; the readings pool, but a verdict is still earned on one sighting.'),
+    h('p', 'muted', 'Completed of seen: an entry is complete once one of its sightings is confirmed. Sightings confirmed as the same thing file themselves together. Before that, a link is your guess that two sightings are one thing; the readings pool, but a verdict is still earned on one sighting.'),
   );
   if (entries.length === 0) wrap.append(h('p', 'muted', 'Nothing found yet. Follow the Witness Frame’s bearing.'));
   for (const e of entries) {
@@ -124,15 +152,7 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
     const head = h('div', 'lb-head');
     head.append(h('span', 'list-main', entryName(store, e)), h('span', `state ${e.state === 'confirmed' ? 'classified' : e.state}`, STATE_LABEL[e.state]));
     row.append(head);
-    const confirmed = e.confirmed.map((id) => store.discoveries.get(id)).filter((d) => !!d);
-    const verdict = confirmed.length
-      ? confirmed.map((d) => `${d!.designation}: ${d!.title}`).join(' · ')
-      : e.pooled
-        ? `Provisionally ${e.pooled}${e.anomalyIds.length > 1 ? ', from the linked sightings together' : ''}`
-        : e.state === 'trace'
-          ? 'Found; nothing measured yet.'
-          : 'Some readings; not enough for a verdict.';
-    row.append(h('div', 'lb-verdict', verdict));
+    row.append(h('div', 'lb-verdict', entryVerdict(store, e)));
     const body = h('div', 'lb-body');
     const thumb = h('div');
     thumb.innerHTML = shadowThumb(latestShadow(store, e.anomalyIds), 72);
@@ -151,9 +171,16 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
         plate.onclick = () => deps.openPlate(id);
         chip.append(plate);
       }
+      const together = keptTogether(store, e, id);
+      const link = h('button', '', 'link to…');
+      link.title = together ?? 'File this sighting under another entry: your guess that both are one thing';
+      link.disabled = !!together;
+      link.onclick = () => deps.openLinkChooser(id);
+      chip.append(link);
       if (e.anomalyIds.length > 1) {
         const un = h('button', '', 'unlink');
-        un.title = 'Give this sighting an entry of its own again';
+        un.title = together ?? 'Give this sighting an entry of its own again';
+        un.disabled = !!together;
         un.onclick = async () => {
           await deps.issue({ type: 'unlink', anomalyId: id });
           setTimeout(deps.refresh, 60);
@@ -197,8 +224,9 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
   const box = h('div', 'list logbook-view');
   box.append(h('h2', '', `Link ${a?.designation ?? anomalyId} to…`));
   box.append(h('p', 'muted', keymap.fill('A link is your guess that both are one thing seen twice. Their readings pool in the logbook; good readings that disagree will say so. You can unlink at any time ({key:logbook} opens the logbook).')));
+  const own = store.discoveryFor(anomalyId);
   const self = h('div', 'list-row lb-entry lb-self');
-  self.append(h('div', 'lb-head', `This sighting · ${a?.designation ?? ''}`));
+  self.append(h('div', 'lb-head', `This sighting · ${a?.designation ?? ''}`), h('div', 'lb-verdict', sightingVerdict(store, anomalyId)));
   const selfBody = h('div', 'lb-body');
   const selfThumb = h('div');
   selfThumb.innerHTML = shadowThumb(latestShadow(store, [anomalyId]), 72);
@@ -212,17 +240,27 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
     const head = h('div', 'lb-head');
     head.append(h('span', 'list-main', entryName(store, e)), h('span', `state ${e.state === 'confirmed' ? 'classified' : e.state}`, STATE_LABEL[e.state]));
     const link = h('button', 'lb-link', 'Link');
+    const error = h('div', 'lb-contra');
+    // Confirmed is never wrong: two different confirmed things can't be one.
+    const apart =
+      own?.tier === 'confirmed' &&
+      e.confirmed.map((id) => store.discoveries.get(id)).find((d) => d && d.title !== own.title);
+    if (apart) {
+      link.disabled = true;
+      link.title = `${own!.designation} is confirmed as ${own!.title}, ${apart.designation} as ${apart.title}: not one thing`;
+    }
     link.onclick = async () => {
       const r = await deps.issue({ type: 'link', anomalyId, entryId: e.id });
       if (r.ok) done();
+      else error.textContent = r.error ?? 'That link was refused.';
     };
     head.append(link);
-    row.append(head);
+    row.append(head, h('div', 'lb-verdict', entryVerdict(store, e)));
     const body = h('div', 'lb-body');
     const thumb = h('div');
     thumb.innerHTML = shadowThumb(latestShadow(store, e.anomalyIds), 72);
     body.append(evidenceTable(e.evidence), thumb);
-    row.append(body);
+    row.append(body, error);
     box.append(row);
   }
   return box;

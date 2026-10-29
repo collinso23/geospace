@@ -81,6 +81,8 @@ export class Companion {
         if (ev.type === 'order_completed' && ev.text.includes('shadow is live')) this.say(LINES.pairLive, [], 'tip:pair-live');
         if (ev.type === 'linked') this.say(LINES.linked, [], 'tip:linked');
         if (ev.type === 'link_contradicted') this.say(LINES.contradicted, []);
+        if (ev.type === 'auto_linked') this.say(LINES.autoLinked, [], 'tip:auto-linked');
+        if (ev.type === 'auto_split') this.say(LINES.autoSplit, [], 'tip:auto-split');
         if (ev.type === 'anomaly_detected' && (s.latest?.anomalies.length ?? 0) >= 3) this.say(LINES.familiar, [], 'tip:familiar');
         return;
       }
@@ -91,7 +93,7 @@ export class Companion {
         if (o.instrument === 'projection') {
           const st = o.structure;
           this.say(
-            st.kind === 'discrete' ? LINES.projectionDiscrete(st.vertexCount, st.edgeCount, st.regular, o.mergedPoints) : LINES.projectionContinuous,
+            st.kind === 'discrete' ? LINES.projectionDiscrete(st.vertexCount, st.edgeCount, st.regular, o.mergedPoints) : LINES.projectionContinuous(st.nonRepeating),
             [o.id],
             key,
           );

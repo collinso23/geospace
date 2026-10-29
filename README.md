@@ -39,8 +39,9 @@ npm run build
   - **Witness Frame / Spatial Analyzer:** how many directions the object spans. A *quick*
     scan can't hear faint directions; a *deep* one can. It also senses bearing-only signals.
   - **Parallax Scouts (a pair):** the shadow puzzle. Hold a view, swing the pair around the
-    anomaly (drag on it; the wheel rolls), watch the live clarity, and capture (C). Points
-    that overlap from a view count as one.
+    anomaly (drag on it; the wheel rolls), watch the live clarity and its 30 s history strip
+    (warmer or colder), and capture (C). About one view in three is clear. Points that
+    overlap from a view count as one; a crowded view can make a moving path seem to close.
   - **Flow Probe:** the Lyapunov exponent and rigidity.
 - **Provisional vs confirmed:** every evidence slot is graded good or weak, with a
   plain-language reason.
@@ -51,8 +52,9 @@ npm run build
 - **Humans and AI play the same game.** Agents use `window.geometrica` and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
 - **Recurrences and the logbook:** nine objects, fourteen sightings. Some things are met more
   than once, each time with a new id, place, size and phase; nothing says which. Link sightings
-  you believe are one thing (L). Their readings pool, good readings that disagree are flagged,
-  and a confirmed verdict is still earned on one sighting. Progress shows as completed of seen,
+  you believe are one thing (L, or Link to… in the logbook). Their readings pool, good
+  readings that disagree are flagged, and a confirmed verdict is still earned on one sighting.
+  Sightings confirmed as the same thing file themselves into one entry. Progress shows as completed of seen,
   never how many exist. Sightings are named in the order you find them.
 - **Field guide:** a blacked-out section of the logbook that writes itself from experience,
   mostly from being misled and then finding out. Notes quote your own data, never thresholds.

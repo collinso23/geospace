@@ -127,7 +127,17 @@ store.on((e) => {
 
 transport.onMessage((m) => store.apply(m));
 send({ kind: 'hello' });
-if (resume) send({ kind: 'load', save: resume.save });
+if (resume) {
+  send({ kind: 'load', save: resume.save });
+  // A world from older rules can't be replayed: the fresh world from 'hello' stays, and says so.
+  const off = store.on((e) => {
+    if (e.type === 'resync' && (store.latest?.tick ?? 0) > 0) off();
+    if (e.type !== 'error' || !resume) return;
+    resume = null;
+    off();
+    hud.toast('A new world has started.');
+  });
+}
 
 let last = performance.now();
 function loop(now: number): void {

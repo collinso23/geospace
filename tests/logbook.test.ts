@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG_P2 } from '../src/content/catalog';
+import { createModel } from '../src/sim/anomalies/create';
+import { CLEAR } from '../src/sim/instruments/projection';
 import { FIXTURE_03, SECTOR_01, START_FLEET } from '../src/content/sector01';
 import type { Command, ServerMessage } from '../src/shared/protocol';
 import { generateSector } from '../src/sim/sectorGen';
@@ -45,19 +47,32 @@ class Player {
     this.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
     this.until(() => !!this.anomaly(id).evidence.dynamics, 1500);
   }
-  /** Swing the pair until a view reads clean, then capture it. */
+  /** Swing the pair around the anomaly until a view reads clear, then capture it. */
   cleanShadow(id: string): void {
     for (const az of [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1, 5.9])
-      for (const el of [-0.5, 0.4]) {
-        this.order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view: { azimuth: az, elevation: el, roll: az * 0.7 } });
+      for (const el of [-0.9, -0.3, 0.4, 1.0])
+        for (const roll of [az * 0.7, az * 0.7 + 1.6]) {
+        this.order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view: { azimuth: az, elevation: el, roll } });
+        this.run(1); // the new view takes over on the next tick
         this.until(() => this.anomaly(id).pair?.phase === 'live', 600);
-        if ((this.anomaly(id).pair?.clarity ?? 0) >= 0.8) {
+        if ((this.anomaly(id).pair?.clarity ?? 0) >= CLEAR) {
           this.order({ type: 'capture', anomalyId: id });
           this.run(2);
           if (this.anomaly(id).evidence.structure?.grade === 'good') return;
         }
       }
     throw new Error('no clean view found');
+  }
+  /** Earn all three good readings on one sighting, and with them its confirmed verdict. */
+  confirm(id: string): void {
+    this.deepScan(id);
+    this.probe(id);
+    this.cleanShadow(id);
+    this.until(() => this.world.discoveries.some((d) => d.anomalyId === id && d.tier === 'confirmed'), 400);
+    if (!this.world.discoveries.some((d) => d.anomalyId === id && d.tier === 'confirmed')) throw new Error(`${id} did not confirm`);
+  }
+  events(type: string) {
+    return this.outbound.flatMap((m) => (m.kind === 'event' && m.event.type === type ? [m.event] : []));
   }
 }
 
@@ -134,5 +149,60 @@ describe('the logbook', () => {
     const restored = replay(JSON.parse(JSON.stringify(p.world.toSave())));
     expect(restored.logHash()).toBe(p.world.logHash());
     expect(buildSnapshot(restored, 1)).toEqual(p.view());
+  });
+});
+
+describe('auto-linking', () => {
+  it('in the catalogue, a confirmed verdict names exactly one object, so filing by it reveals nothing more', () => {
+    const RULE: Record<string, string> = { lorenz96: 'chaotic', torusFlow: 'quasi-periodic', periodicOrbit: 'periodic' };
+    const verdicts = CATALOG_P2.map((c) => {
+      const m = createModel({ id: 'x', generator: c.generator, params: c.params, pos: [0, 0, 0], radius: c.radius });
+      const s = m.structure();
+      return s.kind === 'discrete' ? `polytope with ${s.vertices.length} points` : `${RULE[c.generator]} in ${m.n} dimensions`;
+    });
+    expect(new Set(verdicts).size).toBe(CATALOG_P2.length);
+  });
+
+  it('two confirmations of one object file themselves as one entry, with no command and no leak', () => {
+    const p = new Player();
+    p.confirm('an-x');
+    p.confirm('an-y');
+    expect(p.entryOf('an-x').anomalyIds).toEqual(['an-x', 'an-y']);
+    expect(p.view().logbook).toMatchObject({ seen: 2, completed: 1 });
+    expect(p.events('auto_linked')).toHaveLength(1);
+    expect(p.world.commandLog.some((c) => c.command.type === 'link')).toBe(false);
+    expect(p.world.links).toEqual([]);
+    expect(p.world.fieldNotes.map((n) => n.id)).not.toContain('link-1'); // "a guess" is about the player's guesses
+    const all = JSON.stringify([...p.outbound, p.view()]);
+    for (const word of ['tesseract-1', 'sixteen-1', 'identity']) expect(all).not.toContain(word);
+    // Confirmed is never wrong, so the pair stays together.
+    expect(p.world.submit({ type: 'unlink', anomalyId: 'an-y' })).toMatchObject({ ok: false, error: expect.stringMatching(/stay together/) });
+    const restored = replay(JSON.parse(JSON.stringify(p.world.toSave())));
+    expect(restored.logHash()).toBe(p.world.logHash());
+    expect(buildSnapshot(restored, 1)).toEqual(p.view());
+  });
+
+  it('a confirmation splits a wrong guess, and a link it rules out is refused', () => {
+    const p = new Player();
+    p.order({ type: 'link', anomalyId: 'an-z', entryId: p.entryOf('an-x').id }); // a wrong guess
+    p.confirm('an-x');
+    expect(p.entryOf('an-z').anomalyIds).toEqual(['an-x', 'an-z']); // only one side is confirmed yet
+    p.confirm('an-z');
+    expect(p.entryOf('an-z').anomalyIds).toEqual(['an-z']);
+    expect(p.entryOf('an-x').anomalyIds).toEqual(['an-x']);
+    expect(p.events('auto_split')).toHaveLength(1);
+    expect(p.world.submit({ type: 'link', anomalyId: 'an-z', entryId: p.entryOf('an-x').id })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/different things/),
+    });
+  });
+
+  it('a guess linked to a confirmed sighting comes along when it is filed', () => {
+    const p = new Player();
+    p.confirm('an-x');
+    p.order({ type: 'link', anomalyId: 'an-z', entryId: p.entryOf('an-y').id }); // guess: z is y
+    p.confirm('an-y');
+    expect(p.entryOf('an-x').anomalyIds).toEqual(['an-x', 'an-y', 'an-z']);
+    expect(p.events('auto_linked')[0].text).toMatch(/came along/);
   });
 });

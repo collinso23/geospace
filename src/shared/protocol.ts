@@ -98,6 +98,11 @@ export interface LivePair {
   apparentPoints?: number;
   /** Game seconds this view has been watched, from calibration start; restarts when the view moves. */
   watchedSeconds?: number;
+  /**
+   * The last 30 game seconds of clarity at this anomaly, sampled twice a second while a pair
+   * watched it, oldest first. `view` steps each time the view was moved: warmer or colder.
+   */
+  history?: { tick: number; clarity: number; view: number }[];
 }
 
 export type StructureReading =
@@ -317,6 +322,10 @@ export type GameEventType =
   | 'linked'
   | 'unlinked'
   | 'link_contradicted'
+  /** Two sightings confirmed as the same object were filed as one entry. */
+  | 'auto_linked'
+  /** A sighting confirmed as something else than its entry-mate was given an entry of its own. */
+  | 'auto_split'
   | 'field_note';
 
 export interface GameEvent {

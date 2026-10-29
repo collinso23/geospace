@@ -42,6 +42,7 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   if (!p) return null;
   const phase = p.order.phase === 'live' ? 'live' : p.order.phase === 'calibrating' ? 'calibrating' : 'travel';
   const pair: LivePair = { unitIds: [p.leader.id, p.follower.id], phase, view: { ...p.order.view }, clarity: 0 };
+  pair.history = an.shadowHistory.map((h) => ({ ...h }));
   if (phase === 'travel') return { pair };
   // The player's own watch so far, on the same clock capture() grades with.
   pair.watchedSeconds = round((world.tick - p.order.watchFrom) / TICK_HZ, 1);

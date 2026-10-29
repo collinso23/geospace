@@ -7,10 +7,17 @@ import type { Rng } from '../rng';
 
 /** Projected points closer than this (unit-radius shadow) are indistinguishable. */
 export const MERGE_EPS = 0.04;
-/** Separation at which a discrete shadow counts as fully clear. */
-const CLEAR_SEPARATION = 0.12;
-/** Strand separation at which a continuous shadow counts as fully clear. */
-const CLEAR_STRANDS = 0.06;
+/** On the clarity meter, a view this clear or clearer counts as clear: shapes and paths alike. */
+export const CLEAR = 0.8;
+/** A moving path must be watched this long before it can be trusted to have shown whether it returns. */
+export const WATCH_SECONDS = 50;
+/**
+ * The raw spacing that reads as 100% on the meter, per family (rigid or flowing — which the
+ * shadow itself shows). Tuned with scripts/clarity-survey.ts so that about one random view in
+ * three reaches CLEAR, for every object in the catalogue alike.
+ */
+const RIGID_FULL = 2.74;
+const PATH_FULL = 0.525;
 /** Where the pair sits relative to the anomaly's surface, and half its baseline. */
 export const PAIR_STANDOFF = 45;
 export const PAIR_HALF_BASELINE = 35;
@@ -76,14 +83,15 @@ export function castShadow(model: AnomalyModel, basis: number[][]): Shadow {
  * For a continuous object: how close does the trail come to repeating itself at some lag?
  * Lags run as long as the observed window allows (keeping at least 60 samples of overlap),
  * so a slow loop can only be seen to close if it was watched for longer than its period.
+ * `blur`: distances the observer can't resolve, which count as none at all.
  */
-export function periodicityResidual(trail: number[][], diameter: number): number {
+export function periodicityResidual(trail: number[][], diameter: number, blur = 0): number {
   const H = trail.length;
   let best = Infinity;
   for (let lag = 10; lag <= H - 60; lag++) {
     let sum = 0, count = 0;
     for (let i = 0; i + lag < H; i += 3) {
-      sum += distN(trail[i], trail[i + lag]);
+      sum += Math.max(0, distN(trail[i], trail[i + lag]) - blur);
       count++;
     }
     best = Math.min(best, sum / count / diameter);
@@ -93,6 +101,19 @@ export function periodicityResidual(trail: number[][], diameter: number): number
 
 const point3 = (pts: number[], i: number): Vec3 => [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]];
 const d3 = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** How far the shadow's points spread from their middle (root mean square). */
+function spread(pts: number[]): number {
+  const n = pts.length / 3;
+  const c = [0, 1, 2].map((k) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += pts[i * 3 + k];
+    return s / n;
+  });
+  let s = 0;
+  for (let i = 0; i < n; i++) s += (pts[i * 3] - c[0]) ** 2 + (pts[i * 3 + 1] - c[1]) ** 2 + (pts[i * 3 + 2] - c[2]) ** 2;
+  return Math.sqrt(s / n);
+}
 
 export interface ShadowReading {
   reading: StructureReading;
@@ -104,11 +125,20 @@ export interface ShadowReading {
 
 /**
  * How clean is this shadow? Cheap enough to run every snapshot for the live preview.
+ * Measured against the shadow's own spacing, so the same reading means the same for a
+ * 5-point shape and a 24-point one, and the meter says nothing about which object it is:
+ *  · rigid: the closest pair, against the spacing that many points would have in that much room;
+ *  · flowing: the closest strands (5th percentile), against the typical gap between strands.
  * Only overlaps the *view* causes count against it: for a continuous object, pass its true
  * trail (`source`, in ℝⁿ, same order as the shadow's points) so that a path which really
  * does retrace itself isn't blamed on the viewing angle.
+ * `strandGap`: the typical gap between strands (continuous only), in shadow units.
  */
-export function shadowClarity(shadow: Shadow, source?: number[][], sourceScale = 1): { clarity: number; merged: number[]; clusters: number[] } {
+export function shadowClarity(
+  shadow: Shadow,
+  source?: number[][],
+  sourceScale = 1,
+): { clarity: number; merged: number[]; clusters: number[]; strandGap: number } {
   const n = shadow.points.length / 3;
   if (shadow.kind === 'discrete') {
     const parent = Array.from({ length: n }, (_, i) => i);
@@ -124,7 +154,8 @@ export function shadowClarity(shadow: Shadow, source?: number[][], sourceScale =
     const size = new Map<number, number>();
     for (const c of clusters) size.set(c, (size.get(c) ?? 0) + 1);
     const merged = clusters.map((c, i) => ((size.get(c) ?? 0) > 1 ? i : -1)).filter((i) => i >= 0);
-    return { clarity: round(Math.min(1, minDist / CLEAR_SEPARATION), 3), merged, clusters };
+    const spacing = (minDist * Math.sqrt(size.size)) / Math.max(spread(shadow.points), 1e-9);
+    return { clarity: round(Math.min(1, spacing / RIGID_FULL), 3), merged, clusters, strandGap: 0 };
   }
   // Continuous: how close do strands that are truly apart come in the shadow? (5th percentile)
   const step = Math.max(1, Math.floor(n / 150));
@@ -140,7 +171,9 @@ export function shadowClarity(shadow: Shadow, source?: number[][], sourceScale =
   }
   gaps.sort((a, b) => a - b);
   const p5 = gaps.length ? gaps[Math.floor(gaps.length * 0.05)] : 0;
-  return { clarity: round(Math.min(1, p5 / CLEAR_STRANDS), 3), merged: [], clusters: [] };
+  const median = gaps.length ? gaps[Math.floor(gaps.length * 0.5)] : 0;
+  const clarity = median > 0 ? round(Math.min(1, p5 / median / PATH_FULL), 3) : 0;
+  return { clarity, merged: [], clusters: [], strandGap: median };
 }
 
 /**
@@ -150,7 +183,7 @@ export function shadowClarity(shadow: Shadow, source?: number[][], sourceScale =
  */
 export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number, rng: Rng, windowSamples = Infinity): ShadowReading {
   const s = model.structure();
-  const { clarity, merged, clusters } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale);
+  const { clarity, merged, clusters, strandGap } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale);
   const noise = 0.01 * (2 - quality);
   if (s.kind === 'discrete') {
     const seen = new Set<string>();
@@ -173,8 +206,18 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
     };
   }
   // Only what was watched counts: a loop slower than the watch can't be seen to close.
-  const watched = Number.isFinite(windowSamples) ? s.trail.slice(-Math.max(2, Math.floor(windowSamples))) : s.trail;
-  const residual = periodicityResidual(watched, 2 * model.scale) + Math.abs(noise * rng.normal());
+  const keep = Number.isFinite(windowSamples) ? Math.max(2, Math.floor(windowSamples)) : s.trail.length;
+  // Where strands stand clear, the pair follows the path and tells a true return from a near
+  // miss. Where they crowd, it can follow a neighbouring strand instead: the more they crowd,
+  // the more a near miss looks like a return. A crowded view can only make a path seem to close.
+  let residual: number;
+  if (clarity >= CLEAR) residual = periodicityResidual(s.trail.slice(-keep), 2 * model.scale);
+  else {
+    const seen: number[][] = [];
+    for (let i = Math.max(0, s.trail.length - keep); i < s.trail.length; i++) seen.push(point3(shadow.points, i));
+    residual = periodicityResidual(seen, 2, strandGap * (1 - clarity / CLEAR));
+  }
+  residual += Math.abs(noise * rng.normal());
   return {
     reading: { kind: 'continuous', periodicityResidual: round(residual, 4), nonRepeating: residual > 0.05 },
     clarity,

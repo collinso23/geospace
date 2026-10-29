@@ -30,10 +30,41 @@ reports it in plain words.
   for 3 s, then goes live. `capture` records the current shadow.
 - **What the view does:** it rotates the object's hidden directions into the 3D shadow.
   - **Discrete objects:** projected points closer than 0.04 merge and are counted once.
-    Clarity is the smallest separation divided by 0.12.
-  - **Continuous objects:** clarity looks only at strands that are truly apart in ℝⁿ yet close
-    in the shadow, so a path that really retraces itself isn't blamed on the angle.
+- **Clarity** (0..1) is measured against the shadow's own spacing, so the same reading means
+  the same thing for a 5-point shape and a 24-point one, and the meter says nothing about
+  which object it is:
+  - **Discrete:** the closest pair of points, against the spacing that many visible points
+    would have in that much room (the shadow's spread ÷ √points).
+  - **Continuous:** the closest strands (5th percentile), against the typical gap between
+    strands. Only strands that are truly apart in ℝⁿ count, so a path that really retraces
+    itself isn't blamed on the angle.
+  - A view at **0.8 or more** is clear (`CLEAR` in `src/sim/instruments/projection.ts`).
+    About one random view in three gets there for every object; see the table below.
 - **Periodicity** uses only the trail watched since calibration began.
+  - **From a clear view**, the pair follows the path and tells a true return from a near miss.
+  - **From a crowded view**, it can follow a neighbouring strand instead. Strands closer than
+    the typical strand gap × (1 − clarity ÷ 0.8) can't be told apart, so a near miss can
+    look like a return. A crowded view can only make a path *seem to close*; a calm torus
+    flow then passes for a loop. A good reading is never wrong
+    (`tests/puzzle.test.ts`).
+- **History:** twice a second while a pair works, the clarity is recorded with a view
+  counter; snapshots carry the last 30 s (`LivePair.history`), drawn as the strip under the
+  meter.
+
+Share of random views that are clear, and of crowded views that mislead
+(`npx tsx scripts/clarity-survey.ts`, 600 views each):
+
+| Object | Clear | Crowded views misled |
+|---|---|---|
+| 24-cell | 41% | — |
+| tesseract | 34% | — |
+| 16-cell | 27% | — |
+| 5-cell | 31% | — |
+| Lorenz-96, N=5 | 33% | 2% |
+| Lorenz-96, N=6 | 38% | 0% |
+| torus flow, 5D | 25% | 33% |
+| torus flow, 6D faint | 27% | 52% |
+| periodic loop | 46% | 0% (it truly closes) |
 
 **Dynamics probe** (Flow Probe; range 30; 20 s)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
@@ -48,7 +79,7 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 |---|---|---|
 | Dimension | the scan reached full sensitivity (deep) | "a quick scan can't hear directions fainter than X%" |
 | Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "N points overlapped from this angle" / "parts nearly overlap" |
-| Shadow, continuous | clarity ≥ 0.5 **and** watched ≥ 50 s | "watched for only N s — a slow loop may not have come back around" |
+| Shadow, continuous | clarity ≥ 0.8 **and** watched ≥ 50 s | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
 
 ## Verdicts (`src/sim/classify.ts`)
@@ -74,6 +105,12 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
   identity never leaves the server, and sightings are named in the order they are found.
 - **Entries:** each sighting starts in an entry of its own. `link` files it under another
   entry, which is the player's guess that both are one thing; `unlink` undoes that.
+- **Confirmed sightings file themselves:** when two sightings are both confirmed as the same
+  object, the second one's entry merges into the first one's (event `auto_linked`), bringing
+  the player's own guesses along. A sighting confirmed as something else than an entry-mate
+  gets an entry of its own (`auto_split`). Links that a confirmation already rules out are
+  refused. Not a command: replays re-derive it. In this catalogue each confirmed verdict
+  names exactly one object, so this reveals nothing the two confirmations didn't.
 - **Pooling:** an entry shows the best reading per slot across its sightings, and a
   plain-words verdict from them that is always provisional. A **confirmed** verdict still
   needs one sighting's own evidence, so a wrong link can never produce a wrong confirmation.
@@ -85,6 +122,7 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 
 Notes unlock from the player's own history, mostly from being misled and then corrected. A
 quick scan that missed a direction a deep scan heard, a count that grew from a cleaner view,
-a short watch overturned by a longer one, a link that contradicted itself. Each note quotes
+a short watch overturned by a longer one, a "return" from a crowded view that a clear one
+showed false, a link that contradicted itself. Each note quotes
 the player's data and cites the observations, and never states a threshold. Pages:
 Dimension, Shadow, Dynamics, Sightings.
