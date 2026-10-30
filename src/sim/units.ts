@@ -6,7 +6,7 @@ export interface UnitStats {
   maxSpeed: number;
   /** Thrust ÷ mass: the most its engines can change its velocity, units/s². Gravity stronger than this, it can't hold. */
   accel: number;
-  /** What it weighs (it pulls on everything else, very slightly). */
+  /** What it weighs. Like any spacecraft its pull is slight, except the Anchor's: that one is built heavy. */
   mass: number;
   /** Surface distance at which an anomaly is resolved. */
   detectRange: number;
@@ -24,27 +24,28 @@ export interface UnitStats {
 
 export const UNIT_STATS: Record<UnitKind, UnitStats> = {
   witness_frame: {
-    maxSpeed: 14, accel: 6, mass: 60, detectRange: 400, faintRange: 950,
+    maxSpeed: 14, accel: 6, mass: 6, detectRange: 400, faintRange: 950,
     instrument: 'spatial_analyzer', instrumentRange: 150, duration: 10, radius: 7,
   },
   parallax_scout: {
-    maxSpeed: 26, accel: 14, mass: 12, detectRange: 160, faintRange: 0,
+    maxSpeed: 26, accel: 14, mass: 1.2, detectRange: 160, faintRange: 0,
     instrument: 'projection', instrumentRange: 80, duration: 8, radius: 4,
   },
   flow_probe: {
-    maxSpeed: 18, accel: 9, mass: 15, detectRange: 120, faintRange: 0,
+    maxSpeed: 18, accel: 9, mass: 1.5, detectRange: 120, faintRange: 0,
     instrument: 'dynamics_probe', instrumentRange: 30, duration: 20, radius: 4.5,
   },
   anchor: {
+    // Heavy, and big enough that its pull at its own hull (2.5) stays well under its engines.
     maxSpeed: 16, accel: 7, mass: 250, detectRange: 120, faintRange: 0,
-    instrument: null, instrumentRange: 0, duration: 0, radius: 6,
+    instrument: null, instrumentRange: 0, duration: 0, radius: 10,
   },
   tender: {
-    maxSpeed: 16, accel: 7, mass: 80, detectRange: 120, faintRange: 0,
+    maxSpeed: 16, accel: 7, mass: 8, detectRange: 120, faintRange: 0,
     instrument: null, instrumentRange: 0, duration: 0, radius: 6,
   },
   gravimeter: {
-    maxSpeed: 20, accel: 10, mass: 10, detectRange: 120, faintRange: 0,
+    maxSpeed: 20, accel: 10, mass: 1, detectRange: 120, faintRange: 0,
     instrument: 'gravimeter', instrumentRange: 100, duration: 0, radius: 4,
   },
 };
@@ -85,13 +86,13 @@ export interface Weighing {
  * own. A full charge gives `drainSeconds` of full output; it refills in `rechargeSeconds` while
  * nothing draws, and won't switch on with less than `minCharge`.
  */
-export const TENDER = { thrust: 200, wideRange: 50, narrowRange: 250, drainSeconds: 90, rechargeSeconds: 240, minCharge: 0.1 } as const;
+export const TENDER = { thrust: 20, wideRange: 50, narrowRange: 250, drainSeconds: 90, rechargeSeconds: 240, minCharge: 0.1 } as const;
 
 /**
  * The Anchor. A full charge holds a sighting's clock (time) for `drainSeconds`, and gives
  * `placeSeconds` of full thrust to hold it in place; an empty one refills in `rechargeSeconds`
  * while not holding, and it won't start with less than `minCharge`. It sits `standoff` beyond the
- * sighting's surface. Holding place it is a gravity tractor: its own mass (heavy, for its size)
+ * sighting's surface. Holding place it is a gravity tractor: its own mass (it is built heavy)
  * pulls the sighting toward wherever it hovers, between `closest` and `farthest` beyond the
  * surface, to bring the sighting to rest in about `settle` seconds.
  */
@@ -108,6 +109,11 @@ export const ANCHOR = {
 
 export type Order =
   | { type: 'move'; target: Vec3 }
+  /**
+   * Following another ship: `station` is that ship's position plus `offset`, every tick.
+   * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.
+   */
+  | { type: 'follow'; targetId: string; station: Vec3; offset: Vec3; byBeam?: boolean }
   /** `station` rides with the sighting: it is the sighting's position plus `offset`, every tick. */
   /** `pushedTicks`: ticks spent pulled off its station since the work began (gravity it couldn't hold against). */
   | { type: 'scan'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number; pushedTicks?: number }

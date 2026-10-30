@@ -54,7 +54,7 @@ export const ACTIONS: readonly ActionInfo[] = [
     label: `Group ${i + 1}`,
     defaults: [`Digit${i + 1}`],
   })),
-  { id: 'cycleShips', group: 'Control groups', label: 'Cycle and follow ships', defaults: ['Tab'] },
+  { id: 'cycleShips', group: 'Control groups', label: 'Select the next ship', defaults: ['Tab'] },
   { id: 'pause', group: 'Time', label: 'Pause', defaults: ['Space'] },
   { id: 'slower', group: 'Time', label: 'Slower', defaults: ['BracketLeft', 'Minus'] },
   { id: 'faster', group: 'Time', label: 'Faster', defaults: ['BracketRight', 'Equal'] },

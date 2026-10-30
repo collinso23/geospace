@@ -452,7 +452,8 @@ export class OrderFx {
     let k = 0;
     for (const u of units) {
       if (!selection.has(u.id) || !u.order || k >= 32) continue;
-      const to = u.order.target ?? (u.order.anomalyId ? byAnomaly.get(u.order.anomalyId)?.pos : undefined);
+      const to =
+        u.order.target ?? (u.order.anomalyId ? byAnomaly.get(u.order.anomalyId)?.pos : u.order.targetId ? byUnit.get(u.order.targetId)?.ipos : undefined);
       if (!to) continue;
       pos.setXYZ(k * 2, ...u.ipos);
       pos.setXYZ(k * 2 + 1, ...to);

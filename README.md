@@ -36,7 +36,10 @@ npm run build
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
   Holding Shift previews a move: right-drag sets its height (release to aim again) and a
   right-click sends it. A group move spreads the ships evenly round the point, as close as their
-  hulls allow without touching, and the preview marks each ship's place. The wheel or Page Up /
+  hulls allow without touching, and the preview marks each ship's place. Right-click a ship and
+  the selected ships follow it (a Tender on Narrow beams to it instead, and keeps with it). Tab
+  selects the next ship and leaves the camera where it is; double-click a fleet card to bring the
+  camera to that ship. The wheel or Page Up /
   Page Down zoom. Every key can be
   rebound and the mouse's back and forward buttons can stand in for keys (Settings, or K); the
   other mouse buttons are fixed.

@@ -19,12 +19,13 @@ AI agents, and later remote clients.
 ```ts
 { type: 'move', unitIds, target: [x, y, z], formation? } // formation: 'even' (default), see src/sim/formation.ts
 { type: 'stop', unitIds }
+{ type: 'follow', unitIds, targetId, formation? }      // keep a place beside another ship as it flies
 { type: 'scan', unitId, anomalyId }                    // witness_frame
 { type: 'projectionScan', unitIds: [a, b], anomalyId } // two parallax_scouts
 { type: 'probe', unitId, anomalyId }                   // flow_probe
 { type: 'stabilize', unitId, anomalyId, time?, place? } // anchor: time (its clock), place (a gravity tractor); both false: follow
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
-{ type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting, not an order)
+{ type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
 { type: 'link', anomalyId, entryId }                   // logbook — instant, even paused
 { type: 'unlink', anomalyId }                          // logbook — instant, even paused

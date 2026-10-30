@@ -68,17 +68,19 @@ function activity(o: OrderView, again: boolean): string {
 }
 
 /** What a ship is doing, in plain words: its fleet card and its tooltip. */
-function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
+function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): string {
   const des = (id?: string) => anomalies.find((a) => a.id === id)?.designation ?? '';
+  const ship = (id?: string) => units.find((x) => x.id === id)?.name ?? '';
   const o = u.order;
   // A Tender beams whatever else it does.
   if (u.beam) {
-    const what = u.beam.mode === 'wide' ? 'Beaming wide' : 'Beaming narrow';
-    const use = u.beam.to.length ? ` · ${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${Math.round(u.beam.drawing * 100)}% drawn` : ' · nobody in reach';
-    return `${what}${use}`;
+    const drawn = `${Math.round(u.beam.drawing * 100)}% drawn`;
+    if (u.beam.mode === 'narrow') return `Beaming to ${ship(u.beam.targetId)} · ${u.beam.to.length ? drawn : 'out of reach'}`;
+    return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (!o) return 'Holding';
   if (o.type === 'move') return 'Moving';
+  if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
   if (o.phase === 'travel') return `En route · ${des(o.anomalyId)}`;
   if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
   if (o.phase === 'calibrating') return `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
@@ -337,10 +339,13 @@ export class Hud {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
       // The Anchor's bar is its charge.
-      return { u, status: unitStatus(u, anomalies), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
+      return { u, status: unitStatus(u, anomalies, units), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
-    if (body.childElementCount !== units.length) {
+    // Rebuilt when the fleet changes (a lab world can swap ships for others), not just its size.
+    const ids = units.map((u) => u.id).join(' ');
+    if (body.dataset.ids !== ids) {
+      body.dataset.ids = ids;
       body.innerHTML = '';
       units.forEach((u) => {
         const c = tip(h('div', 'card'), 'Click: select · {pmod:selectAdd}-click: add to the selection · double-click: follow it');
@@ -366,7 +371,11 @@ export class Hud {
             b.onclick = (e) => {
               e.stopPropagation();
               const target = [...controls.selection].find((id) => id !== u.id);
-              if (m === 'narrow' && !target) return this.toast('Select the ship to beam to, then press Narrow.', 'error');
+              controls.awaitBeamTarget(null);
+              if (m === 'narrow' && !target) {
+                controls.awaitBeamTarget(u.id);
+                return this.toast(`Right-click the ship ${u.name} should beam to (Esc cancels).`);
+              }
               void this.deps.issue({ type: 'beam', unitId: u.id, mode: m, ...(m === 'narrow' ? { targetId: target } : {}) }).then((r) => {
                 if (!r.ok && r.error) this.toast(r.error, 'error');
               });
@@ -375,7 +384,7 @@ export class Hud {
           };
           mode('off', 'Off', 'Beam off: the charge refills.');
           mode('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`);
-          mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away: select that ship first.`);
+          mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away, and it keeps with that ship: select the ship first, or press Narrow and right-click it.`);
           c.append(modes);
         }
         if (u.kind === 'anchor') {
@@ -431,7 +440,9 @@ export class Hud {
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
       const beam = c.querySelector('.tender-beam') as HTMLElement | null;
-      if (beam) for (const b of beam.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', (u.beam?.mode ?? 'off') === b.dataset.mode);
+      // Narrow lights while it waits for the ship to beam to.
+      const mode = controls.beamPick === u.id ? 'narrow' : (u.beam?.mode ?? 'off');
+      if (beam) for (const b of beam.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', mode === b.dataset.mode);
       // An Anchor's holds show while it is with a sighting.
       const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
       if (holds) {
@@ -778,7 +789,7 @@ export class Hud {
       const u = f.units.find((v) => v.id === hit.id);
       if (!u) return null;
       const groups = controls.groups.groupsOf(u.id);
-      const lines = [`${u.name} · ${ROLE[u.kind]}`, unitStatus(u, f.anomalies)];
+      const lines = [`${u.name} · ${ROLE[u.kind]}`, unitStatus(u, f.anomalies, f.units)];
       if (u.charge !== undefined) lines.push(`charge ${pct(u.charge)}`);
       if (u.strain >= 0.05) lines.push(`engines ${pct(u.strain)}${u.strain >= 0.99 ? ' (full thrust)' : ''}`);
       if (groups.length) lines.push(`group ${groups.join(', ')}`);
@@ -1089,17 +1100,17 @@ export class Hud {
         <tr><td>${f('{Mouse:swingView} on an anomaly')}</td><td>swing its parallax pair around it · the wheel rolls the baseline while you drag</td></tr>
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
         <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, wheel or {pmod:movePreview}-drag for height, ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit`)}</td></tr>
-        <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments</td></tr>
+        <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments · on a ship: follow it (a Tender on Narrow beams to it instead)</td></tr>
         <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
-        <tr><td>${k('cycleShips')}</td><td>cycle and follow ships</td></tr>
+        <tr><td>${k('cycleShips')}</td><td>select the next ship; the camera stays (double-click its fleet card to follow it)</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
-        <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to the selected ship up to 250 away. Its charge drains as ships draw on it</td></tr>
+        <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
         <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>

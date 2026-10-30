@@ -22,6 +22,11 @@ export type Command =
   /** Absent formation: the default, even spacing (src/sim/formation.ts). */
   | { type: 'move'; unitIds: string[]; target: Vec3; formation?: FormationId }
   | { type: 'stop'; unitIds: string[] }
+  /**
+   * Follow another ship: each takes a place beside it (clear of its hull, as a move would place
+   * it) and keeps that place as it flies, matching its pace, until given another order.
+   */
+  | { type: 'follow'; unitIds: string[]; targetId: string; formation?: FormationId }
   /** quick (default): short, from standoff. deep: closer and longer — hears faint directions. */
   | { type: 'scan'; unitId: string; anomalyId: string; depth?: 'quick' | 'deep' }
   /** Convenience: position the pair at the current bearing, then capture once. */
@@ -44,7 +49,8 @@ export type Command =
   /**
    * The Tender beams power: 'wide' shares it among every ship near the Tender, 'narrow' gives it
    * all to one ship farther off (`targetId`), 'off' stops. A standing setting: the Tender can move
-   * while it beams.
+   * while it beams. On 'narrow' it also follows the ship it powers, so that ship never flies out
+   * of reach; 'off' or 'wide' ends that follow.
    */
   | { type: 'beam'; unitId: string; mode: 'wide' | 'narrow' | 'off'; targetId?: string }
   /** Logbook: file this sighting under an existing entry — a guess that both are one thing. Instant. */
@@ -61,6 +67,8 @@ export interface OrderView {
   type: Command['type'];
   phase: OrderPhase;
   anomalyId?: string;
+  /** The ship it follows. */
+  targetId?: string;
   target?: Vec3;
   /** Where the ship comes to rest under this order (a move's slot, an instrument's station); formations keep clear of it. */
   restAt?: Vec3;

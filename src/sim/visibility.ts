@@ -17,6 +17,7 @@ function orderView(u: Unit): OrderView | null {
   const o = u.order;
   if (!o) return null;
   if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), restAt: r3(o.target), progress: 0 };
+  if (o.type === 'follow') return { type: 'follow', phase: 'following', targetId: o.targetId, restAt: r3(o.station), progress: 0 };
   if (o.type === 'weigh') {
     const w = o.w;
     const progress =

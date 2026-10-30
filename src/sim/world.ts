@@ -24,7 +24,7 @@ import { createModel, revealFor } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
 import { unlockNotes, type GuideContext } from './fieldGuide';
-import { DEFAULT_FORMATION, FORMATIONS, formationSlots, isFormation } from './formation';
+import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { measureDynamics } from './instruments/dynamicsProbe';
 import { NO_GRAVITY, accelAt, anomalyMass, clockRate as relativeClock, stepFree, type Body, type Laws } from './physics';
@@ -49,6 +49,8 @@ import { forkRng, hashString } from './rng';
 import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
+/** An order at a sighting: anything but a move or following a ship. */
+type AtSighting = Exclude<Order, { type: 'move' | 'follow' }>;
 
 /** The clarity history behind the meter: a sample every half second, the last 30 seconds kept. */
 const HISTORY_EVERY = 5;
@@ -137,7 +139,7 @@ const BOUNDS = 5000;
 const SHORT_GAP_SECONDS = 20;
 
 /** A ship at work on a sighting from its station: it witnesses it, slowing its clock. */
-function witnessing(o: Order): o is Exclude<Order, { type: 'move' }> {
+function witnessing(o: Order): o is AtSighting {
   if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring';
   if (o.type === 'pair') return o.phase === 'calibrating' || o.phase === 'live';
   if (o.type === 'weigh') return o.phase === 'falling' || o.phase === 'orbiting';
@@ -284,6 +286,17 @@ export class World {
         for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
         return null;
       }
+      case 'follow': {
+        if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
+        if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
+        if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
+        for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
+        const err = needUnit(cmd.targetId);
+        if (err) return err;
+        if (cmd.unitIds.includes(cmd.targetId)) return 'a ship cannot follow itself';
+        const loop = this.leaders(cmd.targetId).find((u) => cmd.unitIds.includes(u.id));
+        return loop ? `${this.unit(cmd.targetId)!.name} follows ${loop.name}: a ship can't follow its own follower` : null;
+      }
       case 'scan':
         return needUnit(cmd.unitId, 'witness_frame') ?? needLive(cmd.anomalyId);
       case 'probe':
@@ -368,6 +381,25 @@ export class World {
         this.emit('order_issued', `${names(units)}: move.`, { unitIds: cmd.unitIds });
         return;
       }
+      case 'follow': {
+        const lead = this.unit(cmd.targetId)!;
+        const units = cmd.unitIds.map((id) => this.unit(id)!);
+        // Each takes a place beside it as a move would (clear of its hull and of where the other
+        // ships rest), then keeps that place relative to it.
+        const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
+          ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
+          target: lead.pos,
+          others: this.units
+            .filter((u) => !cmd.unitIds.includes(u.id))
+            .map((u) => ({ pos: u === lead ? lead.pos : restPoint(u), radius: UNIT_STATS[u.kind].radius })),
+        });
+        units.forEach((u, i) => {
+          this.cancel(u);
+          u.order = { type: 'follow', targetId: lead.id, station: slots[i], offset: sub3(slots[i], lead.pos) };
+        });
+        this.emit('order_issued', `${names(units)}: follow ${lead.name}.`, { unitIds: [...cmd.unitIds, lead.id] });
+        return;
+      }
       case 'stop': {
         const units = cmd.unitIds.map((id) => this.unit(id)!);
         for (const u of units) this.cancel(u);
@@ -446,12 +478,15 @@ export class World {
       case 'beam': {
         const u = this.unit(cmd.unitId)!;
         u.beam = cmd.mode === 'off' ? undefined : { mode: cmd.mode, ...(cmd.mode === 'narrow' ? { targetId: cmd.targetId } : {}) };
+        // A narrow beam keeps the Tender with the ship it powers; off or wide, it stays where it is.
+        const keeps = cmd.mode === 'narrow' && this.followBeam(u, this.unit(cmd.targetId!)!);
+        if (cmd.mode !== 'narrow' && u.order?.type === 'follow' && u.order.byBeam) u.order = null;
         const words =
           cmd.mode === 'off'
             ? 'beam off'
             : cmd.mode === 'wide'
               ? `beaming power to every ship within ${TENDER.wideRange}`
-              : `beaming power to ${this.unit(cmd.targetId!)!.name}`;
+              : `beaming power to ${this.unit(cmd.targetId!)!.name}${keeps ? ', and keeping with it' : ''}`;
         this.emit('order_issued', `${u.name}: ${words}.`, { unitIds: [u.id, ...(cmd.mode === 'narrow' ? [cmd.targetId!] : [])] });
         return;
       }
@@ -499,6 +534,34 @@ export class World {
       if (follower?.order?.type === 'pair' && follower.order.partnerId === u.id) return { leader: u, follower, order: o };
     }
     return null;
+  }
+
+  /** The ships this one follows, in turn: the ship it follows, the ship that one follows, and so on. */
+  private leaders(id: string): Unit[] {
+    const out: Unit[] = [];
+    for (let u = this.unit(id); u?.order?.type === 'follow'; ) {
+      const next = this.unit(u.order.targetId);
+      if (!next || out.includes(next)) break;
+      out.push(next);
+      u = next;
+    }
+    return out;
+  }
+
+  /**
+   * A Tender beaming narrow follows the ship it powers, so that ship never flies out of reach. It
+   * keeps the side it is on, clear of the ship's hull and at most half its reach away (closing in
+   * if farther). Not when that ship follows the Tender, which would be a loop. True if it follows.
+   */
+  private followBeam(t: Unit, ship: Unit): boolean {
+    if (t.order?.type === 'follow' && t.order.targetId === ship.id) return true;
+    if (this.leaders(ship.id).includes(t)) return false;
+    const clear = UNIT_STATS[t.kind].radius + UNIT_STATS[ship.kind].radius + FORMATION_CLEARANCE;
+    const side = sub3(t.pos, ship.pos);
+    const offset = scale3(norm3(side, [1, 0, 0]), Math.min(TENDER.narrowRange / 2, Math.max(clear, len3(side))));
+    this.cancel(t);
+    t.order = { type: 'follow', targetId: ship.id, station: add3(ship.pos, offset), offset, byBeam: true };
+    return true;
   }
 
   private cancel(u: Unit): void {
@@ -620,6 +683,7 @@ export class World {
       else t.charge = Math.min(1, (t.charge ?? 0) + dt / TENDER.rechargeSeconds);
       if (t.beam && t.charge === 0) {
         t.beam = undefined;
+        if (t.order?.type === 'follow' && t.order.byBeam) t.order = null;
         this.emit('order_cancelled', `${t.name}: charge spent; beam off.`, { unitIds: [t.id] });
       }
     }
@@ -663,7 +727,7 @@ export class World {
   private fade(an: AnomalyRuntime, why: 'clock' | 'left' = 'clock'): void {
     an.faded = true;
     this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id, why } });
-    const released = this.units.filter((u) => u.order && u.order.type !== 'move' && u.order.anomalyId === an.def.id);
+    const released = this.units.filter((u) => u.order && u.order.type !== 'move' && u.order.type !== 'follow' && u.order.anomalyId === an.def.id);
     for (const u of released) u.order = null;
     // Never found: it leaves no trace and nothing is said, so nothing hints it was there.
     if (!an.detected) return;
@@ -713,7 +777,7 @@ export class World {
   }
 
   /** Stations ride along with a moving sighting. */
-  private follow(o: Exclude<Order, { type: 'move' }>, an: AnomalyRuntime): void {
+  private follow(o: AtSighting, an: AnomalyRuntime): void {
     if (o.type === 'pair') {
       const [sa, sb] = pairStations(an.pos, an.def.radius, o.view);
       o.station = o.leader ? sa : sb;
@@ -756,6 +820,17 @@ export class World {
         u.order = null;
         this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
       }
+      return;
+    }
+    if (o.type === 'follow') {
+      const lead = this.unit(o.targetId);
+      if (!lead) {
+        u.order = null;
+        return;
+      }
+      // Its station rides with the ship it follows, at that ship's pace.
+      o.station = add3(lead.pos, o.offset);
+      steer(u, o.station, dt, lead.vel, g, there(o.station));
       return;
     }
     const an = this.anomaly(o.anomalyId)!;

@@ -73,7 +73,7 @@ export interface ControlHooks {
  * Mouse and keyboard → selection, camera, and high-level orders. Keys and the mouse
  * modifiers come from the keymap and can be rebound; the mouse buttons are fixed:
  *   Left: select / box-select / swing a pair (on its anomaly) / confirm move; double: focus.
- *   Right-click: order.  Right-drag: orbit.  Middle-drag: pan.
+ *   Right-click: order (on a ship: follow it).  Right-drag: orbit.  Middle-drag: pan.
  *   Hold Shift: preview a move · right-drag sets its height, then aim again · right-click
  *   sends it (over an anomaly too) · let go of Shift to cancel.
  *   Wheel or the zoom keys: zoom ship ↔ map (the wheel rolls a pair's baseline while swinging
@@ -435,6 +435,31 @@ export class Controls {
    * Deploy these units' instruments against an anomaly. Scouts work in pairs: a lone scout
    * takes the nearest idle partner, never a busy one (see dispatch.ts).
    */
+  /** A Tender whose Narrow was pressed with no ship to beam to: the next ship right-clicked gets the beam. */
+  beamPick: string | null = null;
+
+  awaitBeamTarget(tenderId: string | null): void {
+    this.beamPick = tenderId;
+  }
+
+  /**
+   * Right-click on a ship. A Tender waiting for a narrow target beams to it. Otherwise each
+   * selected Tender on Narrow switches its beam to it, and the other selected ships follow it.
+   */
+  private orderAtShip(id: string): void {
+    const waiting = this.beamPick;
+    if (waiting) {
+      this.beamPick = null;
+      if (waiting !== id) this.hooks.issue({ type: 'beam', unitId: waiting, mode: 'narrow', targetId: id });
+      return;
+    }
+    const chosen = this.selectedUnits().filter((u) => u.id !== id);
+    const beaming = chosen.filter((u) => u.kind === 'tender' && u.beam?.mode === 'narrow');
+    for (const t of beaming) this.hooks.issue({ type: 'beam', unitId: t.id, mode: 'narrow', targetId: id });
+    const followers = chosen.filter((u) => !beaming.includes(u)).map((u) => u.id);
+    if (followers.length) this.hooks.issue({ type: 'follow', unitIds: followers, targetId: id, formation: this.formation });
+  }
+
   instrumentOrders(anomalyId: string, unitIds: string[]): Command[] {
     const units = this.lastFrame?.units ?? [];
     const at = this.lastFrame?.anomalies.find((a) => a.id === anomalyId)?.pos;
@@ -740,6 +765,12 @@ export class Controls {
         if (scout && !cmds.some((c) => c.type === 'projectionScan')) this.hooks.toast('Scouts work in pairs, and no idle scout is free to pair with. Select two scouts.', 'error');
         return;
       }
+      if (hit?.type === 'unit') {
+        this.orderAtShip(hit.id);
+        return;
+      }
+      // Anywhere else, a Tender waiting for a narrow target stops waiting.
+      this.beamPick = null;
       const c = this.selectedCenter();
       if (c) {
         const p = this.view.rayToPlane(e.clientX, e.clientY, c[1]);
@@ -840,6 +871,7 @@ export class Controls {
         else this.startMoveMode();
         break;
       case 'clear':
+        this.beamPick = null;
         if (this.hooks.closeModal()) break;
         if (this.move) this.endMoveMode();
         else {
@@ -899,9 +931,9 @@ export class Controls {
         const units = this.store.latest?.units ?? [];
         if (units.length === 0) break;
         const cur = units.findIndex((u) => this.selection.has(u.id));
+        // Select only: the camera stays, so a ship off screen can be sent where you are looking.
         const next = units[(cur + 1) % units.length];
         this.select([next.id]);
-        this.focusUnits([next.id], true, key);
         break;
       }
     }

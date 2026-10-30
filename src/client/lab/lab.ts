@@ -228,7 +228,12 @@ export function startLab(deps: LabDeps): void {
       if (v.startsWith('a')) {
         const e = CATALOG_P2[Number(v.slice(1))];
         s.anomalies.push({ id: `an-l${++counter}`, generator: e.generator, params: { ...e.params }, radius: e.radius, pos });
-      } else s.units.push({ id: `u-l${++counter}`, kind: v.slice(1) as UnitKind, pos: [pos[0] + 20, pos[1], pos[2]] });
+      } else {
+        // Beside the view's centre, clear of every ship already there (never stacked on one).
+        const at: Vec3 = [pos[0] + 25, pos[1], pos[2]];
+        while (s.units.some((u) => Math.hypot(u.pos[0] - at[0], u.pos[1] - at[1], u.pos[2] - at[2]) < 25)) at[2] += 25;
+        s.units.push({ id: `u-l${++counter}`, kind: v.slice(1) as UnitKind, pos: at });
+      }
     });
   /** The selected body, if it is in this world (a selection can outlive a reload). */
   const selected = (): string | null => {

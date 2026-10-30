@@ -88,7 +88,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     ],
     mind: [
       'It can only pull, so a sighting held in place wobbles a little and is pulled back.',
-      'It is heavy for its size: that is what pulls, and nearby ships feel it slightly too.',
+      'It is built heavy, the one ship that is: that is what pulls, and ships close by feel it slightly too.',
       'It lets go when its charge runs out.',
     ],
   },
@@ -101,8 +101,8 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       `A full charge gives about ${Math.round(TENDER.drainSeconds)} s at full output; it refills while nothing draws`,
     ]),
     how: [
-      'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first.',
-      'Beaming is a setting, not an order: it can move while it beams. Park it near the ships that need it.',
+      'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first, or press Narrow and right-click that ship. On Narrow, right-click another ship to switch.',
+      'On Narrow it follows the ship it powers, so that ship never flies out of reach. Wide is a setting, not an order: park it near the ships that need it.',
     ],
     mind: [
       'Ships draw only what their engines need beyond their own, so its charge drains only when the power is used.',

@@ -71,7 +71,10 @@ function buildHull(kind: UnitKind): Hull {
       return { mesh: g, engine: new THREE.Vector3(0, 0, -4.3), radius: UNIT_STATS.flow_probe.radius };
     }
     case 'anchor': {
-      // A heavy ring round a dense core, with four claws: it holds things still.
+      // A heavy ring round a dense core, with four claws: it holds things still. Drawn for a hull
+      // of 6, then scaled to its own.
+      const k = UNIT_STATS.anchor.radius / 6;
+      g.scale.setScalar(k);
       g.add(new THREE.Mesh(new THREE.OctahedronGeometry(2.6, 1), HULL));
       g.add(new THREE.Mesh(new THREE.TorusGeometry(5, 0.7, 6, 18), DARK));
       for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
@@ -80,7 +83,7 @@ function buildHull(kind: UnitKind): Hull {
         g.add(claw);
       }
       g.add(cone(1.5, 2.4, 6, DARK, -3.4, false));
-      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.6), radius: UNIT_STATS.anchor.radius };
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -4.6 * k), radius: UNIT_STATS.anchor.radius };
     }
     case 'gravimeter': {
       // A slim body ringed by a fine circle: it falls and orbits, listening.

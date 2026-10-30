@@ -37,7 +37,10 @@ function setSpeed(speed: number): void {
 
 let hud: Hud;
 const controls = new Controls(canvas, view, store, {
-  issue: (c) => void issue(c),
+  issue: (c) =>
+    void issue(c).then((r) => {
+      if (!r.ok && r.error) hud.toast(r.error, 'error');
+    }),
   setSpeed,
   togglePause: () => setSpeed(store.speed > 0 ? 0 : resumeSpeed),
   stepSpeed: (dir) => {

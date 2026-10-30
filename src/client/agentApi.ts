@@ -30,6 +30,11 @@ Act (all orders are high-level and take game time):
                                                  (unit.order.restAt); a lone ship lands on the target
                                                  unless another ship rests there
   order({type:'stop', unitIds:[...]})
+  order({type:'follow', unitIds:[...], targetId, formation:'even'})   each takes a place beside
+                                                 targetId (as a move would place it) and keeps it as
+                                                 that ship flies, until given another order
+                                                 (unit.order {type:'follow', targetId}); a ship
+                                                 can't follow its own follower
   order({type:'scan', unitId:'wf-1', anomalyId, depth:'quick'|'deep'})   Witness Frame ·
                                                  dimension; deep = closer + longer, hears faint directions
   order({type:'positionPair', unitIds:['ps-1','ps-2'], anomalyId,
@@ -82,8 +87,10 @@ Act (all orders are high-level and take game time):
   order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
                                                  power (ion drives push harder with more power).
                                                  wide: shared among every ship within 50 of it;
-                                                 narrow: all to targetId, up to 250 away. A setting,
-                                                 not an order: it can move while it beams. unit.beam
+                                                 narrow: all to targetId, up to 250 away, and the
+                                                 Tender follows targetId so it stays in reach (off or
+                                                 wide ends that follow). A setting, not an order: it
+                                                 can move while it beams. unit.beam
                                                  {mode, to, drawing}; a receiver's unit.boost is the
                                                  extra acceleration it can give. Ships draw only what
                                                  they need beyond their own engines; that drains the
