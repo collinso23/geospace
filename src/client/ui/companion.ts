@@ -1,5 +1,4 @@
 import { COMPANION_NAME, LINES, MISSING_LABELS } from '../../content/companionLines';
-import type { InstrumentKind } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
 import type { ClientStore, StoreEvent } from '../store';
 import { settings } from './framework/settings';
@@ -111,9 +110,11 @@ export class Companion {
           const text = o.regime === 'chaotic' ? LINES.probeChaotic(o.lambda) : o.regime === 'neutral' ? LINES.probeNeutral(o.rigidity) : LINES.probeAmbiguous;
           this.say(text, [o.id], o.regime === 'ambiguous' ? undefined : key);
         }
-        const have = new Set(s.observationsFor(o.anomalyId).map((x) => x.instrument));
+        if (o.instrument === 'gravimeter') this.say(LINES.weighed(s.latest?.anomalies.find((a) => a.id === o.anomalyId)?.designation ?? 'It', o.orbits > 0, o.steady), [o.id], key);
+        // The three kinds of evidence that classify; weighing isn't one of them.
+        const have = new Set(s.observationsFor(o.anomalyId).filter((x) => x.instrument !== 'gravimeter').map((x) => x.instrument));
         if (have.size < 3 && !s.discoveryFor(o.anomalyId)) {
-          const missing = (Object.keys(MISSING_LABELS) as InstrumentKind[]).filter((k) => !have.has(k)).map((k) => MISSING_LABELS[k]);
+          const missing = (Object.keys(MISSING_LABELS) as (keyof typeof MISSING_LABELS)[]).filter((k) => !have.has(k)).map((k) => MISSING_LABELS[k]);
           const des = s.latest?.anomalies.find((a) => a.id === o.anomalyId)?.designation ?? 'This contact';
           const count = s.observationsFor(o.anomalyId).length;
           this.say(LINES.progress(des, have.size, missing), [o.id], undefined, () =>

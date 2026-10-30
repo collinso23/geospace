@@ -152,6 +152,12 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(dist3(p[0], p.at(-1)!)).toBeLessThanOrEqual(e.within);
       return;
     }
+    case 'weighs': {
+      const a = world.anomaly(e.anomaly)!;
+      expect(a.evidence.mass, `a weighing of ${e.anomaly}`).toBeDefined();
+      expect(Math.abs(a.evidence.mass!.value - a.mass) / a.mass).toBeLessThan(e.within);
+      return;
+    }
     case 'slows': {
       expect(len3(trace.vel.get(e.anomaly)!.at(-1)!)).toBeLessThan(e.below);
       return;

@@ -1,5 +1,5 @@
 /** Bump whenever a simulation rule changes in a way that alters outcomes. Saves and discoveries record it. */
-export const RULES_VERSION = 15;
+export const RULES_VERSION = 16;
 export const PROTOCOL_VERSION = 1;
 
 /** The authoritative simulation advances in fixed ticks. */

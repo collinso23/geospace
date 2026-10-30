@@ -69,6 +69,14 @@ export function iconTexture(kind: IconKind): THREE.Texture {
         g.arc(c, c, 8, 0, Math.PI * 2);
         g.stroke();
         break;
+      case 'gravimeter':
+        g.beginPath();
+        g.arc(c, c, 20, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.arc(c + 20, c, 4, 0, Math.PI * 2);
+        g.fill();
+        break;
       case 'tender':
         poly(6, 22, 0);
         g.beginPath();

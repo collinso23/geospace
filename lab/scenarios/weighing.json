@@ -1,0 +1,13 @@
+{
+  "name": "weighing",
+  "note": "The Gravimeter weighs a heavy tesseract: it falls for 10 s beside it (a rough mass), burns once into a circular orbit for that mass, and times one whole orbit (Kepler's third law gives the mass). Its trail shows the orbit.",
+  "laws": { "G": 1, "massScale": 50, "c": null },
+  "anomalies": [{ "id": "an-t", "generator": "tesseract", "params": { "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0] }],
+  "units": [{ "id": "gm-1", "kind": "gravimeter", "pos": [0, 0, 110] }],
+  "commands": [{ "tick": 1, "command": { "type": "weigh", "unitId": "gm-1", "anomalyId": "an-t" } }],
+  "ticks": 700,
+  "expect": [
+    { "type": "reading", "anomaly": "an-t", "slot": "mass", "grade": "good" },
+    { "type": "weighs", "anomaly": "an-t", "within": 0.02 }
+  ]
+}

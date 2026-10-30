@@ -6,8 +6,8 @@ import type { LabOp, LabState } from './lab';
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender';
-export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter';
+export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe' | 'gravimeter';
 
 // ---------------------------------------------------------------- commands (high-level orders)
 
@@ -37,6 +37,8 @@ export type Command =
    * brings it to rest as a gravity tractor. Both off: it follows the sighting, free, recharging.
    */
   | { type: 'stabilize'; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
+  /** The Gravimeter weighs a sighting: a short free fall beside it, then one timed orbit. */
+  | { type: 'weigh'; unitId: string; anomalyId: string }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -50,7 +52,7 @@ export type Command =
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -166,6 +168,8 @@ export interface Evidence {
     rigid: boolean;
     rigidity: number;
   };
+  /** What it weighs (the Gravimeter). Evidence to read and compare; the rules don't use it. */
+  mass?: Slot & { value: number; sigma: number; steady: boolean | null; orbits: number };
 }
 
 export interface AnomalyView {
@@ -266,7 +270,23 @@ export interface DynamicsObservation extends ObservationBase {
   seriesDt: number;
 }
 
-export type Observation = SpatialObservation | ProjectionObservation | DynamicsObservation;
+export interface GravimeterObservation extends ObservationBase {
+  instrument: 'gravimeter';
+  /** What it weighs, ± how far its readings spread. */
+  mass: number;
+  sigma: number;
+  /** Did its pull hold steady while weighed (null: not watched long enough to say)? */
+  steady: boolean | null;
+  /** Whole orbits timed (0: weighed by its fall alone). */
+  orbits: number;
+  /** How hard other masses pulled there, against this one's pull (0..). */
+  perturbation: number;
+  seconds: number;
+  /** The orbit's mean radius (or the fall's start), units. */
+  radius: number;
+}
+
+export type Observation = SpatialObservation | ProjectionObservation | DynamicsObservation | GravimeterObservation;
 
 // ---------------------------------------------------------------- discoveries (rules decide)
 

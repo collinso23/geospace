@@ -43,7 +43,39 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
     maxSpeed: 16, accel: 7, mass: 80, detectRange: 120, faintRange: 0,
     instrument: null, instrumentRange: 0, duration: 0, radius: 6,
   },
+  gravimeter: {
+    maxSpeed: 20, accel: 10, mass: 10, detectRange: 120, faintRange: 0,
+    instrument: 'gravimeter', instrumentRange: 100, duration: 0, radius: 4,
+  },
 };
+
+/**
+ * The Gravimeter weighs a sighting the way astronomers weigh a planet by its moon. From
+ * `standoff` beyond the surface it cuts its engines and falls a little (a `fallShare` of the way
+ * in, or for `fallSeconds`, whichever comes first), a rough mass from how far it fell in how long,
+ * then burns once into a circular orbit for that mass and times one whole
+ * orbit: Kepler's third law, M = 4π²a³ / (G T²). An orbit that would take longer than
+ * `maxOrbitSeconds` isn't flown. Other masses pulling on it, at more than `clean` of the
+ * sighting's own pull, make a weak reading.
+ */
+export const GRAVIMETER = { standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05 } as const;
+
+/** A Gravimeter's weighing in progress: what it has measured so far. */
+export interface Weighing {
+  r0: number;
+  coarse?: number;
+  prev?: Vec3;
+  prev2?: Vec3;
+  normal?: Vec3;
+  swept: number;
+  rMin: number;
+  rMax: number;
+  orbitTicks: number;
+  /** Mass from each tick's ranging: its acceleration toward the sighting × r² / G. */
+  samples: number[];
+  /** The most that other masses pulled there, against the sighting's own pull. */
+  worst: number;
+}
 
 /**
  * The Tender. Ships fly on ion drives, whose thrust grows with the power they get (ESA: ion
@@ -85,6 +117,8 @@ export type Order =
    * (`time`) and its motion (`place`) while its charge lasts, or following it with both off.
    */
   | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean }
+  /** The Gravimeter: to a station beside the sighting, then falling and orbiting free. */
+  | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';

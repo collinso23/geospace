@@ -444,6 +444,7 @@ export class Controls {
       if (u.kind === 'witness_frame') cmds.push({ type: 'scan', unitId: u.id, anomalyId });
       if (u.kind === 'flow_probe') cmds.push({ type: 'probe', unitId: u.id, anomalyId });
       if (u.kind === 'anchor') cmds.push({ type: 'stabilize', unitId: u.id, anomalyId });
+      if (u.kind === 'gravimeter') cmds.push({ type: 'weigh', unitId: u.id, anomalyId });
     }
     if (at && chosen.some((u) => u.kind === 'parallax_scout')) {
       const pair = pairFor(at, units, new Set(unitIds)).ids;

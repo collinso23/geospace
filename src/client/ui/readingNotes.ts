@@ -26,6 +26,10 @@ export function notKeptLine(o: Observation, designation: string): string {
         : 'That scan';
     return `${why}: your earlier scan of ${designation} was stronger, so it was kept.`;
   }
+  if (o.instrument === 'gravimeter') {
+    const why = o.orbits ? 'That weighing' : 'That weighing (by its fall alone)';
+    return `${why}: your earlier weighing of ${designation} was stronger, so it was kept.`;
+  }
   const why = o.regime === 'ambiguous' ? 'That probe was too close to call' : 'That probe';
   return `${why}: your earlier probe of ${designation} was stronger, so it was kept.`;
 }

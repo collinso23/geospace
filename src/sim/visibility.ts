@@ -4,7 +4,7 @@ import { castSeen, castShadow, seenShadow, shadowClarity, viewBasis } from './in
 import { FADING_BELOW } from './lifecycle';
 import { entryState, pooledEvidence, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
-import { CALIBRATE_SECONDS, UNIT_STATS, type Unit } from './units';
+import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, type Unit } from './units';
 import type { AnomalyRuntime, World } from './world';
 
 // The masking layer. A snapshot contains only what the player's units can sense; the
@@ -17,6 +17,16 @@ function orderView(u: Unit): OrderView | null {
   const o = u.order;
   if (!o) return null;
   if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), restAt: r3(o.target), progress: 0 };
+  if (o.type === 'weigh') {
+    const w = o.w;
+    const progress =
+      o.phase === 'falling' && w
+        ? 0.2 * Math.max(o.ticks / (GRAVIMETER.fallSeconds * 10), Math.min(1, w.prev ? (w.r0 - Math.hypot(...w.prev)) / (GRAVIMETER.fallShare * w.r0) : 0))
+        : o.phase === 'orbiting' && w
+          ? 0.2 + 0.8 * Math.min(1, w.swept / (2 * Math.PI))
+          : 0;
+    return { type: 'weigh', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: round(progress, 3) };
+  }
   if (o.type === 'stabilize')
     return { type: 'stabilize', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place } };
   if (o.type === 'pair') {

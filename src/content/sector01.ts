@@ -15,6 +15,7 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
   { id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 5, -18] },
   { id: 'anc-1', kind: 'anchor', name: 'Anchor', pos: [0, -4, 32] },
   { id: 'tnd-1', kind: 'tender', name: 'Tender', pos: [0, 6, -40] },
+  { id: 'gm-1', kind: 'gravimeter', name: 'Gravimeter', pos: [18, -6, -30] },
 ];
 
 /**

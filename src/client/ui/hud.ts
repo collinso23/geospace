@@ -3,6 +3,7 @@ import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, viewFrom } from '../../sim/instruments/projection';
 import { ANCHOR, TENDER, UNIT_STATS } from '../../sim/units';
+import { fmtMass } from '../../shared/format';
 import type { Controls } from '../input/controls';
 import { pairFor, shipsFor, type ShipPick } from '../input/dispatch';
 import { MAX_GROUP_SIZE } from '../input/groups';
@@ -26,14 +27,23 @@ const ROLE: Record<UnitKind, string> = {
   flow_probe: 'Dynamics probe',
   anchor: 'Stabilizer',
   tender: 'Power tender',
+  gravimeter: 'Weighing',
 };
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Projecting', probe: 'Probing' };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-type Slot = 'dimension' | 'structure' | 'dynamics';
-const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe: 'dynamics', projectionScan: 'structure', positionPair: 'structure' };
-const SLOT_OF_INSTRUMENT: Record<InstrumentKind, Slot> = { spatial_analyzer: 'dimension', projection: 'structure', dynamics_probe: 'dynamics' };
+type Slot = 'dimension' | 'structure' | 'dynamics' | 'mass';
+const ROWS: readonly Slot[] = [...SLOTS, 'mass'];
+const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe: 'dynamics', projectionScan: 'structure', positionPair: 'structure', weigh: 'mass' };
+const SLOT_OF_INSTRUMENT: Record<InstrumentKind, Slot> = { spatial_analyzer: 'dimension', projection: 'structure', dynamics_probe: 'dynamics', gravimeter: 'mass' };
+
+/** A weighing in plain words. */
+function massText(m: NonNullable<AnomalyView['evidence']['mass']>): string {
+  const how = m.orbits ? 'by one orbit' : 'by its fall';
+  const hold = m.steady === null ? '' : m.steady ? ' · steady' : ' · rises and falls';
+  return `≈ ${fmtMass(m.value)} ± ${fmtMass(m.sigma)} · ${how}${hold}`;
+}
 
 /** The order working on each evidence row of an anomaly right now, if any. */
 function activeRows(anomalyId: string, units: UnitView[]): Partial<Record<Slot, OrderView>> {
@@ -51,6 +61,7 @@ function activity(o: OrderView, again: boolean): string {
   const pct = `${Math.round(o.progress * 100)}%`;
   const doing = again ? 're-measuring' : 'measuring';
   if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring' ? `${doing} · ${pct}` : `${doing} · instrument en route`;
+  if (o.type === 'weigh') return o.phase === 'falling' ? `weighing · falling · ${pct}` : o.phase === 'orbiting' ? `weighing · in orbit · ${pct}` : 'weighing · Gravimeter en route';
   if (o.phase === 'calibrating') return `scouts calibrating · ${pct}`;
   if (o.phase === 'live') return 'live shadow · capture to record';
   return 'scouts en route';
@@ -76,13 +87,15 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
     return `Holding ${des(o.anomalyId)}: ${[o.holds.time && 'its clock', o.holds.place && 'its place'].filter(Boolean).join(' and ')}`;
   if (o.phase === 'holding') return `Holding ${des(o.anomalyId)} steady`;
   if (o.phase === 'following') return `Following ${des(o.anomalyId)}`;
+  if (o.phase === 'falling') return `Weighing ${des(o.anomalyId)} · falling`;
+  if (o.phase === 'orbiting') return `Weighing ${des(o.anomalyId)} · in orbit`;
   return `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Anomaly-panel buttons that send instruments: who goes comes from the selection, else the nearest idle ship. */
-const DISPATCH = ['scan', 'deep', 'view', 'probe', 'stabilize', 'all'] as const;
+const DISPATCH = ['scan', 'deep', 'view', 'probe', 'weigh', 'stabilize', 'all'] as const;
 type Dispatch = (typeof DISPATCH)[number];
 
 /** Seconds of clarity history the strip under the meter shows. */
@@ -472,6 +485,7 @@ export class Hud {
         <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="mass"><div class="ev-label">Mass</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="entry-box">
           <div class="sv-head"><span class="ev-label">Logbook</span><span class="entry-name"></span></div>
           <div class="entry-contra"></div>
@@ -500,6 +514,7 @@ export class Hud {
           <button data-a="deep" data-tip="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
           <button data-a="view" data-tip="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
           <button data-a="probe" data-tip="Flow Probe · dynamics">Probe</button>
+          <button data-a="weigh" data-tip="Gravimeter · weigh it by one orbit">Weigh</button>
           <button data-a="stabilize" data-tip="Anchor · hold it steady">Stabilize</button>
         </div>
         <div class="buttons">
@@ -532,11 +547,12 @@ export class Hud {
     p.querySelector('.identity')!.textContent = a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
     const e = a.evidence;
     type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
-    const HINT: Record<Slot, string> = { dimension: '— Witness Frame scan', structure: '— parallax pair', dynamics: '— Flow Probe' };
+    const HINT: Record<Slot, string> = { dimension: '— Witness Frame scan', structure: '— parallax pair', dynamics: '— Flow Probe', mass: '— Gravimeter (not needed to classify)' };
     const rows = Object.fromEntries(
-      SLOTS.map((k): [Slot, Row] => {
+      ROWS.map((k): [Slot, Row] => {
         const s = e[k];
-        return [k, s ? { text: slotText(e, k)!, conf: s.confidence, grade: s.grade, why: s.reasons } : { text: HINT[k], conf: 0, why: [] }];
+        const text = k === 'mass' ? (e.mass ? massText(e.mass) : '') : slotText(e, k);
+        return [k, s ? { text: text!, conf: s.confidence, grade: s.grade, why: s.reasons } : { text: HINT[k], conf: 0, why: [] }];
       }),
     ) as Record<Slot, Row>;
     // The logbook entry this sighting is filed under, and what its other sightings add. Read
@@ -566,10 +582,10 @@ export class Hud {
       row.querySelector('.ev-status')!.textContent = status;
       row.querySelector('.ev-why')!.textContent = earned ? r.why.join(' · ') : '';
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
-      const pooled = others.length ? entry!.evidence[k] : undefined;
+      const pooled = others.length && k !== 'mass' ? entry!.evidence[k] : undefined;
       row.querySelector('.ev-entry')!.textContent =
         pooled && pooled.observationId !== e[k]?.observationId
-          ? `logbook: ${slotText(entry!.evidence, k)} · from ${desOf(store.observations.get(pooled.observationId)?.anomalyId)}`
+          ? `logbook: ${slotText(entry!.evidence, k as Exclude<Slot, 'mass'>)} · from ${desOf(store.observations.get(pooled.observationId)?.anomalyId)}`
           : '';
     }
     p.querySelector('.entry-name')!.textContent = others.length ? `filed with ${others.map(desOf).join(', ')}` : 'an entry of its own';
@@ -653,6 +669,12 @@ export class Hud {
       if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Flow Probe')}` };
       return { cmds: p.ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })), tip: `${what}\n${who(p)}` };
     }
+    if (action === 'weigh') {
+      const what = 'Mass: a short fall beside it, then one timed orbit (Kepler’s third law). Other masses nearby spoil it';
+      const p = shipsFor('gravimeter', a.pos, units, sel);
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Gravimeter')}` };
+      return { cmds: p.ids.map((unitId): Command => ({ type: 'weigh', unitId, anomalyId })), tip: `${what}\n${who(p)}` };
+    }
     if (action === 'stabilize') {
       const what = 'Hold it steady: its clock slows a lot while the Anchor’s charge lasts';
       if (units.some((u) => u.order?.type === 'stabilize' && u.order.anomalyId === anomalyId && !sel.has(u.id))) return { cmds: [], tip: `${what}\nThe Anchor already holds it` };
@@ -694,6 +716,7 @@ export class Hud {
     const cmds: Command[] = [
       ...shipsFor('witness_frame', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'scan', unitId, anomalyId })),
       ...shipsFor('flow_probe', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })),
+      ...shipsFor('gravimeter', a.pos, units, sel).ids.map((unitId): Command => ({ type: 'weigh', unitId, anomalyId })),
       ...(pair.length === 2 ? [{ type: 'projectionScan', unitIds: [pair[0], pair[1]], anomalyId } as Command] : []),
       ...shipsFor('anchor', a.pos, charged, sel).ids.map((unitId): Command => ({ type: 'stabilize', unitId, anomalyId })),
     ];

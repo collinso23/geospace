@@ -62,6 +62,10 @@ export const LINES = {
     'Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the Anchor holds one steady for a while.',
   fading: (designation: string) => `${designation} is fading: its ring is nearly empty.`,
   faded: (designation: string) => `${designation} has faded. What you learned there stays in the logbook.`,
+  weighed: (designation: string, orbit: boolean, steady: boolean | null) =>
+    `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
+    (steady === false ? ' Its pull rose and fell while weighed: its weight is not fixed.' : steady ? ' Its pull held steady.' : '') +
+    ' Weighing isn\'t needed to classify; it tells you what it would do to your ships.',
   left: (designation: string) =>
     `${designation} has coasted out of the sector, beyond our reach. Nothing in a vacuum slows it. What you learned there stays in the logbook.`,
 };

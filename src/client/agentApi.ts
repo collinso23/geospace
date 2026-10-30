@@ -71,6 +71,13 @@ Act (all orders are high-level and take game time):
                                                  needs a tenth to start a hold, and lets go when empty
   order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
                                                  sighting; its order.holds shows them
+  order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
+                                                 a 10 s free fall beside it (a rough mass), then one
+                                                 timed orbit (Kepler's third law). An orbit slower than
+                                                 4 minutes isn't flown (the fall's mass, weak); other
+                                                 masses pulling there make it weak too. Result in
+                                                 evidence.mass {value, sigma, steady, orbits}: evidence
+                                                 to read and compare, not used to classify.
   order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
                                                  power (ion drives push harder with more power).
                                                  wide: shared among every ship within 50 of it;

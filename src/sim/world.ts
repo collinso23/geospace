@@ -3,6 +3,7 @@ import type {
   Contradiction,
   Discovery,
   DynamicsObservation,
+  GravimeterObservation,
   Evidence,
   FieldNote,
   GameEvent,
@@ -17,6 +18,7 @@ import type {
   Vec3,
   ViewAngles,
 } from '../shared/protocol';
+import { fmtMass } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, revealFor } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
@@ -44,7 +46,7 @@ import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
-import { ANCHOR, CALIBRATE_SECONDS, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 
@@ -138,6 +140,7 @@ const SHORT_GAP_SECONDS = 20;
 function witnessing(o: Order): o is Exclude<Order, { type: 'move' }> {
   if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring';
   if (o.type === 'pair') return o.phase === 'calibrating' || o.phase === 'live';
+  if (o.type === 'weigh') return o.phase === 'falling' || o.phase === 'orbiting';
   return false;
 }
 
@@ -283,6 +286,8 @@ export class World {
         return needUnit(cmd.unitId, 'witness_frame') ?? needLive(cmd.anomalyId);
       case 'probe':
         return needUnit(cmd.unitId, 'flow_probe') ?? needLive(cmd.anomalyId);
+      case 'weigh':
+        return needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
       case 'projectionScan':
       case 'positionPair': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
@@ -425,6 +430,15 @@ export class World {
         const time = cmd.time ?? true, place = cmd.place ?? true;
         u.order = { type: 'stabilize', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel', time, place };
         this.emit('order_issued', `${u.name}: ${holdWords(time, place)} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
+      case 'weigh': {
+        const u = this.unit(cmd.unitId)!;
+        const an = this.anomaly(cmd.anomalyId)!;
+        this.cancel(u);
+        const offset = scale3(norm3(sub3(u.pos, an.pos), [1, 0, 0]), an.def.radius + GRAVIMETER.standoff);
+        u.order = { type: 'weigh', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel', ticks: 0 };
+        this.emit('order_issued', `${u.name}: weigh ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
       case 'beam': {
@@ -747,6 +761,11 @@ export class World {
     // The station moves with the sighting; the ship matches its pace.
     const stationVel = an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
+    // Weighing: engines off, it falls and orbits free.
+    if (o.type === 'weigh' && (o.phase === 'falling' || o.phase === 'orbiting')) {
+      this.weighStep(u, an, o, g, bodies);
+      return;
+    }
     if (o.phase === 'travel') {
       // Settled there, or reached it where the pull beats its engines (it can't settle): the work
       // begins either way, and a ship that can't hold is pushed off its station while it works.
@@ -755,7 +774,13 @@ export class World {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
         else if (o.type === 'stabilize') o.phase = o.time || o.place ? 'holding' : 'following';
-        else {
+        else if (o.type === 'weigh') {
+          // Matched to the sighting's motion, it cuts its engines.
+          u.vel = [...an.vel] as Vec3;
+          o.phase = 'falling';
+          o.ticks = 0;
+          o.w = { r0: dist3(u.pos, an.pos), swept: 0, rMin: Infinity, rMax: 0, orbitTicks: 0, samples: [], worst: 0 };
+        } else {
           o.phase = 'measuring';
           o.ticks = 0;
           if (o.type === 'probe') {
@@ -822,7 +847,7 @@ export class World {
     }
     if (o.ticks >= need) {
       if (o.type === 'scan') this.finishScan(u, an, o);
-      else this.finishProbe(u, an, o);
+      else if (o.type === 'probe') this.finishProbe(u, an, o);
     }
   }
 
@@ -859,6 +884,101 @@ export class World {
     side = scale3(side, 1 / len3(side));
     const heading = add3(scale3(from, Math.cos(turn)), scale3(side, Math.sin(turn)));
     o.offset = scale3(heading, Math.max(near, cur + Math.min(most, Math.max(-most, d - cur))));
+  }
+
+  /**
+   * One tick of weighing. Engines off, it falls free and ranges the sighting: each tick's
+   * acceleration toward it (from three ranged positions in a row) gives a mass, G·M = a·r². After
+   * the fall, one burn puts it on a circular orbit for the rough mass; one whole orbit gives the
+   * mass by Kepler's third law. An orbit too slow to fly, or lost, leaves the fall's rough mass.
+   */
+  private weighStep(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, g: Vec3, bodies: readonly Body[]): void {
+    const dt = TICK_DT;
+    const w = o.w!;
+    const G = Math.max(this.laws.G, 1e-12);
+    u.vel = add3(u.vel, scale3(g, dt));
+    u.pos = add3(u.pos, scale3(u.vel, dt));
+    u.strain = 0;
+    u.thrustUsed = 0;
+    o.ticks++;
+    const rel = sub3(u.pos, an.pos);
+    const r = len3(rel);
+    if (w.prev && w.prev2) {
+      const a = scale3(add3(sub3(rel, scale3(w.prev, 2)), w.prev2), 1 / (dt * dt));
+      w.samples.push((len3(a) * r * r) / G);
+    }
+    w.prev2 = w.prev;
+    w.prev = rel;
+    // Other masses pulling here, against the sighting's own pull.
+    const radius = UNIT_STATS[u.kind].radius;
+    const own = len3(accelAt(u.pos, bodies.filter((b) => b.id === an.def.id), this.laws, { radius }));
+    const rest = len3(accelAt(u.pos, bodies.filter((b) => b.id !== an.def.id), this.laws, { exclude: u.id, radius }));
+    w.worst = Math.max(w.worst, rest / Math.max(own, 1e-12));
+    if (o.phase === 'falling') {
+      // A short fall: until it has dropped a twentieth of the way in, or the fall time is up.
+      if (o.ticks < GRAVIMETER.fallSeconds * TICK_HZ && w.r0 - r < GRAVIMETER.fallShare * w.r0) return;
+      // From rest beside it: fallen = ½·a·t², at about the mean of the start and end distances.
+      const t = o.ticks * dt;
+      const fallen = Math.max(w.r0 - r, 1e-9);
+      const mid = (w.r0 + r) / 2;
+      w.coarse = ((2 * fallen) / (t * t)) * mid * mid / G;
+      const period = 2 * Math.PI * Math.sqrt((r * r * r) / (G * w.coarse));
+      if (period > GRAVIMETER.maxOrbitSeconds) return this.weighed(u, an, o, w.coarse, 0, t, w.r0, 'fall');
+      // One burn: a circular orbit for the rough mass, across the line to it.
+      const radial = scale3(rel, 1 / r);
+      let across = cross3(radial, [0, 1, 0]);
+      if (len3(across) < 0.2) across = cross3(radial, [1, 0, 0]);
+      across = scale3(across, 1 / len3(across));
+      u.vel = add3(an.vel, scale3(across, Math.sqrt((G * w.coarse) / r)));
+      w.normal = cross3(radial, across);
+      o.phase = 'orbiting';
+      return;
+    }
+    // Orbiting: time one whole turn about the sighting.
+    w.orbitTicks++;
+    w.rMin = Math.min(w.rMin, r);
+    w.rMax = Math.max(w.rMax, r);
+    const prev = w.prev2!;
+    const turn = cross3(prev, rel);
+    w.swept += Math.sign(dot3(turn, w.normal!)) * Math.atan2(len3(turn), dot3(prev, rel));
+    const t = w.orbitTicks * dt;
+    const fell = (o.ticks - w.orbitTicks) * dt;
+    if (w.swept >= 2 * Math.PI) {
+      const a = (w.rMin + w.rMax) / 2;
+      return this.weighed(u, an, o, (4 * Math.PI * Math.PI * a * a * a) / (G * t * t), 1, fell + t, a, null);
+    }
+    if (t > GRAVIMETER.maxOrbitSeconds || r < an.def.radius || r > 6 * w.r0)
+      this.weighed(u, an, o, w.coarse!, 0, fell + t, w.r0, 'lost');
+  }
+
+  /** The weighing is done: record what it weighs, how sure, and why not surer. */
+  private weighed(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, mass: number, orbits: number, seconds: number, radius: number, short: 'fall' | 'lost' | null): void {
+    const w = o.w!;
+    const s = [...w.samples].sort((a, b) => a - b);
+    const at = (q: number) => s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? mass;
+    const spread = s.length ? (at(0.9) - at(0.1)) / Math.max(at(0.5), 1e-12) : 0;
+    const steady = s.length >= 50 ? spread < 0.12 : null;
+    const sigma = Math.max(0.005 * mass, (mass * spread) / 2);
+    const id = this.nextObservationId();
+    const obs: GravimeterObservation = {
+      id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: 1,
+      instrument: 'gravimeter', mass: round(mass, 2), sigma: round(sigma, 2), steady, orbits,
+      perturbation: round(w.worst, 4), seconds: round(seconds, 1), radius: round(radius, 1),
+    };
+    u.order = null;
+    const reasons: string[] = [];
+    if (short === 'fall') reasons.push(`too light to orbit in under ${GRAVIMETER.maxOrbitSeconds / 60} minutes: weighed by its fall alone, which other masses sway`);
+    if (short === 'lost') reasons.push('lost its orbit (another mass pulled it off, or the rough mass was far out): weighed by its fall alone');
+    if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
+    const slot = {
+      value: obs.mass, sigma: obs.sigma, steady, orbits, observationId: id,
+      confidence: round(Math.max(0.3, 1 - Math.min(0.7, w.worst * 5) - (orbits ? 0 : 0.3)), 3),
+      grade: reasons.length ? ('weak' as const) : ('good' as const), reasons,
+    };
+    if (better(slot, an.evidence.mass)) an.evidence = { ...an.evidence, mass: slot };
+    const how = orbits ? `one orbit in ${round(w.orbitTicks * TICK_DT, 0)} s` : 'its fall alone';
+    const hold = steady === null ? '' : steady ? '; its pull held steady' : '; its pull rose and fell';
+    this.record(obs, an, `Gravimeter → ${an.designation}: mass ≈ ${fmtMass(obs.mass)} ± ${fmtMass(obs.sigma)} (${how}${hold}).`);
   }
 
   /** 0.5..1 from distance to the surface; `onStation` is the distance that already counts as ideal. */

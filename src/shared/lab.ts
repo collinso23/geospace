@@ -44,7 +44,9 @@ export type Expectation =
   /** `body` orbits `around` in the time Kepler's third law gives, within a share. */
   | { type: 'kepler'; body: string; around: string; within: number }
   /** An evidence slot's grade, and optionally a reason it must (or must not) give. */
-  | { type: 'reading'; anomaly: string; slot: 'dimension' | 'structure' | 'dynamics'; grade: 'good' | 'weak'; reason?: string; noReason?: string }
+  | { type: 'reading'; anomaly: string; slot: 'dimension' | 'structure' | 'dynamics' | 'mass'; grade: 'good' | 'weak'; reason?: string; noReason?: string }
+  /** A weighing came within this share of what the sighting truly weighs. */
+  | { type: 'weighs'; anomaly: string; within: number }
   /** Two bodies end farther apart (grows) or closer (shrinks), by at least `by`. */
   | { type: 'separation'; a: string; b: string; change: 'grows' | 'shrinks'; by: number }
   /** On the first tick, a sighting's clock runs at √(1 − 2GM/(rc²)) next to the one mass `around`. */

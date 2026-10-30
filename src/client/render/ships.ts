@@ -82,6 +82,16 @@ function buildHull(kind: UnitKind): Hull {
       g.add(cone(1.5, 2.4, 6, DARK, -3.4, false));
       return { mesh: g, engine: new THREE.Vector3(0, 0, -4.6), radius: UNIT_STATS.anchor.radius };
     }
+    case 'gravimeter': {
+      // A slim body ringed by a fine circle: it falls and orbits, listening.
+      g.add(new THREE.Mesh(new THREE.OctahedronGeometry(1.8, 0), HULL));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.14, 4, 24), LENS);
+      ring.rotation.y = Math.PI / 2;
+      g.add(ring);
+      g.add(cone(0.35, 3, 5, ACCENT, 2.6));
+      g.add(cone(1, 2, 5, DARK, -2.4, false));
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -3.6), radius: UNIT_STATS.gravimeter.radius };
+    }
     case 'tender': {
       // A long body with a wide dish forward: it beams power.
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 7, 6).rotateX(Math.PI / 2), HULL));
