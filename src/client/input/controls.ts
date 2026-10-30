@@ -132,9 +132,13 @@ export class Controls {
     // Any way a press can end without a pointerup must also end our drag state.
     window.addEventListener('pointercancel', () => this.release('pointercancel'));
     canvas.addEventListener('lostpointercapture', () => this.release('lostpointercapture'));
-    // Windows middle-click autoscroll swallows the release; never let it start.
+    // No press in space starts the browser's own drag behaviour: Windows middle-click autoscroll
+    // (it swallows the release) or a text selection sweeping across the HUD. Blocking that also
+    // keeps the focus where it was, so let go of any field being typed in.
     canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 1) e.preventDefault();
+      e.preventDefault();
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active !== document.body) active.blur();
     });
     // A browser menu opening on a right-button release takes the keyboard, and keys held at
     // that moment never see their release: WASD stuck and the camera kept panning. No menu

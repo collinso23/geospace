@@ -31,7 +31,11 @@ export class Companion {
   constructor(el: HTMLElement, private readonly store: ClientStore, private readonly frame: HTMLElement = el) {
     el.innerHTML = `<div class="companion-log" data-tip="${COMPANION_NAME}: scroll back for earlier lines · click to skip ahead"></div>`;
     this.logEl = el.querySelector('.companion-log')!;
-    el.addEventListener('click', () => this.skip());
+    // A click skips ahead, unless it was the end of selecting some text to copy.
+    el.addEventListener('click', () => {
+      if (!window.getSelection()?.isCollapsed) return;
+      this.skip();
+    });
     store.on((e) => this.onStoreEvent(e));
   }
 

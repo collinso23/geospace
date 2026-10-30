@@ -17,6 +17,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #03050b; col
 #app { position: fixed; inset: 0; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* Nothing in the interface highlights when dragged across, except text worth copying (names to
+   look up): the Lens, the Chronicle, the Logbook and the Plate. Their buttons still don't. */
+#hud, #labels { user-select: none; -webkit-user-select: none; }
+#hud .gpanel.companion .gp-body, #hud .gpanel.feed .gp-body, #hud .gpanel.logbook .gp-body, #hud .gpanel.plate .gp-body {
+  user-select: text; -webkit-user-select: text;
+}
+#hud .gp-body button { user-select: none; -webkit-user-select: none; }
 /* The HUD layer is laid out in HUD units and scaled as a whole: the interface scale setting. */
 #hud { position: absolute; left: 0; top: 0; width: calc(100% / var(--ui-scale, 1)); height: calc(100% / var(--ui-scale, 1));
   transform: scale(var(--ui-scale, 1)); transform-origin: 0 0; pointer-events: none; }
