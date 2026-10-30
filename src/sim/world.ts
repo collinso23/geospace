@@ -25,7 +25,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, anomalyMass, stepFree, type Body, type Laws } from './physics';
+import { NO_GRAVITY, accelAt, anomalyMass, stepFree, type Body, type Laws } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -44,7 +44,7 @@ import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
-import { ANCHOR, CALIBRATE_SECONDS, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, OFF_STATION, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 
@@ -454,7 +454,9 @@ export class World {
     for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT);
     this.ageSightings();
     this.moveSightings();
-    for (const u of this.units) this.updateUnit(u);
+    // Every ship feels the pull of everything else, where things stood at the start of this phase.
+    const bodies = [...this.sightingBodies(), ...this.unitBodies()];
+    for (const u of this.units) this.updateUnit(u, bodies);
     this.detect();
     this.sampleShadows();
     this.tick++;
@@ -496,13 +498,23 @@ export class World {
   private moveSightings(): void {
     const live = this.anomalies.filter((a) => !a.faded);
     for (const an of live) an.mass = anomalyMass(an.model.energy(), an.def.size ?? an.def.radius, this.laws);
-    const bodies: Body[] = live.map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius }));
-    stepFree(bodies, [], this.laws, TICK_DT);
+    const bodies = this.sightingBodies();
+    // Ships pull on sightings too: slightly, unless one is built heavy.
+    stepFree(bodies, this.unitBodies(), this.laws, TICK_DT);
     live.forEach((an, i) => {
       an.pos = bodies[i].pos;
       an.vel = bodies[i].vel;
     });
     for (const an of live) if (len3(an.pos) > this.sector.radius) this.fade(an, 'left');
+  }
+
+  /** Live sightings as bodies (copies: moving one doesn't move the sighting). */
+  private sightingBodies(): Body[] {
+    return this.anomalies.filter((a) => !a.faded).map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius }));
+  }
+
+  private unitBodies(): Body[] {
+    return this.units.map((u) => ({ id: u.id, pos: u.pos, vel: u.vel, mass: UNIT_STATS[u.kind].mass, radius: UNIT_STATS[u.kind].radius }));
   }
 
   /** Its clock ran out, or it left the sector: gone from space. Work on it stops; the logbook keeps what was learned. */
@@ -581,17 +593,19 @@ export class World {
     }
   }
 
-  private updateUnit(u: Unit): void {
+  private updateUnit(u: Unit, bodies: readonly Body[]): void {
     const dt = TICK_DT;
     const o = u.order;
+    // The pull here, from every sighting and every other ship.
+    const g = accelAt(u.pos, bodies, this.laws, u.id);
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
-      brake(u, dt);
+      brake(u, dt, g);
       return;
     }
     if (o.type === 'move') {
-      if (steer(u, o.target, dt)) {
+      if (steer(u, o.target, dt, [0, 0, 0], g)) {
         u.order = null;
         this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
       }
@@ -603,7 +617,11 @@ export class World {
     const stationVel = an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     if (o.phase === 'travel') {
-      if (steer(u, o.station, dt, stationVel)) {
+      // Settled there, or reached it at full thrust and can't hold it: the work begins either way,
+      // and a ship that can't hold is pushed off its station while it works.
+      const settled = steer(u, o.station, dt, stationVel, g);
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && (u.strain ?? 0) >= 0.999)) {
+        o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
         else if (o.type === 'stabilize') o.phase = 'holding';
         else {
@@ -617,8 +635,9 @@ export class World {
       }
       return;
     }
-    // On station: keep it, as the sighting moves.
-    steer(u, o.station, dt, stationVel);
+    // On station: keep it, as the sighting moves. Pulled harder than its engines can give, it slides off.
+    steer(u, o.station, dt, stationVel, g);
+    if (dist3(u.pos, o.station) > OFF_STATION) o.pushedTicks = (o.pushedTicks ?? 0) + 1;
     if (o.type === 'stabilize') {
       u.charge = Math.max(0, (u.charge ?? 0) - dt / ANCHOR.drainSeconds);
       if (u.charge === 0) {
@@ -640,6 +659,7 @@ export class World {
         if (po.phase === 'travel') return;
         o.phase = po.phase = 'calibrating';
         o.ticks = po.ticks = 0;
+        o.pushedTicks = po.pushedTicks = 0;
         o.watchFrom = po.watchFrom = this.tick;
       }
       if (o.phase === 'calibrating') {
@@ -674,13 +694,28 @@ export class World {
     return round(Math.min(1, Math.max(0.5, 1 - (0.5 * surface) / range)), 3);
   }
 
+  /**
+   * Work done while pulled off station: quality falls with the share of the time spent off it
+   * (by up to half), and the reading says why.
+   */
+  private pushed(pushedTicks: number | undefined, workTicks: number): { factor: number; reason: string | null } {
+    const t = pushedTicks ?? 0;
+    if (t === 0) return { factor: 1, reason: null };
+    const share = Math.min(1, t / Math.max(1, workTicks));
+    return {
+      factor: 1 - 0.5 * share,
+      reason: `pulled off station by gravity for ${round(t / TICK_HZ, 1)} s — the engines couldn't hold against the pull there, so the reading is weaker`,
+    };
+  }
+
   private nextObservationId(): string {
     this.obsCounter++;
     return `obs-${this.obsCounter}`;
   }
 
   private finishScan(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'scan' }>): void {
-    const q = this.quality(u, an);
+    const push = this.pushed(o.pushedTicks, o.ticks);
+    const q = round(this.quality(u, an) * push.factor, 3);
     const id = this.nextObservationId();
     const r = runSpatialAnalyzer(an.model, an.embedding, q, o.seconds, forkRng(this.seed, 'obs/' + id));
     const obs: SpatialObservation = {
@@ -694,6 +729,7 @@ export class World {
       : r.atEdge
         ? ['a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; scan again later, as the object moves']
         : [];
+    if (push.reason) reasons.push(push.reason);
     const slot = { value: r.dimension, confidence: q, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.dimension)) an.evidence = { ...an.evidence, dimension: slot };
     const heard = !r.fullSensitivity
@@ -709,11 +745,13 @@ export class World {
     const o = leader.order as PairOrder;
     // A pair holding its station is ideally placed; what decides the evidence is the view.
     const onStation = Math.hypot(PAIR_STANDOFF, PAIR_HALF_BASELINE) + 10;
-    const q = Math.min(this.quality(leader, an, onStation), this.quality(follower, an, onStation));
+    const watchedTicks = this.tick - o.watchFrom;
+    const fo = follower.order?.type === 'pair' ? follower.order : null;
+    const push = this.pushed(Math.max(o.pushedTicks ?? 0, fo?.pushedTicks ?? 0), watchedTicks);
+    const q = round(Math.min(this.quality(leader, an, onStation), this.quality(follower, an, onStation)) * push.factor, 3);
     const id = this.nextObservationId();
     const basis = viewBasis(an.model.n, o.view);
     const shadow = castShadow(an.model, basis);
-    const watchedTicks = this.tick - o.watchFrom;
     const watchedSeconds = round(watchedTicks / TICK_HZ, 1);
     const sr = readShadow(an.model, shadow, q, forkRng(this.seed, 'obs/' + id), watchedTicks);
     const confidence = round(q * (0.3 + 0.7 * sr.clarity), 3);
@@ -744,6 +782,7 @@ export class World {
           `strands crowd from this angle (clarity ${Math.round(sr.clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
         );
     }
+    if (push.reason) reasons.push(push.reason);
     const slot = { reading, confidence, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.structure)) an.evidence = { ...an.evidence, structure: slot };
     const clarity = `clarity ${Math.round(sr.clarity * 100)}%`;
@@ -756,7 +795,8 @@ export class World {
   }
 
   private finishProbe(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'probe' }>): void {
-    const q = this.quality(u, an);
+    const push = this.pushed(o.pushedTicks, o.ticks);
+    const q = round(this.quality(u, an) * push.factor, 3);
     const id = this.nextObservationId();
     const r = measureDynamics(an.model, o.partsBefore ?? an.model.parts(), q, forkRng(this.seed, 'obs/' + id));
     const obs: DynamicsObservation = {
@@ -766,11 +806,13 @@ export class World {
     };
     u.order = null;
     const ambiguous = r.regime === 'ambiguous';
+    const reasons = ambiguous ? ['drift and noise were too close to call — probe again'] : [];
+    if (push.reason) reasons.push(push.reason);
     const slot = {
       regime: r.regime, lambda: r.lambda, rigid: r.rigid, rigidity: r.rigidity,
       confidence: ambiguous ? 0.3 : q, observationId: id,
-      grade: ambiguous ? ('weak' as const) : ('good' as const),
-      reasons: ambiguous ? ['drift and noise were too close to call — probe again'] : [],
+      grade: reasons.length ? ('weak' as const) : ('good' as const),
+      reasons,
     };
     if (better(slot, an.evidence.dynamics)) an.evidence = { ...an.evidence, dynamics: slot };
     this.record(obs, an, `Flow Probe → ${an.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}.`);

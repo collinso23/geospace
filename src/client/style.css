@@ -120,6 +120,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar { height: 2px; background: rgba(255, 255, 255, 0.06); margin-top: 4px; }
 .bar i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.15s linear; }
 .bar.charge i { background: var(--gold); }
+.bar.strain i { background: #e39a5a; }
+.bar.strain.full i { background: #ef6a5a; }
+.bar[hidden] { display: none; }
 
 .gpanel.anomaly .gp-title { font-size: 15px; letter-spacing: 0.06em; text-transform: none; color: var(--ink); }
 .state { font-family: var(--sans); font-size: 10px; letter-spacing: 0.12em; padding: 1px 6px; border-radius: 10px; border: 1px solid; }

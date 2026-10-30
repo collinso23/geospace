@@ -83,6 +83,8 @@ export interface UnitView {
   order: OrderView | null;
   /** The Anchor's charge, 0..1: it drains while holding a sighting and refills otherwise. */
   charge?: number;
+  /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
+  strain: number;
 }
 
 export interface ProjectionFeed {
@@ -150,6 +152,8 @@ export interface AnomalyView {
   id: string;
   designation: string;
   pos: Vec3;
+  /** Units a second: it coasts, curved only by gravity. */
+  vel: Vec3;
   radius: number;
   /** provisional: named from evidence that might mislead. classified: confirmed. faded: its clock ran out; gone from space, kept in the logbook. */
   state: 'detected' | 'projected' | 'provisional' | 'classified' | 'faded';

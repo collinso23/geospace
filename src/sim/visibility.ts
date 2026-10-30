@@ -71,6 +71,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     forward: r3(u.forward),
     order: orderView(u),
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
+    strain: round(u.strain ?? 0, 3),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];
@@ -91,6 +92,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       id: an.def.id,
       designation: an.designation,
       pos: r3(an.pos),
+      vel: r3(an.vel),
       radius: an.def.radius,
       state: an.faded ? 'faded' : an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
       evidence: structuredCloneJson(an.evidence),

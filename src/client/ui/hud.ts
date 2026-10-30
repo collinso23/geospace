@@ -319,7 +319,11 @@ export class Hud {
       units.forEach((u) => {
         const c = tip(h('div', 'card'), 'Click: select · {pmod:selectAdd}-click: add to the selection · double-click: follow it');
         c.dataset.id = u.id;
-        c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div>`;
+        c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div><div class="bar strain" hidden><i></i></div>`;
+        tip(c.querySelector('.strain') as HTMLElement, () => {
+          const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.strain ?? 0;
+          return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}`;
+        });
         if (u.kind === 'anchor') {
           const bar = c.querySelector('.bar') as HTMLElement;
           bar.classList.add('charge');
@@ -353,6 +357,11 @@ export class Hud {
       c.querySelector('.role')!.textContent = ROLE[u.kind];
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
+      // The engines' strain shows only while they work against something.
+      const strain = c.querySelector('.strain') as HTMLElement;
+      strain.hidden = u.strain < 0.05;
+      strain.classList.toggle('full', u.strain >= 0.99);
+      (strain.firstElementChild as HTMLElement).style.width = `${Math.round(u.strain * 100)}%`;
     });
   }
 
@@ -679,6 +688,7 @@ export class Hud {
       const groups = controls.groups.groupsOf(u.id);
       const lines = [`${u.name} · ${ROLE[u.kind]}`, unitStatus(u, f.anomalies)];
       if (u.charge !== undefined) lines.push(`charge ${pct(u.charge)}`);
+      if (u.strain >= 0.05) lines.push(`engines ${pct(u.strain)}${u.strain >= 0.99 ? ' (full thrust)' : ''}`);
       if (groups.length) lines.push(`group ${groups.join(', ')}`);
       lines.push(keymap.fill('{Mouse:focusClick}: follow it'));
       return { id: u.id, text: lines.join('\n') };

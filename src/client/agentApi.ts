@@ -52,6 +52,11 @@ Act (all orders are high-level and take game time):
   its clock, not its motion. Instrument ships follow it. One that coasts out of the sector is gone
   (event anomaly_left). fading: true near the end; state 'faded' once gone (instruments are
   refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
+  Gravity: everything with mass pulls everything else; nothing slows for free, so ships brake
+  and hold position by thrust. A ship's engines give at most stats.accel units/s² (thrust ÷
+  mass); unit.strain (0..1) is the share it spent last tick, against gravity and to steer. Pulled
+  harder than its engines can give, a ship slides off its station: readings taken while off
+  station are weaker and say why. Sightings pull far harder than ships, and not all alike.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
   order({type:'stabilize', unitId:'anc-1', anomalyId})           Anchor · holds a sighting steady
                                                  (its clock ×0.4, never below 0.25 overall) while its
@@ -114,9 +119,9 @@ export function installAgentApi(deps: AgentDeps): void {
         units: s.units.map((u) => {
           const st = UNIT_STATS[u.kind];
           return {
-            id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, order: u.order,
+            id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
-            stats: { maxSpeed: st.maxSpeed, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
+            stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),
         anomalies: s.anomalies.map((a) => {
@@ -125,6 +130,7 @@ export function installAgentApi(deps: AgentDeps): void {
             id: a.id,
             designation: a.designation,
             pos: a.pos,
+            vel: a.vel,
             radius: a.radius,
             state: a.state,
             clock: a.clock ?? null,
