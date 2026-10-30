@@ -65,7 +65,10 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
   if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
   if (o.phase === 'calibrating') return `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
   if (o.phase === 'live') return `Holding a view of ${des(o.anomalyId)}`;
+  if (o.phase === 'holding' && o.holds)
+    return `Holding ${des(o.anomalyId)}: ${[o.holds.time && 'its clock', o.holds.place && 'its place'].filter(Boolean).join(' and ')}`;
   if (o.phase === 'holding') return `Holding ${des(o.anomalyId)} steady`;
+  if (o.phase === 'following') return `Following ${des(o.anomalyId)}`;
   return `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
 }
 
@@ -334,6 +337,25 @@ export class Hud {
             const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
             return `Charge ${pct(now)} · drains while holding a sighting, refills otherwise`;
           });
+          // Its two holds, switchable while it is with a sighting.
+          const toggles = h('div', 'anchor-holds');
+          const hold = (key: 'time' | 'place', label: string, what: string) => {
+            const b = button('hold', label, what);
+            b.dataset.hold = key;
+            b.onclick = (e) => {
+              e.stopPropagation();
+              const o = this.deps.store.latest?.units.find((x) => x.id === u.id)?.order;
+              if (o?.type !== 'stabilize' || !o.holds) return;
+              const next = { ...o.holds, [key]: !o.holds[key] };
+              void this.deps.issue({ type: 'setAnchor', unitId: u.id, ...next }).then((r) => {
+                if (!r.ok && r.error) this.toast(r.error, 'error');
+              });
+            };
+            toggles.append(b);
+          };
+          hold('time', 'Time', 'Hold its clock: it runs slower while held (×0.4). Drains the charge steadily.');
+          hold('place', 'Place', 'Hold it in place: the Anchor hovers where its own pull brings the sighting to rest (a gravity tractor). Drains with the thrust it spends.');
+          c.append(toggles);
         }
         c.onclick = (e) => {
           // A group badge on the card takes this ship out of that group.
@@ -360,6 +382,13 @@ export class Hud {
       c.querySelector('.role')!.textContent = ROLE[u.kind];
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
+      // An Anchor's holds show while it is with a sighting.
+      const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
+      if (holds) {
+        const h0 = u.order?.type === 'stabilize' ? u.order.holds : undefined;
+        holds.hidden = !h0;
+        for (const b of holds.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', !!h0?.[b.dataset.hold as 'time' | 'place']);
+      }
       // The engines' strain shows only while they work against something.
       const strain = c.querySelector('.strain') as HTMLElement;
       strain.hidden = u.strain < 0.05;

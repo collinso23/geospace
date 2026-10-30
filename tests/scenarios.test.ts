@@ -152,6 +152,10 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(dist3(p[0], p.at(-1)!)).toBeLessThanOrEqual(e.within);
       return;
     }
+    case 'slows': {
+      expect(len3(trace.vel.get(e.anomaly)!.at(-1)!)).toBeLessThan(e.below);
+      return;
+    }
     case 'left': {
       expect(world.anomaly(e.anomaly)!.faded).toBe(true);
       expect(world.events.some((x) => x.type === 'anomaly_left' && x.refs.anomalyId === e.anomaly)).toBe(true);

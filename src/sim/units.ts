@@ -36,17 +36,29 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
     instrument: 'dynamics_probe', instrumentRange: 30, duration: 20, radius: 4.5,
   },
   anchor: {
-    maxSpeed: 16, accel: 7, mass: 40, detectRange: 120, faintRange: 0,
+    maxSpeed: 16, accel: 7, mass: 250, detectRange: 120, faintRange: 0,
     instrument: null, instrumentRange: 0, duration: 0, radius: 6,
   },
 };
 
 /**
- * The Anchor: a full charge holds a sighting for `drainSeconds`, an empty one refills in
- * `rechargeSeconds` while not holding, and it won't start with less than `minCharge`. It
- * holds from `standoff` beyond the sighting's surface.
+ * The Anchor. A full charge holds a sighting's clock (time) for `drainSeconds`, and gives
+ * `placeSeconds` of full thrust to hold it in place; an empty one refills in `rechargeSeconds`
+ * while not holding, and it won't start with less than `minCharge`. It sits `standoff` beyond the
+ * sighting's surface. Holding place it is a gravity tractor: its own mass (heavy, for its size)
+ * pulls the sighting toward wherever it hovers, between `closest` and `farthest` beyond the
+ * surface, to bring the sighting to rest in about `settle` seconds.
  */
-export const ANCHOR = { drainSeconds: 120, rechargeSeconds: 240, minCharge: 0.1, standoff: 40 } as const;
+export const ANCHOR = {
+  drainSeconds: 120,
+  placeSeconds: 60,
+  rechargeSeconds: 240,
+  minCharge: 0.1,
+  standoff: 40,
+  closest: 25,
+  farthest: 400,
+  settle: 10,
+} as const;
 
 export type Order =
   | { type: 'move'; target: Vec3 }
@@ -54,8 +66,11 @@ export type Order =
   /** `pushedTicks`: ticks spent pulled off its station since the work began (gravity it couldn't hold against). */
   | { type: 'scan'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number; pushedTicks?: number }
   | { type: 'probe'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[]; pushedTicks?: number }
-  /** The Anchor holding a sighting steady: to a station beside it (riding along), then holding while its charge lasts. */
-  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number }
+  /**
+   * The Anchor with a sighting: to a station beside it (riding along), then holding its clock
+   * (`time`) and its motion (`place`) while its charge lasts, or following it with both off.
+   */
+  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';

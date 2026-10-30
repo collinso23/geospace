@@ -58,11 +58,19 @@ Act (all orders are high-level and take game time):
   harder than its engines can give, a ship slides off its station: readings taken while off
   station are weaker and say why. Sightings pull far harder than ships, and not all alike.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
-  order({type:'stabilize', unitId:'anc-1', anomalyId})           Anchor · holds a sighting steady
-                                                 (its clock ×0.4, never below 0.25 overall) while its
-                                                 charge lasts: unit.charge 0..1; a full charge holds about
-                                                 2 minutes, refills over about 4 while not holding; it
-                                                 needs a tenth to start, and lets go when empty
+  order({type:'stabilize', unitId:'anc-1', anomalyId, time?, place?})   Anchor · goes beside a
+                                                 sighting and holds it while its charge lasts
+                                                 (unit.charge 0..1). time (default true): its clock
+                                                 ×0.4, never below 0.25 overall; a full charge holds
+                                                 the clock about 2 minutes. place (default true): a
+                                                 gravity tractor, hovering where its own mass pulls
+                                                 the sighting to rest; drains with the thrust spent
+                                                 (a full charge is about 1 minute at full thrust).
+                                                 Both false: it follows, free (phase 'following').
+                                                 Refills over about 4 minutes while not holding; it
+                                                 needs a tenth to start a hold, and lets go when empty
+  order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
+                                                 sighting; its order.holds shows them
   order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
                                                  guess that both are one thing (instant, even paused)
   order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again

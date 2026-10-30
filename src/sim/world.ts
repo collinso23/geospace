@@ -42,7 +42,7 @@ import {
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
-import { add3, cross3, dist3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
+import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { ANCHOR, CALIBRATE_SECONDS, OFF_STATION, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
@@ -300,7 +300,17 @@ export class World {
         const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
         if (err) return err;
         const u = this.unit(cmd.unitId)!;
-        return (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
+        const holds = (cmd.time ?? true) || (cmd.place ?? true);
+        return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
+      }
+      case 'setAnchor': {
+        const err = needUnit(cmd.unitId, 'anchor');
+        if (err) return err;
+        const u = this.unit(cmd.unitId)!;
+        if (u.order?.type !== 'stabilize') return `${u.name} isn't with a sighting (send it with stabilize first)`;
+        if (typeof cmd.time !== 'boolean' || typeof cmd.place !== 'boolean') return 'setAnchor needs time and place, each true or false';
+        const more = (cmd.time && !u.order.time) || (cmd.place && !u.order.place);
+        return more && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
       }
       case 'link': {
         const err = needAnomaly(cmd.anomalyId);
@@ -401,8 +411,18 @@ export class World {
         this.cancel(u);
         const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
         const offset = scale3(dir, an.def.radius + ANCHOR.standoff);
-        u.order = { type: 'stabilize', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel' };
-        this.emit('order_issued', `${u.name}: hold ${an.designation} steady.`, { unitIds: [u.id], anomalyId: an.def.id });
+        const time = cmd.time ?? true, place = cmd.place ?? true;
+        u.order = { type: 'stabilize', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel', time, place };
+        this.emit('order_issued', `${u.name}: ${holdWords(time, place)} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
+      case 'setAnchor': {
+        const u = this.unit(cmd.unitId)!;
+        const o = u.order as Extract<Order, { type: 'stabilize' }>;
+        o.time = cmd.time;
+        o.place = cmd.place;
+        if (o.phase !== 'travel') o.phase = o.time || o.place ? 'holding' : 'following';
+        this.emit('order_issued', `${u.name}: ${holdWords(o.time, o.place)} ${this.anomaly(o.anomalyId)!.designation}.`, { unitIds: [u.id], anomalyId: o.anomalyId });
         return;
       }
       case 'capture': {
@@ -483,7 +503,7 @@ export class World {
     const anchored = new Set<string>();
     for (const u of this.units) {
       if (u.order && witnessing(u.order)) watchers.set(u.order.anomalyId, (watchers.get(u.order.anomalyId) ?? 0) + 1);
-      if (u.order?.type === 'stabilize' && u.order.phase === 'holding') anchored.add(u.order.anomalyId);
+      if (u.order?.type === 'stabilize' && u.order.phase === 'holding' && u.order.time) anchored.add(u.order.anomalyId);
     }
     for (const an of this.anomalies) {
       if (an.faded) continue;
@@ -662,7 +682,7 @@ export class World {
       if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > UNIT_STATS[u.kind].accel)) {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
-        else if (o.type === 'stabilize') o.phase = 'holding';
+        else if (o.type === 'stabilize') o.phase = o.time || o.place ? 'holding' : 'following';
         else {
           o.phase = 'measuring';
           o.ticks = 0;
@@ -674,11 +694,19 @@ export class World {
       }
       return;
     }
+    // Holding place, the Anchor first picks where to hover: there its own mass pulls the sighting the right way.
+    if (o.type === 'stabilize' && o.phase === 'holding' && o.place) {
+      this.tractor(u, an, o, bodies);
+      this.follow(o, an);
+    }
     // On station: keep it, as the sighting moves. Pulled harder than its engines can give, it slides off.
     steer(u, o.station, dt, stationVel, g);
     if (dist3(u.pos, o.station) > OFF_STATION) o.pushedTicks = (o.pushedTicks ?? 0) + 1;
     if (o.type === 'stabilize') {
-      u.charge = Math.max(0, (u.charge ?? 0) - dt / ANCHOR.drainSeconds);
+      if (o.phase === 'following') return;
+      // Holding its clock costs a steady drain; holding its place costs the thrust spent hovering.
+      const drain = (o.time ? dt / ANCHOR.drainSeconds : 0) + (o.place ? ((u.strain ?? 0) * dt) / ANCHOR.placeSeconds : 0);
+      u.charge = Math.max(0, (u.charge ?? 0) - drain);
       if (u.charge === 0) {
         u.order = null;
         this.emit('order_cancelled', `${u.name}: charge spent; released ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
@@ -724,6 +752,41 @@ export class World {
       if (o.type === 'scan') this.finishScan(u, an, o);
       else this.finishProbe(u, an, o);
     }
+  }
+
+  /**
+   * The gravity tractor (a real NASA idea for moving asteroids): the Anchor can only pull, so to
+   * bring a sighting to rest it hovers on the side it should go, nearer to pull harder and farther
+   * to pull less. What the sighting should do: lose its speed in about `settle` seconds, and not
+   * be carried off by other masses. It swings round the sighting, never through it.
+   */
+  private tractor(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'stabilize' }>, bodies: readonly Body[]): void {
+    const G = this.laws.G;
+    if (G === 0) return; // nothing to pull with
+    const R = an.def.radius;
+    const others = accelAt(an.pos, bodies.filter((b) => b.id !== u.id), this.laws, { exclude: an.def.id, radius: R });
+    const want = sub3(scale3(an.vel, -1 / ANCHOR.settle), others);
+    const need = len3(want);
+    const pull = G * UNIT_STATS.anchor.mass;
+    const near = R + ANCHOR.closest, far = R + ANCHOR.farthest;
+    const cur = Math.max(len3(o.offset), 1e-6);
+    const from = scale3(o.offset, 1 / cur);
+    // Too little to bother with: back off and hold the side it is on.
+    const idle = need < pull / (far * far);
+    const dir = idle ? from : scale3(want, 1 / need);
+    let d = idle ? far : Math.min(far, Math.max(near, Math.sqrt(pull / need)));
+    const cos = Math.min(1, Math.max(-1, dot3(from, dir)));
+    const angle = Math.acos(cos);
+    // A big turn is made close in, where the way round is short.
+    if (angle > Math.PI / 4) d = Math.min(d, R + 80);
+    // Swing round the sighting, never through it, and in or out, each at most 12 units a second.
+    const most = 12 * TICK_DT;
+    const turn = Math.min(angle, most / cur);
+    let side = sub3(dir, scale3(from, cos));
+    if (len3(side) < 1e-6) side = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    side = scale3(side, 1 / len3(side));
+    const heading = add3(scale3(from, Math.cos(turn)), scale3(side, Math.sin(turn)));
+    o.offset = scale3(heading, Math.max(near, cur + Math.min(most, Math.max(-most, d - cur))));
   }
 
   /** 0.5..1 from distance to the surface; `onStation` is the distance that already counts as ideal. */
@@ -1105,4 +1168,9 @@ export class World {
 
 function names(units: Unit[]): string {
   return units.map((u) => u.name).join(', ');
+}
+
+/** What an Anchor's holds do, said before the sighting's name. */
+function holdWords(time: boolean, place: boolean): string {
+  return time && place ? 'hold the clock and place of' : time ? 'hold the clock of' : place ? 'hold the place of' : 'follow';
 }

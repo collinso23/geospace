@@ -58,7 +58,9 @@ export type Expectation =
   /** Two bodies (ships or anomalies) end no farther apart than this. */
   | { type: 'near'; a: string; b: string; within: number }
   /** A body ends no farther than this from where it began. */
-  | { type: 'stays'; body: string; within: number };
+  | { type: 'stays'; body: string; within: number }
+  /** A sighting ends moving slower than this, units a second. */
+  | { type: 'slows'; anomaly: string; below: number };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }

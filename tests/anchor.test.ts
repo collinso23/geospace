@@ -13,17 +13,17 @@ const run = (w: World, ticks: number) => {
   for (let i = 0; i < ticks; i++) w.step();
 };
 
-/** The Anchor beside a sighting, found, ordered to hold it, and holding. */
-function holding() {
+/** The Anchor beside a sighting, found, ordered to hold its clock (not its place), and holding. */
+function holding(time = true, place = false, phase = 'holding') {
   const w = new World(sector);
   const a = w.anomalies[0];
   const anchor = w.unit('anc-1')!;
   anchor.pos = add3(a.pos, [a.def.radius + 70, 0, 0]);
   w.step();
   expect(a.detected).toBe(true);
-  expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: a.def.id }).ok).toBe(true);
-  for (let t = 0; t < 400 && (anchor.order as { phase?: string } | null)?.phase !== 'holding'; t++) w.step();
-  expect((anchor.order as { phase?: string } | null)?.phase).toBe('holding');
+  expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: a.def.id, time, place }).ok).toBe(true);
+  for (let t = 0; t < 400 && (anchor.order as { phase?: string } | null)?.phase !== phase; t++) w.step();
+  expect((anchor.order as { phase?: string } | null)?.phase).toBe(phase);
   w.step();
   return { w, a, anchor };
 }
@@ -64,6 +64,23 @@ describe('the Anchor', () => {
     const r = w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: a.def.id });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/charge/);
+  });
+
+  it('follows a sighting for free with both holds off, and switches holds on the way', () => {
+    const { w, a, anchor } = holding(false, false, 'following');
+    expect(a.rate).toBe(1);
+    anchor.charge = 0.5;
+    run(w, 100);
+    expect(anchor.charge).toBeCloseTo(0.5 + (100 * 0.1) / ANCHOR.rechargeSeconds, 6);
+    expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: true, place: false }).ok).toBe(true);
+    w.step();
+    w.step();
+    expect((anchor.order as { phase: string }).phase).toBe('holding');
+    expect(a.rate).toBeCloseTo(ANCHOR_FACTOR);
+    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'anc-1')!.order!.holds).toEqual({ time: true, place: false });
+    expect(w.submit({ type: 'setAnchor', unitId: 'wf-1', time: true, place: false }).ok).toBe(false);
+    anchor.order = null;
+    expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: true, place: false }).ok).toBe(false);
   });
 
   it('only the Anchor stabilizes, and its station rides along with the sighting', () => {

@@ -32,13 +32,19 @@ export type Command =
   | { type: 'capture'; anomalyId: string }
   | { type: 'probe'; unitId: string; anomalyId: string }
   /** The Anchor holds a sighting steady (its clock slows a lot) while its charge lasts. */
-  | { type: 'stabilize'; unitId: string; anomalyId: string }
+  /**
+   * The Anchor goes beside a sighting. `time` (default on) slows its clock; `place` (default on)
+   * brings it to rest as a gravity tractor. Both off: it follows the sighting, free, recharging.
+   */
+  | { type: 'stabilize'; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
+  /** Switch an Anchor's holds while it is with a sighting. */
+  | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /** Logbook: file this sighting under an existing entry — a guess that both are one thing. Instant. */
   | { type: 'link'; anomalyId: string; entryId: string }
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -53,6 +59,8 @@ export interface OrderView {
   view?: ViewAngles;
   /** 0..1 progress of the measuring / calibrating phase (0 while travelling). */
   progress: number;
+  /** An Anchor's holds: its clock (time) and its motion (place). */
+  holds?: { time: boolean; place: boolean };
 }
 
 // ---------------------------------------------------------------- public sector layout
