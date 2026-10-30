@@ -1,5 +1,6 @@
 import type { Command, EntryView, Evidence, ProjectionObservation } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
+import { shipPages } from './shipGuide';
 import type { ClientStore } from '../store';
 import { button, tip } from './framework/tooltips';
 
@@ -117,7 +118,9 @@ function evidenceTable(e: Evidence): HTMLElement {
 }
 
 /** The logbook: entries you have found (never a count of what remains), and the field guide. */
-export function buildLogbook(deps: LogbookDeps, tab: 'entries' | 'guide', switchTab: (t: 'entries' | 'guide') => void): HTMLElement {
+export type LogbookTab = 'entries' | 'guide' | 'ships';
+
+export function buildLogbook(deps: LogbookDeps, tab: LogbookTab, switchTab: (t: LogbookTab) => void): HTMLElement {
   const { store } = deps;
   const lb = store.latest?.logbook;
   const layout = store.fieldGuide;
@@ -126,18 +129,48 @@ export function buildLogbook(deps: LogbookDeps, tab: 'entries' | 'guide', switch
   const box = h('div', 'list logbook-view');
   box.append(h('h2', '', 'Logbook'));
   const tabs = h('div', 'lb-tabs');
-  for (const [id, label] of [
-    ['entries', `Entries · ${lb ? `${lb.completed}/${lb.seen}` : '0/0'}`],
-    ['guide', `Field guide · ${notes.length}/${total}`],
+  const fleet = store.latest?.units.length ?? 0;
+  for (const [id, label, what] of [
+    ['entries', `Entries · ${lb ? `${lb.completed}/${lb.seen}` : '0/0'}`, 'Every entry you have found so far'],
+    ['guide', `Field guide · ${notes.length}/${total}`, 'What the field guide has written from your play'],
+    ['ships', `Ships · ${fleet}`, 'Your fleet: what each ship is for, how to use it, and what to mind'],
   ] as const) {
-    const b = button(id === tab ? 'on' : '', label, id === 'entries' ? 'Every entry you have found so far' : 'What the field guide has written from your play');
+    const b = button(id === tab ? 'on' : '', label, what);
     b.onclick = () => switchTab(id);
     tabs.append(b);
   }
   box.append(tabs);
   if (tab === 'entries') box.append(entriesTab(deps));
-  else box.append(guideTab(deps));
+  else if (tab === 'guide') box.append(guideTab(deps));
+  else box.append(shipsTab(deps));
   return box;
+}
+
+/** The fleet, kind by kind: what each ship is for, its numbers, how to use it, what to mind. */
+function shipsTab(deps: LogbookDeps): HTMLElement {
+  const units = deps.store.latest?.units ?? [];
+  const wrap = h('div');
+  wrap.append(h('p', 'muted', 'Every ship flies by thrust in a vacuum: nothing slows it for free, and everything with mass pulls on it. A ship holds its place only while its engines can match the pull, which the bar under its card shows.'));
+  for (const page of shipPages()) {
+    const mine = units.filter((u) => u.kind === page.kind);
+    if (!mine.length) continue;
+    const card = h('div', 'lb-ship');
+    card.append(h('h3', '', `${page.title} · ${page.role}`));
+    card.append(h('div', 'lb-ship-names', mine.map((u) => u.name).join(', ')));
+    card.append(h('p', '', page.purpose));
+    const list = (title: string, items: string[]) => {
+      if (!items.length) return;
+      card.append(h('div', 'lb-ship-head', title));
+      const ul = h('ul');
+      for (const i of items) ul.append(h('li', '', i));
+      card.append(ul);
+    };
+    list('Numbers', page.facts);
+    list('How to use it', page.how);
+    list('Mind', page.mind);
+    wrap.append(card);
+  }
+  return wrap;
 }
 
 function entriesTab(deps: LogbookDeps): HTMLElement {

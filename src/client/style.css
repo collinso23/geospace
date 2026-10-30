@@ -231,6 +231,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lb-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
 .lb-tabs button, .lb-chip button, .lb-link { background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .lb-tabs button.on { border-color: var(--gold); color: var(--gold); }
+.lb-ship { border: 1px solid var(--panel-edge); border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+.lb-ship h3 { margin: 0 0 2px; }
+.lb-ship p { margin: 4px 0 6px; }
+.lb-ship-names { color: var(--muted); font-size: 12px; }
+.lb-ship-head { color: var(--gold); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; margin-top: 6px; }
+.lb-ship ul { margin: 3px 0 2px; padding-left: 18px; }
+.lb-ship li { margin: 2px 0; }
 .lb-entry { cursor: default; }
 .lb-head { display: flex; align-items: baseline; gap: 10px; }
 .lb-head .list-main { flex: 1; }

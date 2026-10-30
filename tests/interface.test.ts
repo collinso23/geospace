@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
 import { climbLabel } from '../src/client/input/aim';
+import { shipPages } from '../src/client/ui/shipGuide';
+import type { UnitKind } from '../src/shared/protocol';
+import { UNIT_STATS } from '../src/sim/units';
 import { HELD, Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
 
 /** An in-memory stand-in for localStorage. */
@@ -145,6 +148,17 @@ describe('mouse and keys', () => {
       expect(src, f).not.toMatch(/h\('button'|createElement\('button'\)/); // buttons come from button(), which needs a tip
       for (const tag of src.match(/<button[^>]*>/g) ?? []) expect(tag, f).toMatch(/data-tip="/);
       expect(src, f).not.toMatch(/\.title = | title="/);
+    }
+  });
+
+  it('every kind of ship has a page in the logbook, with its own numbers', () => {
+    const kinds: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter'];
+    const pages = shipPages();
+    expect(pages.map((p) => p.kind).sort()).toEqual([...kinds].sort());
+    for (const p of pages) {
+      expect(p.purpose.length).toBeGreaterThan(20);
+      expect(p.facts[0]).toContain(`Engines ${UNIT_STATS[p.kind].accel}`);
+      expect(p.how.length).toBeGreaterThan(0);
     }
   });
 

@@ -1,5 +1,6 @@
 import type { ClientMessage, Command } from '../shared/protocol';
 import { UNIT_STATS } from '../sim/units';
+import { shipPages } from './ui/shipGuide';
 import type { ClientStore } from './store';
 
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
@@ -72,7 +73,7 @@ Act (all orders are high-level and take game time):
   order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
                                                  sighting; its order.holds shows them
   order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
-                                                 a 10 s free fall beside it (a rough mass), then one
+                                                 a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than
                                                  4 minutes isn't flown (the fall's mass, weak); other
                                                  masses pulling there make it weak too. Result in
@@ -97,10 +98,14 @@ Act (all orders are high-level and take game time):
 Time:
   setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
 
-Ships (ranges are surface distances to an anomaly; units also report these in getView):
-  witness_frame   speed 14 · detects at 400 · faint bearings to 950 · scan range 150, 10 s
-  parallax_scout  speed 26 · detects at 160 · projection range 80 (pair, baseline 70), 8 s
-  flow_probe      speed 18 · detects at 120 · probe range 30, 20 s
+Ships (ranges are surface distances to an anomaly; units also report these in getView). ships()
+returns the logbook's Ships page: what each kind is for, its numbers, how to use it, what to mind.
+  witness_frame   cruise 14 · engines 6 · detects at 400 · faint bearings to 950 · scans
+  parallax_scout  cruise 26 · engines 14 · detects at 160 · two hold a view (baseline 70)
+  flow_probe      cruise 18 · engines 9 · detects at 120 · probes from 15, 20 s
+  anchor          cruise 16 · engines 7 · mass 250 · holds a sighting's clock and/or place
+  tender          cruise 16 · engines 7 · beams power: wide (50) or narrow (250)
+  gravimeter      cruise 20 · engines 10 · weighs: a short fall, then one timed orbit
 Instrument orders fly the ship(s) into range automatically.
 
 Evidence and verdicts: every evidence slot has grade 'good' or 'weak' plus plain reasons.
@@ -133,6 +138,8 @@ export function installAgentApi(deps: AgentDeps): void {
   const api = {
     version: 'prototype-2',
     help: () => HELP,
+    /** The logbook's Ships page, as data. */
+    ships: () => shipPages(),
     getView() {
       const s = store.latest;
       if (!s) return null;

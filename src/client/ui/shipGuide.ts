@@ -1,0 +1,131 @@
+import type { UnitKind } from '../../shared/protocol';
+import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
+import { ANCHOR, GRAVIMETER, TENDER, UNIT_STATS } from '../../sim/units';
+
+/**
+ * The logbook's Ships page: what each kind of ship is for, how to use it, and what to mind.
+ * Plain words; the numbers come from the ships' own stats, so they never drift from the game.
+ * Agents read the same page (window.geometrica.ships()).
+ */
+export interface ShipPage {
+  kind: UnitKind;
+  title: string;
+  role: string;
+  purpose: string;
+  facts: string[];
+  how: string[];
+  mind: string[];
+}
+
+/** The order ships appear in: finding, seeing, probing, holding, powering, weighing. */
+export const SHIP_ORDER: readonly UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter'];
+
+function facts(kind: UnitKind, extra: string[] = []): string[] {
+  const s = UNIT_STATS[kind];
+  return [
+    `Engines ${s.accel} units/s²: it can hold against pulls up to that`,
+    `Cruises at ${s.maxSpeed} units/s · mass ${s.mass}`,
+    `Resolves a contact within ${s.detectRange} of its surface`,
+    ...extra,
+  ];
+}
+
+export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
+  witness_frame: {
+    title: 'Witness Frame',
+    role: 'Spatial Analyzer',
+    purpose: 'Finds things, and counts how many directions an object moves in: its dimension.',
+    facts: facts('witness_frame', [
+      `Senses faint disturbances out to ${UNIT_STATS.witness_frame.faintRange}: a bearing, never a distance`,
+      `Quick scan from ${SCAN_MODES.quick.standoff} beyond the surface, ${SCAN_MODES.quick.seconds} s · deep scan from ${SCAN_MODES.deep.standoff}, ${SCAN_MODES.deep.seconds} s`,
+    ]),
+    how: [
+      'Follow its bearings to new sightings: everything else waits on a contact being resolved.',
+      'Scan for a quick count; Deep scan to hear every direction, however faint.',
+    ],
+    mind: [
+      'A quick scan can’t hear the faintest directions, and says so.',
+      'A deep scan that hears something at the edge of hearing says “scan again”: the count may be one short.',
+      'It has the weakest engines in the fleet: beside a heavy sighting, gravity can pull it off its station. The Tender helps.',
+    ],
+  },
+  parallax_scout: {
+    title: 'Parallax Scouts',
+    role: 'Parallax projection',
+    purpose: 'Work as a pair to see an object’s shadow from one view: count its points and edges, or watch whether a path ever closes.',
+    facts: facts('parallax_scout', [`Work from about ${UNIT_STATS.parallax_scout.instrumentRange} beyond the surface, side by side`]),
+    how: [
+      'Hold view sends a pair; drag the anomaly to swing the view round it.',
+      'Capture records what the pair sees now. A clean view (high clarity) makes good evidence.',
+      'A path needs a long watch before it can show whether it returns.',
+    ],
+    mind: [
+      'A crowded view can hide points, or make a path seem to close when it doesn’t.',
+      'The fastest ships with the strongest engines: gravity rarely troubles them.',
+    ],
+  },
+  flow_probe: {
+    title: 'Flow Probe',
+    role: 'Dynamics probe',
+    purpose: 'Measures whether nearby paths drift apart (chaos) and whether the object keeps its shape (rigid).',
+    facts: facts('flow_probe', [`Works 15 beyond the surface for ${UNIT_STATS.flow_probe.duration} s`]),
+    how: ['Probe sends it in close and starts the measurement.'],
+    mind: [
+      'It works closest in, where pulls are strongest: near heavy flows it can be pulled off its station, and its reading says so.',
+      'An ambiguous result means drift and noise were too close to call: probe again.',
+    ],
+  },
+  anchor: {
+    title: 'Anchor',
+    role: 'Stabilizer',
+    purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull.',
+    facts: facts('anchor', [
+      `A full charge holds a clock about ${Math.round(ANCHOR.drainSeconds / 60)} minutes, or about ${Math.round(ANCHOR.placeSeconds / 60)} minute of full thrust holding place; it refills in about ${Math.round(ANCHOR.rechargeSeconds / 60)} minutes`,
+    ]),
+    how: [
+      'Stabilize sends it beside a sighting holding both.',
+      'Time and Place on its card switch each hold; with both off it just follows the sighting, free, and recharges.',
+    ],
+    mind: [
+      'It can only pull, so a sighting held in place wobbles a little and is pulled back.',
+      'It is heavy for its size: that is what pulls, and nearby ships feel it slightly too.',
+      'It lets go when its charge runs out.',
+    ],
+  },
+  tender: {
+    title: 'Tender',
+    role: 'Power tender',
+    purpose: 'Beams power so other ships’ engines push harder: their ion drives give more thrust with more power, to hold stations against strong pulls.',
+    facts: facts('tender', [
+      `Wide: shared among every ship within ${TENDER.wideRange} of it · Narrow: all to one ship up to ${TENDER.narrowRange} away`,
+      `A full charge gives about ${Math.round(TENDER.drainSeconds)} s at full output; it refills while nothing draws`,
+    ]),
+    how: [
+      'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first.',
+      'Beaming is a setting, not an order: it can move while it beams. Park it near the ships that need it.',
+    ],
+    mind: [
+      'Ships draw only what their engines need beyond their own, so its charge drains only when the power is used.',
+      'A light ship gains more from the same power than a heavy one.',
+    ],
+  },
+  gravimeter: {
+    title: 'Gravimeter',
+    role: 'Weighing',
+    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it. It also tells whether its pull holds steady.',
+    facts: facts('gravimeter', [
+      `Starts ${GRAVIMETER.standoff} beyond the surface · doesn’t fly an orbit slower than ${GRAVIMETER.maxOrbitSeconds / 60} minutes`,
+    ]),
+    how: ['Weigh sends it. Its trail shows the orbit; the Mass row in the Anomaly panel shows the result.'],
+    mind: [
+      'Other masses nearby spoil a weighing: weigh a sighting away from the others.',
+      'Something very light takes too long to orbit: it is weighed by its fall alone, and the reading says so.',
+      'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same.',
+    ],
+  },
+};
+
+/** The Ships page as data, for the logbook and for agents. */
+export function shipPages(): ShipPage[] {
+  return SHIP_ORDER.map((kind) => ({ kind, ...SHIP_GUIDE[kind] }));
+}

@@ -13,7 +13,7 @@ import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
 import { button, tip, type SceneTip } from './framework/tooltips';
-import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps } from './logbook';
+import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
 import { notKeptLine } from './readingNotes';
 import { buildSettings } from './settingsWindow';
 
@@ -204,7 +204,7 @@ export class Hud {
   private plateKey = '';
   private logbookButton: HTMLButtonElement | null = null;
   /** The logbook's open tab and the link chooser's sighting, so both can redraw when the logbook changes. */
-  private logbookTab: 'entries' | 'guide' = 'entries';
+  private logbookTab: LogbookTab = 'entries';
   private linkFor: string | null = null;
   /** What the open logbook view was drawn from; it redraws when this changes (an auto-link, a new note). */
   private logbookKey = '';
@@ -936,7 +936,7 @@ export class Hud {
   }
 
   /** The logbook: entries found so far (completed of seen) and the field guide. */
-  openLogbook(tab: 'entries' | 'guide' = this.logbookTab): void {
+  openLogbook(tab: LogbookTab = this.logbookTab): void {
     this.logbookTab = tab;
     this.openWindow('logbook', buildLogbook(this.logbookDeps(), tab, (t) => this.openLogbook(t)));
   }
