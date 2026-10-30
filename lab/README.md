@@ -85,3 +85,25 @@ deterministic and finite, and meet each of its `expect` entries.
 - `tour()` and `stop()`;
 - `load(name)`, which returns a promise that settles once the world is loaded;
 - `select(id)` and `frame()`.
+
+## Sweeps: many combinations at once
+
+`npm run sweep` runs the real sector headless across a grid of laws and writes, in
+`lab/sweeps/`:
+- **`gravity.json`:** everything;
+- **`gravity.csv`:** one row per run, for a spreadsheet;
+- **`gravity.html`:** charts. Open it on the dev server at
+  `http://localhost:5173/lab/sweeps/gravity.html`; hover any point or cell for its value.
+
+The grid lives at the top of `scripts/sweep.ts`: mass scales, arrival speeds, how many worlds
+(seeds) each, and how long. G stays 1, since only G × mass scale matters for gravity between
+sightings and ships. `npm run sweep -- quick` is a smoke test, and `npm run sweep -- <name>`
+writes under another name.
+
+Per run it measures:
+- how many sightings coasted out of the sector, and how much clock they had left;
+- typical, fast (95th percentile) and fastest sighting speeds;
+- close passes between sightings, per hour.
+
+Per mass scale it checks every object a world can hold, all nine kinds as they vary, against
+each ship's engines at its working station, and against climbing out from inside.
