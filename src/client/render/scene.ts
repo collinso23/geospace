@@ -104,12 +104,17 @@ export class GameView {
   }
 
   /** Intersect the pointer ray with the horizontal plane y = h. */
-  rayToPlane(clientX: number, clientY: number, h: number): THREE.Vector3 | null {
+  /** The ray from the camera through a point on screen. */
+  cursorRay(clientX: number, clientY: number): THREE.Ray {
     const rect = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
+    return ray.ray;
+  }
+
+  rayToPlane(clientX: number, clientY: number, h: number): THREE.Vector3 | null {
     const hit = new THREE.Vector3();
-    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -h), hit) ? hit : null;
+    return this.cursorRay(clientX, clientY).intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -h), hit) ? hit : null;
   }
 }

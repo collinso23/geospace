@@ -8,7 +8,7 @@ import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 import { settings } from '../ui/framework/settings';
-import { climbLabel } from './aim';
+import { climbLabel, closestOnVertical } from './aim';
 import { keyPanSpeed } from './camera';
 import { pairFor } from './dispatch';
 import { ControlGroups } from './groups';
@@ -40,8 +40,6 @@ interface MoveMode {
   preview?: boolean;
   /** The height-move button held during a preview: the spot across stays put and dragging sets height. */
   pinned?: boolean;
-  /** Added to the aim across after a height drag, so the spot carries on from where it was, not from the cursor. */
-  offset?: [number, number];
 }
 
 interface Press {
@@ -160,6 +158,8 @@ export class Controls {
         this.noteWheel(e, 'height');
         // Shift + wheel arrives as horizontal scroll in some browsers.
         this.move.dy -= (e.deltaY || e.deltaX) * Math.max(0.05, this.view.rig.distance * 0.0012);
+        // The marker slides along the cursor's line of sight to the new height, staying under it.
+        if (!this.move.pinned) this.updateMoveGround(this.pointer.x, this.pointer.y);
         this.updateReadout();
         return;
       }
@@ -515,15 +515,27 @@ export class Controls {
     const a = this.lastFrame?.anomalies.find((x) => x.id === this.selectedAnomaly);
     if (!m || !a) return;
     m.dy = a.pos[1] - m.y0;
+    if (!m.pinned) this.updateMoveGround(this.pointer.x, this.pointer.y);
     this.updateReadout();
   }
 
-  /** Aim across the plane at the fleet's height (carrying on from the spot after a height drag). */
+  /** Aim across the destination's own height plane, so the marker sits under the cursor. */
   private updateMoveGround(clientX: number, clientY: number): void {
     if (!this.move) return;
-    const hit = this.view.rayToPlane(clientX, clientY, this.move.y0);
-    const [ox, oz] = this.move.offset ?? [0, 0];
-    if (hit) this.move.ground = [hit.x + ox, this.move.y0, hit.z + oz];
+    const hit = this.view.rayToPlane(clientX, clientY, this.move.y0 + this.move.dy);
+    if (hit) this.move.ground = [hit.x, this.move.y0, hit.z];
+  }
+
+  /**
+   * A height drag: the marker follows the cursor up and down its vertical line. Looking nearly
+   * straight down that line is a point on screen, so the drag falls back to pixels moved.
+   */
+  private dragMoveHeight(clientX: number, clientY: number, dy: number): void {
+    const m = this.move!;
+    const ray = this.view.cursorRay(clientX, clientY);
+    const y = closestOnVertical(ray.origin.toArray() as Vec3, ray.direction.toArray() as Vec3, m.ground[0], m.ground[2]);
+    if (y !== null) m.dy = y - m.y0;
+    else m.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
   }
 
   // ---------------------------------------------------------------- pointer
@@ -601,7 +613,7 @@ export class Controls {
     if (this.move) {
       // Pinned (the height-move button held in a Shift-move), or the preview modifier held in
       // M mode: the mouse sets height. Otherwise it aims across the plane.
-      if (this.move.pinned || (previewHeld && !this.move.preview)) this.move.dy -= dy * Math.max(0.25, this.view.rig.distance * 0.004);
+      if (this.move.pinned || (previewHeld && !this.move.preview)) this.dragMoveHeight(e.clientX, e.clientY, dy);
       else this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
@@ -639,15 +651,14 @@ export class Controls {
     if (!d || d.button !== e.button) return;
     this.down = null;
     this.log('up', `button ${e.button}${d.dragged ? ' after drag' : ''}`);
-    // A Shift-move's press: after a drag the height is set and aiming carries on from the same
-    // spot; a click sends the ships. If the move was cancelled meanwhile, the press does nothing.
+    // A Shift-move's press: after a drag the height is set and aiming carries on across the new
+    // height (the marker is still under the cursor); a click sends the ships. If the move was
+    // cancelled meanwhile, the press does nothing.
     if (d.consumed) {
       const m = this.move;
       if (!m?.pinned) return;
       if (d.dragged) {
         m.pinned = false;
-        const hit = this.view.rayToPlane(e.clientX, e.clientY, m.y0);
-        if (hit) m.offset = [m.ground[0] - hit.x, m.ground[2] - hit.z];
         this.updateReadout();
       } else {
         this.moveSelectionTo(this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3);
