@@ -25,6 +25,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { measureDynamics } from './instruments/dynamicsProbe';
+import { NO_GRAVITY, anomalyMass, stepFree, type Body, type Laws } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -41,7 +42,7 @@ import {
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
-import { add3, dist3, dot3, len3, norm3, round, scale3, sub3 } from './math/vec';
+import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { ANCHOR, CALIBRATE_SECONDS, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
@@ -74,20 +75,24 @@ export interface SectorDef {
   landmarks: Landmark[];
   /** Sightings come and go (absent: every sighting is in place for good, as in the test fixtures). */
   life?: SectorLife;
+  /** Its physics (absent: no gravity, as in the test fixtures). */
+  laws?: Laws;
 }
 
 export interface AnomalyRuntime {
   def: AnomalyDef;
   model: AnomalyModel;
-  /** Where it is now: sightings drift (`def.pos` is where it appeared). */
+  /** Where it is now: sightings coast and fall (`def.pos` is where it appeared). */
   pos: Vec3;
+  /** Units a second. In a vacuum it keeps this; only gravity changes it. */
+  vel: Vec3;
+  /** Hidden: what it weighs now (constant, or rising and falling for a chaotic flow). */
+  mass: number;
   /** Seconds of its own clock left, and what it began with (Infinity: it lasts). */
   life: number;
   lifeMax: number;
   /** How fast its clock runs now: 1 unwatched, slower while ships work on it, never below the floor. */
   rate: number;
-  /** Units a second, on its own clock. */
-  drift: Vec3;
   /** Its clock ran out: gone from space, kept in the record and the logbook. */
   faded: boolean;
   fadingWarned: boolean;
@@ -130,7 +135,7 @@ function witnessing(o: Order): o is Exclude<Order, { type: 'move' }> {
 
 /**
  * The authoritative world. Each tick runs in fixed phases:
- *   1. apply queued commands   2. advance anomaly dynamics
+ *   1. apply queued commands   2. advance anomaly dynamics, clocks and motion
  *   3. units move / measure    4. detection
  * Snapshots for players are built separately (visibility.ts) and are read-only.
  */
@@ -149,6 +154,8 @@ export class World {
   readonly fieldNotes: FieldNote[] = [];
   /** Sightings the player found that have faded since. */
   readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
+  /** The sector's physics. */
+  readonly laws: Laws;
   /** Where new sightings come from (sectors with a life), and when the next is due. */
   private readonly source: SightingSource | null;
   private waiting: Omit<AnomalyDef, 'pos'> | null = null;
@@ -163,6 +170,7 @@ export class World {
   private reportedContradictions = new Set<string>();
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
+    this.laws = sector.laws ?? NO_GRAVITY;
     this.units = sector.units.map((u) => ({
       id: u.id,
       kind: u.kind,
@@ -183,16 +191,17 @@ export class World {
     }
   }
 
-  private runtime(def: AnomalyDef, life: number, drift: Vec3): AnomalyRuntime {
+  private runtime(def: AnomalyDef, life: number, vel: Vec3): AnomalyRuntime {
     const model = createModel(def);
     return {
       def,
       model,
       pos: [...def.pos] as Vec3,
+      vel,
+      mass: anomalyMass(model.energy(), def.size ?? def.radius, this.laws),
       life,
       lifeMax: life,
       rate: 1,
-      drift,
       faded: false,
       fadingWarned: false,
       designation: '',
@@ -444,6 +453,7 @@ export class World {
     this.pending = [];
     for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT);
     this.ageSightings();
+    this.moveSightings();
     for (const u of this.units) this.updateUnit(u);
     this.detect();
     this.sampleShadows();
@@ -454,8 +464,8 @@ export class World {
 
   /**
    * Each sighting's clock: ships at work on it from their stations slow it (witnessing). Its
-   * life drains and it drifts at that rate; it warns when fading and goes when the clock runs
-   * out. Then any new sighting that is due appears.
+   * life drains at that rate; it warns when fading and goes when the clock runs out. Then any new
+   * sighting that is due appears.
    */
   private ageSightings(): void {
     const watchers = new Map<string, number>();
@@ -468,9 +478,7 @@ export class World {
       if (an.faded) continue;
       an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id));
       if (!Number.isFinite(an.life)) continue;
-      const dt = TICK_DT * an.rate;
-      an.life = Math.max(0, an.life - dt);
-      this.driftSighting(an, dt);
+      an.life = Math.max(0, an.life - TICK_DT * an.rate);
       if (an.detected && !an.fadingWarned && an.life < FADING_BELOW * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
@@ -480,30 +488,34 @@ export class World {
     this.spawnDue();
   }
 
-  /** Drift on its own clock, turning back at the sector's edge. */
-  private driftSighting(an: AnomalyRuntime, dt: number): void {
-    if (an.drift.every((x) => x === 0)) return;
-    let pos = add3(an.pos, scale3(an.drift, dt));
-    const edge = this.sector.radius - an.def.radius;
-    const r = len3(pos);
-    if (r > edge) {
-      const n = scale3(pos, 1 / r);
-      an.drift = sub3(an.drift, scale3(n, 2 * dot3(an.drift, n)));
-      pos = scale3(n, edge);
-    }
-    an.pos = pos;
+  /**
+   * Sightings coast through the vacuum, each pulled by every other's gravity, in world time:
+   * watching slows a clock, not motion. What a chaotic flow weighs rises and falls with its
+   * energy. One that coasts out of the sector is gone from it (the sector's rule, not physics').
+   */
+  private moveSightings(): void {
+    const live = this.anomalies.filter((a) => !a.faded);
+    for (const an of live) an.mass = anomalyMass(an.model.energy(), an.def.size ?? an.def.radius, this.laws);
+    const bodies: Body[] = live.map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius }));
+    stepFree(bodies, [], this.laws, TICK_DT);
+    live.forEach((an, i) => {
+      an.pos = bodies[i].pos;
+      an.vel = bodies[i].vel;
+    });
+    for (const an of live) if (len3(an.pos) > this.sector.radius) this.fade(an, 'left');
   }
 
-  /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
-  private fade(an: AnomalyRuntime): void {
+  /** Its clock ran out, or it left the sector: gone from space. Work on it stops; the logbook keeps what was learned. */
+  private fade(an: AnomalyRuntime, why: 'clock' | 'left' = 'clock'): void {
     an.faded = true;
-    this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id } });
+    this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id, why } });
     const released = this.units.filter((u) => u.order && u.order.type !== 'move' && u.order.anomalyId === an.def.id);
     for (const u of released) u.order = null;
     // Never found: it leaves no trace and nothing is said, so nothing hints it was there.
     if (!an.detected) return;
     this.fadedSightings.push({ anomalyId: an.def.id, tick: this.tick });
-    this.emit('anomaly_faded', `${an.designation} has faded${released.length ? `; ${names(released)} released` : ''}.`, {
+    const gone = why === 'left' ? 'has coasted out of the sector' : 'has faded';
+    this.emit(why === 'left' ? 'anomaly_left' : 'anomaly_faded', `${an.designation} ${gone}${released.length ? `; ${names(released)} released` : ''}.`, {
       anomalyId: an.def.id,
       unitIds: released.map((u) => u.id),
     });
@@ -537,7 +549,7 @@ export class World {
       return false;
     }
     this.waiting = null;
-    const an = this.runtime({ ...next, pos: plan.pos }, plan.lifetime, plan.drift);
+    const an = this.runtime({ ...next, pos: plan.pos }, plan.lifetime, plan.vel);
     an.life = round(plan.lifetime * share, 1);
     this.anomalies.push(an);
     this.spawned++;
@@ -546,7 +558,7 @@ export class World {
     return true;
   }
 
-  /** Stations ride along with a drifting sighting. */
+  /** Stations ride along with a moving sighting. */
   private follow(o: Exclude<Order, { type: 'move' }>, an: AnomalyRuntime): void {
     if (o.type === 'pair') {
       const [sa, sb] = pairStations(an.pos, an.def.radius, o.view);
@@ -587,8 +599,8 @@ export class World {
     }
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
-    // The station moves as the sighting drifts; the ship matches its pace.
-    const stationVel = scale3(an.drift, an.rate);
+    // The station moves with the sighting; the ship matches its pace.
+    const stationVel = an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     if (o.phase === 'travel') {
       if (steer(u, o.station, dt, stationVel)) {
@@ -605,7 +617,7 @@ export class World {
       }
       return;
     }
-    // On station: keep it, as the sighting drifts.
+    // On station: keep it, as the sighting moves.
     steer(u, o.station, dt, stationVel);
     if (o.type === 'stabilize') {
       u.charge = Math.max(0, (u.charge ?? 0) - dt / ANCHOR.drainSeconds);

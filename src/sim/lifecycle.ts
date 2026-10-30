@@ -6,7 +6,8 @@ import type { CatalogEntry } from './sectorGen';
 
 /**
  * Sightings that come and go. A sector with a `life` spawns sightings on a seeded schedule;
- * each lasts a while on its own clock, drifts slowly, and fades when the clock runs out. Ships
+ * each lasts a while on its own clock, coasts in through the vacuum (curved by gravity, see
+ * physics.ts), and fades when the clock runs out or it leaves the sector. Ships
  * working on a sighting slow its clock (witnessing); nothing stops it. Sectors without one
  * (the test fixtures) keep every sighting in place for good.
  */
@@ -22,8 +23,8 @@ export interface SectorLife {
   maxAlive: number;
   /** Seconds between new sightings, on average. */
   spawnEvery: number;
-  /** Drift speed range, units a second, on the sighting's own clock. */
-  drift: [number, number];
+  /** The speed a new sighting coasts in at, units a second; after that only gravity changes it. */
+  arrival: [number, number];
   /** A new sighting appears at least this far from every ship, so it is found by bearing. */
   clearOfShips: number;
   /** And at least this far from every other live sighting. */
@@ -120,17 +121,17 @@ export function spawnPlan(
   radius: number,
   ships: readonly Vec3[],
   sightings: readonly Vec3[],
-): { pos: Vec3; lifetime: number; drift: Vec3 } | null {
+): { pos: Vec3; lifetime: number; vel: Vec3 } | null {
   const rng = forkRng(seed, `spawn/${k}`);
   const lifetime = round(life.lifetime * rng.range(0.85, 1.15), 1);
   const dir = pointInBall(rng, 1);
-  const speed = rng.range(life.drift[0], life.drift[1]);
-  const drift = scale3(dir, speed / Math.max(len3(dir), 1e-6));
+  const speed = rng.range(life.arrival[0], life.arrival[1]);
+  const vel = scale3(dir, speed / Math.max(len3(dir), 1e-6));
   for (let attempt = 0; attempt < 400; attempt++) {
     const pos = pointInBall(rng, sectorRadius - radius);
     if (ships.some((s) => dist3(s, pos) < life.clearOfShips)) continue;
     if (sightings.some((s) => dist3(s, pos) < life.separation)) continue;
-    return { pos: pos.map((x) => round(x, 1)) as Vec3, lifetime, drift: drift.map((x) => round(x, 3)) as Vec3 };
+    return { pos: pos.map((x) => round(x, 1)) as Vec3, lifetime, vel: vel.map((x) => round(x, 3)) as Vec3 };
   }
   return null;
 }

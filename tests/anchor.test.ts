@@ -7,7 +7,7 @@ import { ANCHOR } from '../src/sim/units';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World, type SectorDef } from '../src/sim/world';
 
-const life: SectorLife = { catalog: CATALOG_P2, lifetime: 300, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 60, drift: [2, 4], clearOfShips: 500, separation: 300 };
+const life: SectorLife = { catalog: CATALOG_P2, lifetime: 300, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 60, arrival: [2, 4], clearOfShips: 500, separation: 300 };
 const sector: SectorDef = { id: 'anchor-test', name: 'Anchor test', seed: 'anchor-test', radius: 1400, units: START_FLEET, anomalies: [], landmarks: [], life };
 const run = (w: World, ticks: number) => {
   for (let i = 0; i < ticks; i++) w.step();

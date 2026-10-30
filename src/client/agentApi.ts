@@ -47,9 +47,11 @@ Act (all orders are high-level and take game time):
   Sightings come and go: each lasts a while on its own clock and then fades. anomaly.clock.left
   is the share of its life left (0..1) and clock.rate how fast that drains now: 1 unwatched,
   slower while ships work on it from their stations (each one slows it a little, with
-  diminishing returns), never below 0.25. It drifts slowly on that clock too; instrument ships
-  follow it. fading: true near the end; state 'faded' once gone (instruments are refused, the
-  logbook keeps it). New sightings keep appearing, found by bearing as before.
+  diminishing returns), never below 0.25. Space is a vacuum: a sighting coasts in slowly and
+  keeps its speed, curved only by gravity (every sighting pulls on the others); watching slows
+  its clock, not its motion. Instrument ships follow it. One that coasts out of the sector is gone
+  (event anomaly_left). fading: true near the end; state 'faded' once gone (instruments are
+  refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
   order({type:'stabilize', unitId:'anc-1', anomalyId})           Anchor · holds a sighting steady
                                                  (its clock ×0.4, never below 0.25 overall) while its

@@ -96,6 +96,17 @@ export class Lorenz96 implements AnomalyModel {
   observable(): number[] {
     return this.x.slice();
   }
+
+  /**
+   * Forced and damped (an open system: F feeds it, the −xᵢ term drains it), so its energy rises
+   * and falls. The mean of ½|ẋ|² over its body (the last parts of its trail), in game time.
+   */
+  energy(): number {
+    const body = this.history.length ? this.history.slice(-PARTS) : [this.x];
+    let sum = 0;
+    for (const p of body) sum += 0.5 * this.f(p).reduce((s, v) => s + v * v, 0);
+    return (sum / body.length) * this.timeScale * this.timeScale / (this.scale * this.scale);
+  }
 }
 
 export const LORENZ96_REVEAL: GeneratorReveal = {

@@ -62,6 +62,8 @@ export const LINES = {
     'Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the Anchor holds one steady for a while.',
   fading: (designation: string) => `${designation} is fading: its ring is nearly empty.`,
   faded: (designation: string) => `${designation} has faded. What you learned there stays in the logbook.`,
+  left: (designation: string) =>
+    `${designation} has coasted out of the sector, beyond our reach. Nothing in a vacuum slows it. What you learned there stays in the logbook.`,
 };
 
 export const MISSING_LABELS = {

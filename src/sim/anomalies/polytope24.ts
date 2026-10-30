@@ -75,6 +75,8 @@ export class RegularPolytope implements AnomalyModel {
   private readonly edges: [number, number][];
   private theta1: number;
   private theta2: number;
+  /** Rotational energy: the same at every angle, since each plane's turning keeps its radius. */
+  private readonly spin: number;
 
   constructor(
     readonly kind: PolytopeKind,
@@ -88,6 +90,13 @@ export class RegularPolytope implements AnomalyModel {
     this.scale = Math.max(...this.base.map(normN));
     this.theta1 = theta1;
     this.theta2 = theta2;
+    // A vertex (x, y, z, w) moves at ω₁ in the xy-plane and ω₂ in the zw-plane: |v|² = ω₁²(x²+y²) + ω₂²(z²+w²).
+    const v2 = this.base.map(([x, y, z, w]) => omega1 * omega1 * (x * x + y * y) + omega2 * omega2 * (z * z + w * w));
+    this.spin = (0.5 * v2.reduce((s, v) => s + v, 0)) / v2.length / (this.scale * this.scale);
+  }
+
+  energy(): number {
+    return this.spin;
   }
 
   private vertices(): number[][] {

@@ -51,6 +51,12 @@ export interface AnomalyModel {
   structure(): StructureShape;
   /** The object's current representative state point in Rⁿ. */
   observable(): number[];
+  /**
+   * The energy of its own motion: the mean of ½|v|² over its body, in its own units (its body
+   * has size 1) per game second squared. Constant for motion that conserves energy; a forced,
+   * damped flow's rises and falls. What it weighs follows from this (physics.ts anomalyMass).
+   */
+  energy(): number;
 }
 
 export interface GeneratorReveal {

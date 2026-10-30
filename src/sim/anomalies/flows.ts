@@ -16,6 +16,7 @@ abstract class PhaseFlow implements AnomalyModel {
   scale = 1;
   protected phase: number[];
   private history: number[][] = [];
+  private motionEnergy: number | null = null;
 
   constructor(readonly n: number, protected readonly rates: number[], phase?: number[]) {
     this.center = new Array<number>(n).fill(0);
@@ -74,6 +75,32 @@ abstract class PhaseFlow implements AnomalyModel {
 
   observable(): number[] {
     return this.embed(this.phase);
+  }
+
+  /**
+   * Its motion conserves energy, so this is the mean over its whole motion: the whole loop, or
+   * the whole torus (a never-repeating flow covers it evenly, so its long-run mean is the torus
+   * mean). Velocity by a central difference along the flow.
+   */
+  energy(): number {
+    if (this.motionEnergy !== null) return this.motionEnergy;
+    const k = this.rates.length;
+    const steps = k === 1 ? 720 : 72;
+    const h = 1e-4;
+    let sum = 0, count = 0;
+    const at = (angles: number[]) => {
+      const p = this.embed(angles.map((a, i) => a + this.rates[i] * h));
+      const q = this.embed(angles.map((a, i) => a - this.rates[i] * h));
+      sum += 0.5 * p.reduce((s, x, j) => s + ((x - q[j]) / (2 * h)) ** 2, 0);
+      count++;
+    };
+    for (let i = 0; i < steps; i++) {
+      const a = (2 * Math.PI * i) / steps;
+      if (k === 1) at([a]);
+      else for (let j = 0; j < steps; j++) at([a, (2 * Math.PI * j) / steps]);
+    }
+    this.motionEnergy = (sum / count) * this.timeScale * this.timeScale / (this.scale * this.scale);
+    return this.motionEnergy;
   }
 }
 

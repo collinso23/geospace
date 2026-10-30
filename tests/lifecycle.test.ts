@@ -7,7 +7,7 @@ import { buildSnapshot } from '../src/sim/visibility';
 import { World, type AnomalyRuntime, type SectorDef } from '../src/sim/world';
 
 // The live sector's rules at test speed: half-minute lives, a new sighting every ten seconds.
-const life: SectorLife = { catalog: CATALOG_P2, lifetime: 30, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 10, drift: [2, 4], clearOfShips: 500, separation: 300 };
+const life: SectorLife = { catalog: CATALOG_P2, lifetime: 30, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 10, arrival: [2, 4], clearOfShips: 500, separation: 300 };
 const sector = (seed = 'life-test'): SectorDef => ({ id: 'life-test', name: 'Life test', seed, radius: 1400, units: START_FLEET, anomalies: [], landmarks: [], life });
 const alive = (w: World) => w.anomalies.filter((a) => !a.faded).length;
 const run = (w: World, ticks: number) => {
@@ -55,7 +55,7 @@ describe('sightings that come and go', () => {
     expect(clockRate(20, true)).toBe(RATE_FLOOR);
   });
 
-  it('watching slows a sighting: it drains and drifts more slowly, and the station follows it', () => {
+  it('watching slows a sighting\'s clock, not its motion, and the station follows it', () => {
     const w = new World(sector());
     const [a, b] = w.anomalies;
     find(w, a);
@@ -70,9 +70,10 @@ describe('sightings that come and go', () => {
     expect(before.a - a.life).toBeCloseTo(50 * 0.1 * 0.85, 5);
     expect(before.b - b.life).toBeCloseTo(50 * 0.1, 5);
     const moved = dist3(before.pos as [number, number, number], a.pos);
-    expect(moved).toBeGreaterThan(0); // it drifts...
-    expect(moved).toBeLessThan(50 * 0.1 * 4 * 0.85 + 1e-6); // ...on its own, slowed clock
-    // The probe kept its station beside the drifting sighting.
+    // No gravity in this sector: it coasts on at its arrival speed (2–4 units/s), watched or not.
+    expect(moved).toBeGreaterThan(50 * 0.1 * 2 - 1e-6);
+    expect(moved).toBeLessThan(50 * 0.1 * 4 + 1e-6);
+    // The probe kept its station beside the moving sighting.
     expect(Math.abs(dist3(w.unit('fp-1')!.pos, a.pos) - (a.def.radius + 15))).toBeLessThan(1);
     run(w, 200);
     expect(w.observations.some((o) => o.anomalyId === a.def.id && o.instrument === 'dynamics_probe')).toBe(true);
@@ -121,6 +122,6 @@ describe('sightings that come and go', () => {
     find(w, w.anomalies[0]);
     run(w, 600);
     const all = JSON.stringify([w.drainOutbox(), buildSnapshot(w, 1)]);
-    for (const word of ['identity', 'object-', 'generator', 'lifeMax', '"life"', 'drift']) expect(all).not.toContain(word);
+    for (const word of ['identity', 'object-', 'generator', 'lifeMax', '"life"', 'drift', '"mass"', '"size"', 'energy']) expect(all).not.toContain(word);
   });
 });

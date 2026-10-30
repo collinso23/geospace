@@ -1,6 +1,7 @@
 import type { Landmark, UnitKind, Vec3 } from '../shared/protocol';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import { pointInBall, type SectorLife } from './lifecycle';
+import type { Laws } from './physics';
 import { dist3, len3, round } from './math/vec';
 import { forkRng, type Rng } from './rng';
 import type { SectorDef } from './world';
@@ -32,6 +33,8 @@ export interface SectorSpec {
   separation: number;
   /** Sightings come and go on a seeded schedule instead of being placed up front. */
   life?: SectorLife;
+  /** The sector's physics (absent: no gravity). */
+  laws?: Laws;
 }
 
 const LANDMARK_KINDS: Landmark['kind'][] = ['lattice', 'ring', 'nebula'];
@@ -109,5 +112,6 @@ export function generateSector(spec: SectorSpec): SectorDef {
     anomalies,
     landmarks,
     ...(spec.life ? { life: spec.life } : {}),
+    ...(spec.laws ? { laws: spec.laws } : {}),
   };
 }
