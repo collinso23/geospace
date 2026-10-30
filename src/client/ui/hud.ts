@@ -1097,7 +1097,10 @@ export class Hud {
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
-        <tr><td>Anchor · Stabilize</td><td>holds a sighting steady: its clock slows a lot while the Anchor's charge lasts (about two minutes); the charge refills while it isn't holding</td></tr>
+        <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
+        <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
+        <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to the selected ship up to 250 away. Its charge drains as ships draw on it</td></tr>
+        <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>

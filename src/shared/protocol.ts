@@ -354,7 +354,7 @@ export interface LogbookView {
 
 // ---------------------------------------------------------------- field guide (unlocked by experience)
 
-export type FieldPage = 'dimension' | 'shadow' | 'dynamics' | 'sightings';
+export type FieldPage = 'dimension' | 'shadow' | 'dynamics' | 'sightings' | 'forces';
 
 export interface FieldNote {
   id: string;

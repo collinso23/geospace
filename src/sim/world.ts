@@ -163,8 +163,10 @@ export class World {
   readonly logbook = new Logbook();
   readonly links: { tick: number; anomalyId: string; entryId: string }[] = [];
   readonly fieldNotes: FieldNote[] = [];
-  /** Sightings the player found that have faded since. */
-  readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
+  /** Sightings the player found that have faded since (or coasted out of the sector). */
+  readonly fadedSightings: { anomalyId: string; tick: number; why: 'clock' | 'left' }[] = [];
+  /** Readings taken while gravity pulled the ship off its station. */
+  readonly pulledOff: { anomalyId: string; observationId: string; seconds: number }[] = [];
   /** The sector's physics (the force lab changes it live). */
   laws: Laws;
   /** Where new sightings come from (sectors with a life), and when the next is due. */
@@ -665,7 +667,7 @@ export class World {
     for (const u of released) u.order = null;
     // Never found: it leaves no trace and nothing is said, so nothing hints it was there.
     if (!an.detected) return;
-    this.fadedSightings.push({ anomalyId: an.def.id, tick: this.tick });
+    this.fadedSightings.push({ anomalyId: an.def.id, tick: this.tick, why });
     const gone = why === 'left' ? 'has coasted out of the sector' : 'has faded';
     this.emit(why === 'left' ? 'anomaly_left' : 'anomaly_faded', `${an.designation} ${gone}${released.length ? `; ${names(released)} released` : ''}.`, {
       anomalyId: an.def.id,
@@ -1023,7 +1025,10 @@ export class World {
       : r.atEdge
         ? ['a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; scan again later, as the object moves']
         : [];
-    if (push.reason) reasons.push(push.reason);
+    if (push.reason) {
+      reasons.push(push.reason);
+      this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round((o.pushedTicks ?? 0) / TICK_HZ, 1) });
+    }
     const slot = { value: r.dimension, confidence: q, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.dimension)) an.evidence = { ...an.evidence, dimension: slot };
     const heard = !r.fullSensitivity
@@ -1076,7 +1081,10 @@ export class World {
           `strands crowd from this angle (clarity ${Math.round(sr.clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
         );
     }
-    if (push.reason) reasons.push(push.reason);
+    if (push.reason) {
+      reasons.push(push.reason);
+      this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round(Math.max(o.pushedTicks ?? 0, fo?.pushedTicks ?? 0) / TICK_HZ, 1) });
+    }
     const slot = { reading, confidence, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.structure)) an.evidence = { ...an.evidence, structure: slot };
     const clarity = `clarity ${Math.round(sr.clarity * 100)}%`;
@@ -1101,7 +1109,10 @@ export class World {
     u.order = null;
     const ambiguous = r.regime === 'ambiguous';
     const reasons = ambiguous ? ['drift and noise were too close to call — probe again'] : [];
-    if (push.reason) reasons.push(push.reason);
+    if (push.reason) {
+      reasons.push(push.reason);
+      this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round((o.pushedTicks ?? 0) / TICK_HZ, 1) });
+    }
     const slot = {
       regime: r.regime, lambda: r.lambda, rigid: r.rigid, rigidity: r.rigidity,
       confidence: ambiguous ? 0.3 : q, observationId: id,
@@ -1323,6 +1334,7 @@ export class World {
       contradictions: (entryId) => this.entryContradictions(entryId),
       unlockedAt: (noteId) => this.fieldNotes.find((n) => n.id === noteId)?.tick,
       faded: this.fadedSightings,
+      pulledOff: this.pulledOff,
     };
   }
 

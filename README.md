@@ -79,6 +79,21 @@ npm run build
   camera motion (with what caused it) and input, plus the next 3 s, are saved to localStorage.
   Read them with `__geoDebug.incidents()`; live history is `__geoDebug.camera()` and `.input()`.
 
+## Forces (Step 7)
+
+Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every other; bodies
+coast and nothing slows for free. An anomaly's mass comes from the energy of its own motion ×
+its size³ (energy has weight); the chaotic flows are the heavyweights. Ships fly, brake and hold
+by thrust: a pull stronger than their engines carries them off station, and readings say so.
+Sightings coast in slowly and are curved by each other's gravity; one that coasts out of the
+sector is gone.
+- **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor).
+- **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
+- **Gravimeter:** weighs a sighting by a short fall and one timed orbit.
+- **Force lab:** `?lab` on the dev server: scenarios, laws, a gravity view, a guided tour;
+  every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it.
+  See `lab/README.md`.
+
 ## Architecture
 
 ```

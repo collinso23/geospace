@@ -62,6 +62,12 @@ export const LINES = {
     'Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the Anchor holds one steady for a while.',
   fading: (designation: string) => `${designation} is fading: its ring is nearly empty.`,
   faded: (designation: string) => `${designation} has faded. What you learned there stays in the logbook.`,
+  firstPull:
+    "A ship's engines are working hard against a pull: the bar under its card. Everything with mass pulls here, sightings most of all, and nothing slows for free. A ship pulled harder than its engines can give slides off its station, and its readings say so.",
+  tractor:
+    'The Anchor holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. It can only pull, so it keeps a sighting slow, not perfectly still.',
+  beam:
+    "The Tender is beaming power. Your ships' drives push harder with it (hover a strain bar to see by how much), and they draw only what they need beyond their own engines.",
   weighed: (designation: string, orbit: boolean, steady: boolean | null) =>
     `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
     (steady === false ? ' Its pull rose and fell while weighed: its weight is not fixed.' : steady ? ' Its pull held steady.' : '') +

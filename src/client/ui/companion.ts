@@ -69,6 +69,7 @@ export class Companion {
         for (const o of s.observations.values()) this.seen.add(`obs:${o.anomalyId}:${o.instrument}`);
         for (const n of s.fieldNotes.values()) this.seen.add('note:' + n.id);
         if (s.latest?.anomalies.some((a) => a.clock)) this.seen.add('tip:clock');
+        if (s.latest?.units.some((u) => u.strain >= 0.5)) this.seen.add('tip:gravity');
         return;
       }
       case 'event': {
@@ -81,6 +82,8 @@ export class Companion {
         }
         if (ev.type === 'evidence_inconsistent') this.say(LINES.inconsistent, []);
         if (ev.type === 'order_completed' && ev.text.includes('shadow is live')) this.say(LINES.pairLive, [], 'tip:pair-live');
+        if (ev.type === 'order_issued' && ev.text.includes('place of')) this.say(LINES.tractor, [], 'tip:tractor');
+        if (ev.type === 'order_issued' && ev.text.includes('beaming power')) this.say(LINES.beam, [], 'tip:beam');
         if (ev.type === 'linked') this.say(LINES.linked, [], 'tip:linked');
         if (ev.type === 'link_contradicted') this.say(LINES.contradicted, []);
         if (ev.type === 'auto_linked') this.say(LINES.autoLinked, [], 'tip:auto-linked');
@@ -146,6 +149,8 @@ export class Companion {
   tick(dt: number): void {
     // The first time a sighting with a clock is in view, say what its ring means (once).
     if (this.store.latest?.anomalies.some((a) => a.clock && a.state !== 'faded')) this.say(LINES.firstClock, [], 'tip:clock');
+    // The first time a ship's engines work hard against gravity, say what that bar means (once).
+    if (this.store.latest?.units.some((u) => u.strain >= 0.5)) this.say(LINES.firstPull, [], 'tip:gravity');
     if (!this.current) {
       let next = this.queue.shift();
       while (next?.stale?.()) next = this.queue.shift();

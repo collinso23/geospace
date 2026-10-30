@@ -3,12 +3,14 @@ import type {
   Discovery,
   DynamicsObservation,
   FieldGuideLayout,
+  GravimeterObservation,
   FieldNote,
   FieldPage,
   Observation,
   ProjectionObservation,
   SpatialObservation,
 } from '../shared/protocol';
+import { fmtMass } from '../shared/format';
 import { CLEAR, WATCH_SECONDS } from './instruments/projection';
 
 /**
@@ -32,8 +34,10 @@ export interface GuideContext {
   contradictions(entryId: string): Contradiction[];
   /** Tick a note was unlocked at, if it has been. */
   unlockedAt(noteId: string): number | undefined;
-  /** Sightings the player found that have since faded, oldest first. */
-  faded: readonly { anomalyId: string; tick: number }[];
+  /** Sightings the player found that have since faded (or coasted out: `why` 'left'), oldest first. */
+  faded: readonly { anomalyId: string; tick: number; why: 'clock' | 'left' }[];
+  /** Readings taken while gravity pulled the ship off its station, oldest first. */
+  pulledOff: readonly { anomalyId: string; observationId: string; seconds: number }[];
 }
 
 interface NoteDef {
@@ -51,6 +55,7 @@ const PAGES: { id: FieldPage; title: string }[] = [
   { id: 'shadow', title: 'Shadow' },
   { id: 'dynamics', title: 'Dynamics' },
   { id: 'sightings', title: 'Sightings' },
+  { id: 'forces', title: 'Forces' },
 ];
 
 const spatial = (c: GuideContext) => c.observations.filter((o): o is SpatialObservation => o.instrument === 'spatial_analyzer');
@@ -226,6 +231,41 @@ const NOTES: NoteDef[] = [
           };
       }
       return null;
+    },
+  },
+  {
+    id: 'fall-1', page: 'forces', depth: 1, title: 'Everything falls',
+    find: (c) => {
+      const p = c.pulledOff[0];
+      if (!p) return null;
+      return {
+        cites: [p.observationId],
+        text: `At ${c.designation(p.anomalyId)}, gravity pulled a ship off its station for ${p.seconds} s while it worked, and its reading suffered. Out here everything with mass pulls on everything else, and nothing slows for free: a ship holds its place only while its engines can match the pull. Some sightings pull far harder than others, and closer in is always harder.`,
+      };
+    },
+  },
+  {
+    id: 'weigh-1', page: 'forces', depth: 2, title: 'A weight',
+    find: (c) => {
+      const o = c.observations.find((x): x is GravimeterObservation => x.instrument === 'gravimeter');
+      if (!o) return null;
+      const how = o.orbits ? 'by timing one orbit round it, the way a moon weighs a planet' : 'by its fall alone';
+      return {
+        cites: [o.id],
+        text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}, ${how}.${o.steady === false ? ' Its pull rose and fell while it watched: whatever it is, its weight is not fixed.' : ''} What a thing weighs follows from what it is and how it moves.`,
+      };
+    },
+  },
+  {
+    id: 'coast-1', page: 'forces', depth: 3, title: 'Nothing slows',
+    find: (c) => {
+      const f = c.faded.find((x) => x.why === 'left');
+      if (!f) return null;
+      const seen = c.observations.filter((o) => o.anomalyId === f.anomalyId).map((o) => o.id);
+      return {
+        cites: seen.slice(-3),
+        text: `${c.designation(f.anomalyId)} coasted out of the sector. In a vacuum nothing slows a moving thing; only gravity bends its path. The Anchor can bring a sighting to rest, but only by pulling.`,
+      };
     },
   },
   {

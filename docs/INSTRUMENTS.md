@@ -66,6 +66,19 @@ Share of random views that are clear, and of crowded views that mislead
 | torus flow, 6D faint | 27% | 52% |
 | periodic loop | 46% | 0% (it truly closes) |
 
+- **At the edge of hearing:** an unheard direction louder than a quarter of the bar marks the
+  scan weak ("there may be one more"). Pure noise sits near 0.1% of the strongest direction; a
+  faint direction drifting in step with others over the listening window, from 0.4%.
+
+**Gravimeter** (weighs; not used by the rules)
+- **Method:** from 40 beyond the surface it cuts its engines and falls a twentieth of the way
+  in, or for 10 s (a rough mass from ½at²), then burns once into a circular orbit for that mass
+  and times one whole orbit: M = 4π²a³ / (G T²), a the mean of its nearest and farthest.
+- **Steady:** it ranges the sighting every tick (acceleration from three positions in a row,
+  G·M = a·r²); a spread over 12% means the pull rose and fell.
+- **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
+  lost, or other masses pulled there at over 5% of the sighting's own pull.
+
 **Dynamics probe** (Flow Probe; range 30; 20 s)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
 - **Regime:** chaotic if λ̂ > 4σ, neutral if |λ̂| < 3σ, ambiguous otherwise.
@@ -125,4 +138,5 @@ quick scan that missed a direction a deep scan heard, a count that grew from a c
 a short watch overturned by a longer one, a "return" from a crowded view that a clear one
 showed false, a link that contradicted itself. Each note quotes
 the player's data and cites the observations, and never states a threshold. Pages:
-Dimension, Shadow, Dynamics, Sightings.
+Dimension, Shadow, Dynamics, Sightings, Forces (a reading pulled off station, a first weighing,
+a sighting that coasted out).

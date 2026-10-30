@@ -22,7 +22,10 @@ AI agents, and later remote clients.
 { type: 'scan', unitId, anomalyId }                    // witness_frame
 { type: 'projectionScan', unitIds: [a, b], anomalyId } // two parallax_scouts
 { type: 'probe', unitId, anomalyId }                   // flow_probe
-{ type: 'stabilize', unitId, anomalyId }               // anchor: holds a sighting steady while its charge lasts
+{ type: 'stabilize', unitId, anomalyId, time?, place? } // anchor: time (its clock), place (a gravity tractor); both false: follow
+{ type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
+{ type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting, not an order)
+{ type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
 { type: 'link', anomalyId, entryId }                   // logbook — instant, even paused
 { type: 'unlink', anomalyId }                          // logbook — instant, even paused
 ```
@@ -44,6 +47,11 @@ The command log, together with the seed, is the save.
   below 0.25; never seconds), drifts on that clock, sets `fading` near the end, and becomes
   `state: 'faded'` when gone. Events `anomaly_fading` and `anomaly_faded` (found sightings only;
   one nobody found fades without a trace). Instrument orders on a faded sighting are refused.
+- **Forces (real vacuum gravity, `src/sim/physics.ts`):** every unit has `strain` (0..1, how
+  much of its engines' thrust it spent last tick) and, when a Tender beams to it, `boost`
+  (extra units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
+  `holds {time, place}`. Sightings carry `vel`. Event `anomaly_left`: a found sighting coasted
+  out of the sector. Never sent: masses (only a Gravimeter's weighing, as evidence `mass`).
 - **Shadows carry only what can be seen,** live and captured alike: points that overlap from
   the view arrive as one point (listed in `stacked`), with edges re-pointed and doubles
   dropped. Nothing the view hides leaves the sim.
@@ -57,6 +65,13 @@ The command log, together with the seed, is the save.
   unlock. Locked notes never leave the server.
 - **Never sent:** hidden anomaly specs. This is enforced by
   `tests/session.test.ts › never leaks a hidden spec`.
+
+## The force lab (dev server only)
+
+`{ kind: 'lab', op }` asks the host to load a scenario, change the laws, step, or report the
+truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
+paths). The host answers only on the dev server (`import.meta.env.DEV`), and a built game
+contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)
 
