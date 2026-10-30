@@ -36,10 +36,11 @@ function run(s: Scenario): { world: World; start: World; trace: Trace } {
   };
   note();
   for (let t = 0; t < (s.ticks ?? 300); t++) {
-    for (const c of s.commands ?? []) if (c.tick === t) expect(world.submit(c.command).ok).toBe(true);
     world.step();
     note();
   }
+  // The scenario's own orders were given, and accepted.
+  expect(world.commandLog.length).toBe((s.commands ?? []).filter((c) => c.tick < (s.ticks ?? 300)).length);
   return { world, start, trace };
 }
 

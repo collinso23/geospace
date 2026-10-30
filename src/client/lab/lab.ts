@@ -186,6 +186,7 @@ export function startLab(deps: LabDeps): void {
       laws: lawsNow(),
       anomalies: current.anomalies.map((a) => (at.has(a.id) ? { ...a, pos: round(at.get(a.id)!.pos), vel: round(at.get(a.id)!.vel) } : a)),
       units: current.units.map((u) => (at.has(u.id) ? { ...u, pos: round(at.get(u.id)!.pos), vel: round(at.get(u.id)!.vel) } : u)),
+      // Things as they stand: the scenario's orders and checks belong to its start, not to now.
       commands: undefined,
       expect: undefined,
       ticks: 300,

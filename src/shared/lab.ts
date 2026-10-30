@@ -32,7 +32,7 @@ export interface Scenario {
     life?: number;
   }[];
   units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
-  /** Orders given on the way (tests). */
+  /** Orders given by themselves at set ticks, in the lab and in the test. */
   commands?: { tick: number; command: Command }[];
   /** How long the test runs, in ticks. */
   ticks?: number;

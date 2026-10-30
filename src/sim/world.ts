@@ -79,6 +79,8 @@ export interface SectorDef {
   laws?: Laws;
   /** The force lab: every sighting is found from the start, wherever the ships are. */
   revealAll?: boolean;
+  /** The force lab: orders given by themselves at set ticks (a scenario's script). */
+  script?: { tick: number; command: Command }[];
 }
 
 export interface AnomalyRuntime {
@@ -455,6 +457,7 @@ export class World {
   // ------------------------------------------------------------------ the tick
 
   step(): void {
+    for (const s of this.sector.script ?? []) if (s.tick === this.tick) this.submit(s.command);
     for (const c of this.pending) this.apply(c);
     this.pending = [];
     for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT);
