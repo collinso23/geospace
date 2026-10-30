@@ -203,6 +203,8 @@ export interface SpatialObservation extends ObservationBase {
   depth: 'quick' | 'deep';
   /** False when noise kept faint directions from being heard. */
   fullSensitivity: boolean;
+  /** A direction sat at the edge of hearing: there may be one more than was counted. */
+  atEdge: boolean;
   sensorDim: number;
   /** Covariance eigenvalues in sensor space, normalized to the largest, descending. */
   eigenvalues: number[];

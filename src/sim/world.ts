@@ -673,16 +673,22 @@ export class World {
     const r = runSpatialAnalyzer(an.model, an.embedding, q, o.seconds, forkRng(this.seed, 'obs/' + id));
     const obs: SpatialObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: q,
-      instrument: 'spatial_analyzer', depth: o.depth, fullSensitivity: r.fullSensitivity, sensorDim: SENSOR_DIM,
+      instrument: 'spatial_analyzer', depth: o.depth, fullSensitivity: r.fullSensitivity, atEdge: r.atEdge, sensorDim: SENSOR_DIM,
       eigenvalues: r.eigenvalues, threshold: r.threshold, dimension: r.dimension,
     };
     u.order = null;
-    const reasons = r.fullSensitivity
-      ? []
-      : [`a ${o.depth} scan can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest — a deep scan, closer and longer, can`];
-    const slot = { value: r.dimension, confidence: q, observationId: id, grade: r.fullSensitivity ? ('good' as const) : ('weak' as const), reasons };
+    const reasons = !r.fullSensitivity
+      ? [`a ${o.depth} scan can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest — a deep scan, closer and longer, can`]
+      : r.atEdge
+        ? ['a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; scan again later, as the object moves']
+        : [];
+    const slot = { value: r.dimension, confidence: q, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.dimension)) an.evidence = { ...an.evidence, dimension: slot };
-    const heard = r.fullSensitivity ? '' : ` (faint directions under ${(r.threshold * 100).toFixed(1)}% can't be heard)`;
+    const heard = !r.fullSensitivity
+      ? ` (faint directions under ${(r.threshold * 100).toFixed(1)}% can't be heard)`
+      : r.atEdge
+        ? ' (one more sat at the edge of hearing)'
+        : '';
     this.record(obs, an, `Spatial Analyzer → ${an.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions${heard}.`);
   }
 

@@ -19,7 +19,11 @@ export function notKeptLine(o: Observation, designation: string): string {
     return `${why}: your earlier capture of ${designation} was stronger, so it was kept.`;
   }
   if (o.instrument === 'spatial_analyzer') {
-    const why = o.fullSensitivity ? 'That scan' : `A ${o.depth} scan can't hear the faintest directions`;
+    const why = !o.fullSensitivity
+      ? `A ${o.depth} scan can't hear the faintest directions`
+      : o.atEdge
+        ? 'That scan heard a direction at the edge of hearing'
+        : 'That scan';
     return `${why}: your earlier scan of ${designation} was stronger, so it was kept.`;
   }
   const why = o.regime === 'ambiguous' ? 'That probe was too close to call' : 'That probe';

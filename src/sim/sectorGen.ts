@@ -10,6 +10,11 @@ export interface CatalogEntry {
   generator: GeneratorId;
   params: Record<string, number>;
   radius: number;
+  /**
+   * Natural variation: each object in a world multiplies these params by a factor drawn once from
+   * its range, so no two worlds' objects are quite alike and no single number names a kind.
+   */
+  vary?: Record<string, [number, number]>;
 }
 
 export interface SectorSpec {

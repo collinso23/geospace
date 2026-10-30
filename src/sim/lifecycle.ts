@@ -54,10 +54,22 @@ export function pointInBall(rng: Rng, radius: number): Vec3 {
 }
 
 /**
- * The endless, seeded sequence of sightings: which object each one is (hidden), its size and
- * starting phase, and a fresh id. The catalogue comes first in a shuffled order, so every
- * object appears early; after that the seed picks. Nothing about a sighting's timing, place,
- * lifetime or drift is drawn from this stream, so none of it says what the sighting is.
+ * One object's own nature in this world (hidden): its params, each varied once within the
+ * catalogue's range, and its size. Drawn from its own stream, so every sighting of the object
+ * shares them, and other draws never shift them.
+ */
+export function objectTraits(seed: string, index: number, entry: CatalogEntry): { params: Record<string, number>; size: number } {
+  const rng = forkRng(seed, `object/${index}`);
+  const params = { ...entry.params };
+  for (const [key, [lo, hi]] of Object.entries(entry.vary ?? {})) params[key] = round(params[key] * rng.range(lo, hi), 5);
+  return { params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
+}
+
+/**
+ * The endless, seeded sequence of sightings: which object each one is (hidden), how big it
+ * appears and its starting phase, and a fresh id. The catalogue comes first in a shuffled order,
+ * so every object appears early; after that the seed picks. Nothing about a sighting's timing,
+ * place, lifetime or drift is drawn from this stream, so none of it says what the sighting is.
  */
 export class SightingSource {
   private readonly rng: Rng;
@@ -65,7 +77,7 @@ export class SightingSource {
   private readonly used = new Set<string>();
   private readonly opening: number[];
 
-  constructor(seed: string, private readonly catalog: readonly CatalogEntry[]) {
+  constructor(private readonly seed: string, private readonly catalog: readonly CatalogEntry[]) {
     this.rng = forkRng(seed, 'sightings');
     this.idRng = forkRng(seed, 'sighting-ids');
     this.opening = catalog.map((_, i) => i);
@@ -82,13 +94,15 @@ export class SightingSource {
     do id = `an-${Math.floor(this.idRng.next() * 0x10000).toString(16).padStart(4, '0')}`;
     while (this.used.has(id));
     this.used.add(id);
+    const { params, size } = objectTraits(this.seed, ci, entry);
     return {
       id,
       identity: `object-${ci}`,
       generator: entry.generator,
-      params: { ...entry.params },
-      // Size and starting phase vary per sighting: the same thing seen twice need not look identical.
-      radius: round(entry.radius * this.rng.range(0.85, 1.15), 1),
+      params,
+      size,
+      // How big it appears and its starting phase vary per sighting: the same thing seen twice need not look identical.
+      radius: round(size * this.rng.range(0.9, 1.1), 1),
       phase: round(this.rng.range(0, 120), 1),
     };
   }

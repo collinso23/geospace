@@ -11,6 +11,14 @@ export const DIMENSION_THRESHOLD = 1e-2;
 const NOISE = 0.045;
 /** A direction must stand this far above the noise variance to be told from noise. */
 const NOISE_MARGIN = 9;
+/**
+ * An unheard direction louder than this share of the bar is at the edge of hearing: something is
+ * there, but it can't be told from noise, so the count may be one short. Pure sensor noise stays
+ * near 0.1% of the strongest direction; a faint direction drifting in step with the others over
+ * the listening window shows from about 0.4%. The edge sits between them (0.25% at full
+ * sensitivity).
+ */
+const EDGE_SHARE = 0.25;
 
 export type ScanDepth = 'quick' | 'deep';
 
@@ -27,6 +35,8 @@ export interface SpatialReading {
   threshold: number;
   /** True when the scan reached the instrument's best sensitivity. */
   fullSensitivity: boolean;
+  /** An unheard direction sat at the edge of hearing: the count may be one short. */
+  atEdge: boolean;
 }
 
 /**
@@ -43,10 +53,12 @@ export function runSpatialAnalyzer(model: AnomalyModel, embedding: number[][], q
   const max = Math.max(values[0], 1e-12);
   const rel = values.map((v) => Math.max(v, 0) / max);
   const threshold = Math.max(DIMENSION_THRESHOLD, (NOISE_MARGIN * sigma * sigma) / max);
+  const unheard = rel.filter((v) => v <= threshold);
   return {
     eigenvalues: rel.map((v) => Number(v.toPrecision(4))),
-    dimension: rel.filter((v) => v > threshold).length,
+    dimension: rel.length - unheard.length,
     threshold: round(threshold, 5),
     fullSensitivity: threshold <= DIMENSION_THRESHOLD * 1.0001,
+    atEdge: unheard.some((v) => v > threshold * EDGE_SHARE),
   };
 }

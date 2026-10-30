@@ -14,7 +14,13 @@ export interface AnomalyDef {
   generator: GeneratorId;
   params: Record<string, number>;
   pos: Vec3;
+  /** How big this sighting appears in our space. */
   radius: number;
+  /**
+   * Hidden: the object's own size, the same for every sighting of it (its radius varies around
+   * it). What the object weighs follows from this, so a recurrence weighs the same.
+   */
+  size?: number;
   /** Seconds of the object's own motion before the sector begins: where in its turning or flowing this sighting starts. */
   phase?: number;
 }
