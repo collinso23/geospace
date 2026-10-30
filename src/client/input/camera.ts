@@ -5,6 +5,16 @@ const PITCH_LIMIT = 1.52;
 /** Pitch the map view eases toward once, when you first pull out to map scale. */
 const MAP_PITCH = 1.0;
 
+/**
+ * Key pan and rise speed in world units a second, at speed setting 1. It grows with the square
+ * root of the camera's distance: a little quicker than screen-relative up close, far calmer at map
+ * zoom (about 790 units/s at 2,750 instead of 2,640). Up close it never runs more than 1.4× the
+ * old screen-relative speed (0.96 × distance), so it can't whip past a ship being inspected.
+ */
+export function keyPanSpeed(distance: number): number {
+  return Math.min(15 * Math.sqrt(distance), 1.344 * distance);
+}
+
 interface SavedView {
   target: THREE.Vector3;
   distance: number;
@@ -74,6 +84,22 @@ export class CameraRig {
   lift(dy: number): void {
     this.stopFollowing('rise/sink');
     this.desiredTarget.y += dy * this.distance * 0.0016;
+    this.note('lift');
+  }
+
+  /** Key pan: world units to the right and forward, along the horizontal plane. */
+  panWorld(right: number, forward: number): void {
+    this.stopFollowing('pan');
+    const r = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const f = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    this.desiredTarget.addScaledVector(r, right).addScaledVector(f, forward);
+    this.note('pan');
+  }
+
+  /** Key rise or sink: world units straight up (negative: down). */
+  liftWorld(dy: number): void {
+    this.stopFollowing('rise/sink');
+    this.desiredTarget.y += dy;
     this.note('lift');
   }
 

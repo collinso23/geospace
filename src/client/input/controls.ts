@@ -9,6 +9,7 @@ import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
 import { settings } from '../ui/framework/settings';
 import { climbLabel } from './aim';
+import { keyPanSpeed } from './camera';
 import { pairFor } from './dispatch';
 import { ControlGroups } from './groups';
 import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
@@ -334,17 +335,18 @@ export class Controls {
       this.viewport = size;
     }
     const rig = this.view.rig;
-    const speed = 600 * dt * settings.num('camera.panSpeed');
+    // World units this frame: grows with the square root of the distance (see keyPanSpeed).
+    const step = keyPanSpeed(rig.distance) * dt * settings.num('camera.panSpeed');
     const turn = 240 * dt * settings.num('camera.turnSpeed');
     // About 2.5× closer or farther per second held, at zoom speed 1.
     const zoom = 760 * dt * settings.num('camera.zoomSpeed');
     const held = (a: Action) => keymap.keysFor(a).some((code) => this.keys.has(code));
-    if (held('panForward')) rig.pan(0, speed);
-    if (held('panBack')) rig.pan(0, -speed);
-    if (held('panLeft')) rig.pan(speed, 0);
-    if (held('panRight')) rig.pan(-speed, 0);
-    if (held('rise')) rig.lift(speed);
-    if (held('sink')) rig.lift(-speed);
+    if (held('panForward')) rig.panWorld(0, step);
+    if (held('panBack')) rig.panWorld(0, -step);
+    if (held('panLeft')) rig.panWorld(-step, 0);
+    if (held('panRight')) rig.panWorld(step, 0);
+    if (held('rise')) rig.liftWorld(step);
+    if (held('sink')) rig.liftWorld(-step);
     if (held('turnLeft')) rig.rotate(-turn, 0);
     if (held('turnRight')) rig.rotate(turn, 0);
     if (held('zoomIn')) rig.zoom(-zoom);
