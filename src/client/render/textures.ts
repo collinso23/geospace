@@ -69,6 +69,15 @@ export function iconTexture(kind: IconKind): THREE.Texture {
         g.arc(c, c, 8, 0, Math.PI * 2);
         g.stroke();
         break;
+      case 'tender':
+        poly(6, 22, 0);
+        g.beginPath();
+        g.moveTo(c - 10, c);
+        g.lineTo(c + 10, c);
+        g.moveTo(c, c - 10);
+        g.lineTo(c, c + 10);
+        g.stroke();
+        break;
       case 'anomaly':
       case 'anomaly_classified':
         g.beginPath();

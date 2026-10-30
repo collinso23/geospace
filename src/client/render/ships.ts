@@ -82,6 +82,17 @@ function buildHull(kind: UnitKind): Hull {
       g.add(cone(1.5, 2.4, 6, DARK, -3.4, false));
       return { mesh: g, engine: new THREE.Vector3(0, 0, -4.6), radius: UNIT_STATS.anchor.radius };
     }
+    case 'tender': {
+      // A long body with a wide dish forward: it beams power.
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 7, 6).rotateX(Math.PI / 2), HULL));
+      const dish = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.6, 12, 1, true), ACCENT);
+      dish.rotation.x = -Math.PI / 2;
+      dish.position.z = 4.2;
+      g.add(dish);
+      g.add(cone(0.4, 2.6, 5, LENS, 5.6));
+      g.add(cone(1.4, 2.2, 6, DARK, -4.4, false));
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -5.4), radius: UNIT_STATS.tender.radius };
+    }
   }
 }
 

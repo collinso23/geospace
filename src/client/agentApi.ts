@@ -71,6 +71,15 @@ Act (all orders are high-level and take game time):
                                                  needs a tenth to start a hold, and lets go when empty
   order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
                                                  sighting; its order.holds shows them
+  order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
+                                                 power (ion drives push harder with more power).
+                                                 wide: shared among every ship within 50 of it;
+                                                 narrow: all to targetId, up to 250 away. A setting,
+                                                 not an order: it can move while it beams. unit.beam
+                                                 {mode, to, drawing}; a receiver's unit.boost is the
+                                                 extra acceleration it can give. Ships draw only what
+                                                 they need beyond their own engines; that drains the
+                                                 Tender's charge, which refills while nothing draws.
   order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
                                                  guess that both are one thing (instant, even paused)
   order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again
@@ -129,6 +138,8 @@ export function installAgentApi(deps: AgentDeps): void {
           return {
             id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
+            ...(u.boost ? { boost: u.boost } : {}),
+            ...(u.beam ? { beam: u.beam } : {}),
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),

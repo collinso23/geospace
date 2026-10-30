@@ -73,6 +73,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     order: orderView(u),
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
     strain: round(u.strain ?? 0, 3),
+    ...(u.boost ? { boost: round(u.boost, 3) } : {}),
+    ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];

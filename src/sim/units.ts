@@ -39,7 +39,21 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
     maxSpeed: 16, accel: 7, mass: 250, detectRange: 120, faintRange: 0,
     instrument: null, instrumentRange: 0, duration: 0, radius: 6,
   },
+  tender: {
+    maxSpeed: 16, accel: 7, mass: 80, detectRange: 120, faintRange: 0,
+    instrument: null, instrumentRange: 0, duration: 0, radius: 6,
+  },
 };
+
+/**
+ * The Tender. Ships fly on ion drives, whose thrust grows with the power they get (ESA: ion
+ * thrusters are power-limited); the Tender beams power to them. Its output, as thrust, is `thrust`
+ * (mass × units/s²): 'wide' shares it equally among every ship within `wideRange`, 'narrow' gives
+ * it all to one ship within `narrowRange`. A ship draws only what its engines need beyond their
+ * own. A full charge gives `drainSeconds` of full output; it refills in `rechargeSeconds` while
+ * nothing draws, and won't switch on with less than `minCharge`.
+ */
+export const TENDER = { thrust: 200, wideRange: 50, narrowRange: 250, drainSeconds: 90, rechargeSeconds: 240, minCharge: 0.1 } as const;
 
 /**
  * The Anchor. A full charge holds a sighting's clock (time) for `drainSeconds`, and gives
@@ -106,11 +120,22 @@ export interface Unit {
   vel: Vec3;
   forward: Vec3;
   order: Order | null;
-  /** The Anchor's charge, 0..1 (other ships have none). */
+  /** The Anchor's or the Tender's charge, 0..1 (other ships have none). */
   charge?: number;
   /** How much of its engines' thrust it spent last tick, 0..1 (against gravity and to steer). */
   strain?: number;
+  /** What its engines gave last tick, units/s² (how much of a Tender's power it drew follows from this). */
+  thrustUsed?: number;
+  /** Extra acceleration from beamed power this tick, units/s². */
+  boost?: number;
+  /** A Tender's standing beam setting, the ships it reaches now, and the share of its output drawn. */
+  beam?: { mode: 'wide' | 'narrow'; targetId?: string };
+  beamTo?: string[];
+  beamDrawing?: number;
 }
+
+/** The most a ship's engines can give now: their own, plus any beamed power. */
+export const engines = (u: Unit): number => UNIT_STATS[u.kind].accel + (u.boost ?? 0);
 
 /** A ship farther than this from its station is off it: the work there suffers. */
 export const OFF_STATION = 3;
@@ -134,10 +159,11 @@ function face(u: Unit, dt: number): void {
  * Gravity always acts in full, so a pull stronger than the engines carries the ship away.
  */
 function thrust(u: Unit, want: Vec3, g: Vec3, dt: number): void {
-  const s = UNIT_STATS[u.kind];
-  const engines = limit(sub3(scale3(want, 1 / dt), g), s.accel);
-  u.strain = round4(len3(engines) / s.accel);
-  u.vel = add3(u.vel, scale3(add3(engines, g), dt));
+  const most = engines(u);
+  const given = limit(sub3(scale3(want, 1 / dt), g), most);
+  u.thrustUsed = len3(given);
+  u.strain = round4(u.thrustUsed / most);
+  u.vel = add3(u.vel, scale3(add3(given, g), dt));
   u.pos = add3(u.pos, scale3(u.vel, dt));
 }
 
@@ -146,23 +172,27 @@ const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
 /**
  * Steer toward a point with arrival braking (the ship turns its thrust round to stop: nothing
  * slows it for free). A moving point (a station beside a moving sighting) passes its velocity,
- * which the ship matches. Under gravity `g` the engines also hold against the pull. Returns true
- * once settled there, which takes engines strong enough to hold against the pull.
+ * which the ship matches. Under gravity `g` the engines also hold against the pull; `gThere` is
+ * the pull at the target (pulls grow steeply toward a mass). Returns true once settled there,
+ * which takes engines strong enough to hold against the pull.
  */
-export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0, 0], g: Vec3 = [0, 0, 0]): boolean {
+export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0, 0], g: Vec3 = [0, 0, 0], gThere: Vec3 = g): boolean {
   const s = UNIT_STATS[u.kind];
+  const most = engines(u);
   const to = sub3(target, u.pos);
   const dist = len3(to);
-  if (dist < 0.6 && len3(sub3(u.vel, targetVel)) < 1.5 && len3(g) <= s.accel) {
+  if (dist < 0.6 && len3(sub3(u.vel, targetVel)) < 1.5 && len3(g) <= most) {
     u.pos = [...target];
     u.vel = [...targetVel];
-    u.strain = round4(len3(g) / s.accel);
+    u.thrustUsed = len3(g);
+    u.strain = round4(u.thrustUsed / most);
     return true;
   }
-  // Plan to stop on the thrust that's left: a pull toward the target eats into braking, so the
-  // ship comes in slower downhill (never planning on less than a quarter of its thrust).
-  const downhill = Math.max(0, dot3(g, to) / Math.max(dist, 1e-9));
-  const braking = Math.max(0.25 * s.accel, s.accel - downhill);
+  // Plan to stop on the thrust that's left: a pull toward the target eats into braking, and it is
+  // strongest at the bottom, so plan on the stronger of here and there. The ship comes in slower
+  // downhill (never planning on less than a quarter of its thrust).
+  const downhill = Math.max(0, dot3(g, to), dot3(gThere, to)) / Math.max(dist, 1e-9);
+  const braking = Math.max(0.25 * most, most - downhill);
   const desiredSpeed = Math.min(s.maxSpeed, Math.sqrt(2 * braking * dist) * 0.9);
   const desired = add3(targetVel, scale3(to, desiredSpeed / Math.max(dist, 1e-9)));
   thrust(u, sub3(desired, u.vel), g, dt);

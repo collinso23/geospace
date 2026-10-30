@@ -2,7 +2,7 @@ import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Obs
 import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, viewFrom } from '../../sim/instruments/projection';
-import { ANCHOR } from '../../sim/units';
+import { ANCHOR, TENDER, UNIT_STATS } from '../../sim/units';
 import type { Controls } from '../input/controls';
 import { pairFor, shipsFor, type ShipPick } from '../input/dispatch';
 import { MAX_GROUP_SIZE } from '../input/groups';
@@ -25,6 +25,7 @@ const ROLE: Record<UnitKind, string> = {
   parallax_scout: 'Parallax projection',
   flow_probe: 'Dynamics probe',
   anchor: 'Stabilizer',
+  tender: 'Power tender',
 };
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Projecting', probe: 'Probing' };
@@ -59,6 +60,12 @@ function activity(o: OrderView, again: boolean): string {
 function unitStatus(u: UnitView, anomalies: AnomalyView[]): string {
   const des = (id?: string) => anomalies.find((a) => a.id === id)?.designation ?? '';
   const o = u.order;
+  // A Tender beams whatever else it does.
+  if (u.beam) {
+    const what = u.beam.mode === 'wide' ? 'Beaming wide' : 'Beaming narrow';
+    const use = u.beam.to.length ? ` · ${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${Math.round(u.beam.drawing * 100)}% drawn` : ' · nobody in reach';
+    return `${what}${use}`;
+  }
   if (!o) return 'Holding';
   if (o.type === 'move') return 'Moving';
   if (o.phase === 'travel') return `En route · ${des(o.anomalyId)}`;
@@ -317,7 +324,7 @@ export class Hud {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
       // The Anchor's bar is its charge.
-      return { u, status: unitStatus(u, anomalies), progress: u.kind === 'anchor' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
+      return { u, status: unitStatus(u, anomalies), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
     if (body.childElementCount !== units.length) {
@@ -328,8 +335,36 @@ export class Hud {
         c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div><div class="bar strain" hidden><i></i></div>`;
         tip(c.querySelector('.strain') as HTMLElement, () => {
           const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.strain ?? 0;
-          return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}`;
+          const boost = this.deps.store.latest?.units.find((x) => x.id === u.id)?.boost ?? 0;
+          const more = boost > 0 ? ` · a Tender's beam adds ${boost.toFixed(1)} units/s² to its ${UNIT_STATS[u.kind].accel}` : '';
+          return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}${more}`;
         });
+        if (u.kind === 'tender') {
+          const bar = c.querySelector('.bar') as HTMLElement;
+          bar.classList.add('charge');
+          tip(bar, () => {
+            const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
+            return `Charge ${pct(now)} · drains as ships draw its power, refills while nothing draws`;
+          });
+          const modes = h('div', 'tender-beam');
+          const mode = (m: 'off' | 'wide' | 'narrow', label: string, what: string) => {
+            const b = button('hold', label, what);
+            b.dataset.mode = m;
+            b.onclick = (e) => {
+              e.stopPropagation();
+              const target = [...controls.selection].find((id) => id !== u.id);
+              if (m === 'narrow' && !target) return this.toast('Select the ship to beam to, then press Narrow.', 'error');
+              void this.deps.issue({ type: 'beam', unitId: u.id, mode: m, ...(m === 'narrow' ? { targetId: target } : {}) }).then((r) => {
+                if (!r.ok && r.error) this.toast(r.error, 'error');
+              });
+            };
+            modes.append(b);
+          };
+          mode('off', 'Off', 'Beam off: the charge refills.');
+          mode('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`);
+          mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away: select that ship first.`);
+          c.append(modes);
+        }
         if (u.kind === 'anchor') {
           const bar = c.querySelector('.bar') as HTMLElement;
           bar.classList.add('charge');
@@ -382,6 +417,8 @@ export class Hud {
       c.querySelector('.role')!.textContent = ROLE[u.kind];
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
+      const beam = c.querySelector('.tender-beam') as HTMLElement | null;
+      if (beam) for (const b of beam.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', (u.beam?.mode ?? 'off') === b.dataset.mode);
       // An Anchor's holds show while it is with a sighting.
       const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
       if (holds) {

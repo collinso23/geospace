@@ -44,7 +44,7 @@ import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
-import { ANCHOR, CALIBRATE_SECONDS, OFF_STATION, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 
@@ -187,7 +187,7 @@ export class World {
       vel: [...(u.vel ?? [0, 0, 0])] as Vec3,
       forward: [0, 0, 1] as Vec3,
       order: null,
-      ...(u.kind === 'anchor' ? { charge: 1 } : {}),
+      ...(u.kind === 'anchor' || u.kind === 'tender' ? { charge: 1 } : {}),
     }));
     this.anomalies = sector.anomalies.map((def) => this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3));
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
@@ -303,6 +303,17 @@ export class World {
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
         return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
       }
+      case 'beam': {
+        const err = needUnit(cmd.unitId, 'tender');
+        if (err) return err;
+        if (cmd.mode !== 'wide' && cmd.mode !== 'narrow' && cmd.mode !== 'off') return "beam mode is 'wide', 'narrow' or 'off'";
+        if (cmd.mode === 'narrow') {
+          const t = cmd.targetId ? this.unit(cmd.targetId) : undefined;
+          if (!t || t.id === cmd.unitId) return 'a narrow beam needs another ship to beam to (targetId)';
+        }
+        const u = this.unit(cmd.unitId)!;
+        return cmd.mode !== 'off' && (u.charge ?? 0) < TENDER.minCharge ? `${u.name} needs more charge to beam; it refills while nothing draws` : null;
+      }
       case 'setAnchor': {
         const err = needUnit(cmd.unitId, 'anchor');
         if (err) return err;
@@ -416,6 +427,18 @@ export class World {
         this.emit('order_issued', `${u.name}: ${holdWords(time, place)} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
+      case 'beam': {
+        const u = this.unit(cmd.unitId)!;
+        u.beam = cmd.mode === 'off' ? undefined : { mode: cmd.mode, ...(cmd.mode === 'narrow' ? { targetId: cmd.targetId } : {}) };
+        const words =
+          cmd.mode === 'off'
+            ? 'beam off'
+            : cmd.mode === 'wide'
+              ? `beaming power to every ship within ${TENDER.wideRange}`
+              : `beaming power to ${this.unit(cmd.targetId!)!.name}`;
+        this.emit('order_issued', `${u.name}: ${words}.`, { unitIds: [u.id, ...(cmd.mode === 'narrow' ? [cmd.targetId!] : [])] });
+        return;
+      }
       case 'setAnchor': {
         const u = this.unit(cmd.unitId)!;
         const o = u.order as Extract<Order, { type: 'stabilize' }>;
@@ -485,7 +508,9 @@ export class World {
     this.moveSightings();
     // Every ship feels the pull of everything else, where things stood at the start of this phase.
     const bodies = [...this.sightingBodies(), ...this.unitBodies()];
+    this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
+    this.drawPower();
     this.detect();
     this.sampleShadows();
     this.tick++;
@@ -537,6 +562,51 @@ export class World {
       an.vel = bodies[i].vel;
     });
     for (const an of live) if (len3(an.pos) > this.sector.radius) this.fade(an, 'left');
+  }
+
+  /**
+   * Each beaming Tender shares its output (as thrust) among the ships it reaches: as extra
+   * acceleration, a light ship gains more from the same power than a heavy one.
+   */
+  private beamPower(): void {
+    for (const u of this.units) u.boost = 0;
+    for (const t of this.units) {
+      if (t.kind !== 'tender' || !t.beam || (t.charge ?? 0) <= 0) {
+        t.beamTo = [];
+        continue;
+      }
+      const to =
+        t.beam.mode === 'wide'
+          ? this.units.filter((u) => u.id !== t.id && dist3(u.pos, t.pos) <= TENDER.wideRange)
+          : this.units.filter((u) => u.id === t.beam!.targetId && dist3(u.pos, t.pos) <= TENDER.narrowRange);
+      t.beamTo = to.map((u) => u.id);
+      for (const u of to) u.boost! += TENDER.thrust / to.length / UNIT_STATS[u.kind].mass;
+    }
+  }
+
+  /**
+   * What each Tender's ships drew: only the thrust their engines gave beyond their own, shared
+   * back among the Tenders by what each gave. That drains the charge; nothing drawn, it refills.
+   */
+  private drawPower(): void {
+    const dt = TICK_DT;
+    for (const t of this.units) {
+      if (t.kind !== 'tender') continue;
+      let drawn = 0;
+      for (const id of t.beamTo ?? []) {
+        const u = this.unit(id)!;
+        const extra = Math.max(0, (u.thrustUsed ?? 0) - UNIT_STATS[u.kind].accel);
+        const mine = TENDER.thrust / (t.beamTo!.length * UNIT_STATS[u.kind].mass);
+        drawn += extra * UNIT_STATS[u.kind].mass * (mine / Math.max(u.boost ?? 0, 1e-9));
+      }
+      t.beamDrawing = Math.min(1, drawn / TENDER.thrust);
+      if (t.beamDrawing > 0) t.charge = Math.max(0, (t.charge ?? 0) - (t.beamDrawing * dt) / TENDER.drainSeconds);
+      else t.charge = Math.min(1, (t.charge ?? 0) + dt / TENDER.rechargeSeconds);
+      if (t.beam && t.charge === 0) {
+        t.beam = undefined;
+        this.emit('order_cancelled', `${t.name}: charge spent; beam off.`, { unitIds: [t.id] });
+      }
+    }
   }
 
   /** Live sightings as bodies (copies: moving one doesn't move the sighting). */
@@ -655,6 +725,8 @@ export class World {
     // The pull here, from every sighting and every other ship (and a spinning one's drag, in the preview).
     const radius = UNIT_STATS[u.kind].radius;
     const g = accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel });
+    /** The pull where it is going: it brakes for the strongest pull on the way in. */
+    const there = (p: Vec3) => accelAt(p, bodies, this.laws, { exclude: u.id, radius });
     // The ship's own clock: its work takes longer deep in a well (finite light speed only).
     const tick = this.properRate(u.pos, u.vel, u.id, radius);
     // The Anchor's charge refills whenever it isn't holding something.
@@ -664,7 +736,7 @@ export class World {
       return;
     }
     if (o.type === 'move') {
-      if (steer(u, o.target, dt, [0, 0, 0], g)) {
+      if (steer(u, o.target, dt, [0, 0, 0], g, there(o.target))) {
         u.order = null;
         this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
       }
@@ -678,8 +750,8 @@ export class World {
     if (o.phase === 'travel') {
       // Settled there, or reached it where the pull beats its engines (it can't settle): the work
       // begins either way, and a ship that can't hold is pushed off its station while it works.
-      const settled = steer(u, o.station, dt, stationVel, g);
-      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > UNIT_STATS[u.kind].accel)) {
+      const settled = steer(u, o.station, dt, stationVel, g, there(o.station));
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > engines(u))) {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
         else if (o.type === 'stabilize') o.phase = o.time || o.place ? 'holding' : 'following';

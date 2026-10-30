@@ -26,7 +26,7 @@ export interface LabDeps {
 }
 
 const API = '/__lab/scenarios';
-const SHIPS: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor'];
+const SHIPS: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender'];
 const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
 

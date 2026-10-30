@@ -11,6 +11,7 @@ const UNIT_NAMES: Record<string, string> = {
   parallax_scout: 'Parallax Scout',
   flow_probe: 'Flow Probe',
   anchor: 'Anchor',
+  tender: 'Tender',
 };
 
 /** A scenario as a sector: hand-placed, every sighting found from the start, its own laws. */

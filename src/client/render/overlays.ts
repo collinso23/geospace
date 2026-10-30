@@ -10,8 +10,8 @@ const ARC_POINTS = 25;
 /** Slot markers a move preview can show, and the most ships that also get a line to theirs. */
 const MAX_SLOTS = 64;
 const MAX_SLOT_LINES = 12;
-/** Ships that can be tethered to a sighting at once. */
-const MAX_TETHERS = 16;
+/** Tethers (ships to the sighting they work on) and power beams (a Tender to its ships) drawn at once. */
+const MAX_TETHERS = 24;
 const slotMatrix = new THREE.Matrix4();
 const MAX_TICKS = 1600;
 const TICK_EVERY = 50;
@@ -430,6 +430,20 @@ export class OrderFx {
       tc.setXYZ(n * 2, r, g, b);
       tc.setXYZ(n * 2 + 1, r * 0.3, g * 0.3, b * 0.3);
       n++;
+    }
+    // Power beams: a Tender to each ship it reaches, brighter the more its power is drawn.
+    const byUnit = new Map(units.map((u) => [u.id, u]));
+    for (const t of units) {
+      for (const id of t.beam?.to ?? []) {
+        const to = byUnit.get(id);
+        if (!to || n >= MAX_TETHERS) continue;
+        const k = 0.35 + 0.65 * (t.beam!.drawing ?? 0);
+        tp.setXYZ(n * 2, ...t.ipos);
+        tp.setXYZ(n * 2 + 1, ...to.ipos);
+        tc.setXYZ(n * 2, 0.25 * k, 0.75 * k, 0.95 * k);
+        tc.setXYZ(n * 2 + 1, 0.15 * k, 0.45 * k, 0.6 * k);
+        n++;
+      }
     }
     this.tethers.geometry.setDrawRange(0, n * 2);
     tp.needsUpdate = true;

@@ -6,7 +6,7 @@ import type { LabOp, LabState } from './lab';
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender';
 export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe';
 
 // ---------------------------------------------------------------- commands (high-level orders)
@@ -39,6 +39,12 @@ export type Command =
   | { type: 'stabilize'; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
+  /**
+   * The Tender beams power: 'wide' shares it among every ship near the Tender, 'narrow' gives it
+   * all to one ship farther off (`targetId`), 'off' stops. A standing setting: the Tender can move
+   * while it beams.
+   */
+  | { type: 'beam'; unitId: string; mode: 'wide' | 'narrow' | 'off'; targetId?: string }
   /** Logbook: file this sighting under an existing entry — a guess that both are one thing. Instant. */
   | { type: 'link'; anomalyId: string; entryId: string }
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
@@ -95,6 +101,10 @@ export interface UnitView {
   charge?: number;
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
+  /** Extra acceleration its engines can give from a Tender's beamed power, units/s² (absent: none). */
+  boost?: number;
+  /** A Tender's beam: its mode, the ships it reaches now, and the share of its output they draw (0..1). */
+  beam?: { mode: 'wide' | 'narrow'; targetId?: string; to: string[]; drawing: number };
 }
 
 export interface ProjectionFeed {

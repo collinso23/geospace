@@ -14,6 +14,7 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
   { id: 'ps-2', kind: 'parallax_scout', name: 'Parallax Scout B', pos: [-20, 2, 14] },
   { id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 5, -18] },
   { id: 'anc-1', kind: 'anchor', name: 'Anchor', pos: [0, -4, 32] },
+  { id: 'tnd-1', kind: 'tender', name: 'Tender', pos: [0, 6, -40] },
 ];
 
 /**
