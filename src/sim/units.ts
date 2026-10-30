@@ -1,5 +1,5 @@
 import type { InstrumentKind, OrderPhase, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
-import { add3, len3, norm3, scale3, sub3 } from './math/vec';
+import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 
 export interface UnitStats {
   /** Cruise limit, units a second: the speed pilots won't exceed so they can still stop (a vacuum has no top speed). */
@@ -144,7 +144,11 @@ export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0
     u.strain = round4(len3(g) / s.accel);
     return true;
   }
-  const desiredSpeed = Math.min(s.maxSpeed, Math.sqrt(2 * s.accel * dist) * 0.9);
+  // Plan to stop on the thrust that's left: a pull toward the target eats into braking, so the
+  // ship comes in slower downhill (never planning on less than a quarter of its thrust).
+  const downhill = Math.max(0, dot3(g, to) / Math.max(dist, 1e-9));
+  const braking = Math.max(0.25 * s.accel, s.accel - downhill);
+  const desiredSpeed = Math.min(s.maxSpeed, Math.sqrt(2 * braking * dist) * 0.9);
   const desired = add3(targetVel, scale3(to, desiredSpeed / Math.max(dist, 1e-9)));
   thrust(u, sub3(desired, u.vel), g, dt);
   face(u, dt);

@@ -19,11 +19,12 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
 /**
  * The sector's physics: real vacuum gravity. What each anomaly weighs comes from its own motion
  * (physics.ts anomalyMass). The chaotic flows move by far the fastest for their size, so they are
- * the heavyweights (about 100× the rest): with these laws one pulls about 1 unit/s² at a parallax
- * pair's stations and about 3 at the Flow Probe's, while a rigid shape barely pulls at all.
- * Tuning numbers, to be set in the force lab.
+ * the heavyweights (about 100× the rest): with these laws one pulls about 2 units/s² at a
+ * parallax pair's stations and about 5 at the Flow Probe's (its engines at about half), and from
+ * inside the heaviest no Flow Probe can climb out; a rigid shape barely pulls at all.
+ * Tuned 2026-10-30 from a sweep of 256 worlds (lab/sweeps/gravity.html): "felt, not wild".
  */
-export const LAWS_01: Laws = { G: 1, massScale: 0.083, c: Infinity };
+export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: Infinity };
 
 /** The playable sector: seeded, anomalies anywhere in the 3D volume. */
 export const SECTOR_01: SectorDef = generateSector({
@@ -36,7 +37,8 @@ export const SECTOR_01: SectorDef = generateSector({
   clearZone: 420,
   separation: 420,
   // Sightings come and go: about 8 minutes each unwatched, 3 to 5 alive, a new one about every
-  // 2 minutes, coasting in slowly. Tuning numbers, to be adjusted after playtesting.
+  // 2 minutes, coasting in slowly (in a vacuum nothing slows them: faster arrivals mostly coasted
+  // out of the sector before their clocks ran out). Tuning numbers, to be adjusted after playtesting.
   laws: LAWS_01,
   life: {
     catalog: CATALOG_P2,
@@ -45,7 +47,7 @@ export const SECTOR_01: SectorDef = generateSector({
     minAlive: 3,
     maxAlive: 5,
     spawnEvery: 120,
-    arrival: [2, 4],
+    arrival: [0.5, 1],
     clearOfShips: 500,
     separation: 420,
   },

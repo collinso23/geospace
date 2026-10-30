@@ -39,12 +39,12 @@ export const TOUR: TourStop[] = [
   {
     scenario: 'probe-holds', title: 'Holding station', select: 'fp-1', speed: 2, distance: 320, seconds: 16,
     caption:
-      'The Flow Probe works a chaotic flow under the sector\'s own laws. Its engines spend about a third of their thrust holding station against the pull (readout: engines; and the bar on its fleet card). Its reading will come out good.',
+      'The Flow Probe works a chaotic flow under the sector\'s own laws. Its engines spend about half their thrust holding station against the pull (readout: engines; and the bar on its fleet card). Its reading will come out good.',
   },
   {
     scenario: 'probe-slides', title: 'Pulled off station', select: 'fp-1', speed: 2, distance: 320, seconds: 20,
     caption:
-      'The same flow, six times heavier. At the station the pull beats the probe\'s engines (100%): it slides in while it works, and its reading says "pulled off station by gravity".',
+      'The same flow, about three times heavier. At the station the pull beats the probe\'s engines (100%): it slides in while it works, and its reading says "pulled off station by gravity".',
   },
   {
     scenario: 'escape', title: 'Coasting out', select: 'an-x', paths: true, speed: 2, distance: 1100, seconds: 12,

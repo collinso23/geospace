@@ -1,7 +1,7 @@
 {
   "name": "sandbox",
   "note": "One of every object on a ring, at rest, under the sector's own laws, with the fleet in the middle. A place to try things.",
-  "laws": { "G": 1, "massScale": 0.083, "c": null },
+  "laws": { "G": 1, "massScale": 0.15, "c": null },
   "anomalies": [
     { "id": "an-1", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [400, 0, 0] },
     { "id": "an-2", "generator": "tesseract", "params": { "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [283, 0, 283] },

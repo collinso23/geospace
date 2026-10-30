@@ -1,6 +1,6 @@
 {
   "name": "climb-out",
-  "note": "The same probe inside the same flow under the sector's own laws: the pull at the surface (about 5 units/s²) is less than its engines can give (9), so it climbs out and flies to its target. The flow is barely moved.",
+  "note": "The same probe inside the same flow, made lighter (mass scale 0.083): the pull at the surface (about 5 units/s²) is less than its engines can give (9), so it climbs out and flies to its target. Under the sector's own laws (0.15) this flow pulls about 10 at its surface: just too heavy to climb out of.",
   "laws": { "G": 1, "massScale": 0.083, "c": null },
   "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0] }],
   "units": [{ "id": "fp-1", "kind": "flow_probe", "pos": [10, 0, 0] }],

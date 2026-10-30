@@ -7,7 +7,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CATALOG_P2 } from '../src/content/catalog';
-import { SECTOR_01 } from '../src/content/sector01';
+import { LAWS_01, SECTOR_01 } from '../src/content/sector01';
 import { createModel } from '../src/sim/anomalies/create';
 import { objectTraits } from '../src/sim/lifecycle';
 import { len3, sub3 } from '../src/sim/math/vec';
@@ -121,7 +121,7 @@ const started = Date.now();
 const objs = objects();
 const result: SweepResult = {
   name, seconds: SECONDS, seeds: SEEDS, strengths: STRENGTHS, arrivals: ARRIVALS.map((a) => `${a[0]}–${a[1]}`),
-  current: 0.083, runs: [], stations: STRENGTHS.flatMap((s) => stations(s, objs)),
+  current: LAWS_01.massScale, runs: [], stations: STRENGTHS.flatMap((s) => stations(s, objs)),
 };
 const total = STRENGTHS.length * ARRIVALS.length * SEEDS.length;
 for (const s of STRENGTHS)

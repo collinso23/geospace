@@ -656,10 +656,10 @@ export class World {
     const stationVel = an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     if (o.phase === 'travel') {
-      // Settled there, or reached it at full thrust and can't hold it: the work begins either way,
-      // and a ship that can't hold is pushed off its station while it works.
+      // Settled there, or reached it where the pull beats its engines (it can't settle): the work
+      // begins either way, and a ship that can't hold is pushed off its station while it works.
       const settled = steer(u, o.station, dt, stationVel, g);
-      if (settled || (dist3(u.pos, o.station) < OFF_STATION && (u.strain ?? 0) >= 0.999)) {
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > UNIT_STATS[u.kind].accel)) {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
         else if (o.type === 'stabilize') o.phase = 'holding';
