@@ -229,10 +229,19 @@ export function startLab(deps: LabDeps): void {
         s.anomalies.push({ id: `an-l${++counter}`, generator: e.generator, params: { ...e.params }, radius: e.radius, pos });
       } else s.units.push({ id: `u-l${++counter}`, kind: v.slice(1) as UnitKind, pos: [pos[0] + 20, pos[1], pos[2]] });
     });
-  const selected = (): string | null => controls.selectedAnomaly ?? [...controls.selection][0] ?? null;
+  /** The selected body, if it is in this world (a selection can outlive a reload). */
+  const selected = (): string | null => {
+    const here = new Set((latest?.bodies ?? []).map((b) => b.id));
+    return [controls.selectedAnomaly, ...controls.selection].find((id): id is string => !!id && here.has(id)) ?? null;
+  };
   const select = (id: string) => {
-    if (store.latest?.units.some((u) => u.id === id)) controls.select([id]);
-    else controls.selectAnomaly(id);
+    if (store.latest?.units.some((u) => u.id === id)) {
+      controls.selectAnomaly(null);
+      controls.select([id]);
+    } else {
+      controls.select([]);
+      controls.selectAnomaly(id);
+    }
   };
   removeBtn.onclick = () => {
     const ids = new Set([...controls.selection, ...(controls.selectedAnomaly ? [controls.selectedAnomaly] : [])]);

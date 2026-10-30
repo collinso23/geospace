@@ -55,7 +55,7 @@ Editing (add, remove, orbit) rebuilds the world from things as they stand, so th
 | `probe-holds` | A Flow Probe holds station by a chaotic flow under the sector's laws. | reading good |
 | `probe-slides` | The same flow six times heavier: the probe is pulled off station. | reading weak, "pulled off station" |
 | `escape` | A sighting coasts out of a small sector and is gone. | it left |
-| `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass runs at about 0.90, a far one at 0.99. | matches √(1 − 2GM/(rc²)) |
+| `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass starts at about 0.90 and slows as it falls in; a far one runs at 0.99. | matches √(1 − 2GM/(rc²)) |
 | `lense-thirring` | A spinning tesseract turns a speck's tilted orbit about its spin. | within 5% of 2GJ/(c²a³) |
 
 ## Scenarios are tests

@@ -54,7 +54,7 @@ export const TOUR: TourStop[] = [
   {
     scenario: 'clock-in-a-well', title: 'Clocks in a well (relativity preview)', select: 'an-near', speed: 1, distance: 900, seconds: 12,
     caption:
-      'Light slowed to 60 units/s. Deep in the heavy mass\'s well, the near sighting\'s clock runs at about 0.90 (readout: clock rate); the far one runs at 0.99. Clocks only: there is no light delay yet.',
+      'Light slowed to 60 units/s. Deep in the heavy mass\'s well, the near sighting\'s clock starts at about 0.90 (readout: clock rate) and slows further as it falls in, deeper and faster; the far one stays near 0.99. Clocks only: there is no light delay yet.',
   },
   {
     scenario: 'lense-thirring', title: 'Frame-dragging (Spin preview)', select: 'an-s', paths: true, speed: 4, distance: 520, seconds: 20,
