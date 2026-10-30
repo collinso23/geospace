@@ -1,0 +1,87 @@
+# The force lab
+
+A sandbox for building Geometrica's physics, on the dev server only. It shows the **hidden truth**
+(what each body weighs, the pull on it, its clock), so it is a tool for making the game, never a
+part of playing it. A built game contains none of it.
+
+## Opening it
+
+1. Run the dev server (`npm run dev`, or the "game-01" preview).
+2. Open `http://localhost:5173/?lab` (any dev address works with `?lab` added).
+3. The **Force lab** panel appears on the right and loads the `sandbox` scenario.
+
+Nothing in the lab is saved to the browser: not the autosave, not the dev resume, not control
+groups. Your own world (without `?lab`) is untouched.
+
+## The panel, top to bottom
+
+- **Guided tour / Frame all.** The tour walks through the scenarios below, one stop at a time,
+  with a caption saying what to watch. **Frame all** points the camera at everything.
+- **Scenario.** Pick one and **Load**. Its note shows underneath.
+- **Save as.** Saves the world as it stands now (where everything is, how it moves, the laws you
+  set) to `lab/scenarios/<name>.json`. Names are lowercase letters, digits and dashes.
+- **Laws, live:**
+  - **G:** gravity's strength.
+  - **Mass scale:** how much an anomaly's motion energy weighs. Its mass is mass scale × size³ ×
+    the energy of its own motion.
+  - **Light speed:** tick **no light-speed effects** for the game's physics. Untick it to preview
+    relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
+    things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
+- **Time:** Pause/Play, step one tick (0.1 s) or one second. The top bar's speed buttons work too.
+- **Add at view centre:** any catalogue object or ship, placed where the camera looks.
+- **Remove selected:** removes the selected ships or anomaly.
+- **Orbit the heaviest:** puts the selected body on a circular orbit, in the horizontal plane,
+  about the heaviest other body.
+- **Gravity view:**
+  - **field:** arrows of pull on a flat grid round the selected body. Longer and redder is
+    stronger, on a log scale from 0.01 to 10 units/s².
+  - **free-fall paths:** where every body would coast in the next 60 s with engines off.
+- **Readout:** select a ship or an anomaly (click it) to read its truth:
+  - its mass and radius;
+  - its speed and the pull on it;
+  - its engine strain (ships);
+  - its clock rate and spin (when light speed is on).
+
+Editing (add, remove, orbit) rebuilds the world from things as they stand, so the clock restarts.
+
+## The scenarios
+
+| Scenario | What it shows | Tested |
+|---|---|---|
+| `sandbox` | One of every object at rest, the fleet in the middle, the sector's own laws. The two chaotic flows are the heavyweights. | runs clean |
+| `two-body-orbit` | A tesseract and a simplex on a circular orbit about their shared centre. | period within 2% of Kepler's third law |
+| `tides` | Four specks fall toward a heavy 24-cell: along the line they stretch apart, across it they squeeze. | both by at least 2 units |
+| `slingshot` | A speck flies past a heavy mass above escape speed and leaves turned about 80°. | turns at least 75° |
+| `probe-holds` | A Flow Probe holds station by a chaotic flow under the sector's laws. | reading good |
+| `probe-slides` | The same flow six times heavier: the probe is pulled off station. | reading weak, "pulled off station" |
+| `escape` | A sighting coasts out of a small sector and is gone. | it left |
+| `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass runs at about 0.90, a far one at 0.99. | matches √(1 − 2GM/(rc²)) |
+| `lense-thirring` | A spinning tesseract turns a speck's tilted orbit about its spin. | within 5% of 2GJ/(c²a³) |
+
+## Scenarios are tests
+
+Every file in `lab/scenarios/` runs in `npm test` (`tests/scenarios.test.ts`): it must be
+deterministic and finite, and meet each of its `expect` entries.
+
+- **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
+  more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `separation`, `clockRate`,
+  `nodePrecession`, `turns`, `left`).
+- **To give orders during a run,** add `commands` with the tick each is given at. See
+  `probe-holds.json`.
+
+## Writing one by hand
+
+- **Each body:** an anomaly needs `id`, `generator`, `params`, `radius` and `pos`. Optional:
+  - `size`: its true size, which sets its mass (default: its radius);
+  - `vel`: how it is moving at the start;
+  - `phase`: where in its motion it starts;
+  - `life`: seconds of clock (default: it lasts).
+- **Ships** need `id`, `kind` and `pos`, with optional `name` and `vel`.
+- **Light speed:** `"c": null` means none of its effects.
+
+## Driving it from the console
+
+`window.__lab` has:
+- `tour()` and `stop()`;
+- `load(name)`, which returns a promise that settles once the world is loaded;
+- `select(id)` and `frame()`.

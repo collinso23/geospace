@@ -50,7 +50,11 @@ export type Expectation =
   /** On the first tick, a sighting's clock runs at √(1 − 2GM/(rc²)) next to the one mass `around`. */
   | { type: 'clockRate'; anomaly: string; around: string; within: number }
   /** `body`'s orbit turns about `around`'s spin at 2GJ/(c²a³) (Lense–Thirring), within a share. */
-  | { type: 'nodePrecession'; body: string; around: string; within: number };
+  | { type: 'nodePrecession'; body: string; around: string; within: number }
+  /** `body`'s heading ends at least this many degrees from where it began (a slingshot). */
+  | { type: 'turns'; body: string; atLeast: number }
+  /** A sighting coasted out of the sector and is gone. */
+  | { type: 'left'; anomaly: string };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }

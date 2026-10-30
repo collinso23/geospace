@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { CATALOG_P2 } from '../../content/catalog';
 import type { LabBody, LabOp, LabState, Scenario, ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
@@ -7,10 +8,12 @@ import type { ClientStore } from '../store';
 import { BELOW_BAR, EDGE } from '../ui/framework/layout';
 import type { Hud } from '../ui/hud';
 import { FieldView } from './fieldView';
+import { TOUR } from './tour';
 
 // The force lab (dev only, ?lab): any anomaly, ship or law, placed by hand, with the hidden truth
 // on show. Scenarios are files in lab/scenarios, saved through the dev server, and each one also
-// runs as a test. Nothing here is ever part of the built game.
+// runs as a test. A guided tour walks through them. Nothing here is ever part of the built game.
+// How to use it: lab/README.md.
 
 export interface LabDeps {
   send(m: ClientMessage): void;
@@ -49,21 +52,31 @@ export function startLab(deps: LabDeps): void {
   // ---- the panel
   const body = panel.body;
   body.innerHTML = '';
+  const button = (text: string) => el('button', 'action', text);
   const row = (...kids: (HTMLElement | string)[]) => {
     const r = el('div', 'lab-row');
     r.append(...kids);
     body.append(r);
     return r;
   };
-  body.append(el('div', 'lab-note', 'Dev only · shows the hidden truth (masses, pulls). Nothing here is saved to the browser.'));
+  body.append(el('div', 'lab-note', 'Dev only · shows the hidden truth (masses, pulls). Nothing here is saved to the browser. Guide: lab/README.md.'));
+  const caption = el('div', 'lab-caption');
+  caption.hidden = true;
+  body.append(caption);
+
+  const tourBtn = button('Guided tour');
+  const frameBtn = button('Frame all');
+  row(tourBtn, frameBtn);
 
   const pick = el('select');
-  const loadBtn = el('button', '', 'Load');
+  const loadBtn = button('Load');
   row(el('label', '', 'Scenario'), pick, loadBtn);
+  const note = el('div', 'lab-note');
+  body.append(note);
   const nameIn = el('input');
   nameIn.type = 'text';
   nameIn.placeholder = 'name-to-save-as';
-  const saveBtn = el('button', '', 'Save as');
+  const saveBtn = button('Save as');
   row(nameIn, saveBtn);
 
   const slider = (label: string, min: number, max: number, step: number, show: (v: number) => string) => {
@@ -83,18 +96,18 @@ export function startLab(deps: LabDeps): void {
   const relNote = el('div', 'lab-note', 'Relativity preview: time dilation and Spin only. No light delay yet, so this is partial physics.');
   body.append(relNote);
 
-  const pause = el('button', '', 'Pause');
-  const step1 = el('button', '', 'Step 1 tick');
-  const step10 = el('button', '', 'Step 1 s');
+  const pause = button('Pause');
+  const step1 = button('Step 1 tick');
+  const step10 = button('Step 1 s');
   row(el('label', '', 'Time'), pause, step1, step10);
 
   const addPick = el('select');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
-  const addBtn = el('button', '', 'Add at view centre');
+  const addBtn = button('Add at view centre');
   row(addPick, addBtn);
-  const removeBtn = el('button', '', 'Remove selected');
-  const orbitBtn = el('button', '', 'Orbit the heaviest');
+  const removeBtn = button('Remove selected');
+  const orbitBtn = button('Orbit the heaviest');
   row(removeBtn, orbitBtn);
 
   const fieldOn = el('input');
@@ -117,6 +130,32 @@ export function startLab(deps: LabDeps): void {
   for (const s of [gS, mS, cS]) s.input.addEventListener('input', () => (s.show(), lab({ type: 'laws', laws: lawsNow() })));
   noLight.addEventListener('change', () => ((relNote.hidden = noLight.checked), lab({ type: 'laws', laws: { c: lawsNow().c } })));
 
+  // ---- framing: on every new lab world, and on request
+  const frame = (distance?: number) => {
+    const s = store.latest;
+    if (!s) return;
+    const pts: { p: Vec3; r: number }[] = [
+      ...s.units.map((u) => ({ p: u.pos, r: 10 })),
+      ...s.anomalies.filter((a) => a.state !== 'faded').map((a) => ({ p: a.pos, r: a.radius })),
+    ];
+    if (!pts.length) return;
+    const c = pts.reduce<Vec3>((m, x) => [m[0] + x.p[0] / pts.length, m[1] + x.p[1] / pts.length, m[2] + x.p[2] / pts.length], [0, 0, 0]);
+    const extent = Math.max(...pts.map((x) => len([x.p[0] - c[0], x.p[1] - c[1], x.p[2] - c[2]]) + x.r));
+    view.rig.focus(new THREE.Vector3(...c), distance ?? Math.min(4000, Math.max(140, extent * 2.4)), null, 'lab frame');
+  };
+  frameBtn.onclick = () => frame();
+  const resynced = () =>
+    new Promise<void>((resolve) => {
+      const off = store.on((e) => {
+        if (e.type !== 'resync') return;
+        off();
+        resolve();
+      });
+    });
+  store.on((e) => {
+    if (e.type === 'resync') frame();
+  });
+
   // ---- scenarios
   const list = async (select?: string) => {
     const names = (await (await fetch(API)).json()) as string[];
@@ -128,9 +167,15 @@ export function startLab(deps: LabDeps): void {
   const load = (s: Scenario) => {
     current = JSON.parse(JSON.stringify(s)) as Scenario;
     showLaws(s.laws);
+    note.textContent = s.note ?? '';
+    if ([...pick.options].some((o) => o.value === s.name)) pick.value = s.name;
     lab({ type: 'load', scenario: s });
   };
-  const fetchAndLoad = async (name: string) => load((await (await fetch(`${API}/${name}`)).json()) as Scenario);
+  const fetchAndLoad = async (name: string) => {
+    const done = resynced();
+    load((await (await fetch(`${API}/${name}`)).json()) as Scenario);
+    await done;
+  };
   /** The scenario as things stand now: every body where it is, moving as it is, under the laws set. */
   const now = (): Scenario | null => {
     if (!current) return null;
@@ -159,11 +204,11 @@ export function startLab(deps: LabDeps): void {
   };
 
   // ---- time
-  pause.onclick = () => {
-    const paused = store.speed === 0;
-    deps.setSpeed(paused ? 1 : 0);
-    pause.textContent = paused ? 'Pause' : 'Play';
+  const setSpeed = (speed: number) => {
+    deps.setSpeed(speed);
+    pause.textContent = speed === 0 ? 'Play' : 'Pause';
   };
+  pause.onclick = () => setSpeed(store.speed === 0 ? 1 : 0);
   step1.onclick = () => lab({ type: 'step', ticks: 1 });
   step10.onclick = () => lab({ type: 'step', ticks: 10 });
 
@@ -185,6 +230,10 @@ export function startLab(deps: LabDeps): void {
       } else s.units.push({ id: `u-l${++counter}`, kind: v.slice(1) as UnitKind, pos: [pos[0] + 20, pos[1], pos[2]] });
     });
   const selected = (): string | null => controls.selectedAnomaly ?? [...controls.selection][0] ?? null;
+  const select = (id: string) => {
+    if (store.latest?.units.some((u) => u.id === id)) controls.select([id]);
+    else controls.selectAnomaly(id);
+  };
   removeBtn.onclick = () => {
     const ids = new Set([...controls.selection, ...(controls.selectedAnomaly ? [controls.selectedAnomaly] : [])]);
     if (!ids.size) return hud.toast('Select a ship or an anomaly first.', 'error');
@@ -207,6 +256,43 @@ export function startLab(deps: LabDeps): void {
       for (const x of [...s.anomalies, ...s.units]) if (x.id === id) x.vel = vel;
     });
   };
+
+  // ---- the guided tour: each stop loads a scenario, sets the view, and says what to watch
+  let touring = 0; // bumps on start and on stop, so a stopped tour's wait ends quietly
+  const wait = (ms: number, run: number) =>
+    new Promise<boolean>((resolve) => {
+      const start = performance.now();
+      const tick = () => (touring !== run ? resolve(false) : performance.now() - start >= ms ? resolve(true) : void setTimeout(tick, 100));
+      tick();
+    });
+  const stopTour = () => {
+    touring++;
+    tourBtn.textContent = 'Guided tour';
+    caption.hidden = true;
+  };
+  const runTour = async () => {
+    const run = ++touring;
+    tourBtn.textContent = 'Stop tour';
+    caption.hidden = false;
+    for (const [i, s] of TOUR.entries()) {
+      caption.textContent = `${i + 1} / ${TOUR.length} · loading ${s.scenario}…`;
+      await fetchAndLoad(s.scenario);
+      if (touring !== run) return;
+      fieldOn.checked = !!s.field;
+      pathsOn.checked = !!s.paths;
+      if (s.select) select(s.select);
+      frame(s.distance);
+      setSpeed(s.speed ?? 1);
+      caption.textContent = `${i + 1} / ${TOUR.length} · ${s.title}\n${s.caption}`;
+      if (!(await wait(s.seconds * 1000, run))) return;
+    }
+    stopTour();
+    caption.hidden = false;
+    caption.textContent = 'Tour over. Load any scenario to look again, or change the laws and watch what follows.';
+  };
+  tourBtn.onclick = () => (tourBtn.textContent === 'Stop tour' ? stopTour() : void runTour());
+  // For driving the lab from the console (or an agent): tour, stop, load a scenario, select a body.
+  (window as unknown as { __lab: unknown }).__lab = { tour: () => void runTour(), stop: stopTour, load: fetchAndLoad, select, frame };
 
   // ---- the truth, four times a second
   deps.onMessage((m) => {

@@ -120,14 +120,19 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar { height: 2px; background: rgba(255, 255, 255, 0.06); margin-top: 4px; }
 .bar i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.15s linear; }
 .bar.charge i { background: var(--gold); }
+/* Drop-down menus and text fields: black text on a light field, everywhere in the HUD. */
+#hud select, #hud option, #hud input[type='text'] { color: #111; background: #e9edf5; border: 1px solid var(--panel-edge); border-radius: 3px; font: inherit; }
 .gpanel.lab .gp-body { font-size: 12px; display: grid; gap: 6px; }
 .lab-note { color: var(--muted); }
+.lab-note:empty { display: none; }
+.lab-caption { white-space: pre-wrap; border: 1px solid var(--gold-dim); border-radius: 4px; padding: 6px 8px; background: rgba(227, 189, 107, 0.08); color: var(--ink); }
+.lab-row .action { padding: 3px 8px; }
 .lab-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .lab-row label { min-width: 84px; }
 .lab-row input[type='range'] { flex: 1; min-width: 90px; }
 .lab-row .v { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-row select, .lab-row input[type='text'] { flex: 1; min-width: 0; }
-.lab-readout { white-space: pre-wrap; font-family: var(--mono, ui-monospace, monospace); font-size: 11px; color: var(--text); margin: 0; }
+.lab-readout { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink); margin: 0; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }
 .bar[hidden] { display: none; }

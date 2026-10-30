@@ -130,6 +130,18 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(Math.abs(rate - expected) / expected).toBeLessThan(e.within);
       return;
     }
+    case 'turns': {
+      const v = trace.vel.get(e.body)!;
+      const a = v[0], b = v.at(-1)!;
+      const deg = (Math.acos(Math.max(-1, Math.min(1, dot3(a, b) / (len3(a) * len3(b))))) * 180) / Math.PI;
+      expect(deg).toBeGreaterThanOrEqual(e.atLeast);
+      return;
+    }
+    case 'left': {
+      expect(world.anomaly(e.anomaly)!.faded).toBe(true);
+      expect(world.events.some((x) => x.type === 'anomaly_left' && x.refs.anomalyId === e.anomaly)).toBe(true);
+      return;
+    }
   }
 }
 
