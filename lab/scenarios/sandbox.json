@@ -1,6 +1,6 @@
 {
   "name": "sandbox",
-  "note": "One of every object on a ring, at rest, under the sector's own laws, with the fleet in the middle. A place to try things.",
+  "note": "One of every object on a ring, at rest, under the sector's own laws, with one of every ship in the middle. A place to try things.",
   "laws": { "G": 1, "massScale": 0.15, "c": null },
   "anomalies": [
     { "id": "an-1", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [400, 0, 0] },
@@ -18,7 +18,9 @@
     { "id": "ps-1", "kind": "parallax_scout", "name": "Parallax Scout A", "pos": [20, 2, 14] },
     { "id": "ps-2", "kind": "parallax_scout", "name": "Parallax Scout B", "pos": [-20, 2, 14] },
     { "id": "fp-1", "kind": "flow_probe", "pos": [0, 5, -18] },
-    { "id": "anc-1", "kind": "anchor", "pos": [0, -4, 32] }
+    { "id": "anc-1", "kind": "anchor", "pos": [0, -4, 32] },
+    { "id": "tnd-1", "kind": "tender", "pos": [0, 6, -40] },
+    { "id": "gm-1", "kind": "gravimeter", "pos": [18, -6, -30] }
   ],
   "ticks": 300
 }

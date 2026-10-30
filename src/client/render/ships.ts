@@ -189,7 +189,9 @@ export class ShipLayer {
   }
 
   update(units: InterpUnit[], selection: Set<string>, camera: THREE.Camera, dt: number, time: number): void {
+    const seen = new Set<string>();
     for (const u of units) {
+      seen.add(u.id);
       const v = this.ships.get(u.id) ?? this.create(u);
       v.root.position.set(u.ipos[0], u.ipos[1], u.ipos[2]);
       tmp.set(u.ipos[0] + u.iforward[0], u.ipos[1] + u.iforward[1], u.ipos[2] + u.iforward[2]);
@@ -204,6 +206,12 @@ export class ShipLayer {
         v.ring.quaternion.copy(camera.quaternion);
       }
       v.trail.update(v.root.position, speed > 0.5, dt);
+    }
+    // A ship no longer in the world (a lab world loaded or edited) takes its model with it.
+    for (const [id, v] of this.ships) {
+      if (seen.has(id)) continue;
+      this.group.remove(v.root, v.ring, v.trail.line);
+      this.ships.delete(id);
     }
   }
 }

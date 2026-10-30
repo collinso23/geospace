@@ -48,7 +48,7 @@ Editing (add, remove, orbit) rebuilds the world from things as they stand, so th
 
 | Scenario | What it shows | Tested |
 |---|---|---|
-| `sandbox` | One of every object at rest, the fleet in the middle, the sector's own laws. The two chaotic flows are the heavyweights. | runs clean |
+| `sandbox` | One of every object at rest, one of every ship in the middle, the sector's own laws. The two chaotic flows are the heavyweights. | runs clean |
 | `two-body-orbit` | A tesseract and a simplex on a circular orbit about their shared centre. | period within 2% of Kepler's third law |
 | `tides` | Four specks fall toward a heavy 24-cell: along the line they stretch apart, across it they squeeze. | both by at least 2 units |
 | `slingshot` | A speck flies past a heavy mass above escape speed and leaves turned about 80°. | turns at least 75° |
