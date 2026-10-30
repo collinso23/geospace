@@ -23,6 +23,9 @@ export interface AnomalyDef {
   size?: number;
   /** Seconds of the object's own motion before the sector begins: where in its turning or flowing this sighting starts. */
   phase?: number;
+  /** Hand-placed sightings (lab scenarios, tests): how it is moving at the start, and how long its clock lasts. */
+  vel?: Vec3;
+  life?: number;
 }
 
 export type StructureShape =
@@ -57,6 +60,8 @@ export interface AnomalyModel {
    * damped flow's rises and falls. What it weighs follows from this (physics.ts anomalyMass).
    */
   energy(): number;
+  /** How each of its parts moves, in its own units per game second (rigid shapes: the Spin preview). */
+  partVelocities?(): number[][];
 }
 
 export interface GeneratorReveal {

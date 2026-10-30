@@ -1,0 +1,18 @@
+{
+  "name": "tides",
+  "note": "Four specks fall from rest toward a heavy 24-cell: the pair along the line to it stretches, the pair across it squeezes.",
+  "laws": { "G": 1, "massScale": 50, "c": null },
+  "anomalies": [
+    { "id": "an-m", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [0, 0, 0] },
+    { "id": "an-a", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 1, "size": 0.5, "pos": [300, 0, 0] },
+    { "id": "an-b", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 1, "size": 0.5, "pos": [340, 0, 0] },
+    { "id": "an-c", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 1, "size": 0.5, "pos": [320, 0, -20] },
+    { "id": "an-d", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 1, "size": 0.5, "pos": [320, 0, 20] }
+  ],
+  "units": [],
+  "ticks": 300,
+  "expect": [
+    { "type": "separation", "a": "an-a", "b": "an-b", "change": "grows", "by": 2 },
+    { "type": "separation", "a": "an-c", "b": "an-d", "change": "shrinks", "by": 2 }
+  ]
+}

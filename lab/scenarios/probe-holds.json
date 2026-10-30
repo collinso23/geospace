@@ -1,0 +1,10 @@
+{
+  "name": "probe-holds",
+  "note": "A Flow Probe works a chaotic flow under the sector's own laws: the pull at its station is well within its engines.",
+  "laws": { "G": 1, "massScale": 0.083, "c": null },
+  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 120] }],
+  "units": [{ "id": "fp-1", "kind": "flow_probe", "pos": [0, 0, 0] }],
+  "commands": [{ "tick": 1, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an-a" } }],
+  "ticks": 600,
+  "expect": [{ "type": "reading", "anomaly": "an-a", "slot": "dynamics", "grade": "good", "noReason": "pulled off station" }]
+}

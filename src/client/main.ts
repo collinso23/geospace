@@ -13,6 +13,9 @@ import { Tooltips } from './ui/framework/tooltips';
 import { Hud } from './ui/hud';
 import './style.css';
 
+/** The force lab: the dev server only, with ?lab in the address. A lab world is never saved. */
+const LAB = import.meta.env.DEV && new URLSearchParams(location.search).has('lab');
+
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const transport = new WorkerTransport();
 const store = new ClientStore();
@@ -54,7 +57,7 @@ const controls = new Controls(canvas, view, store, {
     hud.toast(`Camera moment #${n} marked and saved for debugging.`);
   },
 });
-hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed, say: (text) => companion.say(text) });
+hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB });
 const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(hud.lens.body, store, hud.lens.frame);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
@@ -70,7 +73,7 @@ interface DevResume {
 }
 const RESUME_KEY = 'geometrica.dev.resume';
 let resume: DevResume | null = null;
-if (import.meta.hot) {
+if (import.meta.hot && !LAB) {
   try {
     const raw = sessionStorage.getItem(RESUME_KEY);
     sessionStorage.removeItem(RESUME_KEY);
@@ -114,7 +117,9 @@ store.on((e) => {
   if (e.type !== 'resync') return;
   // Control groups survive reloads and loaded saves; a new world starts without any.
   const tick = store.latest?.tick ?? 0;
-  if (tick > 0) controls.groups.load(store.sectorId);
+  if (LAB) {
+    // Nothing a lab world does is kept: not even control groups.
+  } else if (tick > 0) controls.groups.load(store.sectorId);
   else if (!resume) controls.groups.clear(store.sectorId);
   if (resume && tick > 0) {
     const c = resume.cam;
@@ -133,6 +138,8 @@ store.on((e) => {
 
 transport.onMessage((m) => store.apply(m));
 send({ kind: 'hello' });
+// Loaded only in the lab: a built game doesn't contain it.
+if (LAB) void import('./lab/lab').then((m) => m.startLab({ send, onMessage: (cb) => transport.onMessage(cb), store, view, hud, controls, setSpeed }));
 if (resume) {
   send({ kind: 'load', save: resume.save });
   // A world from older rules can't be replayed: the fresh world from 'hello' stays, and says so.

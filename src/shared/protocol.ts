@@ -2,6 +2,8 @@
 // simulation. Everything here is player-visible by construction: hidden anomaly specs
 // never appear in a ServerMessage until a Discovery reveals them.
 
+import type { LabOp, LabState } from './lab';
+
 export type Vec3 = [number, number, number];
 
 export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor';
@@ -387,7 +389,9 @@ export type ClientMessage =
   | { kind: 'setSpeed'; speed: number }
   | { kind: 'requestSave' }
   | { kind: 'load'; save: SaveFile }
-  | { kind: 'newGame' };
+  | { kind: 'newGame' }
+  /** Dev only: the force lab. */
+  | { kind: 'lab'; op: LabOp };
 
 export type ServerMessage =
   | {
@@ -407,6 +411,8 @@ export type ServerMessage =
   | { kind: 'fieldNote'; note: FieldNote }
   | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string }
   | { kind: 'save'; save: SaveFile }
+  /** Dev only: the force lab's view of the truth. */
+  | { kind: 'labState'; state: LabState }
   | {
       kind: 'resync';
       snapshot: Snapshot;

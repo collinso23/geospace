@@ -106,6 +106,8 @@ export interface HudDeps {
   setSpeed(speed: number): void;
   /** Say a line in the Lens. */
   say?(text: string): void;
+  /** The force lab: nothing is saved automatically. */
+  lab?: boolean;
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -263,10 +265,11 @@ export class Hud {
       if (e.type === 'welcome') this.sector.textContent = deps.store.sectorName;
       if (e.type === 'discovery') this.toast(`${e.discovery.designation} classified — ${e.discovery.name}`, 'discovery');
     });
-    setInterval(() => {
-      this.pendingSave = 'auto';
-      deps.send({ kind: 'requestSave' });
-    }, 60_000);
+    if (!deps.lab)
+      setInterval(() => {
+        this.pendingSave = 'auto';
+        deps.send({ kind: 'requestSave' });
+      }, 60_000);
   }
 
   // ---------------------------------------------------------------- per frame

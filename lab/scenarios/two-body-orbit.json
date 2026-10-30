@@ -1,0 +1,12 @@
+{
+  "name": "two-body-orbit",
+  "note": "A heavy tesseract and a simplex on a circular orbit about their shared centre. Kepler's third law sets the period.",
+  "laws": { "G": 1, "massScale": 50, "c": null },
+  "anomalies": [
+    { "id": "an-t", "generator": "tesseract", "params": { "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0], "vel": [0, 0, -6.264] },
+    { "id": "an-s", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [200, 0, 0], "vel": [0, 0, 7.087] }
+  ],
+  "units": [],
+  "ticks": 1200,
+  "expect": [{ "type": "kepler", "body": "an-s", "around": "an-t", "within": 0.02 }]
+}

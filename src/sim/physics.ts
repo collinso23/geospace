@@ -1,5 +1,5 @@
 import type { Vec3 } from '../shared/protocol';
-import { add3, scale3 } from './math/vec';
+import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
 
 /**
  * Real vacuum physics, Newtonian for now: everything with mass pulls everything else, bodies
@@ -26,7 +26,11 @@ export interface Body {
   mass: number;
   /** Inside this the body's pull falls toward its centre (a uniform ball). */
   radius: number;
+  /** Its angular momentum, for the Spin preview (rigid shapes, finite light speed only). */
+  spin?: Vec3;
 }
+
+const relativity = (laws: Laws) => Number.isFinite(laws.c) && laws.c > 0;
 
 /**
  * Gravity at a point from every body except `excludeId`: G·M/r² toward each. Inside a body
@@ -34,9 +38,15 @@ export interface Body {
  * continuous at the surface and zero at the centre. Bodies farther than `cutoff` are skipped
  * (Infinity in a sector; a chunked world will need a finite one).
  */
-export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string, cutoff = Infinity): Vec3 {
+export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string, cutoff = Infinity, vel?: Vec3): Vec3 {
   if (laws.G === 0) return [0, 0, 0];
   let ax = 0, ay = 0, az = 0;
+  if (vel && relativity(laws)) {
+    const s = spinPull(pos, vel, bodies, laws, excludeId);
+    ax += s[0];
+    ay += s[1];
+    az += s[2];
+  }
   for (const b of bodies) {
     if (b.id === excludeId || b.mass === 0) continue;
     const dx = b.pos[0] - pos[0], dy = b.pos[1] - pos[1], dz = b.pos[2] - pos[2];
@@ -50,6 +60,28 @@ export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excludeI
     az += k * dz;
   }
   return [ax, ay, az];
+}
+
+/**
+ * The Spin preview (frame-dragging; finite light speed only): a spinning mass drags moving things
+ * sideways. The Lense–Thirring acceleration of general relativity's weak-field limit, as used in
+ * satellite geodesy (IERS Conventions 2010, eq. 10.12 with γ = 1):
+ *   a = (2G / (c² r³)) · [ (3/r²)(r × v)(r · J) + v × J ]
+ * with r from the spinning body, v relative to it and J its angular momentum. It turns an
+ * orbit's plane about J at 2GJ / (c² a³) (tested in lab/scenarios/lense-thirring.json).
+ */
+export function spinPull(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string): Vec3 {
+  let out: Vec3 = [0, 0, 0];
+  for (const b of bodies) {
+    if (b.id === excludeId || !b.spin) continue;
+    const r = sub3(pos, b.pos);
+    const d = Math.max(len3(r), b.radius);
+    const v = sub3(vel, b.vel);
+    const k = (2 * laws.G) / (laws.c * laws.c * d * d * d);
+    const term = add3(scale3(cross3(r, v), (3 * dot3(r, b.spin)) / (d * d)), cross3(v, b.spin));
+    out = add3(out, scale3(term, k));
+  }
+  return out;
 }
 
 /**
@@ -76,12 +108,24 @@ export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excl
 export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number): void {
   const all = [...bodies, ...sources];
   const kick = (h: number) => {
-    const a = bodies.map((b) => accelAt(b.pos, all, laws, b.id));
+    const a = bodies.map((b) => accelAt(b.pos, all, laws, b.id, Infinity, b.vel));
     bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
   };
   kick(dt / 2);
   for (const b of bodies) b.pos = add3(b.pos, scale3(b.vel, dt));
   kick(dt / 2);
+}
+
+/**
+ * How fast a clock runs here, against one far away and at rest (finite light speed only; 1
+ * otherwise): deep in a gravity well and moving fast, time passes slower. The weak-field form
+ * √(1 − 2Φ/c² − v²/c²), floored at 5% so a clock never stops.
+ */
+export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string): number {
+  if (!relativity(laws)) return 1;
+  const c2 = laws.c * laws.c;
+  const phi = potentialAt(pos, bodies, laws, excludeId);
+  return Math.sqrt(Math.max(0.0025, 1 - (2 * phi) / c2 - dot3(vel, vel) / c2));
 }
 
 /**

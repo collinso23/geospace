@@ -1,0 +1,160 @@
+// Every force-lab scenario (lab/scenarios/*.json) runs here as a test: deterministic, finite,
+// and each of its stated expectations met. Saving a scenario in the lab adds a test.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { Expectation, Scenario } from '../src/shared/lab';
+import { cross3, dist3, dot3, len3, scale3, sub3 } from '../src/sim/math/vec';
+import { scenarioSector } from '../src/sim/scenario';
+import { World } from '../src/sim/world';
+import type { Vec3 } from '../src/shared/protocol';
+
+const DIR = path.resolve(__dirname, '../lab/scenarios');
+const scenarios: Scenario[] = fs
+  .readdirSync(DIR)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')) as Scenario);
+
+interface Trace {
+  pos: Map<string, Vec3[]>;
+  vel: Map<string, Vec3[]>;
+  life: Map<string, number[]>;
+}
+
+function run(s: Scenario): { world: World; start: World; trace: Trace } {
+  const world = new World(scenarioSector(s));
+  const start = new World(scenarioSector(s));
+  const trace: Trace = { pos: new Map(), vel: new Map(), life: new Map() };
+  const note = () => {
+    for (const a of world.anomalies) {
+      if (!trace.pos.has(a.def.id)) trace.pos.set(a.def.id, []), trace.vel.set(a.def.id, []), trace.life.set(a.def.id, []);
+      trace.pos.get(a.def.id)!.push([...a.pos] as Vec3);
+      trace.vel.get(a.def.id)!.push([...a.vel] as Vec3);
+      trace.life.get(a.def.id)!.push(a.life);
+    }
+  };
+  note();
+  for (let t = 0; t < (s.ticks ?? 300); t++) {
+    for (const c of s.commands ?? []) if (c.tick === t) expect(world.submit(c.command).ok).toBe(true);
+    world.step();
+    note();
+  }
+  return { world, start, trace };
+}
+
+const G = (w: World) => w.laws.G;
+const mass = (w: World, id: string) => w.anomaly(id)!.mass;
+
+function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
+  const { world, start, trace } = r;
+  switch (e.type) {
+    case 'kepler': {
+      // Kepler's third law for two bodies, with the orbit's size from its energy (vis-viva).
+      const p = trace.pos, v = trace.vel;
+      const M = G(world) * (mass(start, e.body) + mass(start, e.around));
+      const r0 = sub3(p.get(e.body)![0], p.get(e.around)![0]);
+      const v0 = sub3(v.get(e.body)![0], v.get(e.around)![0]);
+      const a = 1 / (2 / len3(r0) - dot3(v0, v0) / M);
+      const expected = 2 * Math.PI * Math.sqrt((a * a * a) / M);
+      // The time to sweep a full turn about the other body.
+      let swept = 0;
+      let seconds = 0;
+      const rel = p.get(e.body)!.map((x, i) => sub3(x, p.get(e.around)![i]));
+      const n = cross3(rel[0], v0);
+      for (let i = 1; i < rel.length && swept < 2 * Math.PI; i++) {
+        const c = cross3(rel[i - 1], rel[i]);
+        swept += Math.sign(dot3(c, n)) * Math.atan2(len3(c), dot3(rel[i - 1], rel[i]));
+        seconds = i * 0.1;
+      }
+      expect(swept, 'the run is long enough for a full orbit').toBeGreaterThanOrEqual(2 * Math.PI);
+      expect(Math.abs(seconds - expected) / expected).toBeLessThan(e.within);
+      return;
+    }
+    case 'reading': {
+      const slot = world.anomaly(e.anomaly)!.evidence[e.slot];
+      expect(slot, `a ${e.slot} reading of ${e.anomaly}`).toBeDefined();
+      expect(slot!.grade).toBe(e.grade);
+      if (e.reason) expect(slot!.reasons.some((x) => x.includes(e.reason!))).toBe(true);
+      if (e.noReason) expect(slot!.reasons.some((x) => x.includes(e.noReason!))).toBe(false);
+      return;
+    }
+    case 'separation': {
+      const p = trace.pos;
+      const d0 = dist3(p.get(e.a)![0], p.get(e.b)![0]);
+      const d1 = dist3(p.get(e.a)!.at(-1)!, p.get(e.b)!.at(-1)!);
+      if (e.change === 'grows') expect(d1).toBeGreaterThan(d0 + e.by);
+      else expect(d1).toBeLessThan(d0 - e.by);
+      return;
+    }
+    case 'clockRate': {
+      // Beside one heavy mass, at rest: √(1 − 2GM/(rc²)). The clock drains its own seconds.
+      const l = trace.life.get(e.anomaly)!;
+      const measured = (l[0] - l[1]) / 0.1;
+      const rr = dist3(start.anomaly(e.anomaly)!.pos, start.anomaly(e.around)!.pos);
+      const c = s.laws.c!;
+      const others = start.anomalies.filter((a) => a.def.id !== e.anomaly && a.def.id !== e.around);
+      const phiOthers = others.reduce((sum, a) => sum + (G(start) * a.mass) / dist3(a.pos, start.anomaly(e.anomaly)!.pos), 0);
+      const expected = Math.sqrt(1 - (2 * (G(start) * mass(start, e.around) / rr + phiOthers)) / (c * c));
+      expect(Math.abs(measured - expected)).toBeLessThan(e.within);
+      return;
+    }
+    case 'nodePrecession': {
+      // The orbit's plane (its angular momentum h) turns about the spin J at 2GJ/(c²a³).
+      const p = trace.pos, v = trace.vel;
+      const J = world.anomaly(e.around)!.spin!;
+      const jHat = scale3(J, 1 / len3(J));
+      const h = (i: number) => cross3(sub3(p.get(e.body)![i], p.get(e.around)![i]), sub3(v.get(e.body)![i], v.get(e.around)![i]));
+      // Angle of h's part across J, in a fixed frame across J.
+      const ex = (() => {
+        const t: Vec3 = Math.abs(jHat[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+        const x = sub3(t, scale3(jHat, dot3(t, jHat)));
+        return scale3(x, 1 / len3(x));
+      })();
+      const ey = cross3(jHat, ex);
+      const angle = (i: number) => Math.atan2(dot3(h(i), ey), dot3(h(i), ex));
+      const n = p.get(e.body)!.length - 1;
+      let turned = 0;
+      for (let i = 1; i <= n; i++) {
+        let d = angle(i) - angle(i - 1);
+        if (d > Math.PI) d -= 2 * Math.PI;
+        if (d < -Math.PI) d += 2 * Math.PI;
+        turned += d;
+      }
+      const rate = turned / (n * 0.1);
+      const a = len3(sub3(p.get(e.body)![0], p.get(e.around)![0]));
+      const c = s.laws.c!;
+      const expected = (2 * G(world) * len3(J)) / (c * c * a * a * a);
+      // Same sense as the spin, and the textbook size.
+      expect(rate).toBeGreaterThan(0);
+      expect(Math.abs(rate - expected) / expected).toBeLessThan(e.within);
+      return;
+    }
+  }
+}
+
+describe('force lab scenarios', () => {
+  it('there are scenarios', () => expect(scenarios.length).toBeGreaterThan(0));
+  for (const s of scenarios) {
+    describe(s.name, () => {
+      const r = run(s);
+      it('is deterministic and finite', () => {
+        const again = run(s);
+        for (const a of r.world.anomalies) {
+          expect(a.pos.every(Number.isFinite)).toBe(true);
+          expect(again.world.anomaly(a.def.id)!.pos).toEqual(a.pos);
+        }
+        for (const u of r.world.units) expect(u.pos.every(Number.isFinite)).toBe(true);
+      });
+      for (const [i, e] of (s.expect ?? []).entries()) it(`expectation ${i + 1}: ${e.type}`, () => check(e, s, r));
+    });
+  }
+});
+
+describe('the relativity preview leaves the game alone', () => {
+  it('with no light speed, clocks and work run exactly as before', () => {
+    const s = scenarios.find((x) => x.name === 'probe-holds')!;
+    const w = new World(scenarioSector(s));
+    expect(w.properRate([0, 0, 0], [10, 0, 0])).toBe(1);
+  });
+});

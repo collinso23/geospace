@@ -25,7 +25,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, accelAt, anomalyMass, stepFree, type Body, type Laws } from './physics';
+import { NO_GRAVITY, accelAt, anomalyMass, clockRate as relativeClock, stepFree, type Body, type Laws } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -42,7 +42,7 @@ import {
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
-import { add3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
+import { add3, cross3, dist3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { ANCHOR, CALIBRATE_SECONDS, OFF_STATION, UNIT_STATS, brake, restPoint, steer, type Order, type Unit } from './units';
 
@@ -69,7 +69,7 @@ export interface SectorDef {
   seed: string;
   /** Playable radius around the origin. */
   radius: number;
-  units: { id: string; kind: UnitKind; name: string; pos: Vec3 }[];
+  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3 }[];
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
   landmarks: Landmark[];
@@ -77,6 +77,8 @@ export interface SectorDef {
   life?: SectorLife;
   /** Its physics (absent: no gravity, as in the test fixtures). */
   laws?: Laws;
+  /** The force lab: every sighting is found from the start, wherever the ships are. */
+  revealAll?: boolean;
 }
 
 export interface AnomalyRuntime {
@@ -88,6 +90,10 @@ export interface AnomalyRuntime {
   vel: Vec3;
   /** Hidden: what it weighs now (constant, or rising and falling for a chaotic flow). */
   mass: number;
+  /** Spin preview only (finite light speed): a rigid shape's angular momentum in our space. */
+  spin?: Vec3;
+  /** Hidden: how it sits in our space (n × 3, orthonormal columns), for its spin. Drawn when first needed. */
+  orientation?: number[][];
   /** Seconds of its own clock left, and what it began with (Infinity: it lasts). */
   life: number;
   lifeMax: number;
@@ -154,8 +160,8 @@ export class World {
   readonly fieldNotes: FieldNote[] = [];
   /** Sightings the player found that have faded since. */
   readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
-  /** The sector's physics. */
-  readonly laws: Laws;
+  /** The sector's physics (the force lab changes it live). */
+  laws: Laws;
   /** Where new sightings come from (sectors with a life), and when the next is due. */
   private readonly source: SightingSource | null;
   private waiting: Omit<AnomalyDef, 'pos'> | null = null;
@@ -176,12 +182,12 @@ export class World {
       kind: u.kind,
       name: u.name,
       pos: [...u.pos] as Vec3,
-      vel: [0, 0, 0] as Vec3,
+      vel: [...(u.vel ?? [0, 0, 0])] as Vec3,
       forward: [0, 0, 1] as Vec3,
       order: null,
       ...(u.kind === 'anchor' ? { charge: 1 } : {}),
     }));
-    this.anomalies = sector.anomalies.map((def) => this.runtime(def, Infinity, [0, 0, 0]));
+    this.anomalies = sector.anomalies.map((def) => this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3));
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.source = sector.life ? new SightingSource(seed, sector.life.catalog) : null;
     if (sector.life) {
@@ -480,7 +486,8 @@ export class World {
       if (an.faded) continue;
       an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id));
       if (!Number.isFinite(an.life)) continue;
-      an.life = Math.max(0, an.life - TICK_DT * an.rate);
+      // Deep in a well or moving fast, its own clock runs slower still (finite light speed only).
+      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, an.def.id));
       if (an.detected && !an.fadingWarned && an.life < FADING_BELOW * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
@@ -498,6 +505,7 @@ export class World {
   private moveSightings(): void {
     const live = this.anomalies.filter((a) => !a.faded);
     for (const an of live) an.mass = anomalyMass(an.model.energy(), an.def.size ?? an.def.radius, this.laws);
+    for (const an of live) an.spin = Number.isFinite(this.laws.c) ? this.spinOf(an) : undefined;
     const bodies = this.sightingBodies();
     // Ships pull on sightings too: slightly, unless one is built heavy.
     stepFree(bodies, this.unitBodies(), this.laws, TICK_DT);
@@ -509,12 +517,37 @@ export class World {
   }
 
   /** Live sightings as bodies (copies: moving one doesn't move the sighting). */
-  private sightingBodies(): Body[] {
-    return this.anomalies.filter((a) => !a.faded).map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius }));
+  sightingBodies(): Body[] {
+    return this.anomalies
+      .filter((a) => !a.faded)
+      .map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, ...(an.spin ? { spin: an.spin } : {}) }));
   }
 
-  private unitBodies(): Body[] {
+  unitBodies(): Body[] {
     return this.units.map((u) => ({ id: u.id, pos: u.pos, vel: u.vel, mass: UNIT_STATS[u.kind].mass, radius: UNIT_STATS[u.kind].radius }));
+  }
+
+  /**
+   * Spin preview: a rigid shape's angular momentum in our space, from its parts' motion seen
+   * through its fixed hidden orientation (its shadow's spin), times what it weighs.
+   */
+  private spinOf(an: AnomalyRuntime): Vec3 | undefined {
+    const m = an.model;
+    if (!m.partVelocities) return undefined;
+    an.orientation ??= randomOrthonormalColumns(m.n, 3, forkRng(this.seed, 'orient/' + an.def.id));
+    const q = an.orientation;
+    const to3 = (p: number[]): Vec3 => [0, 1, 2].map((k) => p.reduce((s, x, j) => s + x * q[j][k], 0)) as Vec3;
+    const size = (an.def.size ?? an.def.radius) / m.scale;
+    const parts = m.parts(), vels = m.partVelocities();
+    let j: Vec3 = [0, 0, 0];
+    parts.forEach((p, i) => (j = add3(j, cross3(to3(subN(p, m.center)), to3(vels[i])))));
+    return scale3(j, (an.mass * size * size) / parts.length);
+  }
+
+  /** How fast a clock at rest here, moving so, runs (1 unless light speed is finite: the lab's preview). */
+  properRate(pos: Vec3, vel: Vec3, excludeId?: string): number {
+    if (!Number.isFinite(this.laws.c)) return 1;
+    return relativeClock(pos, vel, [...this.sightingBodies(), ...this.unitBodies()], this.laws, excludeId);
   }
 
   /** Its clock ran out, or it left the sector: gone from space. Work on it stops; the logbook keeps what was learned. */
@@ -596,8 +629,10 @@ export class World {
   private updateUnit(u: Unit, bodies: readonly Body[]): void {
     const dt = TICK_DT;
     const o = u.order;
-    // The pull here, from every sighting and every other ship.
-    const g = accelAt(u.pos, bodies, this.laws, u.id);
+    // The pull here, from every sighting and every other ship (and a spinning one's drag, in the preview).
+    const g = accelAt(u.pos, bodies, this.laws, u.id, Infinity, u.vel);
+    // The ship's own clock: its work takes longer deep in a well (finite light speed only).
+    const tick = this.properRate(u.pos, u.vel, u.id);
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
@@ -663,7 +698,7 @@ export class World {
         o.watchFrom = po.watchFrom = this.tick;
       }
       if (o.phase === 'calibrating') {
-        o.ticks++;
+        o.ticks += tick;
         po.ticks = o.ticks;
         if (o.ticks >= Math.round(CALIBRATE_SECONDS * TICK_HZ)) {
           o.phase = po.phase = 'live';
@@ -676,7 +711,7 @@ export class World {
       }
       return;
     }
-    o.ticks++;
+    o.ticks += tick;
     if (o.type === 'probe') {
       const p = an.model.observable();
       o.series.push(round((p[0] - an.model.center[0]) / an.model.scale, 4));
@@ -888,18 +923,29 @@ export class World {
     if (r.tier === 'confirmed') this.fileConfirmed(an);
   }
 
+  private found(an: AnomalyRuntime, by: Unit | null): void {
+    an.detected = true;
+    an.foundOrder = this.foundCount++;
+    an.designation = designationFor(an.foundOrder);
+    this.logbook.add(an.def.id);
+    this.log.push({ tick: this.tick, type: 'detected', data: { anomaly: an.def.id, by: by?.id ?? null } });
+    this.emit('anomaly_detected', by ? `${by.name} resolved a contact: ${an.designation}.` : `Lab: ${an.designation} placed.`, {
+      unitIds: by ? [by.id] : [],
+      anomalyId: an.def.id,
+    });
+  }
+
   private detect(): void {
     for (const an of this.anomalies) {
       if (an.detected || an.faded) continue;
+      if (this.sector.revealAll) {
+        this.found(an, null);
+        continue;
+      }
       for (const u of this.units) {
         const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (surface <= UNIT_STATS[u.kind].detectRange) {
-          an.detected = true;
-          an.foundOrder = this.foundCount++;
-          an.designation = designationFor(an.foundOrder);
-          this.logbook.add(an.def.id);
-          this.log.push({ tick: this.tick, type: 'detected', data: { anomaly: an.def.id, by: u.id } });
-          this.emit('anomaly_detected', `${u.name} resolved a contact: ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+          this.found(an, u);
           break;
         }
         const faint = UNIT_STATS[u.kind].faintRange;

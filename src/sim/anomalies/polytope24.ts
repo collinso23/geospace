@@ -99,6 +99,11 @@ export class RegularPolytope implements AnomalyModel {
     return this.spin;
   }
 
+  partVelocities(): number[][] {
+    const w1 = this.omega1, w2 = this.omega2;
+    return this.vertices().map(([x, y, z, w]) => [-w1 * y, w1 * x, -w2 * w, w2 * z]);
+  }
+
   private vertices(): number[][] {
     const c1 = Math.cos(this.theta1), s1 = Math.sin(this.theta1);
     const c2 = Math.cos(this.theta2), s2 = Math.sin(this.theta2);

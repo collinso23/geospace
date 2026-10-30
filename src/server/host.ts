@@ -2,6 +2,7 @@ import { SECTOR_01 } from '../content/sector01';
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
 import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
+import { runLabOp } from '../sim/labView';
 import { replay } from '../sim/session';
 import { buildSnapshot } from '../sim/visibility';
 import { World, type SectorDef } from '../sim/world';
@@ -76,6 +77,23 @@ export class GameHost {
         this.world = new World(this.sector);
         this.acc = 0;
         this.resync();
+        return;
+      case 'lab':
+        // The force lab exists only on the dev server: a built game drops all of it.
+        if (import.meta.env.DEV)
+          runLabOp(msg.op, {
+            world: () => this.world,
+            setWorld: (w) => {
+              this.world = w;
+              this.acc = 0;
+            },
+            send: this.send,
+            restart: () => {
+              this.welcome();
+              this.resync();
+            },
+            snapshot: () => this.sendSnapshot(),
+          });
         return;
     }
   }

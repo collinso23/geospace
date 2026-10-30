@@ -1,0 +1,94 @@
+import type { LabBody, LabOp, LabState } from '../shared/lab';
+import type { ServerMessage, Vec3 } from '../shared/protocol';
+import { accelAt, clockRate, stepFree, type Body } from './physics';
+import { lawsOf, scenarioLaws, scenarioSector } from './scenario';
+import { UNIT_STATS } from './units';
+import { World } from './world';
+
+/** What the lab needs from the host it runs in. */
+export interface LabHost {
+  world(): World;
+  setWorld(w: World): void;
+  send(m: ServerMessage): void;
+  /** Tell the client a new world began (welcome and resync). */
+  restart(): void;
+  snapshot(): void;
+}
+
+/** One force-lab request (dev server only). */
+export function runLabOp(op: LabOp, host: LabHost): void {
+  switch (op.type) {
+    case 'load':
+      try {
+        const w = new World(scenarioSector(op.scenario));
+        w.step(); // places and finds everything
+        host.setWorld(w);
+        host.restart();
+      } catch (e) {
+        host.send({ kind: 'commandResult', ok: false, error: `scenario: ${(e as Error).message}` });
+      }
+      return;
+    case 'laws': {
+      const w = host.world();
+      const now = w.laws;
+      w.laws = lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c });
+      return;
+    }
+    case 'step': {
+      const w = host.world();
+      for (let i = 0; i < (op.ticks ?? 1); i++) w.step();
+      for (const m of w.drainOutbox()) host.send(m);
+      host.snapshot();
+      return;
+    }
+    case 'state':
+      host.send({ kind: 'labState', state: buildLabState(host.world(), op) });
+      return;
+  }
+}
+
+/** The force lab's view: the hidden truth about every body, the field of pulls, free-fall paths. Dev only. */
+export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }>): LabState {
+  const bodies: Body[] = [...world.sightingBodies(), ...world.unitBodies()];
+  const laws = world.laws;
+  const out: LabBody[] = bodies.map((b) => {
+    const an = world.anomaly(b.id);
+    const u = an ? undefined : world.unit(b.id);
+    return {
+      id: b.id,
+      kind: an ? 'anomaly' : u!.kind,
+      label: an ? an.designation : u!.name,
+      ...(an ? { generator: an.def.generator } : {}),
+      mass: b.mass,
+      radius: b.radius,
+      pos: b.pos,
+      vel: b.vel,
+      pull: accelAt(b.pos, bodies, laws, b.id, Infinity, b.vel),
+      ...(u ? { strain: u.strain ?? 0 } : {}),
+      clockRate: clockRate(b.pos, b.vel, bodies, laws, b.id),
+      ...(b.spin ? { spin: b.spin } : {}),
+    };
+  });
+  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), bodies: out };
+  if (op.field) {
+    const { center, half, n } = op.field;
+    const vectors: number[] = [];
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const p: Vec3 = [center[0] - half + (2 * half * j) / (n - 1), center[1], center[2] - half + (2 * half * i) / (n - 1)];
+        vectors.push(...accelAt(p, bodies, laws));
+      }
+    state.field = { center, half, n, vectors };
+  }
+  if (op.paths) {
+    // Everything coasting with engines off, sampled once a second.
+    const free: Body[] = bodies.map((b) => ({ ...b, pos: [...b.pos] as Vec3, vel: [...b.vel] as Vec3, mass: world.unit(b.id) ? UNIT_STATS[world.unit(b.id)!.kind].mass : b.mass }));
+    const paths = free.map((b) => ({ id: b.id, points: [...b.pos] }));
+    for (let s = 0; s < op.paths; s++) {
+      for (let k = 0; k < 10; k++) stepFree(free, [], laws, 0.1);
+      free.forEach((b, i) => paths[i].points.push(...b.pos));
+    }
+    state.paths = paths;
+  }
+  return state;
+}
