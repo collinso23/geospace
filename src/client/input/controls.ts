@@ -94,7 +94,6 @@ export class Controls {
     unitIds: [string, string];
     base: ViewAngles;
     view: ViewAngles;
-    center: Vec3;
     radius: number;
   } | null = null;
   private down: Press | null = null;
@@ -245,11 +244,12 @@ export class Controls {
     this.box.style.display = 'none';
   }
 
-  /** Ghost stations shown while dragging a pair to a new view. */
+  /** Ghost stations shown while dragging a pair to a new view. They ride with the sighting as it drifts. */
   get viewGhost(): { center: Vec3; stations: [Vec3, Vec3] } | null {
     const d = this.viewDrag;
-    if (!d) return null;
-    return { center: d.center, stations: pairStations(d.center, d.radius, d.view) };
+    const center = d && this.lastFrame?.anomalies.find((a) => a.id === d.anomalyId)?.pos;
+    if (!d || !center) return null;
+    return { center, stations: pairStations(center, d.radius, d.view) };
   }
 
   /** Move the pair at an anomaly to a view offset from its current one. */
@@ -626,7 +626,7 @@ export class Controls {
       const hit = this.pick(e.clientX, e.clientY);
       const a = hit?.type === 'anomaly' ? this.lastFrame?.anomalies.find((x) => x.id === hit.id) : undefined;
       if (a?.pair) {
-        this.viewDrag = { anomalyId: a.id, unitIds: a.pair.unitIds, base: { ...a.pair.view }, view: { ...a.pair.view }, center: a.pos, radius: a.radius };
+        this.viewDrag = { anomalyId: a.id, unitIds: a.pair.unitIds, base: { ...a.pair.view }, view: { ...a.pair.view }, radius: a.radius };
       }
     }
   }
