@@ -42,6 +42,22 @@ describe('Newtonian gravity', () => {
     expect(potentialAt([20 - 1e-9, 0, 0], m, LAWS)).toBeCloseTo(potentialAt([20 + 1e-9, 0, 0], m, LAWS), 6);
   });
 
+  it('action and reaction: a small body inside a big one pulls it exactly as hard as it is pulled', () => {
+    // A ship-sized body deep inside an anomaly-sized one, both free: their shared centre stays put.
+    const bs = [body('big', [0, 0, 0], [0, 0, 0], 30000, 34), body('ship', [12, 3, 0], [0, 0, 4], 15, 4.5)];
+    const total = 30015;
+    const centre = () => [0, 1, 2].map((k) => (bs[0].mass * bs[0].pos[k] + bs[1].mass * bs[1].pos[k]) / total);
+    const c0 = centre();
+    for (let i = 0; i < 2000; i++) stepFree(bs, [], LAWS, 0.1);
+    const c1 = centre();
+    // The shared centre moves only as the starting momentum says: 15 × 4 / 30015 units a second.
+    const drift = [0, 0, (15 * 4 * 200) / total];
+    for (const k of [0, 1, 2]) expect(Math.abs(c1[k] - c0[k] - drift[k])).toBeLessThan(1e-6);
+    for (const k of [0, 1, 2]) expect(Math.abs(momentum(bs)[k] - 15 * [0, 0, 4][k])).toBeLessThan(1e-6);
+    // The big one barely moves: the ship weighs 1/2000 of it.
+    expect(len3(bs[0].pos)).toBeLessThan(0.5);
+  });
+
   it('a circular orbit keeps Kepler\'s period', () => {
     const M = 20000, r = 150;
     const bs = [body('star', [0, 0, 0], [0, 0, 0], M, 20), body('moon', [r, 0, 0], [0, 0, Math.sqrt(M / r)], 1e-9)];

@@ -1,0 +1,13 @@
+{
+  "name": "climb-out",
+  "note": "The same probe inside the same flow under the sector's own laws: the pull at the surface (about 5 units/s²) is less than its engines can give (9), so it climbs out and flies to its target. The flow is barely moved.",
+  "laws": { "G": 1, "massScale": 0.083, "c": null },
+  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0] }],
+  "units": [{ "id": "fp-1", "kind": "flow_probe", "pos": [10, 0, 0] }],
+  "commands": [{ "tick": 1, "command": { "type": "move", "unitIds": ["fp-1"], "target": [300, 0, 0] } }],
+  "ticks": 400,
+  "expect": [
+    { "type": "separation", "a": "fp-1", "b": "an-a", "change": "grows", "by": 200 },
+    { "type": "stays", "body": "an-a", "within": 2 }
+  ]
+}

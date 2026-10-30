@@ -54,7 +54,11 @@ export type Expectation =
   /** `body`'s heading ends at least this many degrees from where it began (a slingshot). */
   | { type: 'turns'; body: string; atLeast: number }
   /** A sighting coasted out of the sector and is gone. */
-  | { type: 'left'; anomaly: string };
+  | { type: 'left'; anomaly: string }
+  /** Two bodies (ships or anomalies) end no farther apart than this. */
+  | { type: 'near'; a: string; b: string; within: number }
+  /** A body ends no farther than this from where it began. */
+  | { type: 'stays'; body: string; within: number };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }

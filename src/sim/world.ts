@@ -490,7 +490,7 @@ export class World {
       an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id));
       if (!Number.isFinite(an.life)) continue;
       // Deep in a well or moving fast, its own clock runs slower still (finite light speed only).
-      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, an.def.id));
+      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, an.def.id, an.def.radius));
       if (an.detected && !an.fadingWarned && an.life < FADING_BELOW * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
@@ -548,9 +548,9 @@ export class World {
   }
 
   /** How fast a clock at rest here, moving so, runs (1 unless light speed is finite: the lab's preview). */
-  properRate(pos: Vec3, vel: Vec3, excludeId?: string): number {
+  properRate(pos: Vec3, vel: Vec3, excludeId?: string, radius = 0): number {
     if (!Number.isFinite(this.laws.c)) return 1;
-    return relativeClock(pos, vel, [...this.sightingBodies(), ...this.unitBodies()], this.laws, excludeId);
+    return relativeClock(pos, vel, [...this.sightingBodies(), ...this.unitBodies()], this.laws, { exclude: excludeId, radius });
   }
 
   /** Its clock ran out, or it left the sector: gone from space. Work on it stops; the logbook keeps what was learned. */
@@ -633,9 +633,10 @@ export class World {
     const dt = TICK_DT;
     const o = u.order;
     // The pull here, from every sighting and every other ship (and a spinning one's drag, in the preview).
-    const g = accelAt(u.pos, bodies, this.laws, u.id, Infinity, u.vel);
+    const radius = UNIT_STATS[u.kind].radius;
+    const g = accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel });
     // The ship's own clock: its work takes longer deep in a well (finite light speed only).
-    const tick = this.properRate(u.pos, u.vel, u.id);
+    const tick = this.properRate(u.pos, u.vel, u.id, radius);
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {

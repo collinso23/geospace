@@ -63,9 +63,9 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       radius: b.radius,
       pos: b.pos,
       vel: b.vel,
-      pull: accelAt(b.pos, bodies, laws, b.id, Infinity, b.vel),
+      pull: accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel }),
       ...(u ? { strain: u.strain ?? 0 } : {}),
-      clockRate: clockRate(b.pos, b.vel, bodies, laws, b.id),
+      clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius }),
       ...(b.spin ? { spin: b.spin } : {}),
     };
   });

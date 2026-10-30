@@ -32,27 +32,42 @@ export interface Body {
 
 const relativity = (laws: Laws) => Number.isFinite(laws.c) && laws.c > 0;
 
+/** Who is being pulled: itself (never pulled by itself), its size, and how it moves (the Spin preview). */
+export interface Receiver {
+  exclude?: string;
+  /** Its radius: two bodies that overlap pull each other by the inside-ball law of the larger. */
+  radius?: number;
+  vel?: Vec3;
+  /** Bodies farther than this are skipped (Infinity in a sector; a chunked world will need less). */
+  cutoff?: number;
+}
+
 /**
  * Gravity at a point from every body except `excludeId`: G·M/r² toward each. Inside a body
  * (r < R) the pull is G·M·r/R³, the inside of a uniform ball (Newton's shell theorem), so it is
- * continuous at the surface and zero at the centre. Bodies farther than `cutoff` are skipped
- * (Infinity in a sector; a chunked world will need a finite one).
+ * continuous at the surface and zero at the centre.
+ *
+ * Action and reaction: for two bodies that overlap, the inside-ball law of the larger one sets the
+ * pull both ways, so each pulls the other with equal and opposite force (a ship deep inside an
+ * anomaly is pulled toward its centre, and pulls the anomaly back just as hard, which for a light
+ * ship is next to nothing).
  */
-export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string, cutoff = Infinity, vel?: Vec3): Vec3 {
+export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}): Vec3 {
   if (laws.G === 0) return [0, 0, 0];
+  const { exclude, radius = 0, vel, cutoff = Infinity } = who;
   let ax = 0, ay = 0, az = 0;
   if (vel && relativity(laws)) {
-    const s = spinPull(pos, vel, bodies, laws, excludeId);
+    const s = spinPull(pos, vel, bodies, laws, exclude);
     ax += s[0];
     ay += s[1];
     az += s[2];
   }
   for (const b of bodies) {
-    if (b.id === excludeId || b.mass === 0) continue;
+    if (b.id === exclude || b.mass === 0) continue;
     const dx = b.pos[0] - pos[0], dy = b.pos[1] - pos[1], dz = b.pos[2] - pos[2];
     const r2 = dx * dx + dy * dy + dz * dz;
     if (r2 > cutoff * cutoff) continue;
-    const R = Math.max(b.radius, 1e-6);
+    const R = Math.max(b.radius, radius, 1e-6);
     const r = Math.sqrt(r2);
     const k = (laws.G * b.mass) / (r >= R ? r2 * r : R * R * R);
     ax += k * dx;
@@ -88,13 +103,13 @@ export function spinPull(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: La
  * How deep a point sits in the gravity well (positive): Σ G·M/r, and G·M·(3R² − r²)/(2R³) inside
  * a body. Clocks deep in a well run slow (the lab's relativity preview).
  */
-export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string): number {
+export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}): number {
   if (laws.G === 0) return 0;
   let phi = 0;
   for (const b of bodies) {
-    if (b.id === excludeId || b.mass === 0) continue;
+    if (b.id === who.exclude || b.mass === 0) continue;
     const r = Math.hypot(b.pos[0] - pos[0], b.pos[1] - pos[1], b.pos[2] - pos[2]);
-    const R = Math.max(b.radius, 1e-6);
+    const R = Math.max(b.radius, who.radius ?? 0, 1e-6);
     phi += r >= R ? (laws.G * b.mass) / r : (laws.G * b.mass * (3 * R * R - r * r)) / (2 * R * R * R);
   }
   return phi;
@@ -108,7 +123,7 @@ export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, excl
 export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number): void {
   const all = [...bodies, ...sources];
   const kick = (h: number) => {
-    const a = bodies.map((b) => accelAt(b.pos, all, laws, b.id, Infinity, b.vel));
+    const a = bodies.map((b) => accelAt(b.pos, all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }));
     bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
   };
   kick(dt / 2);
@@ -121,10 +136,10 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
  * otherwise): deep in a gravity well and moving fast, time passes slower. The weak-field form
  * √(1 − 2Φ/c² − v²/c²), floored at 5% so a clock never stops.
  */
-export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string): number {
+export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}): number {
   if (!relativity(laws)) return 1;
   const c2 = laws.c * laws.c;
-  const phi = potentialAt(pos, bodies, laws, excludeId);
+  const phi = potentialAt(pos, bodies, laws, who);
   return Math.sqrt(Math.max(0.0025, 1 - (2 * phi) / c2 - dot3(vel, vel) / c2));
 }
 

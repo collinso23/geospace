@@ -33,6 +33,11 @@ function run(s: Scenario): { world: World; start: World; trace: Trace } {
       trace.vel.get(a.def.id)!.push([...a.vel] as Vec3);
       trace.life.get(a.def.id)!.push(a.life);
     }
+    for (const u of world.units) {
+      if (!trace.pos.has(u.id)) trace.pos.set(u.id, []), trace.vel.set(u.id, []);
+      trace.pos.get(u.id)!.push([...u.pos] as Vec3);
+      trace.vel.get(u.id)!.push([...u.vel] as Vec3);
+    }
   };
   note();
   for (let t = 0; t < (s.ticks ?? 300); t++) {
@@ -136,6 +141,15 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       const a = v[0], b = v.at(-1)!;
       const deg = (Math.acos(Math.max(-1, Math.min(1, dot3(a, b) / (len3(a) * len3(b))))) * 180) / Math.PI;
       expect(deg).toBeGreaterThanOrEqual(e.atLeast);
+      return;
+    }
+    case 'near': {
+      expect(dist3(trace.pos.get(e.a)!.at(-1)!, trace.pos.get(e.b)!.at(-1)!)).toBeLessThanOrEqual(e.within);
+      return;
+    }
+    case 'stays': {
+      const p = trace.pos.get(e.body)!;
+      expect(dist3(p[0], p.at(-1)!)).toBeLessThanOrEqual(e.within);
       return;
     }
     case 'left': {
