@@ -13,6 +13,7 @@ import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps } from './logbook';
+import { notKeptLine } from './readingNotes';
 import { buildSettings } from './settingsWindow';
 
 const SAVE_KEY = 'geometrica.p1.save';
@@ -103,6 +104,8 @@ export interface HudDeps {
   send(m: ClientMessage): void;
   issue(cmd: Command): Promise<{ ok: boolean; error?: string }>;
   setSpeed(speed: number): void;
+  /** Say a line in the Lens. */
+  say?(text: string): void;
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -365,8 +368,12 @@ export class Hud {
     if (!latest) return;
     this.pendingNotes = this.pendingNotes.filter((n) => {
       if (latest.tick <= n.tick) return true;
-      const kept = latest.anomalies.find((a) => a.id === n.anomalyId)?.evidence[n.slot]?.observationId === n.observationId;
+      const an = latest.anomalies.find((a) => a.id === n.anomalyId);
+      const kept = an?.evidence[n.slot]?.observationId === n.observationId;
       this.rowNotes.set(`${n.anomalyId}:${n.slot}`, kept ? 'new reading kept' : 'your earlier reading was stronger, kept it');
+      // Say why in the Lens too: a quiet row note is easy to miss while capturing again and again.
+      const o = this.deps.store.observations.get(n.observationId);
+      if (!kept && o && an) this.deps.say?.(notKeptLine(o, an.designation));
       return false;
     });
   }

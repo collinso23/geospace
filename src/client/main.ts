@@ -54,7 +54,7 @@ const controls = new Controls(canvas, view, store, {
     hud.toast(`Camera moment #${n} marked and saved for debugging.`);
   },
 });
-hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed });
+hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed, say: (text) => companion.say(text) });
 const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(hud.lens.body, store, hud.lens.frame);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });

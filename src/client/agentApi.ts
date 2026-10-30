@@ -76,7 +76,8 @@ Evidence and verdicts: every evidence slot has grade 'good' or 'weak' plus plain
 Weak evidence can mislead (a bad view hides points; a quick scan misses faint directions;
 a short watch can't see a slow loop close). Verdicts from weak evidence are 'provisional'
 — plain words, possibly wrong, no reveal. Only all-good evidence gives a 'confirmed'
-verdict with the real name; confirmed verdicts are never wrong.
+verdict with the real name; confirmed verdicts are never wrong. Measuring again keeps the
+stronger reading: a new observation was kept if its id is now that slot's observationId.
 
 Recurrences: one object can be sighted more than once, each time with a new id, place, size
 and phase. Nothing in the view says which sightings are one thing. Before confirmation that is

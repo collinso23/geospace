@@ -1,0 +1,27 @@
+import type { Observation } from '../../shared/protocol';
+import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
+
+/**
+ * Why a new reading lost to the one already held, in plain words, for the Lens. Built from what
+ * the observation itself records (its view's clarity, how long it was watched, how deep it heard).
+ */
+export function notKeptLine(o: Observation, designation: string): string {
+  if (o.instrument === 'projection') {
+    const pct = Math.round(o.clarity * 100);
+    const why =
+      o.stackedSpots > 0
+        ? `Some points overlapped in that view (clarity ${pct}%)`
+        : o.clarity < CLEAR
+          ? `Crowded view (clarity ${pct}%)`
+          : o.kind === 'continuous' && o.watchedSeconds < WATCH_SECONDS
+            ? `Watched for only ${Math.round(o.watchedSeconds)} s (clarity ${pct}%)`
+            : `That view (clarity ${pct}%)`;
+    return `${why}: your earlier capture of ${designation} was stronger, so it was kept.`;
+  }
+  if (o.instrument === 'spatial_analyzer') {
+    const why = o.fullSensitivity ? 'That scan' : `A ${o.depth} scan can't hear the faintest directions`;
+    return `${why}: your earlier scan of ${designation} was stronger, so it was kept.`;
+  }
+  const why = o.regime === 'ambiguous' ? 'That probe was too close to call' : 'That probe';
+  return `${why}: your earlier probe of ${designation} was stronger, so it was kept.`;
+}
