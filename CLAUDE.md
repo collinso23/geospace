@@ -1,0 +1,103 @@
+# Geometrica game 01: working rules for Claude
+
+A Homeworld-feel 3D observation game in the browser. Instrument ships find n-dimensional
+objects (sightings) in a vacuum under real gravity, gather evidence, and deterministic rules
+classify what was found. Humans play through the HUD; AI agents play the same game through
+`window.geometrica`.
+
+## Where things are
+
+- **Start here:** [design/GAME_01_BRAINSTORM.md](design/GAME_01_BRAINSTORM.md) › *Resume here*
+  holds the status, the ordered to-do and the decisions. The plans sit beside it.
+- **Plan pairs:** each `design/GAME_01_*_PLAN.md` is a copy of a file in `~/.claude/plans/`
+  (named in the brainstorm's pin). Keep each pair identical; if they differ, the newer wins.
+- **The idea home** (`../geometrica-idea-home`) holds the wider Geometrica universe material
+  (not canon; canon lives in its own repo). Never copy its transcripts, art or universe notes
+  into this repo; leanings about the universe beyond this game stay in its
+  `GAME_01_UNIVERSE_TIES.md`.
+
+## Run
+
+Node is at `C:\Program Files\nodejs` and on the PATH.
+
+| Command | What |
+|---|---|
+| `npm test` | Vitest, all tests (about 5 s) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run build` | typecheck, then a Vite build (the lab is left out) |
+| `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
+| `npm run sweep` | 256 headless worlds over the gravity laws → `lab/sweeps/gravity.{json,csv,html}` |
+| `npm run headless -- <script.json>` | a scripted session, printing the chronicle and the log hash |
+
+## The code
+
+- `src/sim/`: the authoritative simulation. Fixed 10 Hz ticks, deterministic and seeded
+  (`rng.ts`); it never calls `Math.random` or reads a clock. `world.ts` validates and applies
+  commands and runs the tick; `physics.ts` is Newtonian gravity (with a relativity preview for
+  the lab); `units.ts` holds ship stats, orders and steering; `visibility.ts` is the masking
+  layer.
+- `src/server/`: the host, running the sim in a Web Worker as a stand-in server.
+- `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and
+  the sim. `version.ts` holds `RULES_VERSION`.
+- `src/client/`: rendering (three.js), input, the HUD, `agentApi.ts` (`window.geometrica`).
+- `src/content/`: the sector, the catalog of objects, the companion's lines.
+- `src/client/lab/`, `src/sim/labView.ts`, `src/sim/scenario.ts`: the force lab, dev only
+  (`?lab` on the dev server, `window.__lab`). Keep it out of the build (behind
+  `import.meta.env.DEV`).
+- `lab/scenarios/*.json`: hand-placed scenarios; each one is also a test
+  (`tests/scenarios.test.ts`).
+
+## Pillars (never trade these away)
+
+1. **No maths required** to play.
+2. **The game never lies:** a reading can be weak or wrong only if it says so.
+3. **Humans and AI play the same game:** the same orders, the same view.
+4. **Everything derived, not decorated:** plates, masses and motion come from the objects' data.
+5. **Never give away information:** snapshots carry only what the player's ships can sense; no
+   hidden spec reaches a `ServerMessage` or the agent API until a discovery reveals it.
+
+## Rules
+
+- **Physics stays grounded in real maths and physics.** Flag anything invented, and keep the
+  invented premises to one (today: the Anchor is built heavy). Check physics changes with the
+  lab scenarios and `npm run sweep` before asking the operator to judge them in play.
+- **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are
+  command-log replays, so a bump means the operator's next load starts a fresh world: say so
+  before doing it. The golden replay hash in `tests/session.test.ts` must change only with a
+  bump; update it only after checking that nothing else failed.
+- **A new command** touches: its type and doc comment in `protocol.ts`; `validate` and `apply`
+  in `world.ts`; an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
+  the ship status and help table in `hud.ts`; input in `controls.ts`; the agent help in
+  `agentApi.ts`; `docs/PROTOCOL.md`; README; tests.
+- **Interface standards:** every panel and window is registered with the panel manager
+  (movable, resizable, foldable; a panel that sets its own body's `display` does it only under
+  `:not(.collapsed)`); every key is rebindable in `keymap.ts` (mouse buttons are fixed); every
+  control has a tooltip (`tip()` or `button(cls, text, tip)`); presentation values are settings
+  (`ui/framework/settings.ts`).
+- **Docs to keep in step:** `README.md`, `docs/PROTOCOL.md`, `docs/INSTRUMENTS.md`,
+  `lab/README.md`, the logbook's Ships page (`ui/shipGuide.ts`).
+
+## Testing in the browser
+
+The operator plays in the desktop app's browser pane while Claude works, and their world is the
+autosave in that origin's localStorage. So:
+- Test only in a **new tab** on `http://test.localhost:5173` (add `?lab` for the lab), which has
+  storage of its own. Never navigate, reload or write storage in the operator's tab, and never
+  copy storage values into it.
+- A new tab can come to the front: switch the pane back to the operator's tab afterwards, and
+  close test tabs when done.
+- Drive checks through `window.geometrica` and `window.__lab`; read text before taking
+  screenshots. Each script call stops at 45 s, so split long waits. A real mouse move over the
+  pane cancels a synthetic drag.
+- Code edits hot-reload the operator's tab: land a multi-file change in one write, so it reloads
+  once.
+
+## Working with the operator
+
+- When asked to discuss first ("no code changes until we agree"), answer and wait. They reply to
+  numbered points; give recommendations, not surveys.
+- Plain language in everything they read. Ask before anything hard to undo.
+- Commit only when asked; never push. One part per commit, plain-English messages. Never skip
+  hooks. The git identity here is set locally ("Orion Collins").
+- At the end of a step: record decisions and status in the brainstorm (its pin first), update the
+  plan's progress note and its copy, and update memory.

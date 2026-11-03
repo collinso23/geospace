@@ -10,8 +10,9 @@ decide what you found.
   measurements. They are never wrong.
 
 This repo is the **game plane (C)**: it reads Geometrica canon but never writes to it.
-Design record and open questions live in the idea home:
-`../geometrica-idea-home/GAME_01_BRAINSTORM.md`.
+Design record and open questions: [design/GAME_01_BRAINSTORM.md](design/GAME_01_BRAINSTORM.md)
+(start at its pinned *Resume here*), with the plans beside it. Working rules for Claude are in
+[CLAUDE.md](CLAUDE.md).
 
 ## Run
 

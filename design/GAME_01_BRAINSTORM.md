@@ -1,0 +1,422 @@
+# Geometrica game 01 — brainstorm record
+
+**Status:** prototype 2 in progress (see *Resume here*). Nothing here is canon.
+Started 2026-10-27 (operator + Claude) in the Geometrica idea home; moved into this repo's
+`design/` on 2026-11-03. The universe material it draws on stays outside this repo. Update as
+decisions land.
+
+## ▶ Resume here (pinned 2026-10-29)
+
+**Where we stopped:** **Part 2 Step 6** (sightings that come and go, the Anchor, the clock ring)
+is built, committed (40a3599, aa6df23, 46181da) and playtested. **Step 7 is now *Forces*: real
+vacuum gravity**, planned in [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) together with four
+playtest fixes and a dev-only force lab. See *Step 6 playtest* and *Forces* below. **Built**
+(rules v17):
+- the fixes, natural variation, gravity on sightings and ships, the force lab with a tour and a
+  sweep tool;
+- tuned laws (mass scale 0.15, arrival 0.5–1);
+- the Anchor's Time and Place (gravity tractor), the Tender, the Gravimeter, and Forces in the
+  Lens, field guide and help.
+
+**Before the playtest** (rules v18), from the operator's first look: no ghost ships in the lab,
+following, the Tender keeping with its narrow beam, light ships with a bigger Anchor, Tab without
+the camera, and the Force lab panel folding. See *Pre-playtest fixes*.
+
+**Next: development tooling** (agreed 2026-11-03; see *Development tooling* and
+[GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md)), in a chat started in this repo. This design
+record moved here from the idea home first, with this repo's `CLAUDE.md`. **Then the
+end-of-Step-7 playtest (PAUSE 2)** on a fresh world (v18). The physics plan's *Progress* note
+lists the commits and the changes from the plan. A possible future direction, not decided, is
+recorded in *AI players, hand-off and co-op*.
+
+**Still to do, in order, until done:**
+1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
+   logbook, the shadow puzzle (A + B + E, about 1 view in 3). Started a fresh world.
+2. ~~**Interlude Step 2: a configurable interface.**~~ Done (482a444, e655243): movable,
+   resizable panels and windows, a Settings window built from one registry, rebindable mouse
+   (being removed in Step 3).
+3. ~~**Interlude playtest**~~ played 2026-10-29; findings and decisions in *Interlude playtest*
+   below.
+4. ~~**Interlude Step 3: playtest fixes.**~~ Done (f7c72ad, 5b9fa1b, 9244b87, b8d2686,
+   3dc2f95): the stacked-points leak, fixed mouse buttons plus zoom keys, tooltips, panel
+   buttons that use the selection, and moving aids (T/G aiming, the move triangle, the 3D grid).
+   Its playtest (2026-10-29) led to **3f** (3785960): T/G back to camera angles only, a reworked
+   Shift-move that also works over anomalies, and the 3D grid on the floor grid's 100-unit cells.
+   Then **3g** (5747837): a formations framework with even spacing as the basic
+   formation (rules v6, fresh world), a move preview that follows the ships, and each ship's place
+   marked. ~~Playtest of 3f and 3g~~ (2026-10-29): felt fine; see *Formations*.
+5. ~~**Part 2 Step 6: witnessing, the Anchor, moving and fading sightings.**~~ Done (rules v7,
+   fresh world):
+   - **6a** (40a3599): sightings spawn on a seeded schedule (3 to 5 alive), drift slowly and fade after about 8 minutes unwatched.
+   - **6b** (aa6df23): the Anchor, with a charge and no modes.
+   - **6c** (46181da): the clock shown as a ring plus a warning, tethers, and faded entries in the logbook.
+   - Watching slows a sighting's clock and the Anchor slows it further, to a 25% floor.
+   - ~~**Step 6 playtest**~~ (2026-10-29): see *Step 6 playtest*. Lifetime and spawn numbers
+     unchanged for now (`src/content/sector01.ts`).
+6. ~~**Step 7: Forces (real vacuum gravity).**~~ Built (2026-10-30, rules v18 with the
+   pre-playtest fixes; game repo through ca06f04, nothing pushed):
+   - the four playtest fixes;
+   - natural variation;
+   - gravity on sightings and ships;
+   - the force lab, with a tour and `npm run sweep`;
+   - tuned laws;
+   - the Anchor's Time and Place, the Tender, the Gravimeter;
+   - Forces in the Lens, field guide and help;
+   - a Ships tab in the logbook;
+   - the pre-playtest fixes (4aafd74, ca06f04).
+
+   See [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) › *Progress*. **Next: its playtest**
+   (PAUSE 2), on a fresh world.
+7. **Development tooling** (agreed 2026-11-03, before the Step 7 playtest), planned in
+   [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md). Done: this design record moved into the
+   game repo, with its `CLAUDE.md`. Next, in a chat started here: settings and allowlist, the
+   snapshot guard, the pre-commit check, the probe script, the browser-verify skill.
+8. **End-of-Part-2 playtest.**
+9. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
+   compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
+
+After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
+*Tabled* list below.
+
+**Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Now: [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md), from `geometrica-dev-tooling.md`:
+  the development tooling.
+- Step 7: [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md), from
+  `good-point-for-the-imperative-church.md`: Step 7 (Forces), the fixes and the force lab.
+- Part 2: [GAME_01_PART_2_PLAN.md](GAME_01_PART_2_PLAN.md), from
+  `okay-thank-you-for-cheeky-book.md`. Steps 4–6 are done; its Step 7 points to the physics plan.
+- Done: [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md), from `save-your-old-plan-zany-gizmo.md`.
+
+**Run it:**
+- **Preview:** "game" from this repo's `.claude/launch.json`.
+- **Commands:** `npm test`, `npm run typecheck`, `npm run build` (more in `CLAUDE.md`).
+- **Node:** `C:\Program Files\nodejs`, on the PATH.
+
+**State:**
+- **Game repo:** committed through Step 7, its pre-playtest fixes and the swing-view marker fix
+  (f07e811), then this move; nothing pushed.
+- **Saves:** the game's rules are now version 18; earlier saves don't load. Every commit that
+  changes the simulation bumps them, and each time the operator chose a fresh world over replaying
+  the old one.
+- **Design record:** this `design/` folder, moved from the idea home on 2026-11-03 (its earlier
+  history stays in the idea home's git log). The idea home keeps the universe material and a
+  short note of the leanings about the wider universe.
+
+## Vision (operator's words, condensed)
+
+A 3D space game in a browser: navigate across a universe, encounter Geometrica's
+entities, and through play produce observations that are shared and that shape how
+the world generates and evolves. Playable by humans and AI together. Core question:
+**"What can AI and humans see together, interact with together, learn together?"**
+The seed should grow beyond the operator's material and become its own thing.
+
+## Leaning decisions (operator, 2026-10-27)
+
+| Topic | Leaning |
+|---|---|
+| Reference feel | Homeworld-style 3D fleet control and **observability** (zoom from one ship out to the galaxy map; jump between perspectives). Feel only — original code and art, modernized controls. |
+| Combat | Undecided; not in early scope. |
+| Mode | Solo / co-op first; multiplayer later. Time can be slowed, paused, sped up. |
+| Engineering stance | No rush. Design for scalability, security, optimization from the start. |
+| Observation | **Not player-written uploads.** Observations are produced by using the game's tools — units, movements, senses, instruments, factions. Different units/factions sense different things and return different data. |
+| The wider universe | Leanings about Geometrica beyond this game (its director and how generation is approved, canon, world topology, related projects, scale, hardware) are kept with the universe material, outside this repo. |
+| Shared visibility | Players see each other's observations — community and communication are the point. |
+| First slice | Small 3D region, 2–3 ships, 2 forms running their real math, an observation tool, observations saved locally. |
+| Dimensionality | The world contains n-dimensional objects; instruments report 2D/3D projections so humans can visualize beyond our perception. |
+| Discovery loop | Anomaly → send an instrument (e.g. a spatial analyzer: "an n-D object is here") → gather more data with other units/instruments → classification (e.g. "a portal to the fractal (5D) plane") → published as a branch update other players can pull into their worlds. |
+| Building | Players can build structures to navigate to planes or parts of the world. |
+| Language | Whatever AI is most competent in → TypeScript (browser + server + shared sim). |
+| Long-term goal | Multiplayer interactive sandbox. |
+| Classification | **Rules decide, director narrates.** Deterministic evidence rules classify; the director is a companion — lore, setting, tips for new players — never the judge. |
+| Visuals | Ultimately visually stunning 3D. For now a simple, Homeworld-like look (dark space, simple ships) to save compute. **Detailed plates** are the discovery reward ("wow, that's cool to look at"). |
+| Time model (**confirmed** 2026-10-27) | Server-authoritative fixed-tick simulation, real-time feel via client interpolation, high-level orders (move, deploy, scan) that take time to execute. Solo/co-op worlds can pause and change speed; shared worlds can't pause for everyone. |
+| Plates (**confirmed**) | Built procedurally from each object's hidden data, so every discovery's plate is unique and derived, not decorated. |
+| Prototype 1 anomalies (**confirmed**) | A 24-cell rotating in 4D (rigid, symmetric) and a Lorenz-96 chaotic attractor in 5D (N=5, F=8). Fractal (DLA) anomaly deferred. |
+| Prototype 1 home | `GAME_DEV/geometrica-game-01/` — TypeScript, Vite, Three.js; sim in a Web Worker as the stand-in server. Plan: `~/.claude/plans/lets-go-with-a-wobbly-hanrahan.md`. |
+
+## Prototype 1 status (2026-10-27)
+
+Built and playable in `GAME_DEV/geometrica-game-01/`. The full loop works end to end:
+
+> signal bearing → detection → three instruments → rule classification → reveal → procedural plate
+
+- **Played by both kinds of player:** a human in the browser, and an AI agent through `window.geometrica`.
+- **Verified:** 24 tests (determinism, math oracles, masking, replay); hidden specs confirmed absent from the page bundle.
+
+## Playtest 1 feedback and prototype 2 direction (2026-10-27)
+
+| Topic | Decision / leaning |
+|---|---|
+| Map view | Losing vertical camera control at map scale is a bug, not design. Keep free 3D orbit at every zoom. |
+| Anomaly placement | Spread anomalies through the full 3D volume, seeded, to make exploration matter. |
+| Observation gameplay | Build **A** (the shadow puzzle: counts come from the shadow actually seen, so the player must find a revealing view), **B** (look-alike objects that careful measurement tells apart), and **D** (anomalies push back on ships). |
+| Rejected | **C** (player proposes a classification): it demands a math background. Pillar: *the game must be enjoyable without knowing what a Klein bottle or torus is.* |
+| Tone and pressure | Mostly meditative, with real pressure: anomalies **move and exist only for a limited time**, so success under a time crunch feels like the urgency of a fight, without combat. |
+| Misleading evidence | Accepted and intended: evidence can mislead, and skill means learning to gather clean evidence. |
+| Economy (future, not now) | Identifying shapes rewards resources, spent to upgrade instruments and build new ones. |
+
+| Recurring anomalies | The same anomaly recurs; the player must recognize it themselves. A provisional result should teach something actionable, so a better-planned observation next time earns more. |
+| Pause | Keep free pause in solo worlds. Juggling multiple anomalies still supplies the pressure; live servers won't have pause. |
+| Names | Keep the real math names: knowing them is skill expression. The game should spark curiosity about math while staying approachable for the uninitiated. |
+| Missed anomalies | They leave a trace in the player's **logbook**: unfinished logs to return to, which also drives "complete the hunt for all the anomalies". |
+| Build order | Proposed: foundation (3D placement, free map camera, vertical movement) → A → B + classification tiers → moving/expiring anomalies → D. Agreed in principle, held until the discussion settles. |
+
+| Linking recurrences | **Manual**: the player links a sighting to a logbook entry as a hypothesis, and evidence confirms or contradicts it. Fall back to automatic linking if this proves too hard. |
+| Pressure model | **Witnessing stabilizes**: anomalies hold while observed and drift or fade when unwatched. The pressure is *where you go*, not how fast you can position around a fleeting object. Works in live worlds without pause. |
+| Hunt progress | Show only *seen vs completed* (e.g. found 4 shadows, completed 2 → 2/4). Never reveal the catalogue's size; players never know if they have met every entity. |
+| Upgrades (future direction, **noted**) | Logistics and resilience: ship speed, stability against anomaly forces, turn rate, observation range, more TBD. Principle: upgrades extend *reach* (where you can go, what you can survive) and never do the perceiving for you; the shadow puzzle and evidence skill stay the player's. |
+
+| Stability unit (proposed, **noted**) | A dedicated ship that *slows* an anomaly's clock but never stops it, so anomalies can't be held indefinitely. Creates a micro-game of where to park it, and is an upgrade/resource sink. Leaning (Claude): observing ships give a small slowdown; the stability unit gives a strong one; stacking has diminishing returns and a floor; the unit runs on a charge that drains while holding and recharges while idle. **No mode choice** (operator, 2026-10-27): wanting more time is already solved by the clock: pause or slow it in solo worlds. Working name: **Anchor**, from the canon's archetype list. Lands with the witnessing step. |
+
+## Prototype 2 · Part 1 status (2026-10-27)
+
+Built in `GAME_DEV/geometrica-game-01` (commits 3575b4e, 1220541, 06d2579).
+- **3D sector:** nine anomalies seeded through the volume, distant landmarks, a free map
+  camera (T/G/R), height tools.
+- **Shadow puzzle:** hold a view, drag to swing the pair, live clarity, capture (C).
+- **Look-alikes and grades:** evidence graded good/weak with plain reasons; provisional
+  (plain words, can be wrong) vs confirmed (real name, never wrong).
+
+Deviations from the plan, all decided during build:
+- The dimension look-alike is a 6D torus flow with a faint direction, not Lorenz-96 N=6
+  (N=6 has no faint mode).
+- The loop period is 40 s.
+- Continuous clarity counts only overlaps the view causes (a retracing loop would
+  otherwise never have a clean view).
+
+Next: midpoint playtest, then Part 2 (recurrences + logbook, witnessing + Anchor, pushback).
+
+## Midpoint playtest (2026-10-27)
+
+| Topic | Decision / finding |
+|---|---|
+| Camera keys | WASD pans the horizontal plane, **R/F rise and sink**, Q/E turn. Focus moves to V. T and G toggle (press again to go back). To be tested for feel. |
+| Rebinding (**decided**) | Every key is rebindable, from a key-binding menu. RTS players control differently; the keys above are only defaults. Built: two slots per action, saved per browser. Shift and Esc stay fixed. |
+| Height on right-click | **Shift + right-drag**: press where to go, drag up or down for height, release. Mirrors M + Shift. |
+| Lens | Slower typing (about reading speed) with a **scrollable history** of past lines. |
+| Map height stalks | Intended; keep. |
+| Camera pull bug | **Found with the B-key recorder.** Keys held when the right mouse button was released never registered as released. A right-click over the HUD opened the browser's own menu, and while it's open the keyboard goes to the menu. Fixed (commit c618627). |
+| Shadow puzzle difficulty | Not a rendering bug: the clarity formula is too lenient. 96–100% of random views of the rigid shapes read a perfect 100%. Kept simple for now; to be tuned later (see `scripts/clarity-survey.ts` in the game repo). |
+| Evidence display (**decided**) | **Never give away information.** Each evidence row shows only what the player earned, per anomaly. Four states: unknown (blacked out) → measuring (the instrument's own clock) → revealed → re-measuring (the earned value stays, then "new reading kept" or "earlier reading was stronger"). No max timers. Built (commit 8a3b757). |
+| Watch time | A plain **"watching m:ss"** clock on every live shadow, rigid or flowing, with no target. Always on for now. Whether a field-guide note should switch it on is decided after playing with it. Built (8a3b757). |
+| Deep-scan bar | Bug: it filled on the quick scan's 10 s clock. Fixed (8a3b757). |
+| Control groups (**decided**) | Number = recall (twice: camera), Ctrl + number = set, Shift + number = add. Groups 1–9; keys and both modifiers rebindable; 10 ships per group, configurable; over-cap refused with a message. The 1–4 ship keys are removed. Interface-only. Built (8a3b757). |
+| Field guide (**decided**) | A logbook that starts **blacked out** and reveals lines, units, anomalies and entries as you play. Mechanics notes unlock by **experience** (being misled, then corrected), cite the player's own data, deepen in three steps, and **never give exact thresholds**. Lands with the logbook (Part 2, Step 5). |
+| Recurrences + evidence | A new sighting always starts blacked out. Linking it to a logbook entry shows that entry's evidence, labelled "from your logbook entry". |
+| Removing from groups (**decided**) | Alt + number removes the selected ships from a group (a third rebindable modifier). Clicking a group badge on a fleet card takes that ship out. Built (b1ec445). |
+| Shift move (**reworked**) | Holding Shift shows the M-move disc under the cursor first, so the destination is visible before choosing height. Then right-press, drag up or down, release. Built (b1ec445). |
+| Sector contents | Sector 01 holds exactly **9** anomalies, one per catalogue entry, static. Fully collectable in this prototype. From Step 5 on, sightings recur and fade, and the logbook shows only seen vs completed. |
+| Information leaks found | (1) Lens claimed "every contact in this sector" was classified when only the found ones were. Fixed (b1ec445). (2) Designations (α…ι) follow placement order, so gaps reveal undiscovered anomalies and the count. **Step 5:** name sightings in the order they're found. |
+
+| Pooled vs confirmed (**decided in build**) | Linking pools readings and gives a plain-words verdict that is always **provisional**. A **confirmed** verdict still needs one sighting's own evidence. Reason: a wrong link plus pooled good readings could otherwise "confirm" a wrong identity, and confirmed must never be wrong. Matches the recurrence idea that a better-planned observation *next time* earns the confirmation. |
+| Recurrences in Step 5 | Static for now: Sector 01 has 9 objects in **14 sightings**, so 5 repeats. Each repeat differs in id, place, size (±15%) and phase. Spawning and fading arrive in Step 6. |
+| Logbook orders | `link`/`unlink` are instant, even paused, because the logbook is the player's notebook. They're recorded and replayed like any order. |
+| Field guide | 11 notes on 4 pages (Dimension, Shadow, Dynamics, plus **Sightings**, which teaches linking). They unlock by experience, quote the player's data and cite observations. Locked text never leaves the server. |
+| Logbook replaces Discoveries | Top-bar **Logbook n/m** (L): entries with pooled readings, shadow thumbnails, contradictions, plates, unlink; "Link to…" compares side by side. |
+| Honest-AI test | Wanted, but later, once more systems exist. |
+
+Part 2 plan, redrafted: `~/.claude/plans/okay-thank-you-for-cheeky-book.md`. Steps 4 and 5 are done (Step 5: commit b318b9a). Paused for the interlude below; then Step 6, witnessing, the Anchor, and moving or expiring sightings.
+
+## Step 5 playtest and the interlude (2026-10-28)
+
+| Topic | Decision / finding |
+|---|---|
+| Shadow puzzle (**decided**) | A capture became good by waiting, not aiming: a flow's "closes / never repeats" was read from the hidden path, so the view didn't matter, and almost every angle passed the bar. Chosen: **A** one fair, stricter bar, measured against the shadow's own spacing so it means the same for every object and carries nothing hidden; **B** muddy views can make a flow *seem* to close (a wrong, weak reading, like hidden corners on a rigid shape); **E** a clarity history strip under the meter (warmer / colder), also in the agent API. Target: **about 1 view in 3** reaches the bar. Rule kept: a good reading is never wrong. Held back: exposure time (C), two-view agreement (D); distance arrives with pushback (F). |
+| Linking (**decided**) | Linking means "these sightings are one object". In this catalogue each kind exists once, so two sightings confirmed as the same thing are the same object. **Auto-link:** confirmed sightings file themselves into one entry (it also keeps the logbook uncluttered); a confirmation that contradicts a link splits it. Manual links remain for guesses before confirmation. Also: the link chooser shows names, and every logbook entry gets **Link to…**. If individual objects (two different tesseracts) arrive later, revisit. |
+| Quick scan | No reason to use it yet; its role is triage under Step 6 time pressure and Step 7 pushback. Cut or rework if it is still pointless after that. |
+| Configurable interface (**decided, standing goal**) | Every panel can be dragged and resized, with the layout saved per browser and a reset. Every key ~~and mouse button~~ is rebindable (mouse buttons fixed again after the interlude playtest, 2026-10-29). Presentation values (Lens speed, UI scale, camera speeds) are settings. Built now, as a framework, because more panels are coming. |
+| Saves | Rules v5 starts a **fresh world**; older saves keep being refused (operator's choice). |
+
+## Interlude playtest (2026-10-29)
+
+| Topic | Decision / finding |
+|---|---|
+| Shadow puzzle | The stricter bar (A + B + E) **feels nicer to play**. Keep. |
+| Panels | Dragging, resizing, folding and the saved layout all work. |
+| Anomaly-panel buttons (**decided**) | The buttons don't use the selection. Scan, Deep scan and Probe send every ship of that kind, and Deploy all sends the whole fleet. Hold view takes the first two scouts in the fleet list, even if they are holding a view elsewhere. Harmless with today's one-of-each fleet, wrong once there are several of a kind. **Decided:** selected ships of that kind always go, even busy ones (selecting is how you reassign). With none of that kind selected, the nearest idle one goes (idle = no order), never a busy one. With none idle, the button greys out and its tooltip says why. Hold view takes the selected scouts first, then the nearest idle scout to make a pair. Deploy all becomes **Deploy**: the selection, or with nothing selected the nearest idle ship of each kind. Each button's tooltip names who will go. Interface only: no rules change. |
+| Mouse rebinding (**decided: removed**) | Didn't work in play, and there was no strong case for it. One flaw found by reading: while a mouse slot waited, any left click was taken as the new button, even one meant to cancel. **Decided:** the mouse buttons are fixed. Kept: the back and forward buttons as key slots, the mouse timings, the camera inversions, and the two mouse modifiers (add to selection, move preview), rebindable with the keys. New: **Zoom in / Zoom out** key actions (held, rebindable; Page Up / Page Down by default, since − and = are game speed); the wheel keeps zooming. A single "swap left and right" setting can come later if anyone needs it. |
+| Diagonal moves (**decided**) | Takes learning, and diagonals are hard to judge. **3D grid:** a faint lattice, fainter than the floor grid and on its spacing. Its lines are fixed in the world, and only the part in front of the camera is drawn, fading with distance. A setting turns it off (on by default while learning; it can be removed later). Operator's aim: navigating without leaning on grids makes a more beautiful game that looks less like a maths project. **T/G while aiming a move:** from above (T), the mouse moves the destination across the flat plane at the same height; from the side (G), the mouse moves its height only. Other views aim as before. Simple for now; revisit after the proof of concept. *(Dropped after the Step 3 playtest; see below.)* |
+| Shift + right-drag (**decided**) | Draw the whole triangle. The flat leg and the height leg already show; add the straight line the ships will fly and mark its angle, with the climb or dive in degrees beside the height readout. A readout to help, never something you need (no maths required). No snap key. |
+| Tooltips (**decided, standing goal**) | Use tooltips throughout the design, with a setting to turn them off. They let the world and many tasks read at a glance without opening menus. Today only some buttons carry the browser's own slow, unstyled titles. Like every panel, a tooltip shows only what the player has earned. **Scope:** the HUD, ships and anomalies. **Built now**, as part of the framework, so every later addition knows it needs one. |
+| Plate overhaul (**noted, later**) | Ideas: the plate as a rendered, animated shadow of the object; movable (turn it), with scales to adjust its parameters; flavor text. For examples, see `GAME_DEV/semantic-graph-visualizers/`: the projection, shape-and-graph and persistence labs have dimension and threshold sliders. Stays *derived, not decorated*: the animation is the object's real math. |
+| Ctrl + number (**known, not fixing now**) | Setting a group with Ctrl + number doesn't work, as predicted: the browser takes Ctrl + number to switch tabs before the game sees it (operator confirmed). The set-group modifier can be rebound in Settings → Controls meanwhile. |
+| Stacked-points leak (**decided: fix**) | The live shadow and every captured observation list every corner of a rigid shape, stacked ones included, plus every edge and which corners are stacked. An agent counts the list and gets the true count from any angle; a human with developer tools could too. Smaller, for everyone: "4 points overlapped" in the capture text, the Lens line and the plate lets you add up the true count. **Fix:** the sim sends only what can be seen. Each stack becomes one point, the edges are re-pointed and doubled ones dropped, and the text says "some points overlap" with no number. The amber stacks stay. Readings and grades don't change, so the rules stay v5. Predates the interlude. |
+
+## Step 3 playtest (2026-10-29)
+
+| Topic | Decision / finding |
+|---|---|
+| T/G while aiming (**dropped**) | The new path line and climb angle already fix the confusing perspective, so T and G are camera angles again, nothing more. A report that G still aimed across was most likely the side view being dropped by zooming out (the map tips the camera) or by a right release that had already sent the move. |
+| Shift-move (**reworked**) | It used to hang: after a right-press only the height moved, releasing Shift did nothing, and releasing the right button sent the move. **Now:** hold Shift and aim across; drag with the right button for height; release it to aim across again, keeping the height and carrying on from the same spot (no jump to the cursor); a right-click without dragging sends; letting go of Shift cancels at any point, and the press then does nothing. A left-click can't send, because Shift + left-click adds to the selection. |
+| Moving over an anomaly (**fixed**) | It was a side effect, not a designed exclusion: a right-press on an anomaly meant "deploy", so the Shift aim gave way. The blind spot was the anomaly's area on screen, so it also blocked points in front of or behind it. Agents never had it, so keeping it would have split human and AI play. **Now:** while Shift-aiming, a right-press means move wherever the cursor is; a plain right-click still deploys. If ships shouldn't sit inside anomalies, that belongs in the sim for everyone (Step 7 pushback). |
+| 3D grid scale (**fixed**) | It matched the floor grid only up close and thinned to 200 or 400 units when zoomed out, exactly where both show. **Now:** 100-unit cells at every zoom. It reaches about the camera's distance, 4 to 7 cells (400 to 700 units), as a ball in front of the camera, and dims at map scale so the floor grid leads. A 10-cell reach was tried and read as a dense mesh when zoomed out. Operator: it does make moving through 3D space and drawing the lines easier. |
+| Idle fallback | Confirmed and kept as is: a ship with any order, moving included, is busy and never taken by the fallback. Hold position clears the order, so a stopped ship counts as idle. No change for now. |
+| Calling off a scout pair | Kept as is for now. Hold position (X) on either scout releases both; a Release button on the panel can come later. |
+
+## Formations (2026-10-29)
+
+| Topic | Decision / finding |
+|---|---|
+| Move preview origin | The preview was drawn from the selection's centre as it was when the aim began, so a ship already flying left its drawing behind. **Now:** it is drawn from where the ships are now, while the destination only moves with the mouse; the readout's height and angle are measured from the ships as they move. |
+| Formations (**decided: framework now, a dedicated step later**) | A move order may name a formation; the sim places the ships with it, and the preview runs the same function, so it shows where each ship will end up. A formation receives the ships, the target, the direction of travel and where every other ship will come to rest. |
+| The basic formation (**decided**) | **Even spacing:** every ship arrives at the chosen point, as close to it as the hulls allow without touching (operator: overlapping looks wrong and breaks immersion, since ships can't share space in a 3D world). The ships are packed on a face-centred cubic lattice with one cell per largest hull plus 3 units of clearance, facing the direction of travel. The places nearest the point are filled first, and a lone ship lands on the point itself. |
+| Parked ships (**decided**) | Places that would overlap where any other ship rests (parked, measuring, or already sent there) are skipped. Ships still fly straight, so they can pass through each other on the way; steering around each other belongs to the formations step. |
+| Saves (**decided**) | Even spacing changes where groups end up, so the rules are now v6 and older saves are refused. The operator chose a fresh world over keeping the v5 world loadable through a save migration. |
+| Slot markers and lines | While aiming a group move, a small marker shows each ship's place. A faint line from each ship to its place shows for up to 12 ships, and is a setting (Settings → Interface): good for new players, possibly noise for veterans. |
+| Formations step (**later**) | More formations (lines, wedges, keeping a group's shape), a way to choose one, steering around ships on the way, and spacing for larger fleets. |
+| Playtest of 3f and 3g (2026-10-29) | Felt fine. The logs were clean: no console errors, a steady 60 fps, and every camera move had a cause. **Known, no fix (operator):** in a near-level view (the side view), the plane a right-click or Shift aim lands on is seen edge-on. So the click either finds nothing, silently, or lands very far away (one move went about 6,200 units out). Height drags at map zoom are fast (about 16 units a pixel). The operator's far-off moves were deliberate tests of spread-out ships and how the path is drawn. |
+
+## Step 6 decisions (2026-10-29)
+
+| Topic | Decision |
+|---|---|
+| Lifetime | About **8 minutes** of game time unwatched (480 s, ±15% from the seed). To be tuned after playtesting. |
+| How busy | **3 to 5** sightings alive at once, a new one about every 2 minutes. To be tuned after playtesting. |
+| Clock shown | **A ring plus a warning:** a ring that empties, coloured by the current rate, and a Lens warning in the last 20%. No seconds, for humans and agents alike. |
+| Drift | **Slow drift** (2–4 units/s), on the sighting's own clock, so watching holds it still too. Instrument ships follow it. |
+| Saves | Rules v7, fresh world (as with v5 and v6). |
+
+## Step 6 playtest (2026-10-29)
+
+| Topic | Decision / finding |
+|---|---|
+| Camera speed (**decided: fix**) | Key pan and rise were screen-relative: about 0.96 × the camera distance per second, so 16× faster at map zoom than up close (camera moment #4: about 1,000 units in 0.4 s). **Now:** world speed 15 × √distance, with a guard so it is never more than 1.4× today's on-screen speed up close (slightly faster zoomed in, far slower zoomed out). Mouse-drag pan stays "grab the map". |
+| β capture at 41 s (**not a bug**) | A clear but short-watch capture (weak) was kept over 17 later crowded ones (weaker), until a full-watch clear capture confirmed it. Working as intended, but the feedback didn't land. **Fix:** when a capture isn't kept, the Lens says so, with the reason and clarity. |
+| Move marker leaves the cursor (**decided: fix**) | Two causes: the offset kept after a Shift height drag (added in 3f to avoid a jump), and aiming on the start height's plane while the marker sits at the destination's height. **Fix:** aim on the destination's own plane; a height drag grabs the marker along its vertical line. The operator playtests it. |
+| Text highlighting (**decided: fix**) | Only panel title bars blocked selection. **Now:** the HUD is unselectable, except the Lens, Chronicle, Logbook and Plate (copyable, to search for discovered names). Presses in the 3D view never start a selection. A click that selects Lens text doesn't skip ahead. A per-panel setting is parked for the UI overhaul. |
+| Forces | Led to the *Forces* design below. |
+
+## Forces (2026-10-29)
+
+Step 7 was "pushback". After a long design talk it became **Forces: real vacuum gravity**. Built
+in [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md).
+
+| Topic | Decision |
+|---|---|
+| Premise (**decided**) | **Space is a vacuum**, mimicking real physics as much as possible. Bodies coast; nothing slows for free; ships brake by thrust (already true). A thick-fluid premise was considered and dropped: it would have made counter-fields and "prop wash" possible, but space isn't a fluid. |
+| What gravity does | Real gravity's effects are Pull, Tide, Spin (frame-dragging), time dilation, Ripples (gravitational waves) and Lensing. Pulse (a breathing ball) does nothing outside itself (Birkhoff's theorem). |
+| Now vs later (**decided**) | **Now: Pull and Tide** (Newton). Tide needs no code: each body feels its own pull. **Later, one Relativity session:** Spin, time dilation, Ripples, Lensing and light delay. In real physics they only become felt together, when light is slow: a 20% clock slowdown at pulls ships can resist needs a light speed of about 60 units/s, which also brings light delay (about 47 s across the sector) and moving clocks running slow. |
+| Speed of light (**decided**) | A slider in the force lab. A finite value previews time dilation and Spin there with real formulas (no light delay, labelled partial). The game runs at c = ∞. |
+| Motion is a clue (**decided**) | Veterans may recognise an object by how it moves before they scan; they still need the scan for the reading. Watching motion should tell no more than careful watching of its shadow could. |
+| Mass (**decided**) | Every body has mass. An anomaly's comes from its **full object**: the energy of its motion (energy has weight, E = mc²) × its size³ × one mass-scale law. Constant for rigid shapes, tori and the loop (their motion conserves energy); fluctuating for the chaotic flows (forced and damped, so open). A hidden direction adds weight, as Neptune was found by its pull. A heavy object pulls ships with more force, but they fall at the same rate (equivalence principle): what counts is a ship's thrust-to-mass ratio. |
+| Natural variation (**decided**) | Spin rates, flow rates, the loop's period (36–44 s), Lorenz F and the faint amplitude vary per sighting, as size already does, so weighing alone can't name an object. |
+| Sighting motion | Coasting at its arrival speed, curved by its neighbours' gravity: multidirectional and changing, with a real cause. A sighting that coasts out of the sector **fades**. |
+| Touching (**decided**) | Everything passes through everything for now (like galaxies and dark matter in the Bullet Cluster). Merging gets its own session. |
+| Entering anomalies (**decided**) | Allowed, physics only: inside a body the pull falls toward the centre (inside-ball law), tides peak at the surface. No damage until there is a hull system. |
+| The Anchor (**decided**) | **Place:** a gravity tractor (a real NASA idea for moving asteroids). It hovers beside the sighting, its own mass pulls it, and the thrust it spends drains its charge. **Time:** keeps the observation hold (×0.4, borrowed from the quantum Zeno effect) until relativity can do it for real. Both off: it follows the sighting free and recharges. |
+| The Tender (**decided, new unit**) | Nothing can block or cancel gravity, so countering is thrust. Ships use ion drives, whose thrust grows with power; the Tender beams power. **Wide:** shared among ships within about 50. **Narrow:** all to one ship farther away. Drain follows the power actually used. (Was "Damper"; renamed for its real job.) |
+| The Gravimeter (**decided, new unit**) | Weighs an anomaly the way astronomers weigh planets: a short free fall for a rough mass, then one timed orbit (Kepler's third law). Other masses spoil the orbit, which the reading says. Evidence you can read and compare; it doesn't change classification (yet). A pair-ranging version (like the GRACE satellites) can map how mass is spread: a later upgrade. |
+| Force lab (**decided**) | A dev-only sandbox (`?lab` on the dev server, left out of the build): any anomaly, unit or law, placed by hand. Scenarios are saved as repo files and run as automated tests. A gravity view (field arrows, free-fall paths, strain) is a toggle there. Showing gravity to players comes later, maybe through a detection unit whose upgrades raise its sensitivity (gravity has no edge, so "range" is sensitivity). |
+| Tuning trade-off (**known**) | The same masses that pull ships near a sighting pull sightings toward each other across the sector: stronger local gravity means faster sighting motion. The lab's first job is the balance. Targets: pulls of 1–5 units/s² at working stations, sighting speeds mostly 2–6 units/s, a Gravimeter orbit of 30–60 s. |
+| Top speed | In a vacuum, acceleration sets how fast speed changes, not a top speed; fuel, braking and light speed are the real limits. The cruise limit stays, as "the speed pilots won't exceed so they can still stop". |
+| Commits | Every part is its own commit, with two pauses: after the force lab (tune together) and at the end (playtest). |
+
+## Pre-playtest fixes (2026-10-30)
+
+From the operator's first look at Step 7, before the playtest proper.
+
+| Topic | Decision |
+|---|---|
+| Ghost ships in the lab (**fixed**, 4aafd74) | The lab opens on the normal fleet, then loads a scenario; ships the scenario lacked stayed drawn and could never be moved. A ship's model now goes with its ship, and the sandbox has one of every ship. |
+| Following (**decided**, ca06f04) | Right-click a ship: the selected ships follow it, each keeping a place beside it (clear of its hull, as a move places ships) as it flies, until given another order. A ship can't follow its own follower; chains are fine. |
+| Tender and right-click (**decided**, ca06f04) | With the Tender on Narrow, right-clicking a ship beams to that ship. Pressing Narrow with no ship selected waits for that right-click (Esc cancels). A narrow beam makes the Tender follow its ship, keeping its side, at most 125 away, so it never falls out of reach; off, wide or an empty charge ends that follow. |
+| Ship masses (**decided**, ca06f04) | Anchors locked together: an Anchor's pull at its hull (6.9) nearly matched its engines (7). Real spacecraft barely pull each other, so every ship but the Anchor is 10× lighter (the Tender's output scaled to match, so boosts are unchanged). The Anchor keeps its mass of 250, which the gravity tractor needs, with a bigger hull (radius 10): its pull at the hull is 2.5, under its engines even with two Anchors touching it. The one invented premise left is that the Anchor is built heavy. |
+| Tab (**decided**, ca06f04) | Tab selects the next ship and leaves the camera, so a ship off screen can be sent where you're looking. Double-click its fleet card to bring the camera to it. |
+| Panel folding (**fixed**, ca06f04) | The Force lab and Companion panels set their own layout in a way that overrode folding. Both fold now. |
+
+## Development tooling (agreed 2026-11-03)
+
+Tools to make Claude's work on the game faster and less error-prone. The operator agreed to all of
+them.
+
+| Tool | What and why |
+|---|---|
+| `CLAUDE.md` (**done** with the move) | Claude's memory, settings and skills follow the folder a chat starts in, so the record moved here and chats start here. This repo's `CLAUDE.md` holds the working rules: where Node is; the test and type-check commands; every sim change bumps `RULES_VERSION` and refreshes the golden snapshot; the physics rule (real maths, flag anything invented, at most one invented premise); the checklist for a new command (protocol, validation, view, agent help, `PROTOCOL.md`, help table, README, tests); testing on `test.localhost` so the operator's world is never touched; the lab and the sweep. An idea-home `CLAUDE.md` for universe work is optional, later. |
+| A browser-verify skill | One step for what is set up by hand every time: open the test origin, load a lab scenario, drive it through `window.geometrica`, keep clear of the operator's tab, close up. |
+| A probe script | Something like `npm run probe -- sandbox 600`: load a scenario, give orders, step it, print pulls, strain and positions as JSON. Replaces the throwaway scripts written for each physics question; quicker than the browser and free of its 45-second limit. |
+| A sim MCP server (**later**) | Wraps the headless world as tools (new world, order, step, view, run a scenario), so any agent can play or test the real rules without a browser. Built at the honest-AI playtest, on top of the probe script. It is also the bridge an AI player would use (see *AI players, hand-off and co-op*). |
+| A pre-commit check | Type-check and tests before every commit (about 5 seconds). |
+| A snapshot guard | A test that fails if the golden replay snapshot changes without a rules bump. |
+| A permissions allowlist | Read-only commands run without asking, so the operator sees fewer approval prompts. |
+| Not now | Extra subagents and an end-to-end browser test suite: the lab scenarios and unit tests already catch most regressions. |
+| Where the record lives (**decided**) | Moved from the idea home into this repo's `design/` on 2026-11-03, and chats start here: every tool lives with the code, with no bridge between folders. The idea home keeps the universe material. Pre-commit is a plain hook; the guard is strict (a change in recorded wording also needs a rules bump); the allowlist is committed. |
+
+## AI players, hand-off and co-op (possible design, 2026-11-03)
+
+**Not decided:** recorded as a possible direction after the operator asked whether it could work.
+**Short answer: yes, and the game is already shaped for it.** An AI is not a special case: it is
+another client sending the same high-level orders and receiving the same filtered view (the
+protocol is "the only contract between a client, human UI or AI agent, and the authoritative
+simulation"). The sim already runs apart from the screen (a Web Worker standing in for a server),
+every snapshot holds only what the viewer's units can sense, and every order is in the command
+log. "Headless" means the AI has no renderer, not that it plays a different game.
+
+| Idea | How it could work (**possible, not decided**) |
+|---|---|
+| Spectating an AI | In a shared world an AI player's ships are ordinary units: anyone whose sensors reach them sees them fly, scan and hold sightings, and the same for structures later. Two ways to watch: through its eyes (exactly what it knows; ideal for checking the honest-AI playtest) or a director's view (everything; development and replays only, since it would give information away to competitors). The AI could post its plan to a captain's log beside its moves, labelled as its own account, not proof. |
+| Interacting with an AI player | Only through what any two players can do. Already in the rules: gravity (an Anchor's tractor moves a sighting for everyone), several ships working one sighting slow its clock more whoever owns them, and a Tender could beam to anyone's ship. To design: chat, trading evidence or logbook entries, alliances. |
+| Fairness and cost | The AI gets the same order rate limit as a human (already tabled for the public service), so it can't out-click anyone. Its thinking takes seconds, which is fine because orders are high-level and take game time. Someone pays for that thinking, so an AI player might think every few seconds rather than every tick. Multiplayer means shared time: pause and speed become single-player only. |
+| Handing off control | Control is "who may send orders for these ships", so a hand-off switches that from the browser to an agent. Wanted: partial hand-off ("run my scouts", "run group 2"); standing instructions ("survey toward the nebula, avoid heavy flows, wake me when something classifies"); a leash (what it may and may not do, such as scan but not link logbook entries); instant take-back (any human order overrides); and a report on return, from orders tagged with who gave them. It also answers a tabled question: a world can keep running offline, with an AI steward working your fleet. |
+| AI and human co-op | Needs a team system, which doesn't exist yet: units with owners and players with relations (allied, neutral). Allies would share vision (the combined sensors of the team; the view filter already works per viewer), a team logbook (the logbook already pools evidence across linked sightings) and each other's ships by request (a Tender beaming to an ally's Witness Frame, an Anchor holding a sighting while an ally's scouts work it). An AI teammate is a human ally plus a way to ask for things: pings, "probe that flow while I hold a view", a shared plan it can accept or decline. It sees the team's view, no more. Credit within a team touches two tabled questions: who names discoveries, and contribution terms. |
+| Order of growth | 1. The honest-AI playtest (an AI plays through the API alone). 2. An autopilot toggle in single player: the AI drives your fleet while you watch, spectating and hand-off in one with no networking, through the sim MCP server. 3. Ownership, a real server and teams: the multiplayer work already tabled. |
+
+## Open — must be decided together
+
+- Nothing open. The interlude-playtest questions were settled on 2026-10-29 (above), and the
+  fixes are interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md).
+
+## Tabled (2026-10-27) — return after prototype 1
+
+- Combat: yes / no / later.
+- Exact observation data model (what each instrument returns).
+- Merge semantics when two worlds' discoveries conflict.
+- Progression / constraint without combat: how players acquire units, instruments,
+  structures (resources? research?).
+- Engine/rules versioning across branched worlds.
+- What a session/run looks like; does a world keep running offline.
+- Who names discoveries (director proposals through the approval gate).
+- Contribution/ownership terms for player- and AI-generated content.
+- Replaying an older-rules save under new rules (offered 2026-10-28; the operator chose a fresh
+  world instead).
+- Public web service safeguards (tabled 2026-10-28): the server checks every order against the
+  units that player owns; rate limits on orders (macros, bots); control groups stored with the
+  player's account so they follow them across devices.
+
+**Tabled 2026-10-29 (from the Forces design):**
+- **Relativity session:** Spin felt, time dilation (the Anchor's Time could become real), Ripples,
+  Lensing (changes the shadow puzzle: needs its own design), light delay and a slow-light universe
+  (orders to far ships arrive late; MIT's *A Slower Speed of Light* is a precedent). Spin's real
+  role is likely subtle: orbits around spinning shapes slowly tilt, a Gravimeter clue.
+- **Merging session:** two objects can only touch if their dimensions add up to at least the
+  shared space's (transversality: meeting dimension = a + b − n). Computed attractor dimensions:
+  Lorenz-96 N=5 ≈ 2.89, N=6 ≈ 4.02 (Kaplan–Yorke; exponents sum to −N). In a shared 6D hidden
+  space the loop misses everything, tori only graze, rigid shapes and chaotic flows can touch.
+  Touching things that only interact by gravity pass through; merging needs energy loss. Merges
+  with real maths: two loops make a torus, coupled oscillators lock into sync, a tesseract's and a
+  16-cell's corners together are exactly the 24-cell's. A discovery engine.
+- **Appraisers:** players bring anomaly data to Geometrican appraisers, each giving a different
+  take by identity (partial or biased, never false). Parked for its own session.
+- **Long form:** a chunked, endlessly generated world; warp gates (wormholes are real solutions of
+  general relativity) possibly built around anomalies; unit spawners and other structures; flying
+  into an anomaly to collect a sample (NASA's Stardust flew through a comet's dust).
+  Multiplayer means shared time (no speed control), chunk snapshots instead of command-log
+  replays, and splitting regions across servers at scale. Physics keeps no sector assumptions.
+- **Later units and systems:** a gravity-detection unit (sensitivity upgrades); fuel and
+  flip-and-burn travel; a hull and damage system.
+- **Smarter ship movement** (parked 2026-10-30): ships now fly straight lines and hover against a
+  pull. Real low-thrust craft (ion-drive probes) escape pulls far stronger than their thrust by
+  building orbital speed and spiralling out. Automatic spiral-out steering would let slow ships
+  leave the heavy chaotic flows (whose surface pull beats the Witness Frame, Anchor, Tender and
+  Flow Probe), and could route round heavy sightings. The cruise cap matters too: leaving a deep
+  well can need more than cruise speed.
+- **UI overhaul session:**
+  - camera bookmarks (keys to decide; suggested Ctrl + F1–F4 to save, F1–F4 to jump, tested in
+    the pane);
+  - selection: Shift-click drops a unit; Ctrl-click selects that type on screen, or within the
+    current selection (box or control group) when clicking its portrait; clicking a portrait picks
+    that unit;
+  - a 2D/3D (toggle) portrait of the unit;
+  - a per-unit panel: stats (size, speed, resistances, upgrades, abilities), Hold, Patrol, Move and
+    actions (scan, probe, hold view…); "resistance" to gravity is a ship's thrust-to-mass ratio;
+  - an idle-unit tracker and selector;
+  - a per-panel text-selection setting.
