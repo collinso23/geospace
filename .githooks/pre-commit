@@ -1,0 +1,5 @@
+#!/bin/sh
+# No commit unless it type-checks, the tests pass and the golden record is kept
+# (tsc, vitest, scripts/goldenGuard.ts). Turned on with: git config core.hooksPath .githooks
+# It checks the working folder, not only what is staged.
+npm run --silent check
