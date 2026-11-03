@@ -121,5 +121,7 @@ top speed and pull, the order it ended on.
   (replayed, then carried on), or a spec file that adds laws and orders at given seconds (see
   `ProbeSpec` in `scripts/probeRun.ts`).
 - **Flags:** `--seconds 60`, `--every 5`, `--only an-a,anc-1`, `--events` (adds the chronicle).
+- A scenario starts after its first tick, as in the lab, so everything is found and orders at
+  0 s have their targets.
 
 Like the lab, it shows the hidden truth, so it is for building the game, never for playing it.

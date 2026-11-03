@@ -101,7 +101,11 @@ function startWorld(spec: ProbeSpec): World {
     return new World(sector, spec.seed ?? sector.seed);
   }
   if (!spec.scenario) throw new Error('a probe needs a scenario, a sector or a save');
-  return new World(scenarioSector(typeof spec.scenario === 'string' ? loadScenario(spec.scenario) : spec.scenario));
+  const world = new World(scenarioSector(typeof spec.scenario === 'string' ? loadScenario(spec.scenario) : spec.scenario));
+  // As the lab does: one tick places and finds everything, so orders at 0 s have their targets.
+  world.step();
+  world.drainOutbox();
+  return world;
 }
 
 /** A ship's order in a few words: its type, phase and what it works on. */
