@@ -1,0 +1,79 @@
+---
+name: verify-in-browser
+description: Check a change in the running game or the force lab in the desktop app's browser pane without touching the operator's world. Use after any change the browser can show (HUD, rendering, input, the agent API, the lab), before saying it works.
+---
+
+# Verify in the browser
+
+The operator plays in the browser pane while you work, and their world is the autosave in their
+tab's origin. Every check here runs in a **separate test tab** on `http://test.localhost:5173`,
+which has storage of its own.
+
+## 0. Is the browser the right place?
+
+A change only to the sim (`src/sim/`), its numbers or its rules is checked faster and more
+precisely without a browser: `npm test`, a scenario in `lab/scenarios/`, or
+`npm run probe -- <scenario>`. Use this skill when the change is something you see or do: the
+HUD, rendering, input, `window.geometrica`, the lab panel.
+
+## 1. The server
+
+Call `preview_list`.
+- **Running:** don't call `preview_start` (it can bring the operator's tab forward).
+- **Not running:** call `preview_start` with `{ name: "game-test" }`. That config opens at
+  `http://test.localhost:5173`, so no page ever loads the operator's origin. If it reports a
+  clash with the `game` config, stop and ask the operator before starting anything.
+
+## 2. A test tab
+
+1. `tabs_context`: note the **operator's tab** (the active one) by its tabId.
+2. `tabs_create`, then `navigate` the **new tab** to `http://test.localhost:5173` (or
+   `http://test.localhost:5173/?lab` for the force lab). Pass this tabId to every call.
+3. Never `navigate`, reload or run scripts in the operator's tab, and never copy storage values
+   between tabs.
+
+## 3. The helpers
+
+`Read` [helpers.js](helpers.js) and pass its whole text to `javascript_tool` in the test tab.
+It installs `window.__t` (it reloads with the page, so install it again after a navigate):
+
+| Helper | What it does |
+|---|---|
+| `__t.screenOf(id)` | a ship's or sighting's point on screen `{x, y, visible}`, or null |
+| `__t.click(pt, {button, shift})` | press and release at a point |
+| `__t.drag(from, to, {button, shift, steps})` | press, move in steps, release (box-select is button 0) |
+| `__t.waitTicks(n)` | waits n game ticks (10 a second at speed 1) |
+| `__t.until(fn, {ms})` | waits until `fn()` is true, up to 40 s; says whether it got there |
+
+## 4. Set up
+
+- **Lab:** `await __lab.load('sandbox')` (or any name in `lab/scenarios/`), then
+  `__lab.select(id)` or `__lab.frame()`.
+- **Game:** the test origin keeps its own world. `geometrica.setSpeed(8)` to hurry it, and
+  `geometrica.order({...})` with the commands in `geometrica.help()`.
+
+## 5. Check: text first, a picture for proof
+
+1. `geometrica.getView()` (ships, sightings, orders, recent events), `read_page` or
+   `get_page_text` for the HUD, and `read_console_messages` with `onlyErrors: true`.
+2. One `computer` screenshot once the text says it works, as proof for the operator.
+
+## 6. Known limits
+
+- **Each script call stops at 45 s.** Split long waits: `__t.until` gives up at 40 s and returns
+  `{ ok: false }`, so call it again.
+- **A real mouse move over the pane cancels a synthetic drag.** If a drag comes out wrong while
+  the operator is busy in the pane, try again.
+- **Labels:** ship labels show only when the ship is selected or the view is zoomed out, so find
+  points with `screenOf`, not by reading labels.
+- `__geoDebug.input()` lists the input the game saw, which is useful when a click or drag did
+  nothing.
+
+## 7. Clean up and report
+
+1. `tabs_close` the test tab, then `tabs_select` the operator's tab, so it is in front as before.
+   (Closing the last tab closes the pane; if the test tab was the only one, that is how it was.)
+2. If you started the server in step 1, `preview_stop` it, so the operator's own `game` preview
+   can start on the port later.
+3. Report what you checked and what you saw, with the screenshot. Say plainly what you couldn't
+   check.

@@ -81,6 +81,8 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 
 The operator plays in the desktop app's browser pane while Claude works, and their world is the
 autosave in that origin's localStorage. So:
+- Use the **`verify-in-browser` skill** (`.claude/skills/verify-in-browser/`): it follows these
+  rules step by step, with helpers for screen points, clicks, drags and waits.
 - Test only in a **new tab** on `http://test.localhost:5173` (add `?lab` for the lab), which has
   storage of its own. Never navigate, reload or write storage in the operator's tab, and never
   copy storage values into it.

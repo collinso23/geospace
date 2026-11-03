@@ -109,6 +109,15 @@ if (import.meta.hot && !LAB) {
   input: () => controls.inputLog,
   camera: () => recorder.entries,
   incidents: () => CameraRecorder.incidents(),
+  /** Where a ship or sighting is on screen (viewport pixels), from the client's own frame: for scripted checks. */
+  screenOf: (id: string) => {
+    const f = store.frame();
+    const p = f?.units.find((u) => u.id === id)?.ipos ?? f?.anomalies.find((a) => a.id === id)?.pos;
+    if (!p) return null;
+    const s = view.toScreen(p);
+    const rect = canvas.getBoundingClientRect();
+    return { x: Math.round(rect.left + s.x), y: Math.round(rect.top + s.y), visible: s.visible };
+  },
 };
 
 store.on((e) => {
