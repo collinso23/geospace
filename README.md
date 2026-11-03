@@ -21,6 +21,8 @@ npm install
 npm run dev          # http://localhost:5173
 npm test             # determinism, math oracles, masking, replay, rules
 npm run headless -- scripts/demo-session.json   # scripted session, no browser
+npm run probe -- gravity-tractor   # one world's bodies over time, as JSON lines (dev)
+npm run check        # type-check, tests and the golden guard (the pre-commit hook)
 npm run build
 ```
 
@@ -95,7 +97,7 @@ sector is gone.
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
 - **Gravimeter:** weighs a sighting by a short fall and one timed orbit.
 - **Force lab:** `?lab` on the dev server: scenarios, laws, a gravity view, a guided tour;
-  every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it.
+  every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it, and `npm run probe` follows one world's bodies over time.
   See `lab/README.md`.
 
 ## Architecture

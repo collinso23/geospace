@@ -109,3 +109,17 @@ Per run it measures:
 
 Per mass scale it checks every object a world can hold, all nine kinds as they vary, against
 each ship's engines at its working station, and against climbing out from inside.
+
+## The probe: one world, body by body
+
+`npm run probe -- <scenario>` runs one world headless and prints, as JSON lines, each body's
+truth as time passes: where it is, its speed, the pull on it, its mass, and for ships their
+engine strain, thrust, charge and order. The last line sums up each body: how far it moved, its
+top speed and pull, the order it ended on.
+
+- **What it starts from:** a scenario name (`gravity-tractor`), a scenario file, a save file
+  (replayed, then carried on), or a spec file that adds laws and orders at given seconds (see
+  `ProbeSpec` in `scripts/probeRun.ts`).
+- **Flags:** `--seconds 60`, `--every 5`, `--only an-a,anc-1`, `--events` (adds the chronicle).
+
+Like the lab, it shows the hidden truth, so it is for building the game, never for playing it.

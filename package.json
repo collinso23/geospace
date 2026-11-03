@@ -12,7 +12,8 @@
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run && tsx scripts/goldenGuard.ts",
     "headless": "tsx scripts/headless.ts",
-    "sweep": "tsx scripts/sweep.ts"
+    "sweep": "tsx scripts/sweep.ts",
+    "probe": "tsx scripts/probe.ts"
   },
   "dependencies": {
     "three": "^0.171.0"
