@@ -76,8 +76,12 @@ export class GameView {
 
   render(frame: Frame, state: ViewState, dt: number): void {
     this.time += dt;
-    const follow = this.rig.followId ? frame.units.find((u) => u.id === this.rig.followId) : undefined;
-    this.rig.update(dt, follow ? new THREE.Vector3(...follow.ipos) : null);
+    const id = this.rig.followId;
+    const follow = id
+      ? (frame.units.find((u) => u.id === id)?.ipos ?? frame.anomalies.find((a) => a.id === id && a.state !== 'faded')?.pos)
+      : undefined;
+    if (id && !follow) this.rig.lose('gone');
+    this.rig.update(dt, follow ? new THREE.Vector3(...follow) : null);
     this.sky.follow(this.camera);
     this.ships.update(frame.units, state.selection, this.camera, dt, this.time);
     this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time);

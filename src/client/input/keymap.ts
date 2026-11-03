@@ -118,7 +118,7 @@ export const MOUSE_ACTIONS: readonly MouseActionInfo[] = [
   { id: 'orbit', label: 'Turn the camera', gesture: 'drag', button: 2 },
   { id: 'pan', label: 'Pan the camera', gesture: 'drag', button: 1 },
   { id: 'heightMove', label: 'Move with height (move-preview modifier held): drag for height, click to send', gesture: 'drag', button: 2 },
-  { id: 'focusClick', label: 'Focus the camera on a ship or anomaly', gesture: 'double', button: 0 },
+  { id: 'focusClick', label: 'Focus the camera on a ship or anomaly, and ride with it', gesture: 'double', button: 0 },
 ];
 
 /** "right" → "right-click" / "right-drag" / "double right-click". */

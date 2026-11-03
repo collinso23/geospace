@@ -36,7 +36,7 @@ export class CameraRig {
   desiredYaw = 0.9;
   pitch = 0.42;
   desiredPitch = 0.42;
-  /** Unit id the camera is riding with, if any. */
+  /** The ship or sighting the camera is riding with, if any. */
   followId: string | null = null;
   /** Why the desired view changed since the debug recorder last looked: cause → count. */
   readonly causes = new Map<string, number>();
@@ -57,6 +57,11 @@ export class CameraRig {
     if (!this.followId) return;
     this.onEvent?.('follow stop', `${this.followId} (${why})`);
     this.followId = null;
+  }
+
+  /** What it rode with is gone (a sighting faded or left): stay where it is. */
+  lose(why: string): void {
+    this.stopFollowing(why);
   }
 
   rotate(dx: number, dy: number): void {

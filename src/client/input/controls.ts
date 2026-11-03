@@ -393,9 +393,10 @@ export class Controls {
     this.view.rig.focus(c, Math.max(55, spread * 3 + 60), followId, why);
   }
 
+  /** Rides with the sighting, as with one ship: they drift and fall. */
   focusAnomaly(id: string, why = 'focus'): void {
     const a = this.lastFrame?.anomalies.find((x) => x.id === id);
-    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, null, why);
+    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, a.state === 'faded' ? null : id, why);
   }
 
   private pick(clientX: number, clientY: number): { type: 'unit' | 'anomaly'; id: string } | null {
