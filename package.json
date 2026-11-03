@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check": "tsc --noEmit && vitest run && tsx scripts/goldenGuard.ts",
     "headless": "tsx scripts/headless.ts",
     "sweep": "tsx scripts/sweep.ts"
   },

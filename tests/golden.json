@@ -1,0 +1,23 @@
+{
+  "note": "The log hash of scripts/demo-session.json under each rules version (tests/session.test.ts). A change in outcomes bumps RULES_VERSION and adds an entry here; an entry once committed never changes (scripts/goldenGuard.ts, run before each commit). v1 to v17 come from git history; v2 and v5 each changed outcomes once without a bump, and the later hash is kept.",
+  "versions": {
+    "1": "eef7204b",
+    "2": "bf06f1d4",
+    "3": "2c8cdcaf",
+    "4": "8d49e08d",
+    "5": "a4c9841b",
+    "6": "4abc3934",
+    "7": "4d3741b9",
+    "8": "d497681a",
+    "9": "f133e501",
+    "10": "abc29f8d",
+    "11": "c1d42c98",
+    "12": "b115be6b",
+    "13": "26243296",
+    "14": "bf346fed",
+    "15": "a778d8d0",
+    "16": "c400f907",
+    "17": "534e1442",
+    "18": "7ea18ed9"
+  }
+}

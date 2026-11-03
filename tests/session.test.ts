@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { Golden } from '../scripts/goldenGuard';
 import { sectorById } from '../src/content/sector01';
 import type { Command, Evidence, ServerMessage } from '../src/shared/protocol';
+import { RULES_VERSION } from '../src/shared/version';
 import { classify } from '../src/sim/classify';
 import { CLEAR } from '../src/sim/instruments/projection';
 import { replay, runSession, type SessionScript } from '../src/sim/session';
@@ -9,6 +11,7 @@ import { buildSnapshot } from '../src/sim/visibility';
 import { World } from '../src/sim/world';
 
 const demo = JSON.parse(readFileSync('scripts/demo-session.json', 'utf8')) as SessionScript;
+const golden = JSON.parse(readFileSync('tests/golden.json', 'utf8')) as Golden;
 const HIDDEN = ['polytope24', 'tesseract', 'periodicOrbit', 'torusFlow', 'lorenz96', 'Lorenz', '24-cell', 'omega1', 'timeScale', '"generator"', '"params"', '"faint"'];
 
 describe('demo session (rushed: quick scans, one-shot projections)', () => {
@@ -32,7 +35,13 @@ describe('demo session (rushed: quick scans, one-shot projections)', () => {
   it('is deterministic: same script, same honest record', () => {
     const again = runSession(demo);
     expect(again.world.logHash()).toBe(run.world.logHash());
-    expect(run.world.logHash()).toMatchSnapshot();
+  });
+
+  it('matches the golden record for this rules version (tests/golden.json)', () => {
+    const hash = run.world.logHash();
+    const recorded = golden.versions[String(RULES_VERSION)];
+    expect(recorded, `no golden entry for rules v${RULES_VERSION}: add "${RULES_VERSION}": "${hash}" to tests/golden.json`).toBeDefined();
+    expect(hash, `outcomes changed under rules v${RULES_VERSION}: bump RULES_VERSION and add an entry; never edit an old one`).toBe(recorded);
   });
 
   it('never leaks a hidden spec while nothing is confirmed', () => {
