@@ -70,7 +70,8 @@ Act (all orders are high-level and take game time):
                                                  ×0.4, never below 0.25 overall; a full charge holds
                                                  the clock about 2 minutes. place (default true): a
                                                  gravity tractor, hovering where its own mass pulls
-                                                 the sighting to rest; drains with the thrust spent
+                                                 the sighting to rest, then circling far out so its
+                                                 pull mostly cancels; drains with the thrust spent
                                                  (a full charge is about 1 minute at full thrust).
                                                  Both false: it follows, free (phase 'following').
                                                  Refills over about 4 minutes while not holding; it

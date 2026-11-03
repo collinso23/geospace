@@ -62,7 +62,9 @@ export type Expectation =
   /** A body ends no farther than this from where it began. */
   | { type: 'stays'; body: string; within: number }
   /** A sighting ends moving slower than this, units a second. */
-  | { type: 'slows'; anomaly: string; below: number };
+  | { type: 'slows'; anomaly: string; below: number }
+  /** From `after` seconds to the end, a sighting never moves faster than this, units a second. */
+  | { type: 'staysSlow'; anomaly: string; after: number; below: number };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }

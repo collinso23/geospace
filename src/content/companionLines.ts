@@ -65,7 +65,7 @@ export const LINES = {
   firstPull:
     "A ship's engines are working hard against a pull: the bar under its card. Everything with mass pulls here, sightings most of all, and nothing slows for free. A ship pulled harder than its engines can give slides off its station, and its readings say so.",
   tractor:
-    'The Anchor holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. It can only pull, so it keeps a sighting slow, not perfectly still.',
+    'The Anchor holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. Once the sighting is at rest it circles far out, because a pull that keeps turning mostly cancels. It can only pull, so it keeps a sighting slow, not perfectly still.',
   beam:
     "The Tender is beaming power. Your ships' drives push harder with it (hover a strain bar to see by how much), and they draw only what they need beyond their own engines.",
   weighed: (designation: string, orbit: boolean, steady: boolean | null) =>

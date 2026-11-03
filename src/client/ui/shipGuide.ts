@@ -78,7 +78,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
   anchor: {
     title: 'Anchor',
     role: 'Stabilizer',
-    purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull.',
+    purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull, then circles it far out, where its pull keeps turning and mostly cancels.',
     facts: facts('anchor', [
       `A full charge holds a clock about ${Math.round(ANCHOR.drainSeconds / 60)} minutes, or about ${Math.round(ANCHOR.placeSeconds / 60)} minute of full thrust holding place; it refills in about ${Math.round(ANCHOR.rechargeSeconds / 60)} minutes`,
     ]),

@@ -94,7 +94,9 @@ export const TENDER = { thrust: 20, wideRange: 50, narrowRange: 250, drainSecond
  * while not holding, and it won't start with less than `minCharge`. It sits `standoff` beyond the
  * sighting's surface. Holding place it is a gravity tractor: its own mass (it is built heavy)
  * pulls the sighting toward wherever it hovers, between `closest` and `farthest` beyond the
- * surface, to bring the sighting to rest in about `settle` seconds.
+ * surface, to bring the sighting to rest in about `settle` seconds. Once it is at rest the
+ * Anchor circles it at `farthest`, at `circleSpeed`: its pull can't be switched off, but a pull
+ * that keeps turning mostly cancels itself out.
  */
 export const ANCHOR = {
   drainSeconds: 120,
@@ -105,6 +107,7 @@ export const ANCHOR = {
   closest: 25,
   farthest: 400,
   settle: 10,
+  circleSpeed: 12,
 } as const;
 
 export type Order =
@@ -121,8 +124,9 @@ export type Order =
   /**
    * The Anchor with a sighting: to a station beside it (riding along), then holding its clock
    * (`time`) and its motion (`place`) while its charge lasts, or following it with both off.
+   * `circling`: holding place with nothing left to correct, it circles the sighting about `axis`.
    */
-  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean }
+  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 } }
   /** The Gravimeter: to a station beside the sighting, then falling and orbiting free. */
   | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
   | {

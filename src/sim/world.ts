@@ -933,6 +933,12 @@ export class World {
    * bring a sighting to rest it hovers on the side it should go, nearer to pull harder and farther
    * to pull less. What the sighting should do: lose its speed in about `settle` seconds, and not
    * be carried off by other masses. It swings round the sighting, never through it.
+   *
+   * Once there is nothing left to correct, its pull still acts: parked, it would draw the sighting
+   * after it. So it circles at `farthest` instead. A pull that keeps turning mostly cancels out,
+   * leaving a wobble of about a/ω (a: its pull there; ω: how fast it goes round). Starting round
+   * against the sighting's last drift lets the wobble's own drift cancel that. It takes over again
+   * only if the sighting speeds up past twice the wobble, so it doesn't flip back every lap.
    */
   private tractor(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'stabilize' }>, bodies: readonly Body[]): void {
     const G = this.laws.G;
@@ -945,16 +951,27 @@ export class World {
     const near = R + ANCHOR.closest, far = R + ANCHOR.farthest;
     const cur = Math.max(len3(o.offset), 1e-6);
     const from = scale3(o.offset, 1 / cur);
-    // Too little to bother with: back off and hold the side it is on.
-    const idle = need < pull / (far * far);
-    const dir = idle ? from : scale3(want, 1 / need);
-    let d = idle ? far : Math.min(far, Math.max(near, Math.sqrt(pull / need)));
+    // Swing round the sighting, never through it, and in or out, each at most 12 units a second.
+    const most = ANCHOR.circleSpeed * TICK_DT;
+    const least = pull / (far * far);
+    const wobble = least / (ANCHOR.circleSpeed / far);
+    if (o.circling && need > (3 * wobble) / ANCHOR.settle) delete o.circling;
+    else if (!o.circling && need < least) o.circling = { axis: circleAxis(from, an.vel) };
+    if (o.circling) {
+      // Nearer on the side the sighting should go, farther across from it: a lap's pulls then
+      // leave a little of what is wanted instead of cancelling exactly.
+      const lean = dot3(from, scale3(want, 1 / Math.max(need, 1e-12)));
+      const d = far * (1 + 0.5 * Math.min(1, need / least) * (1 - lean));
+      const turned = rotateAbout(from, o.circling.axis, most / cur);
+      o.offset = scale3(turned, cur + Math.min(most, Math.max(-most, d - cur)));
+      return;
+    }
+    const dir = scale3(want, 1 / need);
+    let d = Math.min(far, Math.max(near, Math.sqrt(pull / need)));
     const cos = Math.min(1, Math.max(-1, dot3(from, dir)));
     const angle = Math.acos(cos);
     // A big turn is made close in, where the way round is short.
     if (angle > Math.PI / 4) d = Math.min(d, R + 80);
-    // Swing round the sighting, never through it, and in or out, each at most 12 units a second.
-    const most = 12 * TICK_DT;
     const turn = Math.min(angle, most / cur);
     let side = sub3(dir, scale3(from, cos));
     if (len3(side) < 1e-6) side = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
@@ -1443,6 +1460,19 @@ export class World {
   logHash(): string {
     return hashString(JSON.stringify(this.log)).toString(16).padStart(8, '0');
   }
+}
+
+/** `v` turned by `angle` about the unit axis `k` (Rodrigues). */
+function rotateAbout(v: Vec3, k: Vec3, angle: number): Vec3 {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return add3(add3(scale3(v, c), scale3(cross3(k, v), s)), scale3(k, dot3(k, v) * (1 - c)));
+}
+
+/** The axis an Anchor circles about: it sets off from `from` against the sighting's drift `vel`. */
+function circleAxis(from: Vec3, vel: Vec3): Vec3 {
+  let way = sub3(scale3(vel, -1), scale3(from, -dot3(vel, from)));
+  if (len3(way) < 1e-9) way = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+  return norm3(cross3(from, way));
 }
 
 function names(units: Unit[]): string {

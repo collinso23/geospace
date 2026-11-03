@@ -162,6 +162,13 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(len3(trace.vel.get(e.anomaly)!.at(-1)!)).toBeLessThan(e.below);
       return;
     }
+    case 'staysSlow': {
+      // One velocity per tick, the first before any step.
+      const later = trace.vel.get(e.anomaly)!.slice(Math.round(e.after * 10));
+      expect(later.length, 'the run lasts past `after`').toBeGreaterThan(0);
+      expect(Math.max(...later.map(len3))).toBeLessThan(e.below);
+      return;
+    }
     case 'left': {
       expect(world.anomaly(e.anomaly)!.faded).toBe(true);
       expect(world.events.some((x) => x.type === 'anomaly_left' && x.refs.anomalyId === e.anomaly)).toBe(true);

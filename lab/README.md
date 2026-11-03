@@ -59,6 +59,7 @@ Editing (add, remove, orbit) rebuilds the world from things as they stand, so th
 | `escape` | A sighting coasts out of a small sector and is gone. | it left |
 | `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass starts at about 0.90 and slows as it falls in; a far one runs at 0.99. | matches √(1 − 2GM/(rc²)) |
 | `lense-thirring` | A spinning tesseract turns a speck's tilted orbit about its spin. | within 5% of 2GJ/(c²a³) |
+| `gravity-tractor` | An Anchor holds a coasting flow's place: it pulls it to rest, then circles far out so its pull, which can't be switched off, mostly cancels. | under 0.25 units/s by the end; under 0.1 from 60 s to 300 s |
 
 ## Scenarios are tests
 
@@ -66,8 +67,8 @@ Every file in `lab/scenarios/` runs in `npm test` (`tests/scenarios.test.ts`): i
 deterministic and finite, and meet each of its `expect` entries.
 
 - **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
-  more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `separation`, `clockRate`,
-  `nodePrecession`, `turns`, `left`).
+  more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `weighs`, `separation`,
+  `clockRate`, `nodePrecession`, `turns`, `left`, `near`, `stays`, `slows`, `staysSlow`).
 - **To give orders during a run,** add `commands` with the tick each is given at. See
   `probe-holds.json`.
 
