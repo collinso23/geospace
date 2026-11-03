@@ -22,12 +22,17 @@ playtest fixes and a dev-only force lab. See *Step 6 playtest* and *Forces* belo
 following, the Tender keeping with its narrow beam, light ships with a bigger Anchor, Tab without
 the camera, and the Force lab panel folding. See *Pre-playtest fixes*.
 
-**Next: development tooling** (agreed 2026-11-03; see *Development tooling* and
-[GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md)), in a chat started in this repo. This design
-record moved here from the idea home first, with this repo's `CLAUDE.md`. **Then the
-end-of-Step-7 playtest (PAUSE 2)** on a fresh world (v18). The physics plan's *Progress* note
-lists the commits and the changes from the plan. A possible future direction, not decided, is
-recorded in *AI players, hand-off and co-op*.
+**Development tooling: built** (2026-11-03; see *Development tooling* and
+[GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md) › *Progress*): the golden record and its guard,
+the pre-commit hook, the probe, the browser-verify skill (ea68e97, 1de1ef2, 1f30ea6, e744250; no
+rules change, still v18). The permissions allowlist (T7) waits on the operator: Claude may not
+write its own permission files, so its contents are in the plan for the operator to save.
+**Next: the end-of-Step-7 playtest (PAUSE 2)** on a fresh world (v18). The physics plan's
+*Progress* note lists the commits and the changes from the plan. **Found by the probe, not yet
+decided:** in the `gravity-tractor` scenario the Anchor holding a sighting's place swings out to
+about 430 units and back, rather than hovering beside it, and the flow speeds up again after a
+minute (the scenario's test only checks at 90 s). Parked: following a double-clicked sighting
+with the camera, and *AI players, hand-off and co-op* (a possible direction, not decided).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -67,10 +72,11 @@ recorded in *AI players, hand-off and co-op*.
 
    See [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) › *Progress*. **Next: its playtest**
    (PAUSE 2), on a fresh world.
-7. **Development tooling** (agreed 2026-11-03, before the Step 7 playtest), planned in
+7. ~~**Development tooling**~~ (2026-11-03, before the Step 7 playtest), planned in
    [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md). Done: this design record moved into the
-   game repo, with its `CLAUDE.md`. Next, in a chat started here: settings and allowlist, the
-   snapshot guard, the pre-commit check, the probe script, the browser-verify skill.
+   game repo, with its `CLAUDE.md` (45d4e22); the golden record and guard (ea68e97); the
+   pre-commit hook (1de1ef2); the probe (1f30ea6); the browser-verify skill (e744250). Waiting
+   on the operator: the permissions allowlist's two files (T7).
 8. **End-of-Part-2 playtest.**
 9. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
    compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
@@ -332,6 +338,7 @@ them.
 | Tool | What and why |
 |---|---|
 | `CLAUDE.md` (**done** with the move) | Claude's memory, settings and skills follow the folder a chat starts in, so the record moved here and chats start here. This repo's `CLAUDE.md` holds the working rules: where Node is; the test and type-check commands; every sim change bumps `RULES_VERSION` and refreshes the golden snapshot; the physics rule (real maths, flag anything invented, at most one invented premise); the checklist for a new command (protocol, validation, view, agent help, `PROTOCOL.md`, help table, README, tests); testing on `test.localhost` so the operator's world is never touched; the lab and the sweep. An idea-home `CLAUDE.md` for universe work is optional, later. |
+| **Built 2026-11-03** | The skill, the probe, the hook and the guard are in (see the tooling plan's *Progress*); the allowlist waits on the operator. |
 | A browser-verify skill | One step for what is set up by hand every time: open the test origin, load a lab scenario, drive it through `window.geometrica`, keep clear of the operator's tab, close up. |
 | A probe script | Something like `npm run probe -- sandbox 600`: load a scenario, give orders, step it, print pulls, strain and positions as JSON. Replaces the throwaway scripts written for each physics question; quicker than the browser and free of its 45-second limit. |
 | A sim MCP server (**later**) | Wraps the headless world as tools (new world, order, step, view, run a scenario), so any agent can play or test the real rules without a browser. Built at the honest-AI playtest, on top of the probe script. It is also the bridge an AI player would use (see *AI players, hand-off and co-op*). |

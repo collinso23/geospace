@@ -22,8 +22,10 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 
 | Command | What |
 |---|---|
-| `npm test` | Vitest, all tests (about 5 s) |
+| `npm test` | Vitest, all tests (about 5 s); `npm test -- tests/x.test.ts` for one file |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run check` | typecheck, tests and the golden guard: what the pre-commit hook runs |
+| `npm run probe -- <scenario>` | one world headless, each body's truth over time as JSON lines (a name, a scenario, spec or save file; `--seconds`, `--every`, `--only`, `--events`) |
 | `npm run build` | typecheck, then a Vite build (the lab is left out) |
 | `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
 | `npm run sweep` | 256 headless worlds over the gravity laws → `lab/sweeps/gravity.{json,csv,html}` |
@@ -60,11 +62,15 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 
 - **Physics stays grounded in real maths and physics.** Flag anything invented, and keep the
   invented premises to one (today: the Anchor is built heavy). Check physics changes with the
-  lab scenarios and `npm run sweep` before asking the operator to judge them in play.
+  lab scenarios, `npm run probe` and `npm run sweep` before asking the operator to judge them in
+  play.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are
   command-log replays, so a bump means the operator's next load starts a fresh world: say so
-  before doing it. The golden replay hash in `tests/session.test.ts` must change only with a
-  bump; update it only after checking that nothing else failed.
+  before doing it. `tests/golden.json` records the demo session's log hash per version: after a
+  bump, and only once nothing else fails, add the new version's entry (the failing test gives
+  it). Never edit an entry already committed; the guard refuses it.
+- **The pre-commit hook** (`.githooks/pre-commit`, on through `core.hooksPath`) runs
+  `npm run check`. It checks the working folder, not only what is staged, so commit whole files.
 - **A new command** touches: its type and doc comment in `protocol.ts`; `validate` and `apply`
   in `world.ts`; an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
   the ship status and help table in `hud.ts`; input in `controls.ts`; the agent help in

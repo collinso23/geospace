@@ -1,7 +1,7 @@
 # Development tooling for Claude (game 01)
 
-> **Status (2026-11-03):** agreed. T1 and T2 were done with the move of the design record into
-> this repo; the rest is built in a chat started here. Copied from
+> **Status (2026-11-03):** built, except T7's two files, which wait on the operator (see
+> *Progress* at the end). T1 and T2 were done with the move of the design record into this repo. Copied from
 > `~/.claude/plans/geometrica-dev-tooling.md`; if they differ, the newer one wins. See also
 > `GAME_01_BRAINSTORM.md` › *Development tooling*. Comes before the end-of-Step-7 playtest.
 
@@ -107,7 +107,7 @@ geometrica-game-01/
   are in `CLAUDE.md`. The idea home's memory points here.
 - An idea-home `CLAUDE.md` for universe work is optional, later.
 
-### T3. The browser-verify skill (`verify-in-browser`)
+### T3. The browser-verify skill (`verify-in-browser`) · **done**
 `SKILL.md` steps, with a `helpers.js` of snippets:
 1. Open `http://test.localhost:5173` (add `?lab` for the lab) in a **new tab**; never navigate or
    front the operator's tab, and switch back to it if a new tab takes the front.
@@ -121,7 +121,7 @@ geometrica-game-01/
 `helpers.js`: find a ship's or sighting's screen point, dispatch a press-drag-release, wait for
 a condition in game time.
 
-### T4. The probe script (`npm run probe`)
+### T4. The probe script (`npm run probe`) · **done**
 `tsx scripts/probe.ts <scenario or spec.json> [--seconds 60] [--every 5] [--only id,id]`:
 - a scenario name, a scenario file, or a spec file with laws, orders at given seconds and what
   to sample;
@@ -129,17 +129,17 @@ a condition in game time.
   ships' engines for comparison; a summary at the end;
 - runs the real `World`, no browser, no 45 s limit. Replaces the throwaway probe scripts.
 
-### T5. Pre-commit check
+### T5. Pre-commit check · **done**
 `.githooks/pre-commit`: `npm run typecheck && npm test` (about 5 to 10 seconds). Turned on with
 `git config core.hooksPath .githooks` in the game repo (a one-time local setting; needs the
 operator's OK). I never bypass it.
 
-### T6. Snapshot guard
+### T6. Snapshot guard · **done**
 Replace the golden `toMatchSnapshot()` with `tests/golden.json`, a record of rules version →
 hash. The test fails unless the current version's entry matches. A changed outcome then needs a
 rules bump and a new entry; `-u` can't wave it through, and old entries stay as history.
 
-### T7. Permissions allowlist
+### T7. Permissions allowlist · **waiting on the operator**
 In this repo's `.claude/settings.json` (committed): allow rules for the routine commands (tests,
 type-check, build, probe, sweep, read-only git), gathered with the built-in
 `fewer-permission-prompts` skill. Read access to the idea home names a personal folder, so it
@@ -174,3 +174,71 @@ goes in `settings.local.json`.
 - **Where the record lives:** in the game repo (`design/`), and chats start here. The other
   option was to keep starting in the idea home with bridges between the folders. The universe
   material, and the brainstorm's leanings about the wider universe, stay in the idea home.
+
+## Progress (2026-11-03)
+
+Built in a chat started in this repo, from the implementation plan
+`~/.claude/plans/keep-those-open-questions-stateful-fiddle.md`. The operator took every
+recommendation: deny rules, history in the golden record, saves in the probe, the guard freezing
+committed entries, and a commit per part once its checks pass. No rules change: still v18, hash
+`7ea18ed9`.
+
+- **T6** (ea68e97): `tests/golden.json` holds v1 to v18 from git history. That history shows two
+  slips the guard would have caught: v2 (`aa3cfaff` → `bf06f1d4`) and v5 (`303214b9` →
+  `a4c9841b`) each changed outcomes without a bump; the later hash is kept.
+  `scripts/goldenGuard.ts` compares the staged record with HEAD's. `npm run check` runs the
+  type-check, the tests and the guard. Checked: one changed tick in the demo fails with the bump
+  message; an edited v18 entry, staged, fails the guard.
+- **T5** (1de1ef2): `.githooks/pre-commit` runs `npm run check` (about 7 s), on through
+  `core.hooksPath`. Checked: a failing test blocked a commit; every later commit went through it.
+- **T4** (1f30ea6): `scripts/probe.ts` and `scripts/probeRun.ts`, tested in
+  `tests/probe.test.ts`. A change from the plan: `orderView` isn't exported, and exporting it
+  would have reloaded the operator's tab, so the probe makes its own short order label.
+  **It found something:** in `gravity-tractor` the Anchor holding the flow's place doesn't hover
+  beside it. It swings out to about 430 units, waits at rest, comes back at full speed, and the
+  flow speeds up again after a minute (0.004 → 0.36 units/s by 120 s). The scenario's test checks
+  only at 90 s, so it passes. Not decided; for the operator.
+- **T3** (e744250): `.claude/skills/verify-in-browser/` (SKILL.md and helpers.js), a
+  `game-test` preview config that opens on `test.localhost`, and `__geoDebug.screenOf(id)`.
+  Checked for real: the server started on the test origin; the lab sandbox loaded; box-select,
+  click-select and a move order through `window.geometrica` all worked; no console errors;
+  the tab was closed and the server stopped, leaving the pane as it was. Changes from the plan:
+  - the helpers send every pointer event to the canvas, because a release elsewhere counts as a
+    click on a HUD panel;
+  - the skill stops a server it started.
+
+  Not checked: starting `game-test` while the operator's `game` preview is running. The skill
+  doesn't start a server when one is already up.
+- **T7, waiting on the operator.** The auto-mode safety check won't let a session write its own
+  permission files, so the operator saves them. The `.gitignore` line for
+  `settings.local.json` is in place. Choices made while preparing them:
+  - git's read-only commands need no rules (Claude Code already allows them);
+  - `npx vitest` and `npx tsc` are left out, because a package runner can run anything, so use
+    `npm test -- <file>` and `npm run typecheck` instead;
+  - `npm run sweep` is left out, because it writes into `lab/sweeps/`;
+  - the browser pane's read-only tools are in.
+
+  `.claude/settings.json` (committed):
+  ```json
+  {
+    "permissions": {
+      "allow": [
+        "Bash(npm test *)", "Bash(npm run typecheck)", "Bash(npm run build)", "Bash(npm run check)",
+        "Bash(npm run probe *)", "Bash(npm run headless *)",
+        "PowerShell(npm test *)", "PowerShell(npm run typecheck)", "PowerShell(npm run build)",
+        "PowerShell(npm run check)", "PowerShell(npm run probe *)", "PowerShell(npm run headless *)",
+        "mcp__Claude_Browser__tabs_context", "mcp__Claude_Browser__read_console_messages",
+        "mcp__Claude_Browser__find", "mcp__Claude_Browser__preview_list",
+        "mcp__Claude_Browser__read_page", "mcp__Claude_Browser__get_page_text"
+      ],
+      "deny": [
+        "Bash(git push *)", "Bash(git commit --no-verify *)", "Bash(git commit -n *)",
+        "PowerShell(git push *)", "PowerShell(git commit --no-verify *)", "PowerShell(git commit -n *)"
+      ]
+    }
+  }
+  ```
+  `.claude/settings.local.json` (not committed):
+  ```json
+  { "permissions": { "allow": ["Read(//c/Users/orion/GAME_DEV/geometrica-idea-home/**)"] } }
+  ```
