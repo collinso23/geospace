@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test *)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(npm run check)",
+      "Bash(npm run probe *)",
+      "Bash(npm run headless *)",
+      "PowerShell(npm test *)",
+      "PowerShell(npm run typecheck)",
+      "PowerShell(npm run build)",
+      "PowerShell(npm run check)",
+      "PowerShell(npm run probe *)",
+      "PowerShell(npm run headless *)",
+      "mcp__Claude_Browser__tabs_context",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__preview_list",
+      "mcp__Claude_Browser__read_page",
+      "mcp__Claude_Browser__get_page_text"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit -n *)",
+      "PowerShell(git push *)",
+      "PowerShell(git commit --no-verify *)",
+      "PowerShell(git commit -n *)"
+    ]
+  }
+}

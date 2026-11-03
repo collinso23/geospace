@@ -1,7 +1,7 @@
 # Development tooling for Claude (game 01)
 
-> **Status (2026-11-03):** built, except T7's two files, which wait on the operator (see
-> *Progress* at the end). T1 and T2 were done with the move of the design record into this repo. Copied from
+> **Status (2026-11-03):** built (see *Progress* at the end). T1 and T2 were done with the move
+> of the design record into this repo. Copied from
 > `~/.claude/plans/geometrica-dev-tooling.md`; if they differ, the newer one wins. See also
 > `GAME_01_BRAINSTORM.md` › *Development tooling*. Comes before the end-of-Step-7 playtest.
 
@@ -139,7 +139,7 @@ Replace the golden `toMatchSnapshot()` with `tests/golden.json`, a record of rul
 hash. The test fails unless the current version's entry matches. A changed outcome then needs a
 rules bump and a new entry; `-u` can't wave it through, and old entries stay as history.
 
-### T7. Permissions allowlist · **waiting on the operator**
+### T7. Permissions allowlist · **done**
 In this repo's `.claude/settings.json` (committed): allow rules for the routine commands (tests,
 type-check, build, probe, sweep, read-only git), gathered with the built-in
 `fewer-permission-prompts` skill. Read access to the idea home names a personal folder, so it
@@ -209,9 +209,10 @@ committed entries, and a commit per part once its checks pass. No rules change: 
 
   Not checked: starting `game-test` while the operator's `game` preview is running. The skill
   doesn't start a server when one is already up.
-- **T7, waiting on the operator.** The auto-mode safety check won't let a session write its own
-  permission files, so the operator saves them. The `.gitignore` line for
-  `settings.local.json` is in place. Choices made while preparing them:
+- **T7** (done in the next step's chat). The auto-mode safety check refused a session writing its
+  own permission files; once the operator asked for them in so many words ("write the two
+  settings files"), they went in as below. `settings.local.json` is ignored by git. Choices made
+  while preparing them:
   - git's read-only commands need no rules (Claude Code already allows them);
   - `npx vitest` and `npx tsc` are left out, because a package runner can run anything, so use
     `npm test -- <file>` and `npm run typecheck` instead;
