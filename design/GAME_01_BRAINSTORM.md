@@ -5,7 +5,7 @@ Started 2026-10-27 (operator + Claude) in the Geometrica idea home; moved into t
 `design/` on 2026-11-03. The universe material it draws on stays outside this repo. Update as
 decisions land.
 
-## ▶ Resume here (pinned 2026-11-03)
+## ▶ Resume here (pinned 2026-11-04)
 
 **Where we stopped:** **Part 2 Step 6** (sightings that come and go, the Anchor, the clock ring)
 is built, committed (40a3599, aa6df23, 46181da) and playtested. **Step 7 is now *Forces*: real
@@ -44,8 +44,17 @@ and [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md) › *Progress*):
   of hearing). It's the last commit, so it can be taken out alone: reverted as rules v24, since
   the replay guard refuses a plain revert by design.
 
+**The force lab, round two, and the wheel** (2026-11-04, no rules change: still v23; see *Force
+lab, round two* and [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
+- the wheel raises a move's spot in place, as a height drag does (b0e6caf);
+- lab: Undo, Clear and a Bodies panel; 16× and 32×; Place, Push and Stop; a weight for each
+  anomaly; an orbit readout; an upright gravity field and orbits in any plane, with three 3D
+  scenarios; Scatter; Show hidden truth on the sighting panel and plate (a0312f6 to 2afbd6f).
+- **Found:** at 10 ticks a second a fast pass through a body's middle gains a little energy (the
+  fixed step). Not fixed; it's a decision for the operator (a fix changes outcomes).
+
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
-stay. Lifetimes are unchanged. Still open: whether the
+stay, plus the new lab tools. Decide whether to fix the fast-pass energy gain. Lifetimes are unchanged. Still open: whether the
 HUD drops manual aiming. Parked: *AI players, hand-off and co-op* (a possible direction, not
 decided).
 
@@ -101,16 +110,21 @@ decided).
     [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md). Done: v21 (7ba2ccc), v22 (5c68532).
 11. ~~**Quick scans that can read good**~~ (v23, the last commit; revert it if it doesn't feel
     right). Done; see [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md) › *v23*.
-12. **Playtest** on a fresh world: the survey, the Anchors, quick scans.
-13. **End-of-Part-2 playtest.**
-14. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
+12. ~~**The force lab, round two, and the wheel**~~ (2026-11-04, no rules change), planned in
+    [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md). Done: b0e6caf, a0312f6, 28a6782, 843db88,
+    09a592f, d8559f1, c9b977c, 1ba623a, 45befd6, 2afbd6f.
+13. **Playtest** on a fresh world: the survey, the Anchors, quick scans, the lab.
+14. **End-of-Part-2 playtest.**
+15. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
    compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Now: [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md), from `anchors-orientation-quick-scans.md`:
+- Now: [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md), from `happy-doodling-token.md`: the force
+  lab, round two, and the wheel.
+- Done: [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md), from `anchors-orientation-quick-scans.md`:
   after the v20 playtest (Anchors that hold, sightings turned their own way, quick scans).
 - Done: [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md), from `6-ack-7-ack-breezy-glade.md`:
   after the Step 7 playtest (the survey, the circling Anchor, small fixes).
@@ -128,7 +142,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through quick scans (v23, the last commit); nothing pushed.
+- **Game repo:** committed through the lab's round two (2afbd6f); quick scans (50180f0, v23) are
+  the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 23 (22 if quick scans are reverted); earlier saves
   don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
@@ -424,6 +439,21 @@ The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN
 | Anchor tests to watch | Four lab scenarios (two Anchors on one sighting; a free neighbour; two pairs far apart; two pairs pulling on each other). **They found a bug:** an Anchor holding against any steady outside pull burned its charge in 70–115 s. **Fixed (v21):** it answers other masses' average pull, smooths what it wants, shares a sighting with other Anchors, and no longer dives close in to turn. Every Anchor now holds the full five minutes. |
 | Panel layout, camera on sightings, two servers side by side | Fine; no change. |
 | Quick scans | **v23, the last commit,** so it can be reverted alone after the operator tests it. A scan's count is good when it can rule out a missed direction: nothing at the edge of hearing, and that edge at or under 1%. Real science, nothing invented: ruling out is easier than detecting. Quick scans now settle every sandbox object except the faint torus. |
+
+## Force lab, round two (2026-11-04)
+
+The operator's lab requests and one control bug, and what was decided ([GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
+
+| Topic | Finding and decision |
+|---|---|
+| The wheel during a move | It slid the spot along the line of sight. **Now** it raises or lowers the spot in place, as Shift + right-drag does; moving the mouse past the drag threshold aims again. Z (match height) works the same way. The operator confirmed the reading. |
+| Placing and moving objects | **Place** aims like a move, with height. Sightings have no engines, so instead of a move order there's **Push** (aim a direction, choose a speed, it coasts) and **Stop**. Both only set a starting state; nothing invented. |
+| Weight for each anomaly | Through its hidden size, the game's own rule (weight goes as size³), so the apparent size follows. |
+| Unlock everything | **Behind a toggle** (the operator's call): Show hidden truth. Perfect readings, graded by the game's own bars, on a copy of the sighting (the world is untouched), and a plate stamped "LAB · HIDDEN TRUTH — NOT A DISCOVERY". Perfect readings confirm every catalogue kind. |
+| Does gravity work in 3D? | **Yes, fully**: every pull points at the other body's centre and the sector is a ball. It never showed because every lab scenario sat flat at height 0. Now: an upright field, orbits in the plane facing the camera, and `falls-from-above`, `tilted-orbit` and `stack`. |
+| More tools | A **Bodies** panel (a full HUD panel), **16× and 32×** (the operator's numbers), **Undo**, an **orbit readout** (built now, at the operator's ask). **Height marks unchanged** (the operator's call). |
+| **Found: energy gain in fast passes** | At 10 ticks a second, a body falling fast through another's middle gains a little energy each pass: about 2% over four swings in `falls-from-above`; far more for a small dense body (+70% for a radius-20 ball); 0.02% at a tenth of the step. It's the fixed step, not the gravity law. In play, sightings rarely pass through each other. **Not fixed:** a fix (smaller steps during close passes) changes outcomes, so a rules bump; the operator decides. The scenario's note says so. |
+| Fixed in passing | Every lab edit rebuilt the world from the law sliders' rounded values, so the laws drifted (mass scale 50 became 50.12); now each law changes only when its slider moves. **Orbit the heaviest** used only the heavy body's mass; it now makes a true circle. Edits no longer reframe the camera. |
 
 ## Open — must be decided together
 
