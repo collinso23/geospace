@@ -51,10 +51,10 @@ lab, round two* and [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
   anomaly; an orbit readout; an upright gravity field and orbits in any plane, with three 3D
   scenarios; Scatter; Show hidden truth on the sighting panel and plate (a0312f6 to 2afbd6f).
 - **Found:** at 10 ticks a second a fast pass through a body's middle gains a little energy (the
-  fixed step). Not fixed; it's a decision for the operator (a fix changes outcomes).
+  fixed step). **Left for now** (the operator's call): a fix would change outcomes.
 
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
-stay, plus the new lab tools. Decide whether to fix the fast-pass energy gain. Lifetimes are unchanged. Still open: whether the
+stay, plus the new lab tools. Lifetimes are unchanged. Still open: whether the
 HUD drops manual aiming. Parked: *AI players, hand-off and co-op* (a possible direction, not
 decided).
 
@@ -452,7 +452,7 @@ The operator's lab requests and one control bug, and what was decided ([GAME_01_
 | Unlock everything | **Behind a toggle** (the operator's call): Show hidden truth. Perfect readings, graded by the game's own bars, on a copy of the sighting (the world is untouched), and a plate stamped "LAB · HIDDEN TRUTH — NOT A DISCOVERY". Perfect readings confirm every catalogue kind. |
 | Does gravity work in 3D? | **Yes, fully**: every pull points at the other body's centre and the sector is a ball. It never showed because every lab scenario sat flat at height 0. Now: an upright field, orbits in the plane facing the camera, and `falls-from-above`, `tilted-orbit` and `stack`. |
 | More tools | A **Bodies** panel (a full HUD panel), **16× and 32×** (the operator's numbers), **Undo**, an **orbit readout** (built now, at the operator's ask). **Height marks unchanged** (the operator's call). |
-| **Found: energy gain in fast passes** | At 10 ticks a second, a body falling fast through another's middle gains a little energy each pass: about 2% over four swings in `falls-from-above`; far more for a small dense body (+70% for a radius-20 ball); 0.02% at a tenth of the step. It's the fixed step, not the gravity law. In play, sightings rarely pass through each other. **Not fixed:** a fix (smaller steps during close passes) changes outcomes, so a rules bump; the operator decides. The scenario's note says so. |
+| **Found: energy gain in fast passes** | At 10 ticks a second, a body falling fast through another's middle gains a little energy each pass: about 2% over four swings in `falls-from-above`; far more for a small dense body (+70% for a radius-20 ball); 0.02% at a tenth of the step. It's the fixed step, not the gravity law. In play, sightings rarely pass through each other. **Left for now** (the operator's call, 2026-11-04): a fix (smaller steps during close passes) would change outcomes, so a rules bump. The scenario's note says so. |
 | Fixed in passing | Every lab edit rebuilt the world from the law sliders' rounded values, so the laws drifted (mass scale 50 became 50.12); now each law changes only when its slider moves. **Orbit the heaviest** used only the heavy body's mass; it now makes a true circle. Edits no longer reframe the camera. |
 
 ## Open — must be decided together

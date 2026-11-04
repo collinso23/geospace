@@ -361,8 +361,8 @@ checked in the browser on `game-test`. Nothing pushed.
 **Found along the way:**
 - **Fast passes gain energy at 10 ticks a second.** A body falling fast through another's middle
   gains a little energy each pass: about 2% over four swings in `falls-from-above`, +70% for a
-  small dense ball, 0.02% at a tenth of the step. It's the fixed step, not the gravity law. Not
-  fixed: a fix changes outcomes, so it's the operator's call.
+  small dense ball, 0.02% at a tenth of the step. It's the fixed step, not the gravity law.
+  **Left for now,** by the operator's call: a fix would change outcomes.
 - **Older lab slips, fixed:** every edit rebuilt the world from the law sliders' rounded values
   (the laws drifted slightly), and **Orbit the heaviest** used only the heavy body's mass (so its
   orbits came out oval).
