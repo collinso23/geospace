@@ -15,8 +15,9 @@ groups. Your own world (without `?lab`) is untouched.
 
 ## The panel, top to bottom
 
-- **Guided tour / Frame all.** The tour walks through the scenarios below, one stop at a time,
-  with a caption saying what to watch. **Frame all** points the camera at everything.
+- **Guided tour / Frame all / Bodies.** The tour walks through the scenarios below, one stop at
+  a time, with a caption saying what to watch. **Frame all** points the camera at everything.
+  **Bodies** shows or hides the Bodies panel (below).
 - **Scenario.** Pick one and **Load**. Its note shows underneath.
 - **Save as.** Saves the world as it stands now (where everything is, how it moves, the laws you
   set) to `lab/scenarios/<name>.json`. Names are lowercase letters, digits and dashes.
@@ -30,6 +31,9 @@ groups. Your own world (without `?lab`) is untouched.
 - **Time:** Pause/Play, step one tick (0.1 s) or one second. The top bar's speed buttons work too.
 - **Add at view centre:** any catalogue object or ship, placed where the camera looks.
 - **Remove selected:** removes the selected ships or anomaly.
+- **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,
+  up to 20 steps. **Clear** removes every anomaly and ship (and can be undone). The law sliders
+  act live and are not edits, so Undo leaves them as they are.
 - **Orbit the heaviest:** puts the selected body on a circular orbit, in the horizontal plane,
   about the heaviest other body.
 - **Gravity view:**
@@ -42,7 +46,16 @@ groups. Your own world (without `?lab`) is untouched.
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on).
 
-Editing (add, remove, orbit) rebuilds the world from things as they stand, so the clock restarts.
+Editing (add, remove, orbit, clear) rebuilds the world from things as they stand, so the clock
+restarts.
+
+## The Bodies panel
+
+Every body in the world, one row each: its name, its kind (the object, or the ship class), what
+it weighs and how fast it moves. Anomalies come first, heaviest first, then ships. Click a row to
+select that body and bring the camera to it; the selected row is highlighted. Like every panel it
+can be moved, resized and folded, and it remembers where you put it. It shows the hidden truth,
+so it exists only in the lab.
 
 ## The scenarios
 

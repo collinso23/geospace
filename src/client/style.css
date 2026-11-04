@@ -134,6 +134,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lab-row input[type='range'] { flex: 1; min-width: 90px; }
 .lab-row .v { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-row select, .lab-row input[type='text'] { flex: 1; min-width: 0; }
+.lab-bodies .bodies-wrap { max-height: 60vh; overflow-y: auto; }
+.lab-bodies table.bodies { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+.lab-bodies .bodies th { text-align: left; color: var(--muted); font-weight: normal; padding: 2px 4px; }
+.lab-bodies .bodies td { padding: 2px 4px; white-space: nowrap; }
+.lab-bodies .bodies td:nth-child(n + 3), .lab-bodies .bodies th:nth-child(n + 3) { text-align: right; }
+.lab-bodies .bodies tbody tr { cursor: pointer; }
+.lab-bodies .bodies tbody tr:hover { background: rgba(255, 255, 255, 0.06); }
+.lab-bodies .bodies tbody tr.on { color: var(--gold); background: rgba(227, 189, 107, 0.1); }
 .lab-readout { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink); margin: 0; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }

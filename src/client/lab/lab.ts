@@ -6,7 +6,9 @@ import type { Controls } from '../input/controls';
 import type { GameView } from '../render/scene';
 import type { ClientStore } from '../store';
 import { BELOW_BAR, EDGE } from '../ui/framework/layout';
+import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
+import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
 import { TOUR } from './tour';
 
@@ -26,6 +28,8 @@ export interface LabDeps {
 }
 
 const API = '/__lab/scenarios';
+/** How many edits Undo can step back through. */
+const HISTORY = 20;
 const SHIPS: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter'];
 const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
@@ -52,7 +56,7 @@ export function startLab(deps: LabDeps): void {
   // ---- the panel
   const body = panel.body;
   body.innerHTML = '';
-  const button = (text: string) => el('button', 'action', text);
+  const button = (text: string, what: string) => tipButton('action', text, what);
   const row = (...kids: (HTMLElement | string)[]) => {
     const r = el('div', 'lab-row');
     r.append(...kids);
@@ -64,55 +68,59 @@ export function startLab(deps: LabDeps): void {
   caption.hidden = true;
   body.append(caption);
 
-  const tourBtn = button('Guided tour');
-  const frameBtn = button('Frame all');
-  row(tourBtn, frameBtn);
+  const tourBtn = button('Guided tour', 'Walk through the scenarios, one stop at a time, with a caption saying what to watch');
+  const frameBtn = button('Frame all', 'Point the camera at everything in this world');
+  const bodiesBtn = button('Bodies', 'Show or hide the Bodies panel: every body, its kind, weight and speed');
+  row(tourBtn, frameBtn, bodiesBtn);
 
-  const pick = el('select');
-  const loadBtn = button('Load');
+  const pick = tip(el('select'), 'The scenarios in lab/scenarios');
+  const loadBtn = button('Load', 'Load this scenario (Undo goes back to the world before)');
   row(el('label', '', 'Scenario'), pick, loadBtn);
   const note = el('div', 'lab-note');
   body.append(note);
-  const nameIn = el('input');
+  const nameIn = tip(el('input'), 'Lowercase letters, digits and dashes');
   nameIn.type = 'text';
   nameIn.placeholder = 'name-to-save-as';
-  const saveBtn = button('Save as');
+  const saveBtn = button('Save as', 'Save the world as it stands now to lab/scenarios/<name>.json (it runs as a test too)');
   row(nameIn, saveBtn);
 
-  const slider = (label: string, min: number, max: number, step: number, show: (v: number) => string) => {
-    const input = el('input');
+  const slider = (label: string, what: string, min: number, max: number, step: number, show: (v: number) => string) => {
+    const input = tip(el('input'), what);
     input.type = 'range';
     Object.assign(input, { min: String(min), max: String(max), step: String(step) });
     const v = el('span', 'v');
     row(el('label', '', label), input, v);
     return { input, set: (x: number) => ((input.value = String(x)), (v.textContent = show(x))), show: () => (v.textContent = show(Number(input.value))) };
   };
-  const gS = slider('G', 0, 5, 0.01, (x) => fmt(x));
-  const mS = slider('Mass scale', -3, 2, 0.01, (x) => fmt(10 ** x, 3));
-  const cS = slider('Light speed', 1, 4, 0.01, (x) => `${fmt(10 ** x, 0)} u/s`);
-  const noLight = el('input');
+  const gS = slider('G', 'Gravity’s strength, live', 0, 5, 0.01, (x) => fmt(x));
+  const mS = slider('Mass scale', 'How much an anomaly’s motion energy weighs, for all of them at once, live', -3, 2, 0.01, (x) => fmt(10 ** x, 3));
+  const cS = slider('Light speed', 'Light speed for the relativity preview, live', 1, 4, 0.01, (x) => `${fmt(10 ** x, 0)} u/s`);
+  const noLight = tip(el('input'), 'Ticked: the game’s physics, with no light-speed effects');
   noLight.type = 'checkbox';
   row(el('label', '', ''), noLight, 'no light-speed effects (the game)');
   const relNote = el('div', 'lab-note', 'Relativity preview: time dilation and Spin only. No light delay yet, so this is partial physics.');
   body.append(relNote);
 
-  const pause = button('Pause');
-  const step1 = button('Step 1 tick');
-  const step10 = button('Step 1 s');
+  const pause = button('Pause', 'Pause or play · {key:pause}');
+  const step1 = button('Step 1 tick', 'Run one tick (0.1 s)');
+  const step10 = button('Step 1 s', 'Run one second (10 ticks)');
   row(el('label', '', 'Time'), pause, step1, step10);
 
-  const addPick = el('select');
+  const addPick = tip(el('select'), 'Any catalogue object, or any ship');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
-  const addBtn = button('Add at view centre');
+  const addBtn = button('Add at view centre', 'Add it where the camera looks, at rest');
   row(addPick, addBtn);
-  const removeBtn = button('Remove selected');
-  const orbitBtn = button('Orbit the heaviest');
+  const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
+  const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body');
   row(removeBtn, orbitBtn);
+  const undoBtn = button('Undo', `Go back to the world before the last edit or load (up to ${HISTORY})`);
+  const clearBtn = button('Clear', 'Remove every anomaly and ship (Undo brings them back)');
+  row(undoBtn, clearBtn);
 
-  const fieldOn = el('input');
+  const fieldOn = tip(el('input'), 'Arrows of pull on a grid round the selected body (or the view centre)');
   fieldOn.type = 'checkbox';
-  const pathsOn = el('input');
+  const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
   row(el('label', '', 'Gravity view'), fieldOn, 'field', pathsOn, 'free-fall paths (60 s)');
   const readout = el('pre', 'lab-readout');
@@ -164,6 +172,16 @@ export function startLab(deps: LabDeps): void {
     if (select && names.includes(select)) pick.value = select;
     return names;
   };
+  // Undo: the world as it stood before each edit or load, newest last.
+  const history: Scenario[] = [];
+  const remember = () => {
+    const s = now();
+    if (!s) return;
+    history.push(s);
+    if (history.length > HISTORY) history.shift();
+    undoBtn.disabled = false;
+  };
+  undoBtn.disabled = true;
   const load = (s: Scenario) => {
     current = JSON.parse(JSON.stringify(s)) as Scenario;
     showLaws(s.laws);
@@ -171,7 +189,8 @@ export function startLab(deps: LabDeps): void {
     if ([...pick.options].some((o) => o.value === s.name)) pick.value = s.name;
     lab({ type: 'load', scenario: s });
   };
-  const fetchAndLoad = async (name: string) => {
+  const fetchAndLoad = async (name: string, keep = false) => {
+    if (keep) remember();
     const done = resynced();
     load((await (await fetch(`${API}/${name}`)).json()) as Scenario);
     await done;
@@ -192,7 +211,7 @@ export function startLab(deps: LabDeps): void {
       ticks: 300,
     };
   };
-  loadBtn.onclick = () => void fetchAndLoad(pick.value);
+  loadBtn.onclick = () => void fetchAndLoad(pick.value, true);
   saveBtn.onclick = async () => {
     const s = now();
     const name = nameIn.value.trim();
@@ -217,9 +236,21 @@ export function startLab(deps: LabDeps): void {
   const reload = (edit: (s: Scenario) => void) => {
     const s = now();
     if (!s) return;
+    remember();
     edit(s);
     load(s);
   };
+  undoBtn.onclick = () => {
+    const s = history.pop();
+    undoBtn.disabled = history.length === 0;
+    if (!s) return hud.toast('Nothing to undo.', 'error');
+    load(s);
+  };
+  clearBtn.onclick = () =>
+    reload((s) => {
+      s.anomalies = [];
+      s.units = [];
+    });
   addBtn.onclick = () =>
     reload((s) => {
       const t = view.rig.target;
@@ -272,6 +303,15 @@ export function startLab(deps: LabDeps): void {
     });
   };
 
+  // ---- the Bodies panel: every body, a click to select and focus
+  const bodies = new BodiesPanel({
+    panels: hud.panels,
+    select,
+    focus: (id) => (store.latest?.units.some((u) => u.id === id) ? controls.focusUnits([id], true, 'lab bodies') : controls.focusAnomaly(id, 'lab bodies')),
+    selected,
+  });
+  bodiesBtn.onclick = () => bodies.panel.toggle();
+
   // ---- the guided tour: each stop loads a scenario, sets the view, and says what to watch
   let touring = 0; // bumps on start and on stop, so a stopped tour's wait ends quietly
   const wait = (ms: number, run: number) =>
@@ -313,6 +353,7 @@ export function startLab(deps: LabDeps): void {
   deps.onMessage((m) => {
     if (m.kind !== 'labState') return;
     latest = m.state;
+    bodies.update(m.state);
     field.setField(m.state.field);
     field.setPaths(m.state.paths);
     readout.textContent = describe(m.state, selected());

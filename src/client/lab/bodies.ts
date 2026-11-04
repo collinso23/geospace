@@ -1,0 +1,103 @@
+import type { LabBody, LabState } from '../../shared/lab';
+import { BELOW_BAR, EDGE, GAP } from '../ui/framework/layout';
+import type { Panel, PanelManager } from '../ui/framework/panels';
+import { tip } from '../ui/framework/tooltips';
+
+// The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight and
+// speed, from the hidden truth the lab already shows. A click selects a body and brings the camera
+// to it. Rows are rebuilt only when the set of bodies changes, so a click never lands on a row
+// being replaced; otherwise only their numbers change.
+
+export interface BodiesDeps {
+  panels: PanelManager;
+  /** Select this body, as a click on it in the view would. */
+  select(id: string): void;
+  /** Bring the camera to it, as Focus does. */
+  focus(id: string): void;
+  /** The selected body, if any. */
+  selected(): string | null;
+}
+
+const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
+
+/** Anomalies first, heaviest first; then ships, in the world's order. */
+export function bodyOrder(bodies: readonly LabBody[]): LabBody[] {
+  const anomalies = bodies.filter((b) => b.kind === 'anomaly').sort((a, b) => b.mass - a.mass || a.id.localeCompare(b.id));
+  return [...anomalies, ...bodies.filter((b) => b.kind !== 'anomaly')];
+}
+
+export class BodiesPanel {
+  readonly panel: Panel;
+  private readonly list: HTMLTableSectionElement;
+  private readonly empty: HTMLElement;
+  private shown = '';
+  private readonly rows = new Map<string, { tr: HTMLTableRowElement; weight: HTMLElement; speed: HTMLElement }>();
+
+  constructor(private readonly deps: BodiesDeps) {
+    this.panel = deps.panels.register({
+      id: 'labBodies', title: 'Bodies', kind: 'panel', className: 'lab-bodies', min: { w: 240, h: 90 },
+      defaults: (vp) => ({ x: vp.w - 340 - EDGE - GAP - 300, y: BELOW_BAR + 260, w: 300, h: 0 }),
+    });
+    const body = this.panel.body;
+    body.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'bodies-wrap';
+    const table = document.createElement('table');
+    table.className = 'bodies';
+    const head = table.createTHead().insertRow();
+    for (const [text, what] of [
+      ['Body', 'Its designation or ship name'],
+      ['Kind', 'What it is: the object (hidden truth) or the ship class'],
+      ['Weight', 'What it truly weighs (hidden truth)'],
+      ['Speed', 'How fast it moves, in units a second'],
+    ]) {
+      const th = document.createElement('th');
+      th.textContent = text;
+      head.append(tip(th, what));
+    }
+    this.list = table.createTBody();
+    wrap.append(table);
+    this.empty = document.createElement('div');
+    this.empty.className = 'lab-note';
+    this.empty.textContent = 'Nothing in this world yet: Place or Scatter something.';
+    body.append(wrap, this.empty);
+  }
+
+  update(state: LabState): void {
+    const bodies = bodyOrder(state.bodies);
+    const ids = bodies.map((b) => b.id).join(',');
+    if (ids !== this.shown) this.rebuild(bodies, ids);
+    const sel = this.deps.selected();
+    for (const b of bodies) {
+      const r = this.rows.get(b.id)!;
+      r.weight.textContent = fmt(b.mass);
+      r.speed.textContent = fmt(Math.hypot(b.vel[0], b.vel[1], b.vel[2]));
+      r.tr.classList.toggle('on', b.id === sel);
+    }
+  }
+
+  private rebuild(bodies: LabBody[], ids: string): void {
+    this.shown = ids;
+    this.rows.clear();
+    this.list.innerHTML = '';
+    this.empty.hidden = bodies.length > 0;
+    for (const b of bodies) {
+      const tr = this.list.insertRow();
+      const cell = (text: string) => {
+        const td = tr.insertCell();
+        td.textContent = text;
+        return td;
+      };
+      cell(b.label);
+      cell(b.generator ?? b.kind.replace(/_/g, ' '));
+      const weight = cell('');
+      const speed = cell('');
+      tip(tr, `Select ${b.label} and bring the camera to it`);
+      tr.onclick = () => {
+        this.deps.select(b.id);
+        this.deps.focus(b.id);
+      };
+      this.rows.set(b.id, { tr, weight, speed });
+    }
+  }
+}
