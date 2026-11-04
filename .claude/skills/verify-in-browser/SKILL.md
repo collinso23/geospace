@@ -5,9 +5,10 @@ description: Check a change in the running game or the force lab in the desktop 
 
 # Verify in the browser
 
-The operator plays in the browser pane while you work, and their world is the autosave in their
-tab's origin. Every check here runs in a **separate test tab** on `http://test.localhost:5173`,
-which has storage of its own.
+The operator plays in the browser pane while you work, on their own `game` server (port 5173),
+and their world is the autosave in that tab's origin. Every check here runs on a **separate
+server and tab**: `game-test`, port 5174, at `http://test.localhost:5174`, which has storage of
+its own. The two servers run side by side.
 
 ## 0. Is the browser the right place?
 
@@ -18,19 +19,19 @@ HUD, rendering, input, `window.geometrica`, the lab panel.
 
 ## 1. The server
 
-Call `preview_list`.
-- **Running:** don't call `preview_start` (it can bring the operator's tab forward).
-- **Not running:** call `preview_start` with `{ name: "game-test" }`. That config opens at
-  `http://test.localhost:5173`, so no page ever loads the operator's origin. If it reports a
-  clash with the `game` config, stop and ask the operator before starting anything.
+1. `tabs_context`: note the **operator's tab**, if any (the active one), by its tabId.
+2. `preview_list`. Never start, stop or restart the operator's `game` server.
 
 ## 2. A test tab
 
-1. `tabs_context`: note the **operator's tab** (the active one) by its tabId.
-2. `tabs_create`, then `navigate` the **new tab** to `http://test.localhost:5173` (or
-   `http://test.localhost:5173/?lab` for the force lab). Pass this tabId to every call.
-3. Never `navigate`, reload or run scripts in the operator's tab, and never copy storage values
-   between tabs.
+- **`game-test` running:** `tabs_create`, then `navigate` the new tab to
+  `http://test.localhost:5174`.
+- **Not running:** `preview_start` with `{ name: "game-test" }`. It starts the server and opens a
+  new tab at `http://test.localhost:5174`, returning its tabId.
+
+That tab is the **test tab**: pass its tabId to every call, and `navigate` it to
+`http://test.localhost:5174/?lab` for the force lab. Never `navigate`, reload or run scripts in
+the operator's tab, and never copy storage values between tabs.
 
 ## 3. The helpers
 
@@ -75,7 +76,6 @@ It installs `window.__t` (it reloads with the page, so install it again after a 
 
 1. `tabs_close` the test tab, then `tabs_select` the operator's tab, so it is in front as before.
    (Closing the last tab closes the pane; if the test tab was the only one, that is how it was.)
-2. If you started the server in step 1, `preview_stop` it, so the operator's own `game` preview
-   can start on the port later.
+2. If you started `game-test` in step 1, `preview_stop` it.
 3. Report what you checked and what you saw, with the screenshot. Say plainly what you couldn't
    check.

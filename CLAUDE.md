@@ -89,9 +89,12 @@ The operator plays in the desktop app's browser pane while Claude works, and the
 autosave in that origin's localStorage. So:
 - Use the **`verify-in-browser` skill** (`.claude/skills/verify-in-browser/`): it follows these
   rules step by step, with helpers for screen points, clicks, drags and waits.
-- Test only in a **new tab** on `http://test.localhost:5173` (add `?lab` for the lab), which has
-  storage of its own. Never navigate, reload or write storage in the operator's tab, and never
-  copy storage values into it.
+- Test only on the **`game-test` server (port 5174)**, in a tab at `http://test.localhost:5174`
+  (add `?lab` for the lab), which has storage of its own. It runs beside the operator's `game`
+  server (5173); never start, stop or restart theirs. Never navigate, reload or write storage in
+  the operator's tab, and never copy storage values into it.
+- The operator starts their server from the Browser pane's **Dev servers** menu (the pane must
+  be open: Ctrl+Shift+B). Closing a pane's last tab closes the pane.
 - A new tab can come to the front: switch the pane back to the operator's tab afterwards, and
   close test tabs when done.
 - Drive checks through `window.geometrica` and `window.__lab`; read text before taking

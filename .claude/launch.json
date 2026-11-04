@@ -10,9 +10,9 @@
     {
       "name": "game-test",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "5173", "--strictPort"],
-      "port": 5173,
-      "url": "http://test.localhost:5173"
+      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "5174", "--strictPort"],
+      "port": 5174,
+      "url": "http://test.localhost:5174"
     }
   ]
 }
