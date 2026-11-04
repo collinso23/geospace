@@ -174,6 +174,31 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(o?.type === 'stabilize' && o.phase, `${e.unit} still holding at the end (charge ${world.unit(e.unit)!.charge?.toFixed(2)})`).toBe('holding');
       return;
     }
+    case 'staysOnLine': {
+      const p = trace.pos.get(e.body)!;
+      const sideways = Math.max(...p.map((x) => Math.hypot(x[0] - p[0][0], x[2] - p[0][2])));
+      expect(sideways, `${e.body} strays sideways`).toBeLessThanOrEqual(e.within);
+      return;
+    }
+    case 'returns': {
+      const p = trace.pos.get(e.body)!;
+      const later = p.slice(Math.round(e.after * 10));
+      expect(later.length, 'the run lasts past `after`').toBeGreaterThan(0);
+      expect(Math.min(...later.map((x) => dist3(x, p[0]))), `${e.body} comes back`).toBeLessThanOrEqual(e.within);
+      return;
+    }
+    case 'orbitPlane': {
+      const p = trace.pos, v = trace.vel;
+      const n = scale3(e.normal, 1 / len3(e.normal));
+      let worst = 0;
+      for (let i = 0; i < p.get(e.body)!.length; i++) {
+        const h = cross3(sub3(p.get(e.body)![i], p.get(e.around)![i]), sub3(v.get(e.body)![i], v.get(e.around)![i]));
+        const deg = (Math.acos(Math.min(1, Math.abs(dot3(h, n)) / len3(h))) * 180) / Math.PI;
+        worst = Math.max(worst, deg);
+      }
+      expect(worst, 'the orbit keeps its plane').toBeLessThanOrEqual(e.within);
+      return;
+    }
     case 'left': {
       expect(world.anomaly(e.anomaly)!.faded).toBe(true);
       expect(world.events.some((x) => x.type === 'anomaly_left' && x.refs.anomalyId === e.anomaly)).toBe(true);

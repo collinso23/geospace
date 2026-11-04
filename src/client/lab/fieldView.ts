@@ -7,7 +7,7 @@ const span = Math.log10(STRONG / WEAK);
 const shade = (a: number) => Math.min(1, Math.max(0, Math.log10(Math.max(a, WEAK) / WEAK) / span));
 
 /**
- * The force lab's gravity view: arrows of pull across a flat grid (longer and redder where it is
+ * The force lab's gravity view: arrows of pull across a grid, flat or upright (longer and redder where it is
  * stronger, on a log scale), and each body's free-fall path for the next minute.
  */
 export class FieldView {
@@ -26,7 +26,8 @@ export class FieldView {
       this.arrows = null;
     }
     if (!field) return;
-    const { center, half, n, vectors } = field;
+    const { center, half, n, axes, vectors } = field;
+    const [u, v] = axes;
     const cell = (2 * half) / (n - 1);
     const pos: number[] = [], col: number[] = [];
     const color = new THREE.Color();
@@ -38,7 +39,8 @@ export class FieldView {
         if (mag === 0) continue;
         const t = shade(mag);
         const len = cell * (0.15 + 0.75 * t);
-        const p = [center[0] - half + cell * j, center[1], center[2] - half + cell * i];
+        const a0 = -half + cell * j, b0 = -half + cell * i;
+        const p = [0, 1, 2].map((k) => center[k] + a0 * u[k] + b0 * v[k]);
         pos.push(...p, p[0] + (a[0] / mag) * len, p[1] + (a[1] / mag) * len, p[2] + (a[2] / mag) * len);
         color.setHSL(0.62 * (1 - t), 0.85, 0.55);
         col.push(color.r * 0.35, color.g * 0.35, color.b * 0.35, color.r, color.g, color.b);

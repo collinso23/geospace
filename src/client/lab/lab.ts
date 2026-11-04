@@ -3,6 +3,7 @@ import { CATALOG_P2 } from '../../content/catalog';
 import { LAB_SPEEDS, type LabBody, type LabOp, type LabState, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
+import { cross3, sub3 } from '../../sim/math/vec';
 import type { Controls } from '../input/controls';
 import type { GameView } from '../render/scene';
 import type { ClientStore } from '../store';
@@ -132,7 +133,7 @@ export function startLab(deps: LabDeps): void {
   const addBtn = button('Place…', 'Aim where it goes, as you aim a move (wheel or Shift-drag for height), and click to drop it, at rest');
   row(addPick, addBtn);
   const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
-  const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body');
+  const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body, in the plane chosen under Gravity view');
   row(removeBtn, orbitBtn);
   const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a move, at the speed beside; then it coasts under gravity alone');
   const pushSpeed = tip(el('input'), 'Push speed, in units a second');
@@ -149,6 +150,17 @@ export function startLab(deps: LabDeps): void {
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
   row(el('label', '', 'Gravity view'), fieldOn, 'field', pathsOn, 'free-fall paths (60 s)');
+  const planePick = tip(el('select'), 'The plane the field arrows lie in, and the one Orbit the heaviest circles in: flat, or upright and facing the camera');
+  planePick.append(new Option('flat', 'flat'), new Option('upright, facing the camera', 'upright'));
+  row(el('label', '', 'Plane'), planePick);
+  /** The way the camera faces, along the ground (its horizontal part). */
+  const facing = (): Vec3 => {
+    const d = view.rig.target.clone().sub(view.camera.position);
+    const f = Math.hypot(d.x, d.z);
+    return f < 1e-6 ? [0, 0, -1] : [d.x / f, 0, d.z / f];
+  };
+  /** The chosen plane's normal: straight up for flat, the camera's facing for upright. */
+  const planeNormal = (): Vec3 => (planePick.value === 'upright' ? facing() : [0, 1, 0]);
   // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
   // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
   const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
@@ -414,11 +426,17 @@ export function startLab(deps: LabDeps): void {
     const b = latest?.bodies.find((x) => x.id === id);
     const heavy = latest?.bodies.filter((x) => x.id !== id).sort((p, q) => q.mass - p.mass)[0];
     if (!b || !heavy || !latest) return hud.toast('Select a body, with something heavier to orbit.', 'error');
-    // A circular orbit in the horizontal plane: speed √(G·M/r), across the line to it.
-    const r: Vec3 = [b.pos[0] - heavy.pos[0], 0, b.pos[2] - heavy.pos[2]];
+    // A circular orbit about it: relative speed √(G(M + m)/r) (both masses: the two circle their
+    // shared centre), across the line to it and along the chosen plane
+    // (r × n lies in the plane and across r; the orbit's own plane holds r, so a body off the
+    // chosen plane circles in a tilted one).
+    const r = sub3(b.pos, heavy.pos);
     const d = len(r);
-    const speed = Math.sqrt((latest.laws.G * heavy.mass) / Math.max(d, 1e-6));
-    const vel: Vec3 = [heavy.vel[0] - (r[2] / d) * speed, heavy.vel[1], heavy.vel[2] + (r[0] / d) * speed];
+    const across = cross3(r, planeNormal());
+    const a = len(across);
+    if (a < 0.05 * d) return hud.toast('From here it lies straight along the way that plane faces: turn the camera, or choose the other plane.', 'error');
+    const speed = Math.sqrt((latest.laws.G * (heavy.mass + b.mass)) / Math.max(d, 1e-6));
+    const vel = [0, 1, 2].map((k) => Math.round((heavy.vel[k] + (across[k] / a) * speed) * 1000) / 1000) as Vec3;
     reload((s) => {
       for (const x of [...s.anomalies, ...s.units]) if (x.id === id) x.vel = vel;
     });
@@ -455,6 +473,7 @@ export function startLab(deps: LabDeps): void {
       await fetchAndLoad(s.scenario);
       if (touring !== run) return;
       fieldOn.checked = !!s.field;
+      planePick.value = s.upright ? 'upright' : 'flat';
       pathsOn.checked = !!s.paths;
       if (s.select) select(s.select);
       frame(s.distance);
@@ -504,7 +523,17 @@ export function startLab(deps: LabDeps): void {
     const t = view.rig.target;
     lab({
       type: 'state',
-      ...(fieldOn.checked ? { field: { center: focus ?? [t.x, t.y, t.z], half: 400, n: 17 } } : {}),
+      ...(fieldOn.checked
+        ? {
+            field: {
+              center: focus ?? [t.x, t.y, t.z],
+              half: 400,
+              n: 17,
+              // Upright: across the camera's view and straight up.
+              ...(planePick.value === 'upright' ? { axes: [[-facing()[2], 0, facing()[0]], [0, 1, 0]] as [Vec3, Vec3] } : {}),
+            },
+          }
+        : {}),
       ...(pathsOn.checked ? { paths: 60 } : {}),
     });
   }, 250);

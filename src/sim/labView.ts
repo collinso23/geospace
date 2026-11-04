@@ -5,6 +5,12 @@ import { lawsOf, scenarioLaws, scenarioSector } from './scenario';
 import { UNIT_STATS } from './units';
 import { World } from './world';
 
+/** The gravity view's default plane: flat, along x and z. */
+const FLAT: [Vec3, Vec3] = [
+  [1, 0, 0],
+  [0, 0, 1],
+];
+
 /** What the lab needs from the host it runs in. */
 export interface LabHost {
   world(): World;
@@ -72,13 +78,15 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
   const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), bodies: out };
   if (op.field) {
     const { center, half, n } = op.field;
+    const [u, v] = op.field.axes ?? FLAT;
     const vectors: number[] = [];
     for (let i = 0; i < n; i++)
       for (let j = 0; j < n; j++) {
-        const p: Vec3 = [center[0] - half + (2 * half * j) / (n - 1), center[1], center[2] - half + (2 * half * i) / (n - 1)];
+        const a = -half + (2 * half * j) / (n - 1), b = -half + (2 * half * i) / (n - 1);
+        const p: Vec3 = [0, 1, 2].map((k) => center[k] + a * u[k] + b * v[k]) as Vec3;
         vectors.push(...accelAt(p, bodies, laws));
       }
-    state.field = { center, half, n, vectors };
+    state.field = { center, half, n, axes: [u, v], vectors };
   }
   if (op.paths) {
     // Everything coasting with engines off, sampled once a second.

@@ -1,0 +1,17 @@
+{
+  "name": "falls-from-above",
+  "note": "No down in space: a light 5-cell at rest 300 above a heavy 24-cell falls straight toward its centre, as it would from any side. Nothing is solid, so it slides through the middle (inside, the pull weakens toward the centre), rises as far below, and falls back: a bob through the middle. The heavy one moves a little the other way. At the game's 10 ticks a second each fast pass through the middle adds a little energy, so its swings run up to about 2% higher than where it started (a limit of the fixed step: a tenth of the step keeps it within 0.02%).",
+  "laws": { "G": 1, "massScale": 10, "c": null },
+  "anomalies": [
+    { "id": "an-h", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 60, "size": 60, "pos": [0, 0, 0] },
+    { "id": "an-l", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [0, 300, 0] }
+  ],
+  "units": [],
+  "ticks": 1800,
+  "expect": [
+    { "type": "staysOnLine", "body": "an-l", "within": 0.001 },
+    { "type": "staysOnLine", "body": "an-h", "within": 0.001 },
+    { "type": "returns", "body": "an-l", "after": 60, "within": 8 },
+    { "type": "stays", "body": "an-h", "within": 1 }
+  ]
+}

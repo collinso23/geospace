@@ -49,12 +49,16 @@ groups. Your own world (without `?lab`) is untouched.
 - **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,
   up to 20 steps. **Clear** removes every anomaly and ship (and can be undone). The law sliders
   act live and are not edits, so Undo leaves them as they are.
-- **Orbit the heaviest:** puts the selected body on a circular orbit, in the horizontal plane,
-  about the heaviest other body.
+- **Orbit the heaviest:** puts the selected body on a circular orbit about the heaviest other
+  body (a circle relative to it, from both their masses), in the plane chosen under **Plane**
+  (flat, or upright and facing the camera). A body off that plane circles in a tilted one
+  through it.
 - **Gravity view:**
   - **field:** arrows of pull on a flat grid round the selected body. Longer and redder is
     stronger, on a log scale from 0.01 to 10 units/s².
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
+  - **Plane:** the field's grid lies flat, or upright and facing the camera, to see pulls above
+    and below. Gravity has no down: the arrows point at each mass from every side.
 - **Readout:** select a ship or an anomaly (click it) to read its truth:
   - its mass and radius;
   - its speed and the pull on it;
@@ -96,6 +100,9 @@ so it exists only in the lab.
 | `anchor-neighbour` | An Anchor holds a flow while a free flow 1,500 out pulls on it (and slowly falls toward it). | under 0.1 units/s from 60 s; still holding at 300 s; the two close by 100+ |
 | `anchors-apart` | Two Anchors each hold a flow, 2,000 apart: each allows for the other flow's weak pull. | both under 0.1 units/s from 60 s; both still holding at 300 s |
 | `anchors-pull` | Two Anchors each hold a flow, 1,000 apart, pulling hard on each other: holding costs more, but lasts. | both under 0.1 units/s from 60 s; both still holding at 300 s |
+| `falls-from-above` | A light 5-cell at rest 300 above a heavy 24-cell falls straight to its centre, slides through, swings as far below and back (about 90 s a round trip). At 10 ticks a second each fast pass adds a little energy: its swings run up to about 2% high. | never strays sideways; back within 8 units of its start after a swing; the heavy one ends within 1 unit |
+| `tilted-orbit` | The two-body orbit stood on its edge, over the top and back under. | period within 2% of Kepler's third law; its plane stays upright within 1° |
+| `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |
 
 ## Scenarios are tests
 
@@ -104,7 +111,8 @@ deterministic and finite, and meet each of its `expect` entries.
 
 - **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
   more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `weighs`, `separation`,
-  `clockRate`, `nodePrecession`, `turns`, `left`, `near`, `stays`, `slows`, `staysSlow`, `holds`).
+  `clockRate`, `nodePrecession`, `turns`, `left`, `near`, `stays`, `slows`, `staysSlow`, `holds`,
+  `staysOnLine`, `returns`, `orbitPlane`).
 - **To give orders during a run,** add `commands` with the tick each is given at. See
   `probe-holds.json`.
 

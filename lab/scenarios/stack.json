@@ -1,0 +1,19 @@
+{
+  "name": "stack",
+  "note": "Three in a vertical line: two equal 24-cells 300 above and below a 5-cell. The middle one is pulled up and down equally, so it holds still; the outer two fall in along the line, pass through the middle together and swing out the other side. Gravity has no favourite direction.",
+  "laws": { "G": 1, "massScale": 10, "c": null },
+  "anomalies": [
+    { "id": "an-top", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 40, "size": 40, "pos": [0, 300, 0] },
+    { "id": "an-mid", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [0, 0, 0] },
+    { "id": "an-bot", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 40, "size": 40, "pos": [0, -300, 0] }
+  ],
+  "units": [],
+  "ticks": 600,
+  "expect": [
+    { "type": "stays", "body": "an-mid", "within": 0.001 },
+    { "type": "separation", "a": "an-top", "b": "an-bot", "change": "shrinks", "by": 300 },
+    { "type": "staysOnLine", "body": "an-top", "within": 0.001 },
+    { "type": "staysOnLine", "body": "an-mid", "within": 0.001 },
+    { "type": "staysOnLine", "body": "an-bot", "within": 0.001 }
+  ]
+}

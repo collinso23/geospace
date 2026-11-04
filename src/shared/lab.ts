@@ -69,14 +69,23 @@ export type Expectation =
   /** From `after` seconds to the end, a sighting never moves faster than this, units a second. */
   | { type: 'staysSlow'; anomaly: string; after: number; below: number }
   /** An Anchor is still holding at the end: its charge lasted the run. */
-  | { type: 'holds'; unit: string };
+  | { type: 'holds'; unit: string }
+  /** On every tick, `body` is never more than `within` sideways from the vertical line through where it began. */
+  | { type: 'staysOnLine'; body: string; within: number }
+  /** Some tick after `after` seconds brings `body` back within `within` of where it began. */
+  | { type: 'returns'; body: string; after: number; within: number }
+  /** Through the run, `body`'s orbit about `around` keeps its plane: its angular momentum stays within `within` degrees of `normal` (either way round). */
+  | { type: 'orbitPlane'; body: string; around: string; normal: Vec3; within: number };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }
   | { type: 'laws'; laws: Partial<ScenarioLaws> }
   | { type: 'step'; ticks?: number }
-  /** Ask for the truth: optionally a field of pulls on a flat grid, and free-fall paths ahead. */
-  | { type: 'state'; field?: { center: Vec3; half: number; n: number }; paths?: number };
+  /**
+   * Ask for the truth: optionally a field of pulls on a grid across a plane (flat, along x and z,
+   * unless `axes` gives two other unit directions), and free-fall paths ahead.
+   */
+  | { type: 'state'; field?: { center: Vec3; half: number; n: number; axes?: [Vec3, Vec3] }; paths?: number };
 
 export interface LabBody {
   id: string;
@@ -101,8 +110,8 @@ export interface LabState {
   tick: number;
   laws: ScenarioLaws;
   bodies: LabBody[];
-  /** Pulls on an n × n grid across a horizontal plane, row by row: ax, ay, az per point. */
-  field?: { center: Vec3; half: number; n: number; vectors: number[] };
+  /** Pulls on an n × n grid across the plane through `center` along `axes` (row i along the second, column j along the first): ax, ay, az per point. */
+  field?: { center: Vec3; half: number; n: number; axes: [Vec3, Vec3]; vectors: number[] };
   /** Where each body would fall with no thrust: xyz triples, one a second. */
   paths?: { id: string; points: number[] }[];
 }
