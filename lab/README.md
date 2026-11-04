@@ -36,6 +36,11 @@ groups. Your own world (without `?lab`) is untouched.
   the cursor at the height the camera looks at, the wheel or a Shift-drag sets the height, Z
   matches the selected anomaly's, a left click drops it at rest, and a right click or Esc
   cancels. The new body is selected.
+- **Weight:** for the selected anomaly, ×0.1 to ×10 against its kind at catalogue size. The
+  game's rule is weight = mass scale × size³ × the energy of its own motion, so the slider sets
+  its hidden size (and its apparent size with it, as the game keeps the two together); a heavier
+  object is a wider ball. While you drag it shows the weight it will give; it applies when you
+  let go, and can be undone. The readout gives the same factor beside the mass.
 - **Push… / Stop:** for the selected anomaly. **Push** aims a direction the same way and sets it
   moving that way at the speed beside (units a second); **Stop** brings it to rest. Both only set
   how it starts: from then on gravity alone moves it, as in the game, where sightings have no

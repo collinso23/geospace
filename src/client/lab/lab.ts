@@ -35,6 +35,18 @@ const SHIPS: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anc
 const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
 
+/** Its kind at catalogue size: the catalogue entry with its generator (and its N, for flows of several sizes). */
+function catalogueSize(generator: string, params: Record<string, number>): number | null {
+  const kinds = CATALOG_P2.filter((e) => e.generator === generator);
+  return (kinds.find((e) => e.params.N === params.N) ?? kinds[0])?.radius ?? null;
+}
+
+/** What an anomaly weighs against its kind at catalogue size (weight goes as size³). */
+export function weightFactor(a: { generator: string; params: Record<string, number>; radius: number; size?: number }): number {
+  const size = a.size ?? a.radius;
+  return (size / (catalogueSize(a.generator, a.params) ?? size)) ** 3;
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -136,6 +148,14 @@ export function startLab(deps: LabDeps): void {
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
   row(el('label', '', 'Gravity view'), fieldOn, 'field', pathsOn, 'free-fall paths (60 s)');
+  // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
+  // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
+  const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
+  wIn.type = 'range';
+  Object.assign(wIn, { min: '-1', max: '1', step: '0.01', value: '0' });
+  const wShow = el('span', 'v');
+  row(el('label', '', 'Weight'), wIn, wShow);
+  let weighing = false;
   const readout = el('pre', 'lab-readout');
   body.append(readout);
 
@@ -328,6 +348,37 @@ export function startLab(deps: LabDeps): void {
       },
     });
   };
+  /** The selected anomaly as the scenario has it (its size and radius), for the weight slider. */
+  const scenarioAnomaly = () => {
+    const a = selectedAnomaly();
+    return a ? (current?.anomalies.find((x) => x.id === a.id) ?? null) : null;
+  };
+  const showWeight = (factor: number | null, mass?: number) => {
+    wIn.disabled = factor === null;
+    wShow.textContent = factor === null ? 'select an anomaly' : `×${fmt(factor, factor < 1 ? 2 : 1)}${mass !== undefined ? ` · ${fmt(mass)}` : ''}`;
+  };
+  wIn.addEventListener('input', () => {
+    const a = scenarioAnomaly();
+    const b = selectedAnomaly();
+    if (!a || !b) return;
+    weighing = true;
+    // Exact: what it weighs goes as its size cubed.
+    const factor = 10 ** Number(wIn.value);
+    showWeight(factor, (b.mass * factor) / weightFactor(a));
+  });
+  wIn.addEventListener('change', () => {
+    const a = scenarioAnomaly();
+    weighing = false;
+    if (!a) return;
+    const k = Math.cbrt(10 ** Number(wIn.value) / weightFactor(a));
+    reload((s) => {
+      for (const x of s.anomalies)
+        if (x.id === a.id) {
+          x.size = Math.round((x.size ?? x.radius) * k * 1000) / 1000;
+          x.radius = Math.round(x.radius * k * 1000) / 1000;
+        }
+    });
+  });
   stopBtn.onclick = () => {
     const a = selectedAnomaly();
     if (!a) return hud.toast('Select an anomaly to stop.', 'error');
@@ -439,7 +490,13 @@ export function startLab(deps: LabDeps): void {
     field.setField(m.state.field);
     field.setPaths(m.state.paths);
     for (const [s, b] of fast) b.classList.toggle('on', store.speed === s);
-    readout.textContent = [pace(m.state.tick), describe(m.state, selected())].filter(Boolean).join('\n');
+    const sa = scenarioAnomaly();
+    if (!weighing) {
+      const factor = sa ? weightFactor(sa) : null;
+      if (factor !== null) wIn.value = String(Math.log10(factor));
+      showWeight(factor, selectedAnomaly()?.mass);
+    }
+    readout.textContent = [pace(m.state.tick), describe(m.state, selected(), sa ? weightFactor(sa) : undefined)].filter(Boolean).join('\n');
   });
   setInterval(() => {
     const focus = latest?.bodies.find((b) => b.id === selected())?.pos;
@@ -454,14 +511,14 @@ export function startLab(deps: LabDeps): void {
   void list().then((names) => fetchAndLoad(names.includes('sandbox') ? 'sandbox' : names[0]));
 }
 
-function describe(s: LabState, id: string | null): string {
+function describe(s: LabState, id: string | null, factor?: number): string {
   const b: LabBody | undefined = s.bodies.find((x) => x.id === id);
   const head = `tick ${s.tick} · ${s.bodies.length} bodies · G ${fmt(s.laws.G)} · mass scale ${fmt(s.laws.massScale, 3)} · c ${s.laws.c === null ? '∞' : fmt(s.laws.c, 0)}`;
   if (!b) return `${head}\nSelect a ship or an anomaly to read its truth.`;
   const lines = [
     head,
     `${b.label} (${b.generator ?? b.kind})`,
-    `mass ${fmt(b.mass)} · radius ${fmt(b.radius, 1)}`,
+    `mass ${fmt(b.mass)}${factor !== undefined ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its kind at catalogue size)` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
   ];
   if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
