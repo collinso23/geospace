@@ -29,6 +29,9 @@ groups. Your own world (without `?lab`) is untouched.
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
 - **Time:** Pause/Play, step one tick (0.1 s) or one second. The top bar's speed buttons work too.
+  **16× and 32×** are the lab's own, for long orbits and slow pile-ups (the game stops at 4×);
+  `[` and `]` step through them too. Ticks stay 0.1 s, so a run's outcome doesn't depend on its
+  speed. If the computer can't keep up, the readout's first line says how fast it really runs.
 - **Add at view centre:** any catalogue object or ship, placed where the camera looks.
 - **Remove selected:** removes the selected ships or anomaly.
 - **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,

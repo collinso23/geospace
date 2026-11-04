@@ -4,6 +4,9 @@ import type { Command, UnitKind, Vec3 } from './protocol';
 // answers them on the dev server. A lab world shows the hidden truth (masses, pulls), so it is
 // a tool for building the game, never part of playing it.
 
+/** Extra speeds a lab world allows beyond the game's (SPEEDS): long orbits and pile-ups are slow to watch. */
+export const LAB_SPEEDS = [16, 32] as const;
+
 /** Light speed `c: null` means none of its effects (JSON has no Infinity). */
 export interface ScenarioLaws {
   G: number;

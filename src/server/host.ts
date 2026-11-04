@@ -1,4 +1,5 @@
 import { SECTOR_01 } from '../content/sector01';
+import { LAB_SPEEDS } from '../shared/lab';
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
 import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
@@ -8,6 +9,9 @@ import { buildSnapshot } from '../sim/visibility';
 import { World, type SectorDef } from '../sim/world';
 
 const MAX_STEPS_PER_ADVANCE = 8;
+/** The fastest a world may run: the game's worlds, and a lab world (dev only). */
+const MAX_SPEED = 8;
+const LAB_MAX_SPEED = Math.max(...LAB_SPEEDS);
 
 /**
  * Hosts one authoritative world. Transport-agnostic: today it lives in a Web Worker,
@@ -57,7 +61,7 @@ export class GameHost {
         return;
       }
       case 'setSpeed':
-        this.speed = Number.isFinite(msg.speed) ? Math.min(8, Math.max(0, msg.speed)) : 1;
+        this.speed = Number.isFinite(msg.speed) ? Math.min(this.maxSpeed(), Math.max(0, msg.speed)) : 1;
         this.sendSnapshot();
         return;
       case 'requestSave':
@@ -67,6 +71,7 @@ export class GameHost {
         try {
           this.world = replay(msg.save);
           this.acc = 0;
+          this.speed = Math.min(this.speed, this.maxSpeed());
           this.welcome();
           this.resync();
         } catch (e) {
@@ -76,6 +81,7 @@ export class GameHost {
       case 'newGame':
         this.world = new World(this.sector);
         this.acc = 0;
+        this.speed = Math.min(this.speed, this.maxSpeed());
         this.resync();
         return;
       case 'lab':
@@ -98,18 +104,25 @@ export class GameHost {
     }
   }
 
+  /** A lab world (only the dev server makes one) may run faster than the game. */
+  private maxSpeed(): number {
+    return import.meta.env.DEV && this.world.sector.lab ? LAB_MAX_SPEED : MAX_SPEED;
+  }
+
   /** Feed real elapsed milliseconds; runs as many fixed ticks as the speed allows. */
   advance(ms: number): void {
     if (this.speed <= 0) return;
     const stepMs = 1000 / TICK_HZ;
     this.acc += ms * this.speed;
+    // Room for a late interval at the lab's speeds; the game's (8× and under) keep the plain cap.
+    const cap = Math.max(MAX_STEPS_PER_ADVANCE, Math.ceil(this.speed * 0.4));
     let steps = 0;
-    while (this.acc >= stepMs && steps < MAX_STEPS_PER_ADVANCE) {
+    while (this.acc >= stepMs && steps < cap) {
       this.world.step();
       this.acc -= stepMs;
       steps++;
     }
-    if (this.acc > stepMs * MAX_STEPS_PER_ADVANCE) this.acc = 0; // never spiral
+    if (this.acc > stepMs * cap) this.acc = 0; // never spiral
     if (steps > 0) {
       for (const m of this.world.drainOutbox()) this.send(m);
       this.sendSnapshot();

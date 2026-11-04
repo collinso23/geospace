@@ -78,6 +78,8 @@ export interface SectorDef {
   laws?: Laws;
   /** The force lab: every sighting is found from the start, wherever the ships are. */
   revealAll?: boolean;
+  /** A force-lab world (dev only): the host lets its time run faster (LAB_SPEEDS). */
+  lab?: boolean;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
 }

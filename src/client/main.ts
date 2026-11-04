@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAB_SPEEDS } from '../shared/lab';
 import { SPEEDS, type ClientMessage, type Command, type SaveFile } from '../shared/protocol';
 import { installAgentApi } from './agentApi';
 import { CameraRecorder } from './debug/cameraRecorder';
@@ -44,8 +45,9 @@ const controls = new Controls(canvas, view, store, {
   setSpeed,
   togglePause: () => setSpeed(store.speed > 0 ? 0 : resumeSpeed),
   stepSpeed: (dir) => {
-    const live = SPEEDS.filter((s) => s > 0);
-    const i = live.indexOf(store.speed as (typeof live)[number]);
+    // The lab's faster speeds come after the game's.
+    const live: number[] = [...SPEEDS, ...(LAB ? LAB_SPEEDS : [])].filter((s) => s > 0);
+    const i = live.indexOf(store.speed);
     setSpeed(live[Math.min(live.length - 1, Math.max(0, (i < 0 ? 2 : i) + dir))]);
   },
   selectionChanged: () => {},

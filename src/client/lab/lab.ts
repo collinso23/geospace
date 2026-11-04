@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { CATALOG_P2 } from '../../content/catalog';
-import type { LabBody, LabOp, LabState, Scenario, ScenarioLaws } from '../../shared/lab';
+import { LAB_SPEEDS, type LabBody, type LabOp, type LabState, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
+import { TICK_HZ } from '../../shared/version';
 import type { Controls } from '../input/controls';
 import type { GameView } from '../render/scene';
 import type { ClientStore } from '../store';
@@ -105,6 +106,12 @@ export function startLab(deps: LabDeps): void {
   const step1 = button('Step 1 tick', 'Run one tick (0.1 s)');
   const step10 = button('Step 1 s', 'Run one second (10 ticks)');
   row(el('label', '', 'Time'), pause, step1, step10);
+  const fast = LAB_SPEEDS.map((s) => {
+    const b = button(`${s}×`, `Lab only: run ${s} times faster than real time (the game stops at 4×) · {key:slower} and {key:faster} step through`);
+    b.onclick = () => setSpeed(s);
+    return [s, b] as const;
+  });
+  row(el('label', '', ''), ...fast.map(([, b]) => b));
 
   const addPick = tip(el('select'), 'Any catalogue object, or any ship');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
@@ -349,6 +356,19 @@ export function startLab(deps: LabDeps): void {
   // For driving the lab from the console (or an agent): tour, stop, load a scenario, select a body.
   (window as unknown as { __lab: unknown }).__lab = { tour: () => void runTour(), stop: stopTour, load: fetchAndLoad, select, frame };
 
+  // ---- the speed actually reached: the game never lies, and neither does the lab
+  const paced: { t: number; tick: number }[] = [];
+  const pace = (tick: number): string => {
+    const t = performance.now();
+    if (paced.length && tick < paced[paced.length - 1].tick) paced.length = 0; // a new world
+    paced.push({ t, tick });
+    while (paced.length > 2 && t - paced[0].t > 2000) paced.shift();
+    const asked = store.speed;
+    if (asked <= 0 || t - paced[0].t < 1000) return '';
+    const reached = (tick - paced[0].tick) / ((t - paced[0].t) / 1000) / TICK_HZ;
+    return reached < asked * 0.9 ? `asked ${asked}×, running ${reached.toFixed(reached < 10 ? 1 : 0)}×: the computer can't keep up` : '';
+  };
+
   // ---- the truth, four times a second
   deps.onMessage((m) => {
     if (m.kind !== 'labState') return;
@@ -356,7 +376,8 @@ export function startLab(deps: LabDeps): void {
     bodies.update(m.state);
     field.setField(m.state.field);
     field.setPaths(m.state.paths);
-    readout.textContent = describe(m.state, selected());
+    for (const [s, b] of fast) b.classList.toggle('on', store.speed === s);
+    readout.textContent = [pace(m.state.tick), describe(m.state, selected())].filter(Boolean).join('\n');
   });
   setInterval(() => {
     const focus = latest?.bodies.find((b) => b.id === selected())?.pos;

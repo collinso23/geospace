@@ -39,6 +39,7 @@ export function scenarioSector(s: Scenario): SectorDef {
     landmarks: [],
     laws: lawsOf(s.laws),
     revealAll: true,
+    lab: true,
     ...(s.commands?.length ? { script: s.commands } : {}),
   };
 }
