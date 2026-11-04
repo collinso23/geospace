@@ -55,9 +55,10 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     purpose: 'Work as a pair to see an object’s shadow from one view: count its points and edges, or watch whether a path ever closes.',
     facts: facts('parallax_scout', [`Work from about ${UNIT_STATS.parallax_scout.instrumentRange} beyond the surface, side by side`]),
     how: [
-      'Hold view sends a pair; drag the anomaly to swing the view round it.',
-      'Capture records what the pair sees now. A clean view (high clarity) makes good evidence.',
-      'A path needs a long watch before it can show whether it returns.',
+      'Survey sends a pair to find a clear view by itself, warmer or colder, and capture it. A deep survey tries more views and watches a moving path long enough to trust.',
+      'Hold view lets you aim: drag the anomaly to swing the view round it, then Capture what the pair sees. Swinging a surveying pair takes it over.',
+      'A clean view (high clarity) makes good evidence. A path needs a long watch before it can show whether it returns.',
+      'A second survey of the same sighting starts from the clearest view the first one found.',
     ],
     mind: [
       'A crowded view can hide points, or make a path seem to close when it doesn’t.',

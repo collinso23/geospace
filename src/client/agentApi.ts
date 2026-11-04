@@ -41,8 +41,17 @@ Act (all orders are high-level and take game time):
          view:{azimuth, elevation, roll}})        Parallax pair holds a view (radians);
                                                  anomaly.pair shows its clarity and watchedSeconds live
   order({type:'capture', anomalyId})              record the live pair's current shadow
-  order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId})   shortcut: view from
-                                                 where the scouts are, capture once
+  order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId, depth:'quick'|'deep'})
+                                                 survey: the pair finds a clear view by itself,
+                                                 reading the clarity meter warmer or colder, and
+                                                 captures the first good reading, then lets go.
+                                                 quick (default): up to 4 views, a path captured
+                                                 as soon as it is clear; deep: up to 10, a clear
+                                                 path watched 50 s first. Out of views, it keeps
+                                                 the clearest it saw (weak, saying why). A later
+                                                 survey here starts from the clearest view so far.
+                                                 unit.order.survey: {depth, view, of, clearest,
+                                                 watching}. positionPair on the pair takes over.
   Shadows arrive as seen: points that overlap from a view are one point (shadow.stacked lists
   those spots), in the live view and in captures alike. Clarity 0..1
   says how cleanly a view separates the parts, measured against the shadow's own spacing;

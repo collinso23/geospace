@@ -20,8 +20,8 @@ AI agents, and later remote clients.
 { type: 'move', unitIds, target: [x, y, z], formation? } // formation: 'even' (default), see src/sim/formation.ts
 { type: 'stop', unitIds }
 { type: 'follow', unitIds, targetId, formation? }      // keep a place beside another ship as it flies
-{ type: 'scan', unitId, anomalyId }                    // witness_frame
-{ type: 'projectionScan', unitIds: [a, b], anomalyId } // two parallax_scouts
+{ type: 'scan', unitId, anomalyId, depth? }           // witness_frame; depth 'quick' (default) | 'deep'
+{ type: 'projectionScan', unitIds: [a, b], anomalyId, depth? } // two parallax_scouts survey for a clear view (see below)
 { type: 'probe', unitId, anomalyId }                   // flow_probe
 { type: 'stabilize', unitId, anomalyId, time?, place? } // anchor: time (its clock), place (a gravity tractor); both false: follow
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
@@ -33,6 +33,14 @@ AI agents, and later remote clients.
 
 Instrument orders need a **resolved** anomaly: some ship must have come within its detect
 range. Commands are validated when submitted and applied at the start of the next tick.
+
+**`projectionScan` is a survey:** the pair finds a clear view by itself, reading the clarity
+meter warmer or colder (`src/sim/instruments/survey.ts`), and captures the first good reading,
+then lets the scouts go. `quick` (default) tries up to 4 views and captures a clear path at once
+(weak: watched too briefly); `deep` tries up to 10 and watches a clear path 50 s first. Out of
+views, it captures the clearest it saw, weak with its reason. It starts from the clearest view an
+earlier survey of that sighting read, else from where the scouts come in. Its order carries
+`survey {depth, view, of, clearest, watching}`; a `positionPair` on the same pair takes over.
 The command log, together with the seed, is the save.
 
 ## Server → client

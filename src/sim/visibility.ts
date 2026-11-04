@@ -1,6 +1,7 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
-import { castSeen, castShadow, seenShadow, shadowClarity, viewBasis } from './instruments/projection';
+import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, viewBasis } from './instruments/projection';
+import { SURVEY } from './instruments/survey';
 import { FADING_BELOW } from './lifecycle';
 import { entryState, pooledEvidence, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
@@ -13,7 +14,7 @@ import type { AnomalyRuntime, World } from './world';
 
 const r3 = (v: Vec3): Vec3 => [round(v[0], 3), round(v[1], 3), round(v[2], 3)];
 
-function orderView(u: Unit): OrderView | null {
+function orderView(u: Unit, tick: number): OrderView | null {
   const o = u.order;
   if (!o) return null;
   if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), restAt: r3(o.target), progress: 0 };
@@ -32,13 +33,19 @@ function orderView(u: Unit): OrderView | null {
     return { type: 'stabilize', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place } };
   if (o.type === 'pair') {
     const cal = Math.round(CALIBRATE_SECONDS * TICK_HZ);
+    const s = o.survey;
+    // A survey's progress is how far through its views it is, or through a path's watch.
+    const live = !s ? 1 : s.watching ? Math.min(1, (tick - o.watchFrom) / (WATCH_SECONDS * TICK_HZ)) : (s.views - 1) / SURVEY[s.depth].views;
     return {
       type: o.issuedAs,
       phase: o.phase,
       anomalyId: o.anomalyId,
       view: { ...o.view },
       restAt: r3(o.station),
-      progress: o.phase === 'calibrating' ? round(Math.min(1, o.ticks / cal), 3) : o.phase === 'live' ? 1 : 0,
+      progress: o.phase === 'calibrating' ? round(Math.min(1, o.ticks / cal), 3) : o.phase === 'live' ? round(live, 3) : 0,
+      ...(s
+        ? { survey: { depth: s.depth, view: s.views, of: SURVEY[s.depth].views, clearest: s.clearest.clarity < 0 ? null : round(s.clearest.clarity, 3), watching: s.watching } }
+        : {}),
     };
   }
   // A scan's length depends on its depth; the other instruments have one duration.
@@ -81,7 +88,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     pos: r3(u.pos),
     vel: r3(u.vel),
     forward: r3(u.forward),
-    order: orderView(u),
+    order: orderView(u, world.tick),
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
     strain: round(u.strain ?? 0, 3),
     ...(u.boost ? { boost: round(u.boost, 3) } : {}),

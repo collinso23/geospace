@@ -28,6 +28,23 @@ reports it in plain words.
 **Parallax pair** (two scouts, baseline 70)
 - **Positioning:** `positionPair` holds a view (azimuth, elevation, roll). The pair calibrates
   for 3 s, then goes live. `capture` records the current shadow.
+- **Survey** (`projectionScan`, `src/sim/instruments/survey.ts`): the pair finds a clear view by
+  itself, reading only the clarity meter, twice a second, as a player would.
+  - **The search:** a view that stays below 0.8 for its look (quick 3 s, deep 5 s) gives way to
+    a neighbour of the warmest view so far: roll first (the scouts barely move), then azimuth,
+    then elevation, 0.6 rad apart. It keeps going the way that got warmer; when every neighbour
+    is colder the steps halve; below 0.15 rad it jumps a third of a turn round.
+  - **A clear view:** a shape is captured at once. A path is captured at once on a *quick*
+    survey (weak: watched too briefly); a *deep* one watches it 50 s, then waits up to 10 s
+    more for a clear moment.
+  - **It ends** at the first good reading (a quick one at its first clear capture), or, out of
+    views (quick 4, deep 10), by going back to the clearest view it saw and capturing that, weak
+    with its reason.
+  - **Memory:** a later survey of the same sighting starts from the clearest view any survey
+    there read. Nothing carries over to another sighting: each sits at its own hidden angle.
+  - **Measured** (one object at a time, scouts 150 out, `sandbox` objects): quick 9–43 s; deep
+    on a shape 9–88 s, on a calm path 56 s, on a chaotic flow 79–118 s. Every deep survey ended
+    good; one quick survey of a 16-cell found no clear view in 4.
 - **What the view does:** it rotates the object's hidden directions into the 3D shadow.
   - **Discrete objects:** projected points closer than 0.04 merge and are counted once.
 - **Clarity** (0..1) is measured against the shadow's own spacing, so the same reading means

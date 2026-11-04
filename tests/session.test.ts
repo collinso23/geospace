@@ -14,7 +14,7 @@ const demo = JSON.parse(readFileSync('scripts/demo-session.json', 'utf8')) as Se
 const golden = JSON.parse(readFileSync('tests/golden.json', 'utf8')) as Golden;
 const HIDDEN = ['polytope24', 'tesseract', 'periodicOrbit', 'torusFlow', 'lorenz96', 'Lorenz', '24-cell', 'omega1', 'timeScale', '"generator"', '"params"', '"faint"'];
 
-describe('demo session (rushed: quick scans, one-shot projections)', () => {
+describe('demo session (rushed: quick scans, quick surveys)', () => {
   const run = runSession(demo, undefined, 10);
 
   it('accepts every command', () => {

@@ -1,4 +1,5 @@
 import type { InstrumentKind, OrderPhase, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
+import type { SurveyState } from './instruments/survey';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 
 export interface UnitStats {
@@ -140,8 +141,8 @@ export type Order =
       ticks: number;
       partnerId: string;
       leader: boolean;
-      /** projectionScan: capture once on going live, then release. */
-      autoCapture: boolean;
+      /** projectionScan: the pair surveys for a clear view by itself (both orders share it). */
+      survey?: SurveyState;
       /** Tick the pair started watching from this view (set when calibration begins). */
       watchFrom: number;
       pushedTicks?: number;

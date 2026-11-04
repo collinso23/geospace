@@ -29,8 +29,14 @@ export type Command =
   | { type: 'follow'; unitIds: string[]; targetId: string; formation?: FormationId }
   /** quick (default): short, from standoff. deep: closer and longer — hears faint directions. */
   | { type: 'scan'; unitId: string; anomalyId: string; depth?: 'quick' | 'deep' }
-  /** Convenience: position the pair at the current bearing, then capture once. */
-  | { type: 'projectionScan'; unitIds: [string, string]; anomalyId: string }
+  /**
+   * A survey: the pair finds a clear view by itself, reading the clarity meter warmer or colder,
+   * and captures the first good reading, then lets the scouts go. quick (default): up to 4 views,
+   * a path captured as soon as it is clear. deep: up to 10 views, a clear path watched 50 s first.
+   * Out of views, it captures the clearest it saw (weak, saying why). It starts from the clearest
+   * view an earlier survey of this sighting read, or from where the scouts come in.
+   */
+  | { type: 'projectionScan'; unitIds: [string, string]; anomalyId: string; depth?: 'quick' | 'deep' }
   /** Hold the pair at a chosen view; it stays live (previewing the shadow) until reassigned. */
   | { type: 'positionPair'; unitIds: [string, string]; anomalyId: string; view: ViewAngles }
   /** Record the live pair's current shadow as an observation. */
@@ -77,6 +83,11 @@ export interface OrderView {
   progress: number;
   /** An Anchor's holds: its clock (time) and its motion (place). */
   holds?: { time: boolean; place: boolean };
+  /**
+   * A surveying pair: the view it is on (`view` of `of`), the clearest clarity it has read
+   * (null: none yet), and whether it is watching a clear path before capturing it.
+   */
+  survey?: { depth: 'quick' | 'deep'; view: number; of: number; clearest: number | null; watching: boolean };
 }
 
 // ---------------------------------------------------------------- public sector layout

@@ -60,10 +60,13 @@ npm run build
 - **Three instruments, each a different sense:**
   - **Witness Frame / Spatial Analyzer:** how many directions the object spans. A *quick*
     scan can't hear faint directions; a *deep* one can. It also senses bearing-only signals.
-  - **Parallax Scouts (a pair):** the shadow puzzle. Hold a view, swing the pair around the
-    anomaly (drag on it; the wheel rolls), watch the live clarity and its 30 s history strip
-    (warmer or colder), and capture (C). About one view in three is clear. Points that
-    overlap from a view count as one; a crowded view can make a moving path seem to close.
+  - **Parallax Scouts (a pair):** the shadow puzzle. **Survey** sends the pair to find a clear
+    view by itself, reading the clarity meter warmer or colder, and capture it (a **deep
+    survey** tries more views and watches a moving path long enough to trust). Or **Hold view**
+    and aim by hand: swing the pair around the anomaly (drag on it; the wheel rolls), watch the
+    live clarity and its 30 s history strip, and capture (C). About one view in three is clear.
+    Points that overlap from a view count as one; a crowded view can make a moving path seem to
+    close.
   - **Flow Probe:** the Lyapunov exponent and rigidity.
 - **Provisional vs confirmed:** every evidence slot is graded good or weak, with a
   plain-language reason.

@@ -34,6 +34,7 @@ import {
   PAIR_STANDOFF,
   WATCH_SECONDS,
   castShadow,
+  normalizeView,
   pairStations,
   readShadow,
   seenShadow,
@@ -41,6 +42,7 @@ import {
   viewBasis,
   viewFrom,
 } from './instruments/projection';
+import { SURVEY, nextView, noteClarity, sameView, startSurvey, type SurveyState } from './instruments/survey';
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
@@ -59,13 +61,6 @@ const HISTORY_TICKS = 300;
 const GREEK = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];
 /** Sightings are named in the order they are found, so names say nothing about what is still out there. */
 const designationFor = (k: number) => `Anomaly ${GREEK[k] ?? k + 1}`;
-
-const TAU = Math.PI * 2;
-const wrap = (a: number) => round(((a % TAU) + TAU) % TAU, 4);
-
-function normalizeView(v: ViewAngles): ViewAngles {
-  return { azimuth: wrap(v.azimuth), elevation: round(Math.max(-1.4, Math.min(1.4, v.elevation)), 4), roll: wrap(v.roll) };
-}
 
 export interface SectorDef {
   id: string;
@@ -125,6 +120,8 @@ export interface AnomalyRuntime {
   views: number;
   /** Clarity while a pair worked here, newest last (interface aid; derived, never logged). */
   shadowHistory: { tick: number; clarity: number; view: number }[];
+  /** The clearest view any survey here has read: where the next survey starts. */
+  surveyBest?: { view: ViewAngles; clarity: number };
 }
 
 /** One entry of the honest record. Never sent to clients. */
@@ -432,10 +429,12 @@ export class World {
         if (a.order?.type === 'pair' && a.order.partnerId === b.id) a.order = b.order = null;
         this.cancel(a);
         this.cancel(b);
+        // A survey starts from the clearest view an earlier one read here, or from where the scouts come in.
         const view =
-          cmd.type === 'positionPair' ? normalizeView(cmd.view) : viewFrom(an.pos, scale3(add3(a.pos, b.pos), 0.5));
+          cmd.type === 'positionPair' ? normalizeView(cmd.view) : (an.surveyBest?.view ?? viewFrom(an.pos, scale3(add3(a.pos, b.pos), 0.5)));
         const [sa, sb] = pairStations(an.pos, an.def.radius, view);
         an.views++;
+        const survey = cmd.type === 'projectionScan' ? startSurvey(cmd.depth === 'deep' ? 'deep' : 'quick', view) : undefined;
         const base = {
           type: 'pair' as const,
           issuedAs: cmd.type,
@@ -443,12 +442,12 @@ export class World {
           view,
           phase: 'travel' as const,
           ticks: 0,
-          autoCapture: cmd.type === 'projectionScan',
           watchFrom: this.tick,
+          ...(survey ? { survey } : {}),
         };
         a.order = { ...base, station: sa, partnerId: b.id, leader: true };
         b.order = { ...base, station: sb, partnerId: a.id, leader: false };
-        const what = cmd.type === 'projectionScan' ? 'projection scan of' : 'take up a view of';
+        const what = !survey ? 'take up a view of' : survey.depth === 'deep' ? 'deep survey of' : 'survey of';
         this.emit('order_issued', `${a.name} + ${b.name}: ${what} ${an.designation}.`, {
           unitIds: [a.id, b.id],
           anomalyId: an.def.id,
@@ -791,12 +790,79 @@ export class World {
       if (an.faded) continue;
       const p = this.pairAt(an.def.id);
       if (!p || (p.order.phase !== 'calibrating' && p.order.phase !== 'live')) continue;
-      const s = an.model.structure();
-      const shadow = castShadow(an.model, viewBasis(an.model.n, p.order.view));
-      const { clarity } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);
+      const { clarity } = this.viewClarity(an, p.order.view);
       an.shadowHistory.push({ tick: this.tick, clarity, view: an.views });
       while (an.shadowHistory[0].tick <= this.tick - HISTORY_TICKS) an.shadowHistory.shift();
     }
+  }
+
+  /** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
+  private viewClarity(an: AnomalyRuntime, view: ViewAngles): { clarity: number; kind: 'discrete' | 'continuous' } {
+    const s = an.model.structure();
+    const shadow = castShadow(an.model, viewBasis(an.model.n, view));
+    return { clarity: shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale).clarity, kind: shadow.kind };
+  }
+
+  /**
+   * A surveying pair, live at a view: it reads the meter twice a second, as a player would. A
+   * clear view is captured (a path, on a deep survey, is watched first); a view that stays cloudy
+   * for the look's length gives way to the next one, warmer or colder (instruments/survey.ts).
+   */
+  private surveyStep(u: Unit, partner: Unit, an: AnomalyRuntime, o: PairOrder, po: PairOrder, tick: number): void {
+    const s = o.survey!;
+    // Back at its clearest view, its views spent: it takes that as it is.
+    if (s.last) return this.endSurvey(u, partner, an, s, this.capture(u, partner, an, true) === 'good');
+    o.ticks += tick;
+    po.ticks = o.ticks;
+    const looked = o.ticks >= Math.round(SURVEY[s.depth].lookSeconds * TICK_HZ);
+    if (this.tick % HISTORY_EVERY !== 0 && !looked) return;
+    const { clarity, kind } = this.viewClarity(an, o.view);
+    if (noteClarity(s, o.view, clarity) && clarity > (an.surveyBest?.clarity ?? -1)) an.surveyBest = { view: { ...o.view }, clarity };
+    const watched = (this.tick - o.watchFrom) / TICK_HZ;
+    if (s.watching) {
+      // Watched long enough, it waits a little for a clear moment, as a player would, then takes it as it is.
+      if (watched < WATCH_SECONDS || (clarity < CLEAR && watched < WATCH_SECONDS + 2 * SURVEY[s.depth].lookSeconds)) return;
+      s.watching = false;
+      return this.surveyCapture(u, partner, an, o, po, s);
+    }
+    if (clarity >= CLEAR) {
+      if (kind === 'continuous' && s.depth === 'deep' && watched < WATCH_SECONDS) s.watching = true;
+      else this.surveyCapture(u, partner, an, o, po, s);
+      return;
+    }
+    if (looked) this.surveyMove(u, partner, an, o, po, s);
+  }
+
+  /** A clear view, captured. A good reading, or any on a quick survey, ends it; else it looks on while views remain. */
+  private surveyCapture(u: Unit, partner: Unit, an: AnomalyRuntime, o: PairOrder, po: PairOrder, s: SurveyState): void {
+    const grade = this.capture(u, partner, an, false);
+    if (grade === 'good' || s.depth === 'quick' || s.views >= SURVEY[s.depth].views) return this.endSurvey(u, partner, an, s, grade === 'good');
+    this.surveyMove(u, partner, an, o, po, s);
+  }
+
+  /** On to the next view; its views spent, back to the clearest one it saw. */
+  private surveyMove(u: Unit, partner: Unit, an: AnomalyRuntime, o: PairOrder, po: PairOrder, s: SurveyState): void {
+    let view: ViewAngles;
+    if (s.views >= SURVEY[s.depth].views) {
+      s.last = true;
+      view = s.clearest.view;
+      if (sameView(view, o.view)) return this.endSurvey(u, partner, an, s, this.capture(u, partner, an, true) === 'good');
+    } else view = nextView(s, o.view);
+    o.view = po.view = view;
+    o.phase = po.phase = 'travel';
+    o.ticks = po.ticks = 0;
+    an.views++;
+  }
+
+  private endSurvey(u: Unit, partner: Unit, an: AnomalyRuntime, s: SurveyState, good: boolean): void {
+    u.order = partner.order = null;
+    const views = `${s.views} view${s.views === 1 ? '' : 's'}`;
+    const text = good
+      ? `${u.name} + ${partner.name}: survey of ${an.designation} done, a clear view in ${views}.`
+      : s.last
+        ? `${u.name} + ${partner.name}: no clear view of ${an.designation} in ${views}; kept the clearest (clarity ${Math.round(s.clearest.clarity * 100)}%).`
+        : `${u.name} + ${partner.name}: survey of ${an.designation} done after ${views}.`;
+    this.emit('order_completed', text, { unitIds: [u.id, partner.id], anomalyId: an.def.id });
   }
 
   private updateUnit(u: Unit, bodies: readonly Body[]): void {
@@ -908,13 +974,14 @@ export class World {
         po.ticks = o.ticks;
         if (o.ticks >= Math.round(CALIBRATE_SECONDS * TICK_HZ)) {
           o.phase = po.phase = 'live';
-          if (o.autoCapture) this.capture(u, partner, an, true);
+          if (o.survey) o.ticks = po.ticks = 0; // it starts looking
           else this.emit('order_completed', `Parallax pair on station at ${an.designation}: the shadow is live.`, {
             unitIds: [u.id, partner.id],
             anomalyId: an.def.id,
           });
         }
       }
+      if (o.phase === 'live' && o.survey) this.surveyStep(u, partner, an, o, po, tick);
       return;
     }
     o.ticks += tick;
@@ -1131,8 +1198,8 @@ export class World {
     this.record(obs, an, `Spatial Analyzer → ${an.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions${heard}.`);
   }
 
-  /** Record what the pair sees from its current view. Evidence weight follows the view's clarity. */
-  private capture(leader: Unit, follower: Unit, an: AnomalyRuntime, release: boolean): void {
+  /** Record what the pair sees from its current view. Evidence weight follows the view's clarity. Returns the reading's grade. */
+  private capture(leader: Unit, follower: Unit, an: AnomalyRuntime, release: boolean): 'good' | 'weak' {
     const o = leader.order as PairOrder;
     // A pair holding its station is ideally placed; what decides the evidence is the view.
     const onStation = Math.hypot(PAIR_STANDOFF, PAIR_HALF_BASELINE) + 10;
@@ -1167,7 +1234,7 @@ export class World {
       else if (sr.clarity < CLEAR) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
     } else {
       if (watchedSeconds < WATCH_SECONDS)
-        reasons.push(`watched for only ${Math.round(watchedSeconds)} s — a slow loop may not have come back around yet; hold the view longer before capturing`);
+        reasons.push(`watched for only ${Math.round(watchedSeconds)} s — a slow loop may not have come back around yet; hold the view longer before capturing, or run a deep survey`);
       if (sr.clarity < CLEAR)
         reasons.push(
           `strands crowd from this angle (clarity ${Math.round(sr.clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
@@ -1186,6 +1253,7 @@ export class World {
           (seen.stacked.length > 0 ? ' — some points overlapped in this view.' : '.')
         : `Parallax pair → ${an.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
     this.record(obs, an, text);
+    return slot.grade;
   }
 
   private finishProbe(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'probe' }>): void {

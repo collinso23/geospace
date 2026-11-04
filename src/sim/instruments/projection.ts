@@ -22,6 +22,14 @@ const PATH_FULL = 0.525;
 export const PAIR_STANDOFF = 45;
 export const PAIR_HALF_BASELINE = 35;
 
+const TAU = Math.PI * 2;
+const wrap = (a: number) => round(((a % TAU) + TAU) % TAU, 4);
+
+/** Azimuth and roll within one turn, elevation short of straight up or down. */
+export function normalizeView(v: ViewAngles): ViewAngles {
+  return { azimuth: wrap(v.azimuth), elevation: round(Math.max(-1.4, Math.min(1.4, v.elevation)), 4), roll: wrap(v.roll) };
+}
+
 /**
  * Which 3D slice of ℝⁿ the parallax pair sees. Viewing angles rotate the object's
  * hidden directions into view: orbit the pair and the shadow changes; what persists is
