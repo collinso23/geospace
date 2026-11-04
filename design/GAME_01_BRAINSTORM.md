@@ -33,9 +33,17 @@ and [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md) › *Progress*):
 - the **Anchor circles** a sighting it has brought to rest instead of parking (v19);
 - the camera rides with a double-clicked sighting; the probe's orders at 0 s work.
 
-**Next: the v20 playtest** on a fresh world. Then, from it, whether the HUD drops manual aiming,
-and whether sighting lifetimes need tuning (the operator will say which way). Parked: *AI
-players, hand-off and co-op* (a possible direction, not decided).
+**v20 playtested** (2026-11-03) and acted on (see *v20 playtest and the holds* and
+[GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md)):
+- **v21:** Anchors hold against other masses without burning their charge, and share one
+  sighting; four new lab scenarios check it.
+- **v22:** each sighting is turned its own way, so a view learned on one says nothing about the
+  next.
+
+**Next:** v23, quick scans that can read good (the last commit, so it can be reverted alone). Then
+the operator tests everything on a fresh world. Lifetimes are unchanged. Still open: whether the
+HUD drops manual aiming. Parked: *AI players, hand-off and co-op* (a possible direction, not
+decided).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -84,16 +92,22 @@ players, hand-off and co-op* (a possible direction, not decided).
    fresh world), planned in [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md). Done: the probe's
    orders at 0 s (a3ef0e1); the camera rides with a sighting (3711f54); the Anchor circles
    (4685154, v19); the survey (88f9d69, v20).
-9. **v20 playtest** on a fresh world: the survey (and whether manual aiming stays), lifetimes.
-10. **End-of-Part-2 playtest.**
-11. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
+9. ~~**v20 playtest**~~ (2026-11-03): see *v20 playtest and the holds*.
+10. ~~**Anchors that hold, sightings turned their own way**~~ (2026-11-03), planned in
+    [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md). Done: v21 (7ba2ccc), v22 (5c68532).
+11. **Quick scans that can read good** (v23, the last commit; revert it if it doesn't feel right).
+12. **Playtest** on a fresh world: the survey, the Anchors, quick scans.
+13. **End-of-Part-2 playtest.**
+14. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
    compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Now: [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md), from `6-ack-7-ack-breezy-glade.md`:
+- Now: [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md), from `anchors-orientation-quick-scans.md`:
+  after the v20 playtest (Anchors that hold, sightings turned their own way, quick scans).
+- Done: [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md), from `6-ack-7-ack-breezy-glade.md`:
   after the Step 7 playtest (the survey, the circling Anchor, small fixes).
 - Done: [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md), from `geometrica-dev-tooling.md`:
   the development tooling.
@@ -109,8 +123,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the survey (88f9d69); nothing pushed.
-- **Saves:** the game's rules are now version 20; earlier saves don't load. Every commit that
+- **Game repo:** committed through each sighting's own orientation (5c68532); nothing pushed.
+- **Saves:** the game's rules are now version 22; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
 - **Design record:** this `design/` folder, moved from the idea home on 2026-11-03 (its earlier
@@ -392,6 +406,18 @@ The operator's notes from playing v18, and what was decided (built in rules v19 
 | The Anchor swings away (found by the probe) | It parked far out once a sighting was at rest, but its pull can't be switched off, so the sighting fell after it. **Now it circles far out**, leaning in a little on the side the sighting should go; a turning pull mostly cancels (real physics, nothing invented). |
 | Camera | A double-clicked (or focused) sighting is followed, as one ship is. |
 | Scroll wheel "inverted" | The operator's own mistake; no change. |
+
+## v20 playtest and the holds (2026-11-03)
+
+The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md)):
+
+| Topic | Finding and decision |
+|---|---|
+| "Does the survey pre-guess the angle?" | **No leak:** it starts from the approach direction and then reads only the meter. It so often succeeds on the first view because shapes turn: a 3–5 s look gives them several chances (60–100% of first views come clear for rigid shapes). **But a real flaw was found:** every sighting of a kind shared one orientation, so a view clear for one was usually clear for the next. **Fixed (v22):** each sighting is turned its own way. This makes true the earlier row "Across sightings nothing carries over" (*Step 7 playtest and the survey*), which was wrong until now. Difficulty unchanged (about 1 view in 3). |
+| Lifetimes | **Unchanged** (the operator's call). |
+| Anchor tests to watch | Four lab scenarios (two Anchors on one sighting; a free neighbour; two pairs far apart; two pairs pulling on each other). **They found a bug:** an Anchor holding against any steady outside pull burned its charge in 70–115 s. **Fixed (v21):** it answers other masses' average pull, smooths what it wants, shares a sighting with other Anchors, and no longer dives close in to turn. Every Anchor now holds the full five minutes. |
+| Panel layout, camera on sightings, two servers side by side | Fine; no change. |
+| Quick scans | **v23, the last commit,** so it can be reverted alone after the operator tests it. |
 
 ## Open — must be decided together
 
