@@ -1190,14 +1190,17 @@ export class World {
     const r = runSpatialAnalyzer(an.model, an.embedding, q, o.seconds, forkRng(this.seed, 'obs/' + id));
     const obs: SpatialObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: q,
-      instrument: 'spatial_analyzer', depth: o.depth, fullSensitivity: r.fullSensitivity, atEdge: r.atEdge, sensorDim: SENSOR_DIM,
-      eigenvalues: r.eigenvalues, threshold: r.threshold, dimension: r.dimension,
+      instrument: 'spatial_analyzer', depth: o.depth, fullSensitivity: r.fullSensitivity, atEdge: r.atEdge, rulesOut: r.rulesOut,
+      sensorDim: SENSOR_DIM, eigenvalues: r.eigenvalues, threshold: r.threshold, dimension: r.dimension,
     };
     u.order = null;
-    const reasons = !r.fullSensitivity
-      ? [`a ${o.depth} scan can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest — a deep scan, closer and longer, can`]
-      : r.atEdge
-        ? ['a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; scan again later, as the object moves']
+    // The count is settled when nothing sat at the edge of hearing and that edge is fine enough that
+    // any direction worth counting would have shown there: a quick scan can't count a faint
+    // direction, but it can rule one out.
+    const reasons = r.atEdge
+      ? [`a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; ${o.depth === 'quick' ? 'a deep scan, closer and longer, can tell' : 'scan again later, as the object moves'}`]
+      : !r.rulesOut
+        ? [`a ${o.depth} scan this noisy can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest, nor rule them out — a deep scan, closer and longer, can`]
         : [];
     if (push.reason) {
       reasons.push(push.reason);
@@ -1205,11 +1208,13 @@ export class World {
     }
     const slot = { value: r.dimension, confidence: q, observationId: id, grade: reasons.length ? ('weak' as const) : ('good' as const), reasons };
     if (better(slot, an.evidence.dimension)) an.evidence = { ...an.evidence, dimension: slot };
-    const heard = !r.fullSensitivity
-      ? ` (faint directions under ${(r.threshold * 100).toFixed(1)}% can't be heard)`
-      : r.atEdge
-        ? ' (one more sat at the edge of hearing)'
-        : '';
+    const heard = r.atEdge
+      ? ' (one more sat at the edge of hearing)'
+      : !r.rulesOut
+        ? ` (faint directions under ${(r.threshold * 100).toFixed(1)}% can't be heard)`
+        : !r.fullSensitivity
+          ? ' (nothing fainter stood out)'
+          : '';
     this.record(obs, an, `Spatial Analyzer → ${an.designation}: variance in ${r.dimension} of ${SENSOR_DIM} sensor directions${heard}.`);
   }
 

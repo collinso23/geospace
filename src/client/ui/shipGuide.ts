@@ -41,10 +41,10 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     ]),
     how: [
       'Follow its bearings to new sightings: everything else waits on a contact being resolved.',
-      'Scan for a quick count; Deep scan to hear every direction, however faint.',
+      'Scan for a quick count: it settles the count unless something faint sits at the edge of hearing. Deep scan to hear that one too.',
     ],
     mind: [
-      'A quick scan can’t hear the faintest directions, and says so.',
+      'A quick scan can’t count the faintest directions, but it can tell when one might be there: then it says so, and a deep scan settles it.',
       'A deep scan that hears something at the edge of hearing says “scan again”: the count may be one short.',
       'It has the weakest engines in the fleet: beside a heavy sighting, gravity can pull it off its station. The Tender helps.',
     ],

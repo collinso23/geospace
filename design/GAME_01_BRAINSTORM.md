@@ -40,8 +40,12 @@ and [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md) › *Progress*):
 - **v22:** each sighting is turned its own way, so a view learned on one says nothing about the
   next.
 
-**Next:** v23, quick scans that can read good (the last commit, so it can be reverted alone). Then
-the operator tests everything on a fresh world. Lifetimes are unchanged. Still open: whether the
+- **v23:** a quick scan reads good when it can rule out a faint direction (nothing at the edge
+  of hearing). It's the last commit, so it can be taken out alone: reverted as rules v24, since
+  the replay guard refuses a plain revert by design.
+
+**Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
+stay. Lifetimes are unchanged. Still open: whether the
 HUD drops manual aiming. Parked: *AI players, hand-off and co-op* (a possible direction, not
 decided).
 
@@ -95,7 +99,8 @@ decided).
 9. ~~**v20 playtest**~~ (2026-11-03): see *v20 playtest and the holds*.
 10. ~~**Anchors that hold, sightings turned their own way**~~ (2026-11-03), planned in
     [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md). Done: v21 (7ba2ccc), v22 (5c68532).
-11. **Quick scans that can read good** (v23, the last commit; revert it if it doesn't feel right).
+11. ~~**Quick scans that can read good**~~ (v23, the last commit; revert it if it doesn't feel
+    right). Done; see [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md) › *v23*.
 12. **Playtest** on a fresh world: the survey, the Anchors, quick scans.
 13. **End-of-Part-2 playtest.**
 14. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
@@ -123,8 +128,9 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through each sighting's own orientation (5c68532); nothing pushed.
-- **Saves:** the game's rules are now version 22; earlier saves don't load. Every commit that
+- **Game repo:** committed through quick scans (v23, the last commit); nothing pushed.
+- **Saves:** the game's rules are now version 23 (22 if quick scans are reverted); earlier saves
+  don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
 - **Design record:** this `design/` folder, moved from the idea home on 2026-11-03 (its earlier
@@ -417,7 +423,7 @@ The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN
 | Lifetimes | **Unchanged** (the operator's call). |
 | Anchor tests to watch | Four lab scenarios (two Anchors on one sighting; a free neighbour; two pairs far apart; two pairs pulling on each other). **They found a bug:** an Anchor holding against any steady outside pull burned its charge in 70–115 s. **Fixed (v21):** it answers other masses' average pull, smooths what it wants, shares a sighting with other Anchors, and no longer dives close in to turn. Every Anchor now holds the full five minutes. |
 | Panel layout, camera on sightings, two servers side by side | Fine; no change. |
-| Quick scans | **v23, the last commit,** so it can be reverted alone after the operator tests it. |
+| Quick scans | **v23, the last commit,** so it can be reverted alone after the operator tests it. A scan's count is good when it can rule out a missed direction: nothing at the edge of hearing, and that edge at or under 1%. Real science, nothing invented: ruling out is easier than detecting. Quick scans now settle every sandbox object except the faint torus. |
 
 ## Open — must be decided together
 

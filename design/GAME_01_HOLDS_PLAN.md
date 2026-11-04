@@ -1,7 +1,7 @@
 # After the v20 playtest: Anchors that hold (v21), sightings turned their own way (v22), quick scans (v23)
 
-> **Status (2026-11-03):** v21 and v22 built; v23 (quick scans) is the last commit, so it can be
-> reverted on its own. Copied from `~/.claude/plans/anchors-orientation-quick-scans.md`; if they
+> **Status (2026-11-03):** built. v23 (quick scans) is the last commit, so it can be reverted on
+> its own. Copied from `~/.claude/plans/anchors-orientation-quick-scans.md`; if they
 > differ, the newer one wins. See also `GAME_01_BRAINSTORM.md` › *v20 playtest and the holds*.
 
 ## Context
@@ -87,14 +87,33 @@ Before the fix, every Anchor in the four new scenarios let go after 63–115 s.
     swaps a view that crowds as a path fills in, as the game tells a player to.
 - The spin preview's own orientation (lab only, finite light speed) is left as it was.
 
-## v23: quick scans can read good · planned (last commit)
+## v23: quick scans can read good · done (the last commit; revert it alone if wanted)
 
-A quick scan reads good when nothing sits at the edge of hearing **and** its noise is low enough
-that any direction of 1% or more would show above that edge, so it rules one out, the same bar a
-deep scan meets. Otherwise it stays weak and says why (scan deep). A property test checks that a
-hidden direction of 1% or more never slips under the edge.
+- **The rule:** a scan's count is good when nothing sits at the edge of hearing **and** that edge
+  (a quarter of the floor) is at or under 1%, so any direction of 1% or more would have shown
+  there: it is ruled out. The same bar a deep scan meets.
+  - `SpatialReading.rulesOut`, carried on the observation;
+  - grading in `World.finishScan`;
+  - a quick scan's chronicle says "nothing fainter stood out".
+  - Otherwise it stays weak and says why: something at the edge ("a deep scan can tell"), or too
+    noisy to rule out.
+- **Measured honesty:** on stand-in objects with a hidden 1–2% direction, 200 noise draws at each
+  quality from 1 to 0.5, such a direction never once slipped under the edge. `tests/quickscan.test.ts`
+  keeps that as a property test, with world tests for a 16-cell (good) and the faint torus (weak,
+  "deep scan").
+- **In the sandbox** (five sightings each), quick scans read good on every object except:
+  - the faint torus: weak every time, correctly;
+  - one 16-cell: a noise blip at the edge, honest caution.
+- **The demo session now confirms its 24-cell** on rushed evidence (quick scan, quick survey,
+  probe), and its flow stays provisional (watched too briefly). The demo tests say so; the
+  no-leak test checks everything sent before the confirmation.
+- **Docs:** `INSTRUMENTS.md` (sensitivity, ruling out, the grades table), the Ships page, agent
+  help, the Scan tooltips.
 
 ## Progress (2026-11-03)
 
-- v21 (7ba2ccc) and v22 (5c68532) built, each through the pre-commit hook.
-- Records: this plan pair, the brainstorm, memory.
+- v21 (7ba2ccc) and v22 (5c68532) built, each through the pre-commit hook; records (721b6ae).
+- v23 (quick scans) is the last commit, with its own docs and this section. **To take it out:**
+  revert that commit's code and docs as a new rules version, v24, with its own golden entry. A
+  plain `git revert` is refused by the replay guard, by design: it would delete a committed entry,
+  and undoing an outcome change is an outcome change too.

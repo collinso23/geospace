@@ -36,7 +36,10 @@ Act (all orders are high-level and take game time):
                                                  (unit.order {type:'follow', targetId}); a ship
                                                  can't follow its own follower
   order({type:'scan', unitId:'wf-1', anomalyId, depth:'quick'|'deep'})   Witness Frame ·
-                                                 dimension; deep = closer + longer, hears faint directions
+                                                 dimension; deep = closer + longer, hears faint directions.
+                                                 A quick scan reads good when nothing sat at the edge
+                                                 of hearing (it ruled a missed direction out); else
+                                                 weak, saying a deep scan can tell
   order({type:'positionPair', unitIds:['ps-1','ps-2'], anomalyId,
          view:{azimuth, elevation, roll}})        Parallax pair holds a view (radians);
                                                  anomaly.pair shows its clarity and watchedSeconds live

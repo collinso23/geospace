@@ -533,7 +533,7 @@ export class Hud {
           </div>
         </div>
         <div class="buttons">
-          <button data-a="scan" data-tip="Witness Frame · quick scan from standoff (10 s)">Scan</button>
+          <button data-a="scan" data-tip="Witness Frame · quick scan from standoff (10 s): settles the count unless something faint sits at the edge">Scan</button>
           <button data-a="deep" data-tip="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
           <button data-a="probe" data-tip="Flow Probe · dynamics">Probe</button>
           <button data-a="weigh" data-tip="Gravimeter · weigh it by one orbit">Weigh</button>
@@ -690,7 +690,10 @@ export class Hud {
     const nobody = (kind: string) => `No idle ${kind}: select one to send it anyway`;
     if (a.state === 'faded') return { cmds: [], tip: `${a.designation} has faded: nothing can be sent to it` };
     if (action === 'scan' || action === 'deep') {
-      const what = action === 'scan' ? 'Quick scan from standoff (10 s)' : 'Deep scan: closer and longer (25 s), hears faint directions';
+      const what =
+        action === 'scan'
+          ? 'Quick scan from standoff (10 s): settles the count unless something faint sits at the edge of hearing'
+          : 'Deep scan: closer and longer (25 s), hears faint directions';
       const p = shipsFor('witness_frame', a.pos, units, sel);
       if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Witness Frame')}` };
       const cmds = p.ids.map((unitId): Command => (action === 'deep' ? { type: 'scan', unitId, anomalyId, depth: 'deep' } : { type: 'scan', unitId, anomalyId }));

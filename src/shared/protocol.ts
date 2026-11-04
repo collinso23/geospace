@@ -252,6 +252,11 @@ export interface SpatialObservation extends ObservationBase {
   fullSensitivity: boolean;
   /** A direction sat at the edge of hearing: there may be one more than was counted. */
   atEdge: boolean;
+  /**
+   * Fine enough that any direction worth counting (1% of the strongest or more) would have shown
+   * at the edge of hearing: with nothing there, the count is settled even by a quick scan.
+   */
+  rulesOut: boolean;
   sensorDim: number;
   /** Covariance eigenvalues in sensor space, normalized to the largest, descending. */
   eigenvalues: number[];

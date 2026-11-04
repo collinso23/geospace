@@ -21,15 +21,14 @@ describe('demo session (rushed: quick scans, quick surveys)', () => {
     expect(run.rejected).toEqual([]);
   });
 
-  it('ends provisional: quick evidence can name a thing but cannot confirm it', () => {
+  it('quick evidence settles a clean rigid shape; a flow, watched only briefly, stays provisional', () => {
     expect(run.world.discoveries.map((d) => [d.anomalyId, d.ruleId, d.tier])).toEqual([
-      ['an-a', 'regular-4-polytope', 'provisional'],
+      ['an-a', 'regular-4-polytope', 'confirmed'],
       ['an-b', 'chaotic-flow', 'provisional'],
     ]);
-    for (const d of run.world.discoveries) {
-      expect(d.reveal).toBeUndefined();
-      expect(d.weakReasons.length).toBeGreaterThan(0);
-    }
+    const flow = run.world.discoveries[1];
+    expect(flow.reveal).toBeUndefined();
+    expect(flow.weakReasons.join(' ')).toMatch(/watched for only/);
   });
 
   it('is deterministic: same script, same honest record', () => {
@@ -44,9 +43,11 @@ describe('demo session (rushed: quick scans, quick surveys)', () => {
     expect(hash, `outcomes changed under rules v${RULES_VERSION}: bump RULES_VERSION and add an entry; never edit an old one`).toBe(recorded);
   });
 
-  it('never leaks a hidden spec while nothing is confirmed', () => {
-    const all = JSON.stringify(run.outbound);
-    for (const word of HIDDEN) expect(all).not.toContain(word);
+  it('never leaks a hidden spec before a confirmation reveals it', () => {
+    const first = run.outbound.findIndex((m) => m.kind === 'discovery' && m.discovery.tier === 'confirmed');
+    expect(first).toBeGreaterThan(0);
+    const before = JSON.stringify(run.outbound.slice(0, first));
+    for (const word of HIDDEN) expect(before).not.toContain(word);
   });
 });
 

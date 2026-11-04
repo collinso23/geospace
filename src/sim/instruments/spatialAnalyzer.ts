@@ -37,6 +37,12 @@ export interface SpatialReading {
   fullSensitivity: boolean;
   /** An unheard direction sat at the edge of hearing: the count may be one short. */
   atEdge: boolean;
+  /**
+   * Its edge of hearing is fine enough that any direction of the best sensitivity's share or more
+   * would have shown there. With nothing at the edge, such a direction is ruled out even when
+   * the scan was too noisy to count it: ruling out is easier than hearing.
+   */
+  rulesOut: boolean;
 }
 
 /**
@@ -60,5 +66,6 @@ export function runSpatialAnalyzer(model: AnomalyModel, embedding: number[][], q
     threshold: round(threshold, 5),
     fullSensitivity: threshold <= DIMENSION_THRESHOLD * 1.0001,
     atEdge: unheard.some((v) => v > threshold * EDGE_SHARE),
+    rulesOut: threshold * EDGE_SHARE <= DIMENSION_THRESHOLD * 1.0001,
   };
 }

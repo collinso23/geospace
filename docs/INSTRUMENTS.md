@@ -22,8 +22,15 @@ reports it in plain words.
 - **What counts as a direction:** an eigenvalue that clears max(1%, 9σ²/λ_max).
 - **Sensitivity:**
   - A deep scan reaches full sensitivity (1%).
-  - A quick scan can't hear anything under ~3%. It undercounts faint directions and reports
-    that it couldn't hear them.
+  - A quick scan can't hear anything under ~3%: it can't count a fainter direction.
+- **Ruling out** (real science: ruling a signal out is easier than detecting it): an unheard
+  direction louder than a quarter of the floor sits **at the edge of hearing**. When that edge is
+  at or under 1% (the floor under 4%, which a quick scan on station meets), any direction of 1%
+  or more would have shown there. So a scan with nothing at the edge has **ruled out** a missed
+  direction, and its count is good, quick or deep. Measured on stand-in objects with a hidden
+  1–2% direction, 200 noise draws at each quality from 1 to 0.5: never once did such a
+  direction slip under the edge (`tests/quickscan.test.ts`). A scan too noisy (far off, pulled
+  off station) can't rule out, and says so.
 
 **Parallax pair** (two scouts, baseline 70)
 - **Positioning:** `positionPair` holds a view (azimuth, elevation, roll). The pair calibrates
@@ -110,7 +117,7 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 
 | Slot | Good when | Otherwise (weak), with reason |
 |---|---|---|
-| Dimension | the scan reached full sensitivity (deep) | "a quick scan can't hear directions fainter than X%" |
+| Dimension | nothing sat at the edge of hearing and the scan could rule out a missed direction (any deep scan; a quick one on station) | "a direction sat at the edge of hearing … a deep scan can tell" / "a scan this noisy can't hear directions fainter than X%, nor rule them out" |
 | Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "some points overlap from this angle" (never how many) / "parts nearly overlap" |
 | Shadow, continuous | clarity ≥ 0.8 **and** watched ≥ 50 s | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
