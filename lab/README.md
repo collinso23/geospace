@@ -21,7 +21,8 @@ groups. Your own world (without `?lab`) is untouched.
 - **Scenario.** Pick one and **Load**. Its note shows underneath.
 - **Save as.** Saves the world as it stands now (where everything is, how it moves, the laws you
   set) to `lab/scenarios/<name>.json`. Names are lowercase letters, digits and dashes.
-- **Laws, live:**
+- **Laws, live** (each changes only when you move its own slider; edits and Save as keep the
+  laws exactly as they are otherwise):
   - **G:** gravity's strength.
   - **Mass scale:** how much an anomaly's motion energy weighs. Its mass is mass scale × size³ ×
     the energy of its own motion.
@@ -46,6 +47,12 @@ groups. Your own world (without `?lab`) is untouched.
   how it starts: from then on gravity alone moves it, as in the game, where sightings have no
   engines.
 - **Remove selected:** removes the selected ships or anomaly.
+- **Scatter:** adds random catalogue objects through the whole ball of the sector (not just a
+  flat disc): how many, a weight range against each one's kind at catalogue size (spread evenly
+  on a log scale), a seed, and whether they drift slowly (0.5–1 u/s, as sightings arrive in the
+  game) or start at rest. They keep clear of the ships, of what is there and of each other. The
+  same seed always gives the same scatter, and asking for more keeps the first ones. **Clear**
+  first to start empty; **Save as** keeps a scatter you like as a scenario (and a test).
 - **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,
   up to 20 steps. **Clear** removes every anomaly and ship (and can be undone). The law sliders
   act live and are not edits, so Undo leaves them as they are.
@@ -102,6 +109,7 @@ so it exists only in the lab.
 | `anchors-pull` | Two Anchors each hold a flow, 1,000 apart, pulling hard on each other: holding costs more, but lasts. | both under 0.1 units/s from 60 s; both still holding at 300 s |
 | `falls-from-above` | A light 5-cell at rest 300 above a heavy 24-cell falls straight to its centre, slides through, swings as far below and back (about 90 s a round trip). At 10 ticks a second each fast pass adds a little energy: its swings run up to about 2% high. | never strays sideways; back within 8 units of its start after a swing; the heavy one ends within 1 unit |
 | `tilted-orbit` | The two-body orbit stood on its edge, over the top and back under. | period within 2% of Kepler's third law; its plane stays upright within 1° |
+| `scatter` | Twelve random objects (seed `scatter-1`, ×0.5 to ×4) through the whole sector, at rest, under the sector's own laws: they slowly fall together, the heavy flows pulling hardest. Best at 16× or 32×. | runs clean |
 | `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |
 
 ## Scenarios are tests

@@ -13,6 +13,8 @@ import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
 import { orbitLine } from './orbit';
+import { scatter } from './scatter';
+import { weightFactor } from './weight';
 import { TOUR } from './tour';
 
 // The force lab (dev only, ?lab): any anomaly, ship or law, placed by hand, with the hidden truth
@@ -36,18 +38,6 @@ const HISTORY = 20;
 const SHIPS: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter'];
 const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
-
-/** Its kind at catalogue size: the catalogue entry with its generator (and its N, for flows of several sizes). */
-function catalogueSize(generator: string, params: Record<string, number>): number | null {
-  const kinds = CATALOG_P2.filter((e) => e.generator === generator);
-  return (kinds.find((e) => e.params.N === params.N) ?? kinds[0])?.radius ?? null;
-}
-
-/** What an anomaly weighs against its kind at catalogue size (weight goes as size³). */
-export function weightFactor(a: { generator: string; params: Record<string, number>; radius: number; size?: number }): number {
-  const size = a.size ?? a.radius;
-  return (size / (catalogueSize(a.generator, a.params) ?? size)) ** 3;
-}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -144,6 +134,23 @@ export function startLab(deps: LabDeps): void {
   const undoBtn = button('Undo', `Go back to the world before the last edit or load (up to ${HISTORY})`);
   const clearBtn = button('Clear', 'Remove every anomaly and ship (Undo brings them back)');
   row(undoBtn, clearBtn);
+  const num = (value: string, min: string, max: string, step: string, what: string) => {
+    const input = tip(el('input'), what);
+    input.type = 'number';
+    Object.assign(input, { value, min, max, step });
+    return input;
+  };
+  const scN = num('12', '1', '60', '1', 'How many objects to scatter');
+  const scLo = num('0.5', '0.01', '100', '0.1', 'The lightest, against its kind at catalogue size');
+  const scHi = num('4', '0.01', '100', '0.1', 'The heaviest, against its kind at catalogue size');
+  row(el('label', '', 'Scatter'), scN, el('span', '', 'weighing ×'), scLo, el('span', '', 'to ×'), scHi);
+  const scSeed = tip(el('input'), 'The seed: the same seed always gives the same scatter');
+  scSeed.type = 'text';
+  scSeed.value = 'scatter-1';
+  const scDrift = tip(el('input'), 'Ticked: each drifts slowly (0.5–1 u/s, as sightings arrive in the game); else at rest');
+  scDrift.type = 'checkbox';
+  const scatterBtn = button('Scatter', 'Add random catalogue objects of varied weights through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
+  row(el('label', '', 'seed'), scSeed, scDrift, 'drifting', scatterBtn);
 
   const fieldOn = tip(el('input'), 'Arrows of pull on a grid round the selected body (or the view centre)');
   fieldOn.type = 'checkbox';
@@ -172,8 +179,14 @@ export function startLab(deps: LabDeps): void {
   const readout = el('pre', 'lab-readout');
   body.append(readout);
 
-  // ---- laws
+  // ---- laws: the scenario's as loaded, each one changed only when its own slider moves (the
+  // sliders round to their steps, so reading all three back would nudge the others on every edit)
   const lawsNow = (): ScenarioLaws => ({ G: Number(gS.input.value), massScale: 10 ** Number(mS.input.value), c: noLight.checked ? null : 10 ** Number(cS.input.value) });
+  let laws: ScenarioLaws = lawsNow();
+  const setLaw = (part: Partial<ScenarioLaws>) => {
+    laws = { ...laws, ...part };
+    lab({ type: 'laws', laws: part });
+  };
   const showLaws = (l: ScenarioLaws) => {
     gS.set(l.G);
     mS.set(Math.log10(Math.max(l.massScale, 1e-3)));
@@ -181,8 +194,10 @@ export function startLab(deps: LabDeps): void {
     cS.set(Math.log10(l.c ?? 1000));
     relNote.hidden = l.c === null;
   };
-  for (const s of [gS, mS, cS]) s.input.addEventListener('input', () => (s.show(), lab({ type: 'laws', laws: lawsNow() })));
-  noLight.addEventListener('change', () => ((relNote.hidden = noLight.checked), lab({ type: 'laws', laws: { c: lawsNow().c } })));
+  gS.input.addEventListener('input', () => (gS.show(), setLaw({ G: lawsNow().G })));
+  mS.input.addEventListener('input', () => (mS.show(), setLaw({ massScale: lawsNow().massScale })));
+  cS.input.addEventListener('input', () => (cS.show(), setLaw({ c: lawsNow().c })));
+  noLight.addEventListener('change', () => ((relNote.hidden = noLight.checked), setLaw({ c: lawsNow().c })));
 
   // ---- framing: on each scenario loaded, and on request (an edit leaves the camera where it is)
   const frame = (distance?: number) => {
@@ -233,6 +248,7 @@ export function startLab(deps: LabDeps): void {
   undoBtn.disabled = true;
   const load = (s: Scenario) => {
     current = JSON.parse(JSON.stringify(s)) as Scenario;
+    laws = { ...s.laws };
     showLaws(s.laws);
     note.textContent = s.note ?? '';
     if ([...pick.options].some((o) => o.value === s.name)) pick.value = s.name;
@@ -252,7 +268,7 @@ export function startLab(deps: LabDeps): void {
     const round = (v: Vec3) => v.map((x) => Math.round(x * 1000) / 1000) as Vec3;
     return {
       ...current,
-      laws: lawsNow(),
+      laws: { ...laws },
       anomalies: current.anomalies.map((a) => (at.has(a.id) ? { ...a, pos: round(at.get(a.id)!.pos), vel: round(at.get(a.id)!.vel) } : a)),
       units: current.units.map((u) => (at.has(u.id) ? { ...u, pos: round(at.get(u.id)!.pos), vel: round(at.get(u.id)!.vel) } : u)),
       // Things as they stand: the scenario's orders and checks belong to its start, not to now.
@@ -295,6 +311,24 @@ export function startLab(deps: LabDeps): void {
     undoBtn.disabled = history.length === 0;
     if (!s) return hud.toast('Nothing to undo.', 'error');
     load(s);
+  };
+  scatterBtn.onclick = () => {
+    const count = Math.round(Number(scN.value));
+    const lightest = Number(scLo.value), heaviest = Number(scHi.value);
+    if (!(count >= 1 && lightest > 0 && heaviest >= lightest)) return hud.toast('Scatter needs a count of at least 1 and a weight range from a lightest above 0 to a heaviest no lighter.', 'error');
+    let added = 0;
+    reload((s) => {
+      const out = scatter({
+        count, lightest, heaviest, seed: scSeed.value.trim() || 'scatter-1', drift: scDrift.checked,
+        sectorRadius: s.radius ?? 1400,
+        ships: s.units.map((u) => u.pos),
+        taken: s.anomalies.map((a) => ({ pos: a.pos, radius: a.radius })),
+        ids: new Set([...s.anomalies, ...s.units].map((b) => b.id)),
+      });
+      added = out.length;
+      s.anomalies.push(...out);
+    });
+    if (added < count) hud.toast(`Room for only ${added} of ${count}: the sector is crowded.`, 'error');
   };
   clearBtn.onclick = () =>
     reload((s) => {
