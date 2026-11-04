@@ -66,6 +66,13 @@ groups. Your own world (without `?lab`) is untouched.
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
   - **Plane:** the field's grid lies flat, or upright and facing the camera, to see pulls above
     and below. Gravity has no down: the arrows point at each mass from every side.
+- **Hidden truth** (off at first): each sighting's panel shows, at its top, what it truly is (its
+  label, equation and numbers, its dimension and weight), the readings perfect instruments would
+  record now (a deep scan, the clearest of 96 views watched a full 50 s, a full probe, graded by
+  the game's own bars) and what the rules make of them. **Open plate** draws the plate from those
+  perfect readings, stamped "LAB · HIDDEN TRUTH — NOT A DISCOVERY" (on downloads too). The
+  earned evidence rows stay as earned; untick to take it all away. It is worked out on a copy of
+  the sighting with random draws of its own, so the world runs exactly as it would have.
 - **Readout:** select a ship or an anomaly (click it) to read its truth:
   - its mass and radius;
   - its speed and the pull on it;

@@ -5,6 +5,7 @@ import { CLEAR, WATCH_SECONDS, viewFrom } from '../../sim/instruments/projection
 import { SURVEY } from '../../sim/instruments/survey';
 import { ANCHOR, TENDER, UNIT_STATS } from '../../sim/units';
 import { fmtMass } from '../../shared/format';
+import type { LabTruth } from '../../shared/lab';
 import type { Controls } from '../input/controls';
 import { pairFor, shipsFor, type ShipPick } from '../input/dispatch';
 import { MAX_GROUP_SIZE } from '../input/groups';
@@ -40,6 +41,29 @@ const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe:
 const SLOT_OF_INSTRUMENT: Record<InstrumentKind, Slot> = { spatial_analyzer: 'dimension', projection: 'structure', dynamics_probe: 'dynamics', gravimeter: 'mass' };
 
 /** A weighing in plain words. */
+/** The force lab's hidden truth for a sighting's panel, in plain lines (dev only). */
+function truthText(t: LabTruth | 'pending' | null): string {
+  if (t === 'pending') return 'Lab · hidden truth: working it out…';
+  if (!t) return 'Lab · hidden truth: none, it has gone from space.';
+  const e = t.evidence;
+  const s = e.structure?.reading;
+  const shadow = !s ? '' : s.kind === 'discrete' ? `${s.vertexCount} points and ${s.edgeCount} edges` : 'a path';
+  const params = Object.entries(t.params).map(([k, v]) => `${k} = ${Number(v.toFixed(4))}`).join(' · ');
+  const d = t.discovery;
+  const rules = !d ? `the rules can't classify it: ${t.shortfall.join('; ')}` : d.tier === 'confirmed' ? `the rules name it: ${d.title}` : `the rules leave it provisional: ${t.shortfall.join('; ')}`;
+  return [
+    'LAB · HIDDEN TRUTH, NOT A DISCOVERY',
+    t.label,
+    t.equation,
+    params,
+    `${t.dimension} dimensions · weighs ${fmtMass(t.mass)}`,
+    `perfect readings: ${e.dimension?.value ?? '?'} dimensions · ${shadow} · ${e.dynamics?.regime ?? '?'}${e.dynamics?.rigid ? ', rigid' : ''}`,
+    rules,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 function massText(m: NonNullable<AnomalyView['evidence']['mass']>): string {
   const how = m.orbits ? 'by one orbit' : 'by its fall';
   const hold = m.steady === null ? '' : m.steady ? ' · steady' : ' · rises and falls';
@@ -216,6 +240,8 @@ export class Hud {
   private pendingSave: 'browser' | 'download' | 'auto' | null = null;
   private openPlateId: string | null = null;
   private plateKey = '';
+  /** The force lab's Show hidden truth (dev only): each sighting's truth, 'pending' while it is worked out. */
+  private labTruth: ((anomalyId: string) => LabTruth | 'pending' | null) | null = null;
   private logbookButton: HTMLButtonElement | null = null;
   /** The logbook's open tab and the link chooser's sighting, so both can redraw when the logbook changes. */
   private logbookTab: LogbookTab = 'entries';
@@ -507,6 +533,7 @@ export class Hud {
       p.dataset.id = a.id;
       p.innerHTML = `
         <div class="identity"></div>
+        <div class="lab-truth" hidden></div>
         <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
@@ -574,6 +601,12 @@ export class Hud {
         ? `${d.title} — ${d.reveal?.label ?? ''}`
         : `Provisionally ${d.plainName} — some evidence could mislead`;
     p.querySelector('.identity')!.textContent = a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
+    const truthBox = p.querySelector<HTMLElement>('.lab-truth')!;
+    truthBox.hidden = !this.labTruth;
+    if (this.labTruth) {
+      const text = truthText(this.labTruth(a.id));
+      if (truthBox.textContent !== text) truthBox.textContent = text;
+    }
     const e = a.evidence;
     type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
     const HINT: Record<Slot, string> = { dimension: '— Witness Frame scan', structure: '— parallax pair', dynamics: '— Flow Probe', mass: '— Gravimeter (not needed to classify)' };
@@ -909,10 +942,30 @@ export class Hud {
     this.closeMenuListener = null;
   }
 
+  /**
+   * The force lab's Show hidden truth (dev only): a lookup gives each sighting's truth for its panel
+   * and its plate, marked as lab truth; null takes it away.
+   */
+  setLabTruth(lookup: ((anomalyId: string) => LabTruth | 'pending' | null) | null): void {
+    this.labTruth = lookup;
+    if (this.openPlateId) this.openPlate(this.openPlateId);
+  }
+
   plateSvg(anomalyId: string): string | null {
     const { store } = this.deps;
     const a = store.latest?.anomalies.find((x) => x.id === anomalyId);
     if (!a) return null;
+    const t = this.labTruth?.(anomalyId);
+    if (t && t !== 'pending')
+      return buildPlateSvg({
+        designation: a.designation,
+        sectorName: store.sectorName,
+        rulesVersion: store.rulesVersion,
+        anomaly: { ...a, evidence: t.evidence },
+        observations: t.observations,
+        discovery: t.discovery ?? undefined,
+        stamp: 'LAB · HIDDEN TRUTH — NOT A DISCOVERY',
+      });
     return buildPlateSvg({
       designation: a.designation,
       sectorName: store.sectorName,
@@ -945,14 +998,16 @@ export class Hud {
     const plates = this.panels.get('plate')!;
     const fill = plates.isOpen && this.openPlateId === anomalyId ? this.redrawWindow.bind(this) : this.openWindow.bind(this);
     fill('plate', wrap, () => (this.openPlateId = null));
-    plates.setTitle(`Plate · ${d?.name ?? a.designation}`);
+    const truth = this.labTruth?.(anomalyId);
+    plates.setTitle(truth && truth !== 'pending' ? `Plate · ${a.designation} · lab truth` : `Plate · ${d?.name ?? a.designation}`);
     this.openPlateId = anomalyId;
     this.plateKey = this.plateStateKey(anomalyId);
   }
 
   private plateStateKey(anomalyId: string): string {
     const { store } = this.deps;
-    return store.observationsFor(anomalyId).map((o) => o.id).join(',') + '|' + (store.discoveryFor(anomalyId)?.id ?? '');
+    const truth = this.labTruth ? (this.labTruth(anomalyId) === 'pending' ? 'pending' : 'truth') : '';
+    return store.observationsFor(anomalyId).map((o) => o.id).join(',') + '|' + (store.discoveryFor(anomalyId)?.id ?? '') + '|' + truth;
   }
 
   private refreshPlate(): void {

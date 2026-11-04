@@ -1,4 +1,4 @@
-import type { Command, UnitKind, Vec3 } from './protocol';
+import type { Command, Discovery, Evidence, Observation, UnitKind, Vec3 } from './protocol';
 
 // The force lab's messages and files. Dev only: the game never sends these, and the host only
 // answers them on the dev server. A lab world shows the hidden truth (masses, pulls), so it is
@@ -85,7 +85,34 @@ export type LabOp =
    * Ask for the truth: optionally a field of pulls on a grid across a plane (flat, along x and z,
    * unless `axes` gives two other unit directions), and free-fall paths ahead.
    */
-  | { type: 'state'; field?: { center: Vec3; half: number; n: number; axes?: [Vec3, Vec3] }; paths?: number };
+  | { type: 'state'; field?: { center: Vec3; half: number; n: number; axes?: [Vec3, Vec3] }; paths?: number }
+  /** Ask for one sighting's hidden truth (answered with `labTruth`). */
+  | { type: 'truth'; anomalyId: string };
+
+/**
+ * The force lab's hidden truth about one sighting (dev only): what perfect instruments would record
+ * now, graded by the game's own bars, and what the rules make of it. Never a discovery: the lab shows
+ * it marked as hidden truth.
+ */
+export interface LabTruth {
+  anomalyId: string;
+  /** What it is, and its equation (as a confirmed discovery reveals them). */
+  label: string;
+  equation: string;
+  generator: string;
+  params: Record<string, number>;
+  /** Its true dimension. */
+  dimension: number;
+  /** What it weighs now. */
+  mass: number;
+  /** The perfect readings: a deep scan, the clearest shadow watched a full watch, a full probe. */
+  observations: Observation[];
+  evidence: Evidence;
+  /** What the rules make of the perfect evidence (null if they can't classify it). */
+  discovery: Discovery | null;
+  /** Why even perfect readings fall short, if they do. */
+  shortfall: string[];
+}
 
 export interface LabBody {
   id: string;

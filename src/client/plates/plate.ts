@@ -19,6 +19,8 @@ export interface PlateInput {
   anomaly?: AnomalyView;
   observations: Observation[];
   discovery?: Discovery;
+  /** Stamped across the plate (the force lab's hidden truth: never to pass for an earned plate). */
+  stamp?: string;
 }
 
 const W = 1000, H = 1300;
@@ -321,6 +323,16 @@ export function buildPlateSvg(input: PlateInput): string {
   body.push(`<line x1="120" y1="1252" x2="300" y2="1252" stroke="${GOLD}" stroke-width="0.8"/>`);
   body.push(`<line x1="700" y1="1252" x2="880" y2="1252" stroke="${GOLD}" stroke-width="0.8"/>`);
   body.push(text(W / 2, 1257, footer, 14, { anchor: 'middle', spacing: 5, fill: SOFT }));
+  if (input.stamp) {
+    const RED = '#a5552a';
+    body.push(text(W / 2, 62, input.stamp, 16, { anchor: 'middle', spacing: 4, fill: RED, weight: 'bold' }));
+    body.push(
+      `<g transform="rotate(-24 ${W / 2} ${H / 2})" opacity="0.45">` +
+        `<rect x="${W / 2 - 440}" y="${H / 2 - 48}" width="880" height="96" fill="none" stroke="${RED}" stroke-width="5"/>` +
+        text(W / 2, H / 2 + 14, input.stamp, 38, { anchor: 'middle', spacing: 2, fill: RED, weight: 'bold' }) +
+        `</g>`,
+    );
+  }
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +

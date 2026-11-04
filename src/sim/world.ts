@@ -20,9 +20,10 @@ import type {
 } from '../shared/protocol';
 import { fmtMass } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
-import { createModel, revealFor } from './anomalies/create';
+import { createModel } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
+import { captureReasons, discoveryOf, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
@@ -38,8 +39,8 @@ import {
   pairStations,
   readShadow,
   seenShadow,
-  shadowClarity,
   sightingBasis,
+  viewClarityOf,
   viewFrom,
 } from './instruments/projection';
 import { SURVEY, nextView, noteClarity, sameView, startSurvey, type SurveyState } from './instruments/survey';
@@ -806,9 +807,7 @@ export class World {
 
   /** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
   private viewClarity(an: AnomalyRuntime, view: ViewAngles): { clarity: number; kind: 'discrete' | 'continuous' } {
-    const s = an.model.structure();
-    const shadow = castShadow(an.model, sightingBasis(an.frame, view));
-    return { clarity: shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale).clarity, kind: shadow.kind };
+    return viewClarityOf(an.model, an.frame, view);
   }
 
   /**
@@ -1199,11 +1198,7 @@ export class World {
     // The count is settled when nothing sat at the edge of hearing and that edge is fine enough that
     // any direction worth counting would have shown there: a quick scan can't count a faint
     // direction, but it can rule one out.
-    const reasons = r.atEdge
-      ? [`a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; ${o.depth === 'quick' ? 'a deep scan, closer and longer, can tell' : 'scan again later, as the object moves'}`]
-      : !r.rulesOut
-        ? [`a ${o.depth} scan this noisy can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest, nor rule them out — a deep scan, closer and longer, can`]
-        : [];
+    const reasons = scanReasons(r, o.depth);
     if (push.reason) {
       reasons.push(push.reason);
       this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round((o.pushedTicks ?? 0) / TICK_HZ, 1) });
@@ -1250,18 +1245,7 @@ export class World {
     }
     an.basis = basis;
     an.projectionObservationId = id;
-    const reasons: string[] = [];
-    if (reading.kind === 'discrete') {
-      if (seen.stacked.length > 0) reasons.push('some points overlap from this angle — parts may be hidden behind others');
-      else if (sr.clarity < CLEAR) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(sr.clarity * 100)}%) — find a cleaner view`);
-    } else {
-      if (watchedSeconds < WATCH_SECONDS)
-        reasons.push(`watched for only ${Math.round(watchedSeconds)} s — a slow loop may not have come back around yet; hold the view longer before capturing, or run a deep survey`);
-      if (sr.clarity < CLEAR)
-        reasons.push(
-          `strands crowd from this angle (clarity ${Math.round(sr.clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
-        );
-    }
+    const reasons = captureReasons(reading.kind, seen.stacked.length, sr.clarity, watchedSeconds);
     if (push.reason) {
       reasons.push(push.reason);
       this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round(Math.max(o.pushedTicks ?? 0, fo?.pushedTicks ?? 0) / TICK_HZ, 1) });
@@ -1290,7 +1274,7 @@ export class World {
     };
     u.order = null;
     const ambiguous = r.regime === 'ambiguous';
-    const reasons = ambiguous ? ['drift and noise were too close to call — probe again'] : [];
+    const reasons = probeReasons(r.regime);
     if (push.reason) {
       reasons.push(push.reason);
       this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round((o.pushedTicks ?? 0) / TICK_HZ, 1) });
@@ -1333,34 +1317,7 @@ export class World {
     if (prev && prev.tier === r.tier && prev.ruleId === r.ruleId && prev.name === r.name && prev.title === r.title) return;
     const e = an.evidence;
     const revisedFrom = prev && (prev.ruleId !== r.ruleId || prev.plainName !== r.plainName) ? prev.plainName : undefined;
-    const discovery: Discovery = {
-      id: `disc-${an.def.id}`,
-      anomalyId: an.def.id,
-      designation: an.designation,
-      tick: this.tick,
-      tier: r.tier,
-      ruleId: r.ruleId,
-      name: r.name,
-      plainName: r.plainName,
-      title: r.title,
-      family: r.family,
-      taxonomy: r.taxonomy,
-      facts: r.facts,
-      weakReasons: r.weakReasons,
-      evidence: { dimension: e.dimension!.observationId, structure: e.structure!.observationId, dynamics: e.dynamics!.observationId },
-      rulesVersion: RULES_VERSION,
-    };
-    if (revisedFrom) discovery.revisedFrom = revisedFrom;
-    if (r.tier === 'confirmed') {
-      const reveal = revealFor(an.def);
-      discovery.reveal = {
-        generator: an.def.generator,
-        label: reveal.label,
-        dimension: an.model.n,
-        params: { ...an.def.params },
-        equation: reveal.equation,
-      };
-    }
+    const discovery = discoveryOf({ def: an.def, designation: an.designation, n: an.model.n }, r, e, this.tick, revisedFrom);
     an.discovery = discovery;
     const i = this.discoveries.findIndex((d) => d.id === discovery.id);
     if (i >= 0) this.discoveries[i] = discovery;

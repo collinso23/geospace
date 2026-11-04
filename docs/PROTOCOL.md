@@ -79,7 +79,9 @@ The command log, together with the seed, is the save.
 
 `{ kind: 'lab', op }` asks the host to load a scenario, change the laws, step, or report the
 truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
-paths). The host answers only on the dev server (`import.meta.env.DEV`), and a built game
+paths), or one sighting's hidden truth (`{ kind: 'labTruth', anomalyId, truth }`: what perfect
+instruments would record now, graded by the game's own bars, and what the rules would make of
+it; the lab shows it marked as hidden truth, never as a discovery). The host answers only on the dev server (`import.meta.env.DEV`), and a built game
 contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)

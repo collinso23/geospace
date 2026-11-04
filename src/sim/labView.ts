@@ -1,6 +1,7 @@
 import type { LabBody, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, type Body } from './physics';
+import { labTruth } from './labTruth';
 import { lawsOf, scenarioLaws, scenarioSector } from './scenario';
 import { UNIT_STATS } from './units';
 import { World } from './world';
@@ -49,6 +50,9 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     }
     case 'state':
       host.send({ kind: 'labState', state: buildLabState(host.world(), op) });
+      return;
+    case 'truth':
+      host.send({ kind: 'labTruth', anomalyId: op.anomalyId, truth: labTruth(host.world(), op.anomalyId) });
       return;
   }
 }

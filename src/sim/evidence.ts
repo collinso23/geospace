@@ -1,0 +1,81 @@
+import type { Discovery, DynamicsRegime, Evidence } from '../shared/protocol';
+import { RULES_VERSION } from '../shared/version';
+import { revealFor } from './anomalies/create';
+import type { AnomalyDef } from './anomalies/spec';
+import type { ClassifyResult } from './classify';
+import { CLEAR, WATCH_SECONDS } from './instruments/projection';
+import type { ScanDepth } from './instruments/spatialAnalyzer';
+
+// How readings become evidence: the bars each instrument's reading must clear to count as good, and
+// the discovery the rules' verdict makes. Shared by the world and the force lab's hidden truth, so
+// the lab grades a perfect reading by exactly the game's bars.
+
+/** Why a scan's count is weak (none: good). The count is settled when nothing sat at the edge of hearing and that edge is fine enough to rule out any direction worth counting. */
+export function scanReasons(r: { atEdge: boolean; rulesOut: boolean; threshold: number }, depth: ScanDepth): string[] {
+  return r.atEdge
+    ? [`a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; ${depth === 'quick' ? 'a deep scan, closer and longer, can tell' : 'scan again later, as the object moves'}`]
+    : !r.rulesOut
+      ? [`a ${depth} scan this noisy can't hear directions fainter than ${(r.threshold * 100).toFixed(1)}% of the strongest, nor rule them out — a deep scan, closer and longer, can`]
+      : [];
+}
+
+/** Why a captured shadow is weak (none: good): what the view hid, or a path watched too briefly. */
+export function captureReasons(kind: 'discrete' | 'continuous', stacked: number, clarity: number, watchedSeconds: number): string[] {
+  const reasons: string[] = [];
+  if (kind === 'discrete') {
+    if (stacked > 0) reasons.push('some points overlap from this angle — parts may be hidden behind others');
+    else if (clarity < CLEAR) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(clarity * 100)}%) — find a cleaner view`);
+  } else {
+    if (watchedSeconds < WATCH_SECONDS)
+      reasons.push(`watched for only ${Math.round(watchedSeconds)} s — a slow loop may not have come back around yet; hold the view longer before capturing, or run a deep survey`);
+    if (clarity < CLEAR)
+      reasons.push(
+        `strands crowd from this angle (clarity ${Math.round(clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
+      );
+  }
+  return reasons;
+}
+
+/** Why a probe's reading is weak (none: good). */
+export function probeReasons(regime: DynamicsRegime): string[] {
+  return regime === 'ambiguous' ? ['drift and noise were too close to call — probe again'] : [];
+}
+
+/** The discovery a verdict makes; a confirmed one reveals the hidden object. */
+export function discoveryOf(
+  an: { def: AnomalyDef; designation: string; n: number },
+  r: Extract<ClassifyResult, { status: 'classified' }>,
+  e: Evidence,
+  tick: number,
+  revisedFrom?: string,
+): Discovery {
+  const discovery: Discovery = {
+    id: `disc-${an.def.id}`,
+    anomalyId: an.def.id,
+    designation: an.designation,
+    tick,
+    tier: r.tier,
+    ruleId: r.ruleId,
+    name: r.name,
+    plainName: r.plainName,
+    title: r.title,
+    family: r.family,
+    taxonomy: r.taxonomy,
+    facts: r.facts,
+    weakReasons: r.weakReasons,
+    evidence: { dimension: e.dimension!.observationId, structure: e.structure!.observationId, dynamics: e.dynamics!.observationId },
+    rulesVersion: RULES_VERSION,
+  };
+  if (revisedFrom) discovery.revisedFrom = revisedFrom;
+  if (r.tier === 'confirmed') {
+    const reveal = revealFor(an.def);
+    discovery.reveal = {
+      generator: an.def.generator,
+      label: reveal.label,
+      dimension: an.n,
+      params: { ...an.def.params },
+      equation: reveal.equation,
+    };
+  }
+  return discovery;
+}

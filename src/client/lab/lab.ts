@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CATALOG_P2 } from '../../content/catalog';
-import { LAB_SPEEDS, type LabBody, type LabOp, type LabState, type Scenario, type ScenarioLaws } from '../../shared/lab';
+import { LAB_SPEEDS, type LabBody, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { cross3, sub3 } from '../../sim/math/vec';
@@ -176,6 +176,9 @@ export function startLab(deps: LabDeps): void {
   const wShow = el('span', 'v');
   row(el('label', '', 'Weight'), wIn, wShow);
   let weighing = false;
+  const truthOn = tip(el('input'), 'Show each sighting’s hidden truth in its panel and on its plate: what perfect instruments would record now, and what the rules make of it. Marked as lab truth, never a discovery.');
+  truthOn.type = 'checkbox';
+  row(el('label', '', 'Hidden truth'), truthOn, 'show in each sighting’s panel and plate');
   const readout = el('pre', 'lab-readout');
   body.append(readout);
 
@@ -522,6 +525,27 @@ export function startLab(deps: LabDeps): void {
   tourBtn.onclick = () => (tourBtn.textContent === 'Stop tour' ? stopTour() : void runTour());
   // For driving the lab from the console (or an agent): tour, stop, load a scenario, select a body.
   (window as unknown as { __lab: unknown }).__lab = { tour: () => void runTour(), stop: stopTour, load: fetchAndLoad, select, frame };
+
+  // ---- Show hidden truth: asked once per sighting per lab world, kept until a new world loads
+  const truths = new Map<string, LabTruth | null>();
+  const asked = new Set<string>();
+  const truthOf = (id: string): LabTruth | 'pending' | null => {
+    if (truths.has(id)) return truths.get(id)!;
+    if (!asked.has(id)) {
+      asked.add(id);
+      lab({ type: 'truth', anomalyId: id });
+    }
+    return 'pending';
+  };
+  truthOn.addEventListener('change', () => hud.setLabTruth(truthOn.checked ? truthOf : null));
+  deps.onMessage((m) => {
+    if (m.kind === 'labTruth') truths.set(m.anomalyId, m.truth);
+  });
+  store.on((e) => {
+    if (e.type !== 'resync') return;
+    truths.clear();
+    asked.clear();
+  });
 
   // ---- the speed actually reached: the game never lies, and neither does the lab
   const paced: { t: number; tick: number }[] = [];

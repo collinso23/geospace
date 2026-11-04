@@ -2,7 +2,7 @@
 // simulation. Everything here is player-visible by construction: hidden anomaly specs
 // never appear in a ServerMessage until a Discovery reveals them.
 
-import type { LabOp, LabState } from './lab';
+import type { LabOp, LabState, LabTruth } from './lab';
 
 export type Vec3 = [number, number, number];
 
@@ -475,6 +475,8 @@ export type ServerMessage =
   | { kind: 'save'; save: SaveFile }
   /** Dev only: the force lab's view of the truth. */
   | { kind: 'labState'; state: LabState }
+  /** Dev only: one sighting's hidden truth, for the force lab's Show hidden truth. */
+  | { kind: 'labTruth'; anomalyId: string; truth: LabTruth | null }
   | {
       kind: 'resync';
       snapshot: Snapshot;

@@ -57,6 +57,13 @@ export function sightingBasis(frame: number[][], view: ViewAngles): number[][] {
   return v.map((row) => frame[0].map((_, j) => row.reduce((acc, x, k) => acc + x * frame[k][j], 0)));
 }
 
+/** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
+export function viewClarityOf(model: AnomalyModel, frame: number[][], view: ViewAngles): { clarity: number; kind: 'discrete' | 'continuous' } {
+  const s = model.structure();
+  const shadow = castShadow(model, sightingBasis(frame, view));
+  return { clarity: shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale).clarity, kind: shadow.kind };
+}
+
 /** Where the two scouts hold station for a given view (shared by sim and client gizmo). */
 export function pairStations(center: Vec3, radius: number, view: ViewAngles): [Vec3, Vec3] {
   const ce = Math.cos(view.elevation);
