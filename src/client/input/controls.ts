@@ -40,6 +40,11 @@ interface MoveMode {
   preview?: boolean;
   /** The height-move button held during a preview: the spot across stays put and dragging sets height. */
   pinned?: boolean;
+  /**
+   * Where the pointer was when the wheel (or Z) last changed the height: the spot across stays
+   * put, rising or falling straight up, until the pointer moves past the drag threshold.
+   */
+  held?: { x: number; y: number };
 }
 
 interface Press {
@@ -76,8 +81,8 @@ export interface ControlHooks {
  *   Right-click: order (on a ship: follow it).  Right-drag: orbit.  Middle-drag: pan.
  *   Hold Shift: preview a move · right-drag sets its height, then aim again · right-click
  *   sends it (over an anomaly too) · let go of Shift to cancel.
- *   Wheel or the zoom keys: zoom ship ↔ map (the wheel rolls a pair's baseline while swinging
- *   and sets height in move mode).
+ *   Wheel or the zoom keys: zoom ship ↔ map (the wheel rolls a pair's baseline while swinging,
+ *   and while aiming a move it raises or lowers the spot in place, as a height drag does).
  */
 export class Controls {
   readonly selection = new Set<string>();
@@ -161,8 +166,8 @@ export class Controls {
         this.noteWheel(e, 'height');
         // Shift + wheel arrives as horizontal scroll in some browsers.
         this.move.dy -= (e.deltaY || e.deltaX) * Math.max(0.05, this.view.rig.distance * 0.0012);
-        // The marker slides along the cursor's line of sight to the new height, staying under it.
-        if (!this.move.pinned) this.updateMoveGround(this.pointer.x, this.pointer.y);
+        // The spot across stays where it is and rises or falls straight up, as a height drag does.
+        this.holdSpot();
         this.updateReadout();
         return;
       }
@@ -546,8 +551,22 @@ export class Controls {
     const a = this.lastFrame?.anomalies.find((x) => x.id === this.selectedAnomaly);
     if (!m || !a) return;
     m.dy = a.pos[1] - m.y0;
-    if (!m.pinned) this.updateMoveGround(this.pointer.x, this.pointer.y);
+    this.holdSpot();
     this.updateReadout();
+  }
+
+  /** A height change by the wheel or Z: keep the spot across until the pointer moves on. */
+  private holdSpot(): void {
+    if (this.move && !this.move.pinned) this.move.held ??= { ...this.pointer };
+  }
+
+  /** True while a held spot should stay put: the pointer is still within the drag threshold of it. */
+  private stillHeld(x: number, y: number): boolean {
+    const h = this.move?.held;
+    if (!h) return false;
+    if (Math.hypot(x - h.x, y - h.y) <= settings.num('mouse.dragPx')) return true;
+    this.move!.held = undefined;
+    return false;
   }
 
   /** Aim across the destination's own height plane, so the marker sits under the cursor. */
@@ -608,6 +627,9 @@ export class Controls {
       /* capture is best-effort */
     }
     if (e.button === 1 || e.button >= 3) e.preventDefault(); // no autoscroll, no back/forward
+    // A press takes over from a wheel-held spot: a drag sets height on the same vertical line,
+    // a click sends there.
+    if (this.move) this.move.held = undefined;
     if (this.move?.preview) {
       // The height-move button pins the spot, wherever the cursor is: an anomaly under it
       // doesn't take the press (deploying is a plain right-click). Drag for height, release to
@@ -643,9 +665,12 @@ export class Controls {
     else if (previewHeld && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
     if (this.move) {
       // Pinned (the height-move button held in a Shift-move), or the preview modifier held in
-      // M mode: the mouse sets height. Otherwise it aims across the plane.
-      if (this.move.pinned || (previewHeld && !this.move.preview)) this.dragMoveHeight(e.clientX, e.clientY, dy);
-      else this.updateMoveGround(e.clientX, e.clientY);
+      // M mode: the mouse sets height. Otherwise it aims across the plane, unless the wheel or Z
+      // just set the height and the pointer hasn't moved on yet.
+      if (this.move.pinned || (previewHeld && !this.move.preview)) {
+        this.move.held = undefined;
+        this.dragMoveHeight(e.clientX, e.clientY, dy);
+      } else if (!this.stillHeld(e.clientX, e.clientY)) this.updateMoveGround(e.clientX, e.clientY);
       this.updateReadout();
     }
     const d = this.down;

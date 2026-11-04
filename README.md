@@ -37,8 +37,8 @@ npm run build
   turn, and T and G snap the view (press again to go back). A move's preview draws its path and
   climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
-  Holding Shift previews a move: right-drag sets its height (release to aim again) and a
-  right-click sends it. A group move spreads the ships evenly round the point, as close as their
+  Holding Shift previews a move: right-drag sets its height (release to aim again), or the wheel
+  raises or lowers the spot in place until you move the mouse on, and a right-click sends it. A group move spreads the ships evenly round the point, as close as their
   hulls allow without touching, and the preview marks each ship's place. Right-click a ship and
   the selected ships follow it (a Tender on Narrow beams to it instead, and keeps with it). Tab
   selects the next ship and leaves the camera where it is; double-click a fleet card to bring the
