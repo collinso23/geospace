@@ -64,6 +64,8 @@ It installs `window.__t` (it reloads with the page, so install it again after a 
   `{ ok: false }`, so call it again.
 - **A real mouse move over the pane cancels a synthetic drag.** If a drag comes out wrong while
   the operator is busy in the pane, try again.
+- **A code edit hot-reloads the test tab too:** a running script is cut off and `window.__t` is
+  gone. Install the helpers again before using them.
 - **Labels:** ship labels show only when the ship is selected or the view is zoomed out, so find
   points with `screenOf`, not by reading labels.
 - `__geoDebug.input()` lists the input the game saw, which is useful when a click or drag did

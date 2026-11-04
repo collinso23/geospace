@@ -5,7 +5,7 @@ Started 2026-10-27 (operator + Claude) in the Geometrica idea home; moved into t
 `design/` on 2026-11-03. The universe material it draws on stays outside this repo. Update as
 decisions land.
 
-## ▶ Resume here (pinned 2026-10-29)
+## ▶ Resume here (pinned 2026-11-03)
 
 **Where we stopped:** **Part 2 Step 6** (sightings that come and go, the Anchor, the clock ring)
 is built, committed (40a3599, aa6df23, 46181da) and playtested. **Step 7 is now *Forces*: real
@@ -24,15 +24,18 @@ the camera, and the Force lab panel folding. See *Pre-playtest fixes*.
 
 **Development tooling: built** (2026-11-03; see *Development tooling* and
 [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md) › *Progress*): the golden record and its guard,
-the pre-commit hook, the probe, the browser-verify skill (ea68e97, 1de1ef2, 1f30ea6, e744250; no
-rules change, still v18). The permissions allowlist (T7) waits on the operator: Claude may not
-write its own permission files, so its contents are in the plan for the operator to save.
-**Next: the end-of-Step-7 playtest (PAUSE 2)** on a fresh world (v18). The physics plan's
-*Progress* note lists the commits and the changes from the plan. **Found by the probe, not yet
-decided:** in the `gravity-tractor` scenario the Anchor holding a sighting's place swings out to
-about 430 units and back, rather than hovering beside it, and the flow speeds up again after a
-minute (the scenario's test only checks at 90 s). Parked: following a double-clicked sighting
-with the camera, and *AI players, hand-off and co-op* (a possible direction, not decided).
+the pre-commit hook, the probe, the browser-verify skill, and the permission settings
+(ea68e97, 1de1ef2, 1f30ea6, e744250, f9df1a2).
+
+**Step 7 playtested** (2026-11-03) and acted on (rules v20; see *Step 7 playtest and the survey*
+and [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md) › *Progress*):
+- the scouts **survey** for a clear view by themselves, quick or deep, warmer or colder;
+- the **Anchor circles** a sighting it has brought to rest instead of parking (v19);
+- the camera rides with a double-clicked sighting; the probe's orders at 0 s work.
+
+**Next: the v20 playtest** on a fresh world. Then, from it, whether the HUD drops manual aiming,
+and whether sighting lifetimes need tuning (the operator will say which way). Parked: *AI
+players, hand-off and co-op* (a possible direction, not decided).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -70,22 +73,29 @@ with the camera, and *AI players, hand-off and co-op* (a possible direction, not
    - a Ships tab in the logbook;
    - the pre-playtest fixes (4aafd74, ca06f04).
 
-   See [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) › *Progress*. **Next: its playtest**
-   (PAUSE 2), on a fresh world.
+   See [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) › *Progress*. ~~Its playtest~~
+   (PAUSE 2): played 2026-11-03; see *Step 7 playtest and the survey*.
 7. ~~**Development tooling**~~ (2026-11-03, before the Step 7 playtest), planned in
    [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md). Done: this design record moved into the
    game repo, with its `CLAUDE.md` (45d4e22); the golden record and guard (ea68e97); the
-   pre-commit hook (1de1ef2); the probe (1f30ea6); the browser-verify skill (e744250). Waiting
-   on the operator: the permissions allowlist's two files (T7).
-8. **End-of-Part-2 playtest.**
-9. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
+   pre-commit hook (1de1ef2); the probe (1f30ea6); the browser-verify skill (e744250); the
+   permission settings (f9df1a2).
+8. ~~**After the Step 7 playtest: the survey and the circling Anchor**~~ (2026-11-03, rules v20,
+   fresh world), planned in [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md). Done: the probe's
+   orders at 0 s (a3ef0e1); the camera rides with a sighting (3711f54); the Anchor circles
+   (4685154, v19); the survey (88f9d69, v20).
+9. **v20 playtest** on a fresh world: the survey (and whether manual aiming stays), lifetimes.
+10. **End-of-Part-2 playtest.**
+11. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
    compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Now: [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md), from `geometrica-dev-tooling.md`:
+- Now: [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md), from `6-ack-7-ack-breezy-glade.md`:
+  after the Step 7 playtest (the survey, the circling Anchor, small fixes).
+- Done: [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md), from `geometrica-dev-tooling.md`:
   the development tooling.
 - Step 7: [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md), from
   `good-point-for-the-imperative-church.md`: Step 7 (Forces), the fixes and the force lab.
@@ -99,9 +109,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through Step 7, its pre-playtest fixes and the swing-view marker fix
-  (f07e811), then this move; nothing pushed.
-- **Saves:** the game's rules are now version 18; earlier saves don't load. Every commit that
+- **Game repo:** committed through the survey (88f9d69); nothing pushed.
+- **Saves:** the game's rules are now version 20; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
 - **Design record:** this `design/` folder, moved from the idea home on 2026-11-03 (its earlier
@@ -366,6 +375,23 @@ log. "Headless" means the AI has no renderer, not that it plays a different game
 | Handing off control | Control is "who may send orders for these ships", so a hand-off switches that from the browser to an agent. Wanted: partial hand-off ("run my scouts", "run group 2"); standing instructions ("survey toward the nebula, avoid heavy flows, wake me when something classifies"); a leash (what it may and may not do, such as scan but not link logbook entries); instant take-back (any human order overrides); and a report on return, from orders tagged with who gave them. It also answers a tabled question: a world can keep running offline, with an AI steward working your fleet. |
 | AI and human co-op | Needs a team system, which doesn't exist yet: units with owners and players with relations (allied, neutral). Allies would share vision (the combined sensors of the team; the view filter already works per viewer), a team logbook (the logbook already pools evidence across linked sightings) and each other's ships by request (a Tender beaming to an ally's Witness Frame, an Anchor holding a sighting while an ally's scouts work it). An AI teammate is a human ally plus a way to ask for things: pings, "probe that flow while I hold a view", a shared plan it can accept or decline. It sees the team's view, no more. Credit within a team touches two tabled questions: who names discoveries, and contribution terms. |
 | Order of growth | 1. The honest-AI playtest (an AI plays through the API alone). 2. An autopilot toggle in single player: the AI drives your fleet while you watch, spectating and hand-off in one with no networking, through the sim MCP server. 3. Ownership, a real server and teams: the multiplayer work already tabled. |
+
+## Step 7 playtest and the survey (2026-11-03)
+
+The operator's notes from playing v18, and what was decided (built in rules v19 and v20; plan
+[GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md)):
+
+| Topic | Decision |
+|---|---|
+| The shadow puzzle runs out of time | The physics made every job longer, and hand-aiming the pair was the one instrument not automated. **Decided: a survey.** `projectionScan` became a survey that reads the clarity meter warmer or colder and captures the first good reading. **Quick** (up to 4 views, a path captured at once, weak) or **deep** (up to 10 views, a clear path watched 50 s), chosen like the Witness Frame's scans. Out of views it keeps the clearest, weak with its reason. Swinging the view by hand takes over. In RTS terms the micro is now managing ships and orders, not steering one ship round a puzzle, and an AI's edge at precise manual aiming is gone, since both use the same order. |
+| Manual aiming | **Kept for now**; whether the HUD drops it is decided after playtesting v20. |
+| Easier puzzle (lower bar) | **No:** the 0.8 clarity bar is what keeps "a good reading is never wrong". |
+| Sighting lifetimes | **Untouched;** the operator will recommend longer or shorter from the v20 playtest. |
+| Blind or guided search | **Guided** (the operator's call): it follows warmer and colder, as a player would. It still decides from clarity alone, so it gives nothing away. |
+| **How experience can count, honestly** | **On the same sighting:** a later survey starts from the clearest view any survey there read. **Across sightings: nothing carries over.** Each sits at its own hidden angle, so a good view of one says nothing about the next, and carrying it over would either do nothing or leak something hidden. **Experience counts instead through upgrades** (more survey views, faster calibration: reach, not perception, as the upgrades principle says) **and the field guide** (which kinds of object need a deep look). |
+| The Anchor swings away (found by the probe) | It parked far out once a sighting was at rest, but its pull can't be switched off, so the sighting fell after it. **Now it circles far out**, leaning in a little on the side the sighting should go; a turning pull mostly cancels (real physics, nothing invented). |
+| Camera | A double-clicked (or focused) sighting is followed, as one ship is. |
+| Scroll wheel "inverted" | The operator's own mistake; no change. |
 
 ## Open — must be decided together
 
