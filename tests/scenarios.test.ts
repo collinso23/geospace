@@ -169,6 +169,11 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(Math.max(...later.map(len3))).toBeLessThan(e.below);
       return;
     }
+    case 'holds': {
+      const o = world.unit(e.unit)!.order;
+      expect(o?.type === 'stabilize' && o.phase, `${e.unit} still holding at the end (charge ${world.unit(e.unit)!.charge?.toFixed(2)})`).toBe('holding');
+      return;
+    }
     case 'left': {
       expect(world.anomaly(e.anomaly)!.faded).toBe(true);
       expect(world.events.some((x) => x.type === 'anomaly_left' && x.refs.anomalyId === e.anomaly)).toBe(true);

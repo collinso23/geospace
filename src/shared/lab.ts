@@ -64,7 +64,9 @@ export type Expectation =
   /** A sighting ends moving slower than this, units a second. */
   | { type: 'slows'; anomaly: string; below: number }
   /** From `after` seconds to the end, a sighting never moves faster than this, units a second. */
-  | { type: 'staysSlow'; anomaly: string; after: number; below: number };
+  | { type: 'staysSlow'; anomaly: string; after: number; below: number }
+  /** An Anchor is still holding at the end: its charge lasted the run. */
+  | { type: 'holds'; unit: string };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }

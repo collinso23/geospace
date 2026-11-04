@@ -1011,8 +1011,18 @@ export class World {
     const G = this.laws.G;
     if (G === 0) return; // nothing to pull with
     const R = an.def.radius;
-    const others = accelAt(an.pos, bodies.filter((b) => b.id !== u.id), this.laws, { exclude: an.def.id, radius: R });
-    const want = sub3(scale3(an.vel, -1 / ANCHOR.settle), others);
+    // Anchors holding the same sighting share the work: none counts another's pull as one more mass
+    // to fight (they would end in a tug of war, close in, at full cost), and each gives its share.
+    const crew = this.units.filter((x) => x.order?.type === 'stabilize' && x.order.anomalyId === an.def.id && x.order.phase === 'holding' && x.order.place);
+    const crewIds = new Set([u.id, ...crew.map((x) => x.id)]);
+    // Other masses pull on it too. A chaotic flow's mass rises and falls within seconds, so their pull
+    // wobbles; the Anchor answers its average, which moves slowly, not every wobble.
+    const pulled = accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R });
+    const others = (o.outside = o.outside ? ease(o.outside, pulled, ANCHOR.outside) : pulled);
+    // Its own pull nudges the sighting, which changes what is wanted, which moves where it hovers:
+    // chasing that loop tick by tick only burns charge, so it smooths what it wants over a few seconds.
+    const now = scale3(sub3(scale3(an.vel, -1 / ANCHOR.settle), others), 1 / crewIds.size);
+    const want = (o.want = o.want ? ease(o.want, now, ANCHOR.smooth) : now);
     const need = len3(want);
     const pull = G * UNIT_STATS.anchor.mass;
     const near = R + ANCHOR.closest, far = R + ANCHOR.farthest;
@@ -1037,14 +1047,13 @@ export class World {
     let d = Math.min(far, Math.max(near, Math.sqrt(pull / need)));
     const cos = Math.min(1, Math.max(-1, dot3(from, dir)));
     const angle = Math.acos(cos);
-    // A big turn is made close in, where the way round is short.
-    if (angle > Math.PI / 4) d = Math.min(d, R + 80);
     const turn = Math.min(angle, most / cur);
+    const out = Math.min(most, Math.max(-most, d - cur));
     let side = sub3(dir, scale3(from, cos));
     if (len3(side) < 1e-6) side = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
     side = scale3(side, 1 / len3(side));
     const heading = add3(scale3(from, Math.cos(turn)), scale3(side, Math.sin(turn)));
-    o.offset = scale3(heading, Math.max(near, cur + Math.min(most, Math.max(-most, d - cur))));
+    o.offset = scale3(heading, Math.max(near, cur + out));
   }
 
   /**
@@ -1528,6 +1537,11 @@ export class World {
   logHash(): string {
     return hashString(JSON.stringify(this.log)).toString(16).padStart(8, '0');
   }
+}
+
+/** One tick of easing `from` toward `to`, over about `seconds`. */
+function ease(from: Vec3, to: Vec3, seconds: number): Vec3 {
+  return add3(from, scale3(sub3(to, from), Math.min(1, TICK_DT / seconds)));
 }
 
 /** `v` turned by `angle` about the unit axis `k` (Rodrigues). */

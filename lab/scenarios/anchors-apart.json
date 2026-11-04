@@ -1,0 +1,25 @@
+{
+  "name": "anchors-apart",
+  "note": "Two Anchors each hold a different chaotic flow, 2,000 apart. At that range the flows still pull on each other a little, so each Anchor allows for the other flow as it holds its own.",
+  "radius": 3000,
+  "laws": { "G": 1, "massScale": 0.15, "c": null },
+  "anomalies": [
+    { "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] },
+    { "id": "an-b", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [2000, 0, 0], "vel": [0, 0, 1] }
+  ],
+  "units": [
+    { "id": "anc-1", "kind": "anchor", "name": "Anchor A", "pos": [0, 0, -90] },
+    { "id": "anc-2", "kind": "anchor", "name": "Anchor B", "pos": [2000, 0, -90] }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "stabilize", "unitId": "anc-1", "anomalyId": "an-a", "time": false, "place": true } },
+    { "tick": 1, "command": { "type": "stabilize", "unitId": "anc-2", "anomalyId": "an-b", "time": false, "place": true } }
+  ],
+  "ticks": 3000,
+  "expect": [
+    { "type": "staysSlow", "anomaly": "an-a", "after": 60, "below": 0.1 },
+    { "type": "staysSlow", "anomaly": "an-b", "after": 60, "below": 0.1 },
+    { "type": "holds", "unit": "anc-1" },
+    { "type": "holds", "unit": "anc-2" }
+  ]
+}

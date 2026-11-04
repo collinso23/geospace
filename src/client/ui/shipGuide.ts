@@ -91,6 +91,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'It can only pull, so a sighting held in place wobbles a little and is pulled back.',
       'It is built heavy, the one ship that is: that is what pulls, and ships close by feel it slightly too.',
       'It lets go when its charge runs out.',
+      'Two Anchors on one sighting share the work. Holding one sighting away from another heavy one costs more charge: it must hover close in on the far side.',
     ],
   },
   tender: {

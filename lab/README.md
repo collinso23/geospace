@@ -60,6 +60,10 @@ Editing (add, remove, orbit) rebuilds the world from things as they stand, so th
 | `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass starts at about 0.90 and slows as it falls in; a far one runs at 0.99. | matches √(1 − 2GM/(rc²)) |
 | `lense-thirring` | A spinning tesseract turns a speck's tilted orbit about its spin. | within 5% of 2GJ/(c²a³) |
 | `gravity-tractor` | An Anchor holds a coasting flow's place: it pulls it to rest, then circles far out so its pull, which can't be switched off, mostly cancels. | under 0.25 units/s by the end; under 0.1 from 60 s to 300 s |
+| `anchors-share` | Two Anchors hold one flow, sharing the work: each gives half of what is needed. | under 0.2 units/s from 60 s; both still holding at 300 s |
+| `anchor-neighbour` | An Anchor holds a flow while a free flow 1,500 out pulls on it (and slowly falls toward it). | under 0.1 units/s from 60 s; still holding at 300 s; the two close by 100+ |
+| `anchors-apart` | Two Anchors each hold a flow, 2,000 apart: each allows for the other flow's weak pull. | both under 0.1 units/s from 60 s; both still holding at 300 s |
+| `anchors-pull` | Two Anchors each hold a flow, 1,000 apart, pulling hard on each other: holding costs more, but lasts. | both under 0.1 units/s from 60 s; both still holding at 300 s |
 
 ## Scenarios are tests
 
@@ -68,7 +72,7 @@ deterministic and finite, and meet each of its `expect` entries.
 
 - **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
   more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `weighs`, `separation`,
-  `clockRate`, `nodePrecession`, `turns`, `left`, `near`, `stays`, `slows`, `staysSlow`).
+  `clockRate`, `nodePrecession`, `turns`, `left`, `near`, `stays`, `slows`, `staysSlow`, `holds`).
 - **To give orders during a run,** add `commands` with the tick each is given at. See
   `probe-holds.json`.
 
