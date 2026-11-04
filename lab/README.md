@@ -58,6 +58,10 @@ groups. Your own world (without `?lab`) is untouched.
 - **Readout:** select a ship or an anomaly (click it) to read its truth:
   - its mass and radius;
   - its speed and the pull on it;
+  - its orbit about the body pulling on it hardest, as if only those two existed (Kepler's
+    two-body answer, so an estimate): held or escaping, how long one turn takes, its closest and
+    farthest distance (centre to centre), and how far its plane is tilted from flat. It says
+    when the path would pass inside the other body, where Kepler no longer applies;
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on).
 

@@ -11,6 +11,7 @@ import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
+import { orbitLine } from './orbit';
 import { TOUR } from './tour';
 
 // The force lab (dev only, ?lab): any anomaly, ship or law, placed by hand, with the hidden truth
@@ -521,6 +522,8 @@ function describe(s: LabState, id: string | null, factor?: number): string {
     `mass ${fmt(b.mass)}${factor !== undefined ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its kind at catalogue size)` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
   ];
+  const orbit = orbitLine(b, s.bodies, s.laws.G);
+  if (orbit) lines.push(orbit);
   if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
   if (s.laws.c !== null) lines.push(`clock rate ${b.clockRate.toFixed(4)}${b.spin ? ` · spin |J| ${fmt(len(b.spin))}` : ''}`);
   return lines.join('\n');
