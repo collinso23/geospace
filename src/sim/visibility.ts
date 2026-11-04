@@ -1,6 +1,6 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
-import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, viewBasis } from './instruments/projection';
+import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
 import { SURVEY } from './instruments/survey';
 import { FADING_BELOW } from './lifecycle';
 import { entryState, pooledEvidence, pooledVerdict } from './logbook';
@@ -69,7 +69,7 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   if (phase === 'travel') return { pair };
   // The player's own watch so far, on the same clock capture() grades with.
   pair.watchedSeconds = round((world.tick - p.order.watchFrom) / TICK_HZ, 1);
-  const shadow = castShadow(an.model, viewBasis(an.model.n, p.order.view));
+  const shadow = castShadow(an.model, sightingBasis(an.frame, p.order.view));
   const s = an.model.structure();
   const c = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);
   pair.clarity = c.clarity;

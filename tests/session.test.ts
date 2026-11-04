@@ -105,14 +105,28 @@ function rushed(agent: Agent, id: string): void {
   agent.until(() => !!agent.discovery(id), 1500);
 }
 
+/** Deep scans until the count is sure: a direction at the edge of hearing says "scan again, as it moves". */
+function deepScan(agent: Agent, id: string): void {
+  for (let i = 0; i < 3; i++) {
+    agent.order({ type: 'scan', unitId: 'wf-1', anomalyId: id, depth: 'deep' });
+    agent.run(1);
+    agent.until(() => !agent.world.unit('wf-1')!.order, 900);
+    if (agent.world.anomaly(id)!.evidence.dimension?.grade === 'good') return;
+  }
+}
+
 function careful(agent: Agent, id: string, kind: 'discrete' | 'continuous'): void {
-  agent.order({ type: 'scan', unitId: 'wf-1', anomalyId: id, depth: 'deep' });
   agent.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
+  deepScan(agent, id);
   agent.findCleanView(id);
   // Watch a continuous object for longer than any loop could take, then capture on a clear moment.
-  if (kind === 'continuous') {
+  // A view that crowds as the path fills in is swapped for a cleaner one, watched again.
+  const clear = () => (agent.anomaly(id).pair?.clarity ?? 0) >= CLEAR;
+  for (let i = 0; kind === 'continuous' && i < 3; i++) {
     agent.run(560);
-    agent.until(() => (agent.anomaly(id).pair?.clarity ?? 0) >= CLEAR, 600);
+    agent.until(clear, 600);
+    if (clear()) break;
+    agent.findCleanView(id);
   }
   agent.order({ type: 'capture', anomalyId: id });
   agent.until(() => agent.discovery(id)?.tier === 'confirmed', 1500);

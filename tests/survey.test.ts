@@ -70,11 +70,12 @@ describe('the search, warmer or colder', () => {
 const sandbox = JSON.parse(readFileSync('lab/scenarios/sandbox.json', 'utf8')) as Scenario;
 
 /** One sandbox object at the centre and two scouts 150 out, as tests/probe measurements did. */
-function world(generator: string): World {
+function world(generator: string, seed?: string): World {
   const a = sandbox.anomalies.find((x) => x.generator === generator && !x.params.faint)!;
   const w = new World(
     scenarioSector({
       ...sandbox,
+      ...(seed ? { seed } : {}),
       anomalies: [{ ...a, pos: [0, 0, 0] }],
       units: [
         { id: 'ps-1', kind: 'parallax_scout', pos: [20, 2, 150] },
@@ -100,7 +101,7 @@ describe('a survey in the world', () => {
   it('deep, on a rigid shape: tries views until one is clear, records a good reading, lets the scouts go', () => {
     const w = world('polytope16cell');
     const { done, obs } = survey(w, 'deep');
-    expect(done).toMatch(/a clear view in \d+ views/);
+    expect(done).toMatch(/a clear view in \d+ views?\./);
     expect(w.anomalies[0].evidence.structure?.grade).toBe('good');
     expect(obs).toHaveLength(1);
     expect(w.unit('ps-1')!.order).toBeNull();
@@ -125,7 +126,8 @@ describe('a survey in the world', () => {
   });
 
   it('out of views, keeps the clearest it saw, weak and saying why; a second survey starts there', () => {
-    const w = world('polytope16cell');
+    // Each sighting is turned its own way; this torus flow (seed miss-1) shows no clear view in four.
+    const w = world('torusFlow', 'miss-1');
     const { done, obs } = survey(w, 'quick');
     expect(done).toMatch(/no clear view .* in 4 views; kept the clearest/);
     const an = w.anomalies[0];
@@ -141,7 +143,7 @@ describe('a survey in the world', () => {
     const w = world('tesseract');
     const id = w.anomalies[0].def.id;
     w.submit({ type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: id, depth: 'deep' });
-    for (let i = 0; i < 150; i++) w.step();
+    for (let i = 0; i < 40; i++) w.step();
     const seen = buildSnapshot(w, 1).units.find((u) => u.id === 'ps-1')!.order!;
     expect(seen.type).toBe('projectionScan');
     expect(seen.survey).toMatchObject({ depth: 'deep', of: SURVEY.deep.views });

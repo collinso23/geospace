@@ -39,7 +39,7 @@ import {
   readShadow,
   seenShadow,
   shadowClarity,
-  viewBasis,
+  sightingBasis,
   viewFrom,
 } from './instruments/projection';
 import { SURVEY, nextView, noteClarity, sameView, startSurvey, type SurveyState } from './instruments/survey';
@@ -109,6 +109,11 @@ export interface AnomalyRuntime {
   foundOrder: number;
   /** Sensor-space embedding (8×n, orthonormal columns). */
   embedding: number[][];
+  /**
+   * Hidden: how it is turned in its own space (n×n, orthogonal), drawn for each sighting. A view's
+   * angles pass through it, so what a view shows of one sighting says nothing about another.
+   */
+  frame: number[][];
   detected: boolean;
   signalled: boolean;
   basis?: number[][];
@@ -219,6 +224,7 @@ export class World {
       designation: '',
       foundOrder: -1,
       embedding: randomOrthonormalColumns(SENSOR_DIM, model.n, forkRng(this.seed, 'embed/' + def.id)),
+      frame: randomOrthonormalColumns(model.n, model.n, forkRng(this.seed, 'frame/' + def.id)),
       detected: false,
       signalled: false,
       evidence: {},
@@ -799,7 +805,7 @@ export class World {
   /** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
   private viewClarity(an: AnomalyRuntime, view: ViewAngles): { clarity: number; kind: 'discrete' | 'continuous' } {
     const s = an.model.structure();
-    const shadow = castShadow(an.model, viewBasis(an.model.n, view));
+    const shadow = castShadow(an.model, sightingBasis(an.frame, view));
     return { clarity: shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale).clarity, kind: shadow.kind };
   }
 
@@ -1217,7 +1223,7 @@ export class World {
     const push = this.pushed(Math.max(o.pushedTicks ?? 0, fo?.pushedTicks ?? 0), watchedTicks);
     const q = round(Math.min(this.quality(leader, an, onStation), this.quality(follower, an, onStation)) * push.factor, 3);
     const id = this.nextObservationId();
-    const basis = viewBasis(an.model.n, o.view);
+    const basis = sightingBasis(an.frame, o.view);
     const shadow = castShadow(an.model, basis);
     const watchedSeconds = round(watchedTicks / TICK_HZ, 1);
     const sr = readShadow(an.model, shadow, q, forkRng(this.seed, 'obs/' + id), watchedTicks);

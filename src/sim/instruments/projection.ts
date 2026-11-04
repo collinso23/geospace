@@ -47,6 +47,16 @@ export function viewBasis(n: number, view: ViewAngles): number[][] {
   return r.slice(0, 3);
 }
 
+/**
+ * A sighting's view basis: the view's angles, through the sighting's own hidden orientation
+ * (`frame`, n×n orthogonal). Every sighting is turned its own way in its space, as anything in
+ * space is, so the same angles show each one differently.
+ */
+export function sightingBasis(frame: number[][], view: ViewAngles): number[][] {
+  const v = viewBasis(frame.length, view);
+  return v.map((row) => frame[0].map((_, j) => row.reduce((acc, x, k) => acc + x * frame[k][j], 0)));
+}
+
 /** Where the two scouts hold station for a given view (shared by sim and client gizmo). */
 export function pairStations(center: Vec3, radius: number, view: ViewAngles): [Vec3, Vec3] {
   const ce = Math.cos(view.elevation);

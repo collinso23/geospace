@@ -6,6 +6,7 @@ import { sectorById } from '../src/content/sector01';
 import { createModel } from '../src/sim/anomalies/create';
 import { Polytope24 } from '../src/sim/anomalies/polytope24';
 import { CLEAR, castShadow, periodicityResidual, readShadow, seenShadow, viewBasis } from '../src/sim/instruments/projection';
+import { identity } from '../src/sim/math/linalg';
 import { Rng, forkRng } from '../src/sim/rng';
 import { FIELD_GUIDE_LAYOUT, unlockNotes, type GuideContext } from '../src/sim/fieldGuide';
 import { runSession } from '../src/sim/session';
@@ -77,10 +78,12 @@ describe('only what can be seen leaves the sim', () => {
   });
 
   it('the live shadow and its capture list only the points the view shows', () => {
-    // A 24-cell held still, so the unmixed view stacks its corners whenever the pair gets there.
+    // A 24-cell held still and turned to its plain pose (each sighting is turned its own way), so the
+    // unmixed view stacks its corners whenever the pair gets there.
     const fixture = sectorById('fixture-01');
     const still = { ...fixture, anomalies: fixture.anomalies.map((a) => (a.id === 'an-a' ? { ...a, params: { omega1: 0, omega2: 0 } } : a)) };
     const w = new World(still);
+    w.anomaly('an-a')!.frame = identity(4);
     w.submit({ type: 'move', unitIds: ['wf-1', 'ps-1', 'ps-2', 'fp-1'], target: [300, 25, -180] });
     for (let i = 0; i < 150; i++) w.step();
     const at = () => buildSnapshot(w, 1).anomalies.find((a) => a.id === 'an-a')!;

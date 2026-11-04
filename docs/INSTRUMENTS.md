@@ -46,6 +46,9 @@ reports it in plain words.
     on a shape 9–88 s, on a calm path 56 s, on a chaotic flow 79–118 s. Every deep survey ended
     good; one quick survey of a 16-cell found no clear view in 4.
 - **What the view does:** it rotates the object's hidden directions into the 3D shadow.
+  - **Each sighting is turned its own way** in its space (a hidden orientation drawn when it
+    appears, `sightingBasis`), so the same angles show two sightings of one kind differently,
+    and a view learned on one says nothing about the next.
   - **Discrete objects:** projected points closer than 0.04 merge and are counted once.
 - **Clarity** (0..1) is measured against the shadow's own spacing, so the same reading means
   the same thing for a 5-point shape and a 24-point one, and the meter says nothing about
