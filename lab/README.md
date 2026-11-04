@@ -32,7 +32,14 @@ groups. Your own world (without `?lab`) is untouched.
   **16× and 32×** are the lab's own, for long orbits and slow pile-ups (the game stops at 4×);
   `[` and `]` step through them too. Ticks stay 0.1 s, so a run's outcome doesn't depend on its
   speed. If the computer can't keep up, the readout's first line says how fast it really runs.
-- **Add at view centre:** any catalogue object or ship, placed where the camera looks.
+- **Place…:** any catalogue object or ship. Aim where it goes as you aim a move: the disc follows
+  the cursor at the height the camera looks at, the wheel or a Shift-drag sets the height, Z
+  matches the selected anomaly's, a left click drops it at rest, and a right click or Esc
+  cancels. The new body is selected.
+- **Push… / Stop:** for the selected anomaly. **Push** aims a direction the same way and sets it
+  moving that way at the speed beside (units a second); **Stop** brings it to rest. Both only set
+  how it starts: from then on gravity alone moves it, as in the game, where sightings have no
+  engines.
 - **Remove selected:** removes the selected ships or anomaly.
 - **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,
   up to 20 steps. **Clear** removes every anomaly and ship (and can be undone). The law sliders
@@ -49,8 +56,8 @@ groups. Your own world (without `?lab`) is untouched.
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on).
 
-Editing (add, remove, orbit, clear) rebuilds the world from things as they stand, so the clock
-restarts.
+Editing (place, remove, push, stop, orbit, clear) rebuilds the world from things as they stand,
+so the clock restarts; the camera stays where it is. Loading a scenario frames it.
 
 ## The Bodies panel
 

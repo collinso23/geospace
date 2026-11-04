@@ -45,6 +45,8 @@ interface MoveMode {
    * put, rising or falling straight up, until the pointer moves past the drag threshold.
    */
   held?: { x: number; y: number };
+  /** A point being aimed for someone else (the force lab), not a move: no ships, a callback instead of an order. */
+  pick?: { label: string; onPick(p: Vec3): void };
 }
 
 interface Press {
@@ -303,9 +305,9 @@ export class Controls {
   get gizmo(): MoveGizmo | null {
     const m = this.move;
     if (!m) return null;
-    const c = this.selectedCenter() ?? m.center;
+    const c = m.pick ? m.center : (this.selectedCenter() ?? m.center);
     const final: Vec3 = [m.ground[0], m.y0 + m.dy, m.ground[2]];
-    return { center: c, ground: [m.ground[0], c[1], m.ground[2]], final, slots: this.slotsFor(final) };
+    return { center: c, ground: [m.ground[0], c[1], m.ground[2]], final, slots: m.pick ? [] : this.slotsFor(final) };
   }
 
   /** The selected ships, in the order an order names them. */
@@ -505,6 +507,23 @@ export class Controls {
     this.updateReadout();
   }
 
+  /**
+   * Aim a point for someone else (the force lab's Place and Push): M mode from `from`, with no
+   * ships. The disc follows the cursor at that height; the wheel or a modifier drag sets height and
+   * Z matches the selected anomaly's; a left click picks (`onPick`), a right click or Esc cancels.
+   */
+  aimPoint(opts: { from: Vec3; label: string; onPick(p: Vec3): void }): void {
+    const from = [...opts.from] as Vec3;
+    this.move = { y0: from[1], center: from, ground: from, dy: 0, pick: { label: opts.label, onPick: opts.onPick } };
+    this.updateMoveGround(this.pointer.x, this.pointer.y);
+    this.updateReadout();
+  }
+
+  /** What a point aimed for someone else is for (the hint shows it), or null. */
+  get aimLabel(): string | null {
+    return this.move?.pick?.label ?? null;
+  }
+
   /** Shift held over the view with ships selected: show the move disc under the cursor. */
   private startShiftPreview(): void {
     const c = this.selectedCenter();
@@ -536,8 +555,8 @@ export class Controls {
       return;
     }
     const y = m.y0 + m.dy;
-    // Measured from where the ships are now.
-    const from = this.selectedCenter() ?? m.center;
+    // Measured from where the ships are now (or from where a lab aim began).
+    const from = m.pick ? m.center : (this.selectedCenter() ?? m.center);
     const rise = Math.round(y - from[1]);
     const sign = rise >= 0 ? '+' : '−';
     const climb = climbLabel(from, [m.ground[0], y, m.ground[2]]);
@@ -741,9 +760,11 @@ export class Controls {
     }
     const adding = keymap.pointerHeld('selectAdd', e);
     if (d.button === button('select') && this.move && !this.move.pinned) {
-      const g = this.gizmo!;
-      this.moveSelectionTo(g.final.map((x) => Math.round(x * 10) / 10) as Vec3);
+      const target = this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3;
+      const pick = this.move.pick;
+      if (!pick) this.moveSelectionTo(target);
       this.endMoveMode();
+      pick?.onPick(target);
       return;
     }
     if (d.button === button('boxSelect') || d.button === button('select')) {

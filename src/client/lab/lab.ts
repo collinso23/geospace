@@ -116,11 +116,17 @@ export function startLab(deps: LabDeps): void {
   const addPick = tip(el('select'), 'Any catalogue object, or any ship');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
-  const addBtn = button('Add at view centre', 'Add it where the camera looks, at rest');
+  const addBtn = button('Place…', 'Aim where it goes, as you aim a move (wheel or Shift-drag for height), and click to drop it, at rest');
   row(addPick, addBtn);
   const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
   const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body');
   row(removeBtn, orbitBtn);
+  const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a move, at the speed beside; then it coasts under gravity alone');
+  const pushSpeed = tip(el('input'), 'Push speed, in units a second');
+  pushSpeed.type = 'number';
+  Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
+  const stopBtn = button('Stop', 'Bring the selected anomaly to rest; gravity takes it from there');
+  row(pushBtn, pushSpeed, el('span', '', 'u/s'), stopBtn);
   const undoBtn = button('Undo', `Go back to the world before the last edit or load (up to ${HISTORY})`);
   const clearBtn = button('Clear', 'Remove every anomaly and ship (Undo brings them back)');
   row(undoBtn, clearBtn);
@@ -145,7 +151,7 @@ export function startLab(deps: LabDeps): void {
   for (const s of [gS, mS, cS]) s.input.addEventListener('input', () => (s.show(), lab({ type: 'laws', laws: lawsNow() })));
   noLight.addEventListener('change', () => ((relNote.hidden = noLight.checked), lab({ type: 'laws', laws: { c: lawsNow().c } })));
 
-  // ---- framing: on every new lab world, and on request
+  // ---- framing: on each scenario loaded, and on request (an edit leaves the camera where it is)
   const frame = (distance?: number) => {
     const s = store.latest;
     if (!s) return;
@@ -167,8 +173,11 @@ export function startLab(deps: LabDeps): void {
         resolve();
       });
     });
+  let reframe = true;
   store.on((e) => {
-    if (e.type === 'resync') frame();
+    if (e.type !== 'resync' || !reframe) return;
+    reframe = false;
+    frame();
   });
 
   // ---- scenarios
@@ -198,6 +207,7 @@ export function startLab(deps: LabDeps): void {
   };
   const fetchAndLoad = async (name: string, keep = false) => {
     if (keep) remember();
+    reframe = true;
     const done = resynced();
     load((await (await fetch(`${API}/${name}`)).json()) as Scenario);
     await done;
@@ -258,21 +268,73 @@ export function startLab(deps: LabDeps): void {
       s.anomalies = [];
       s.units = [];
     });
-  addBtn.onclick = () =>
-    reload((s) => {
-      const t = view.rig.target;
-      const pos: Vec3 = [Math.round(t.x), Math.round(t.y), Math.round(t.z)];
-      const v = addPick.value;
-      if (v.startsWith('a')) {
-        const e = CATALOG_P2[Number(v.slice(1))];
-        s.anomalies.push({ id: `an-l${++counter}`, generator: e.generator, params: { ...e.params }, radius: e.radius, pos });
-      } else {
-        // Beside the view's centre, clear of every ship already there (never stacked on one).
-        const at: Vec3 = [pos[0] + 25, pos[1], pos[2]];
-        while (s.units.some((u) => Math.hypot(u.pos[0] - at[0], u.pos[1] - at[1], u.pos[2] - at[2]) < 25)) at[2] += 25;
-        s.units.push({ id: `u-l${++counter}`, kind: v.slice(1) as UnitKind, pos: at });
-      }
+  /** An id no body in the scenario has yet. */
+  const freshId = (s: Scenario, prefix: string) => {
+    let id = '';
+    do id = `${prefix}${++counter}`;
+    while ([...s.anomalies, ...s.units].some((b) => b.id === id));
+    return id;
+  };
+  /** An edit, then select the body it names once the rebuilt world has arrived. */
+  const reloadAndSelect = async (edit: (s: Scenario) => string) => {
+    if (!current) return;
+    let id = '';
+    const done = resynced();
+    reload((s) => (id = edit(s)));
+    await done;
+    select(id);
+  };
+  addBtn.onclick = () => {
+    const t = view.rig.target;
+    const v = addPick.value;
+    const entry = v.startsWith('a') ? CATALOG_P2[Number(v.slice(1))] : null;
+    controls.aimPoint({
+      from: [t.x, t.y, t.z],
+      label: `Place ${entry ? entry.generator : v.slice(1).replace(/_/g, ' ')}`,
+      onPick: (pos) =>
+        void reloadAndSelect((s) => {
+          if (entry) {
+            const id = freshId(s, 'an-l');
+            s.anomalies.push({ id, generator: entry.generator, params: { ...entry.params }, radius: entry.radius, pos });
+            return id;
+          }
+          // Clear of every ship already there (never stacked on one).
+          const at: Vec3 = [...pos];
+          while (s.units.some((u) => Math.hypot(u.pos[0] - at[0], u.pos[1] - at[1], u.pos[2] - at[2]) < 25)) at[2] += 25;
+          const id = freshId(s, 'u-l');
+          s.units.push({ id, kind: v.slice(1) as UnitKind, pos: at });
+          return id;
+        }),
     });
+  };
+  /** The selected anomaly, as the lab's truth has it now. */
+  const selectedAnomaly = (): LabBody | null => latest?.bodies.find((b) => b.id === selected() && b.kind === 'anomaly') ?? null;
+  pushBtn.onclick = () => {
+    const a = selectedAnomaly();
+    if (!a) return hud.toast('Select an anomaly to push.', 'error');
+    const speed = Math.max(0, Number(pushSpeed.value) || 0);
+    controls.aimPoint({
+      from: a.pos,
+      label: `Push ${a.label} at ${speed} u/s`,
+      onPick: (p) => {
+        const at = latest?.bodies.find((b) => b.id === a.id)?.pos ?? a.pos;
+        const d: Vec3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
+        const l = len(d);
+        if (l < 0.5) return hud.toast('Aim away from it to give it a direction.', 'error');
+        const vel = d.map((x) => Math.round((x / l) * speed * 1000) / 1000) as Vec3;
+        reload((s) => {
+          for (const x of s.anomalies) if (x.id === a.id) x.vel = vel;
+        });
+      },
+    });
+  };
+  stopBtn.onclick = () => {
+    const a = selectedAnomaly();
+    if (!a) return hud.toast('Select an anomaly to stop.', 'error');
+    reload((s) => {
+      for (const x of s.anomalies) if (x.id === a.id) x.vel = [0, 0, 0];
+    });
+  };
   /** The selected body, if it is in this world (a selection can outlive a reload). */
   const selected = (): string | null => {
     const here = new Set((latest?.bodies ?? []).map((b) => b.id));

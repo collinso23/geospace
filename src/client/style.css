@@ -134,6 +134,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lab-row input[type='range'] { flex: 1; min-width: 90px; }
 .lab-row .v { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-row select, .lab-row input[type='text'] { flex: 1; min-width: 0; }
+.lab-row input[type='number'] { width: 64px; }
 .lab-bodies .bodies-wrap { max-height: 60vh; overflow-y: auto; }
 .lab-bodies table.bodies { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
 .lab-bodies .bodies th { text-align: left; color: var(--muted); font-weight: normal; padding: 2px 4px; }

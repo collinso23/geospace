@@ -335,6 +335,8 @@ export class Hud {
         ? 'Drag up or down for height · release to aim across again, keeping it · let go of {pmod:movePreview} to cancel'
         : controls.shiftPreview
           ? 'Aim across · drag with the {button:heightMove} for height · click the {button:heightMove} to send · wheel: raise or lower the spot · {key:matchHeight}: the selected anomaly’s height · let go of {pmod:movePreview} to cancel'
+          : controls.aimLabel
+          ? `${controls.aimLabel}: aim on the disc · the wheel raises or lowers the spot, or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to pick · {mouse:order} cancels`
           : controls.gizmo
           ? 'Move: aim on the disc · wheel raises or lowers the spot, or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
           : controls.selection.size > 0
