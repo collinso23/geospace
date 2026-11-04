@@ -329,7 +329,9 @@ export function buildPlateSvg(input: PlateInput): string {
     body.push(
       `<g transform="rotate(-24 ${W / 2} ${H / 2})" opacity="0.45">` +
         `<rect x="${W / 2 - 440}" y="${H / 2 - 48}" width="880" height="96" fill="none" stroke="${RED}" stroke-width="5"/>` +
-        text(W / 2, H / 2 + 14, input.stamp, 38, { anchor: 'middle', spacing: 2, fill: RED, weight: 'bold' }) +
+        // Fitted inside its box, however long the words.
+        `<text x="${W / 2}" y="${H / 2 + 13}" text-anchor="middle" textLength="820" lengthAdjust="spacingAndGlyphs" ` +
+        `style="font-family:${SERIF};font-size:36px;font-weight:bold" fill="${RED}">${esc(input.stamp)}</text>` +
         `</g>`,
     );
   }
