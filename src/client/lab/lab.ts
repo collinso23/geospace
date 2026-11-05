@@ -152,7 +152,7 @@ export function startLab(deps: LabDeps): void {
   const scatterBtn = button('Scatter', 'Add random catalogue objects of varied weights through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
   row(el('label', '', 'seed'), scSeed, scDrift, 'drifting', scatterBtn);
 
-  const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body: the pull at each point of everything else, scaled to the strongest on the sphere (the readout gives it)');
+  const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest on the sphere (the readout gives it)');
   fieldOn.type = 'checkbox';
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
@@ -164,9 +164,13 @@ export function startLab(deps: LabDeps): void {
   ownOn.type = 'checkbox';
   const tidesOn = tip(el('input'), 'Tides: take away what the rest pull at the body’s centre, leaving the stretch along the line to a heavy neighbour and the squeeze across it');
   tidesOn.type = 'checkbox';
-  const everyOn = tip(el('input'), 'A sphere round every body, not just the selected one');
+  const everyOn = tip(el('input'), 'A sphere round every body, not just the selected one and those ticked in the Bodies panel');
   everyOn.type = 'checkbox';
-  row(el('label', '', 'sphere ×'), sphereSize, ownOn, 'own pull', tidesOn, 'tides', everyOn, 'every body');
+  const sameOn = tip(el('input'), 'With several spheres: one scale for all, so arrow lengths compare from sphere to sphere (else each is scaled to its own strongest arrow)');
+  sameOn.type = 'checkbox';
+  row(el('label', '', 'sphere ×'), sphereSize, ownOn, 'own pull', tidesOn, 'tides', everyOn, 'every body', sameOn, 'same scale');
+  /** Bodies with a sphere kept round them (ticked in the Bodies panel), besides the selected one. */
+  const kept = new Set<string>();
   // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
   // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
   const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
@@ -475,6 +479,13 @@ export function startLab(deps: LabDeps): void {
     select,
     focus: (id) => (store.latest?.units.some((u) => u.id === id) ? controls.focusUnits([id], true, 'lab bodies') : controls.focusAnomaly(id, 'lab bodies')),
     selected,
+    sphere: (id) => kept.has(id),
+    setSphere: (id, on) => {
+      if (!on) return void kept.delete(id);
+      kept.add(id);
+      fieldOn.checked = true;
+    },
+    everySphere: () => everyOn.checked,
   });
   bodiesBtn.onclick = () => bodies.panel.toggle();
 
@@ -573,7 +584,7 @@ export function startLab(deps: LabDeps): void {
     spawnOn.checked = m.state.spawning;
     askSome();
     bodies.update(m.state);
-    field.setField(m.state.field);
+    field.setField(m.state.field, sameOn.checked);
     field.setPaths(m.state.paths);
     for (const [s, b] of fast) b.classList.toggle('on', store.speed === s);
     const factor = factorOf(selectedAnomaly());
@@ -581,17 +592,29 @@ export function startLab(deps: LabDeps): void {
       if (factor !== null) wIn.value = String(Math.log10(factor));
       showWeight(factor, selectedAnomaly()?.mass);
     }
-    const sphere = m.state.field?.spheres.find((s) => s.id === selected()) ?? m.state.field?.spheres[0];
-    const sphereLine = !fieldOn.checked ? '' : sphere ? `gravity sphere: strongest arrow ${sphere.strongest.toExponential(2)} u/s²${tidesOn.checked ? ' (tides)' : ''}${everyOn.checked ? ' · each sphere scaled to its own' : ''}` : 'gravity sphere: select a body (or tick every body)';
+    const spheres = m.state.field?.spheres ?? [];
+    const sphere = spheres.find((s) => s.id === selected()) ?? spheres[0];
+    const most = Math.max(0, ...spheres.map((s) => s.strongest));
+    const u = (x: number) => `${x.toExponential(2)} u/s²`;
+    const tides = tidesOn.checked ? ' (tides)' : '';
+    const nameOf = (id: string) => m.state.bodies.find((b) => b.id === id)?.label ?? id;
+    const sphereLine = !fieldOn.checked
+      ? ''
+      : !sphere
+        ? 'gravity sphere: select a body, tick one in Bodies, or tick every body'
+        : spheres.length === 1
+          ? `gravity sphere: strongest arrow ${u(sphere.strongest)}${tides}`
+          : `gravity spheres: ${spheres.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
     readout.textContent = [pace(m.state.tick), describe(m.state, selected(), factor ?? undefined), sphereLine].filter(Boolean).join('\n');
   });
   setInterval(() => {
     const sel = selected();
-    const around = everyOn.checked ? (latest?.bodies ?? []).map((b) => b.id) : sel ? [sel] : [];
+    const here = (latest?.bodies ?? []).map((b) => b.id);
+    const around = everyOn.checked ? here : here.filter((id) => id === sel || kept.has(id));
     lab({
       type: 'state',
       ...(fieldOn.checked
-        ? { field: { around, scale: Math.max(1.2, Number(sphereSize.value) || 3), n: everyOn.checked ? 80 : 160, own: ownOn.checked, tides: tidesOn.checked } }
+        ? { field: { around, scale: Math.max(1.2, Number(sphereSize.value) || 3), n: around.length > 4 ? 80 : 160, own: ownOn.checked, tides: tidesOn.checked } }
         : {}),
       ...(pathsOn.checked ? { paths: 60 } : {}),
     });

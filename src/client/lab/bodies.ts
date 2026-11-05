@@ -5,7 +5,7 @@ import { tip } from '../ui/framework/tooltips';
 
 // The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight and
 // speed, from the hidden truth the lab already shows. A click selects a body and brings the camera
-// to it. Rows are rebuilt only when the set of bodies changes, so a click never lands on a row
+// to it; a tick keeps a gravity sphere round it. Rows are rebuilt only when the set of bodies changes, so a click never lands on a row
 // being replaced; otherwise only their numbers change.
 
 export interface BodiesDeps {
@@ -16,6 +16,12 @@ export interface BodiesDeps {
   focus(id: string): void;
   /** The selected body, if any. */
   selected(): string | null;
+  /** Whether a gravity sphere is kept round this body. */
+  sphere(id: string): boolean;
+  /** Keep a gravity sphere round this body, or stop. */
+  setSphere(id: string, on: boolean): void;
+  /** Every body has a sphere (Gravity view's every body), so the ticks are all on and fixed. */
+  everySphere(): boolean;
 }
 
 const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
@@ -31,7 +37,7 @@ export class BodiesPanel {
   private readonly list: HTMLTableSectionElement;
   private readonly empty: HTMLElement;
   private shown = '';
-  private readonly rows = new Map<string, { tr: HTMLTableRowElement; weight: HTMLElement; speed: HTMLElement }>();
+  private readonly rows = new Map<string, { tr: HTMLTableRowElement; weight: HTMLElement; speed: HTMLElement; sphere: HTMLInputElement }>();
 
   constructor(private readonly deps: BodiesDeps) {
     this.panel = deps.panels.register({
@@ -50,6 +56,7 @@ export class BodiesPanel {
       ['Kind', 'What it is: the object (hidden truth) or the ship class'],
       ['Weight', 'What it truly weighs (hidden truth)'],
       ['Speed', 'How fast it moves, in units a second'],
+      ['Sphere', 'Keep a gravity sphere round it (Gravity view), as well as round the selected body'],
     ]) {
       const th = document.createElement('th');
       th.textContent = text;
@@ -68,8 +75,11 @@ export class BodiesPanel {
     const ids = bodies.map((b) => b.id).join(',');
     if (ids !== this.shown) this.rebuild(bodies, ids);
     const sel = this.deps.selected();
+    const every = this.deps.everySphere();
     for (const b of bodies) {
       const r = this.rows.get(b.id)!;
+      r.sphere.checked = every || this.deps.sphere(b.id);
+      r.sphere.disabled = every;
       r.weight.textContent = fmt(b.mass);
       r.speed.textContent = fmt(Math.hypot(b.vel[0], b.vel[1], b.vel[2]));
       r.tr.classList.toggle('on', b.id === sel);
@@ -92,12 +102,19 @@ export class BodiesPanel {
       cell(b.generator ?? b.kind.replace(/_/g, ' '));
       const weight = cell('');
       const speed = cell('');
+      const sphere = document.createElement('input');
+      sphere.type = 'checkbox';
+      tip(sphere, () => (this.deps.everySphere() ? 'Every body has a sphere: untick every body (Gravity view) to choose' : `Keep a gravity sphere round ${b.label}`));
+      // A tick is not a click on the row: it neither selects nor moves the camera.
+      sphere.onclick = (e) => e.stopPropagation();
+      sphere.onchange = () => this.deps.setSphere(b.id, sphere.checked);
+      tr.insertCell().append(sphere);
       tip(tr, `Select ${b.label} and bring the camera to it`);
       tr.onclick = () => {
         this.deps.select(b.id);
         this.deps.focus(b.id);
       };
-      this.rows.set(b.id, { tr, weight, speed });
+      this.rows.set(b.id, { tr, weight, speed, sphere });
     }
   }
 }

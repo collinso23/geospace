@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { LabState } from '../../shared/lab';
 
 /**
- * The force lab's gravity view: a sphere of arrows round a body (or round every body), each the
- * pull at that point, longer and redder where it is stronger, scaled to the strongest on its own
- * sphere; and each body's free-fall path for the next minute.
+ * The force lab's gravity view: spheres of arrows round bodies, each arrow the pull at that point,
+ * longer and redder where it is stronger, scaled to the strongest on its own sphere (or, with one
+ * scale, the strongest on any of them, so lengths compare from sphere to sphere); and each body's
+ * free-fall path for the next minute.
  */
 export class FieldView {
   private readonly group = new THREE.Group();
@@ -15,7 +16,7 @@ export class FieldView {
     scene.add(this.group);
   }
 
-  setField(field: LabState['field']): void {
+  setField(field: LabState['field'], oneScale = false): void {
     if (this.arrows) {
       this.group.remove(this.arrows);
       this.arrows.geometry.dispose();
@@ -24,13 +25,15 @@ export class FieldView {
     if (!field?.spheres.length) return;
     const pos: number[] = [], col: number[] = [];
     const color = new THREE.Color();
+    const most = Math.max(0, ...field.spheres.map((s) => s.strongest));
     for (const s of field.spheres) {
+      const strongest = oneScale ? most : s.strongest;
       if (!(s.strongest > 0)) continue;
       for (let k = 0; k < s.points.length; k += 3) {
         const a = [s.vectors[k], s.vectors[k + 1], s.vectors[k + 2]];
         const mag = Math.hypot(a[0], a[1], a[2]);
         if (mag === 0) continue;
-        const t = mag / s.strongest;
+        const t = mag / strongest;
         const len = s.radius * (0.08 + 0.34 * t);
         const p = [s.points[k], s.points[k + 1], s.points[k + 2]];
         pos.push(...p, p[0] + (a[0] / mag) * len, p[1] + (a[1] / mag) * len, p[2] + (a[2] / mag) * len);

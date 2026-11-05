@@ -71,14 +71,19 @@ groups. Your own world (without `?lab`) is untouched.
   Anomalies only: a ship with no orders uses its engines to hold still, so it can't keep an
   orbit.
 - **Gravity view:**
-  - **sphere of pull:** about 160 arrows spread evenly on a sphere round the selected body, at
-    **sphere ×** its radius (at least 30 units). Each is the pull at that point of everything
+  - **sphere of pull:** about 160 arrows spread evenly on a sphere round the selected body, and
+    round any body ticked in the Bodies panel's **Sphere** column, at **sphere ×** its radius (at
+    least 30 units). Each is the pull at that point of everything
     but the body itself; longer and redder is stronger, scaled to the strongest on that sphere,
     which the readout gives. Gravity has no down: the arrows point at each mass from every side.
     - **own pull** adds the body's own (then the arrows mostly point straight in);
     - **tides** takes away what the rest pull at the body's centre, leaving the tide: a stretch
       along the line to a heavy neighbour and a squeeze across it;
-    - **every body** puts a sphere (of 80) round every body, each scaled to its own.
+    - **every body** puts a sphere round every body (80 arrows each when there are more than
+      four spheres);
+    - **same scale:** with several spheres, one scale for all, so arrow lengths compare from
+      sphere to sphere; otherwise each is scaled to its own strongest arrow, and the readout gives
+      the selected one's.
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
 - **Spawning · sightings come and go** (off at first): the game's own spawner in the running
   world. 3 to 5 of its own sightings alive, a new one about every 2 minutes, each fading after
@@ -120,7 +125,9 @@ where it is. Only **Load** starts a new world, and it frames the scenario.
 
 Every body in the world, one row each: its name, its kind (the object, or the ship class), what
 it weighs and how fast it moves. Anomalies come first, heaviest first, then ships. Click a row to
-select that body and bring the camera to it; the selected row is highlighted. Like every panel it
+select that body and bring the camera to it; the selected row is highlighted. Tick a row's
+**Sphere** to keep a gravity sphere round that body as well as round the selected one (ticking
+one turns the sphere of pull on); with **every body** on, every row is ticked. Like every panel it
 can be moved, resized and folded, and it remembers where you put it. It shows the hidden truth,
 so it exists only in the lab.
 
