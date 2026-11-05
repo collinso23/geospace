@@ -187,6 +187,11 @@ export class World {
   readonly pulledOff: { anomalyId: string; observationId: string; seconds: number }[] = [];
   /** The sector's physics (the force lab changes it live). */
   laws: Laws;
+  /**
+   * The force lab's Show hidden truth (dev only): each sighting's clearest view, for a live
+   * hologram in a lab world's snapshots (null: off, and always in the game).
+   */
+  labTruthViews: Map<string, ViewAngles> | null = null;
   /** Where new sightings come from (sectors with a life), and when the next is due. */
   private source: SightingSource | null;
   private waiting: Omit<AnomalyDef, 'pos'> | null = null;

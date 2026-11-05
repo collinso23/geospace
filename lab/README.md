@@ -87,6 +87,11 @@ groups. Your own world (without `?lab`) is untouched.
   perfect readings, stamped "LAB · HIDDEN TRUTH — NOT A DISCOVERY" (on downloads too). The
   earned evidence rows stay as earned; untick to take it all away. It is worked out on a copy of
   the sighting with random draws of its own, so the world runs exactly as it would have.
+  In the view, every sighting is drawn as a live hologram of its shadow from that clearest view,
+  in lab orange, never the colour of an earned shadow (a captured shadow keeps its own colour).
+  The truths are worked out two at a time, four times a second (each takes about 50 ms), so with
+  many sightings the holograms appear over a few seconds; new arrivals get theirs the same way.
+  The agent API never reports a lab-truth hologram as a shadow.
 - **Readout:** select a ship or an anomaly (click it) to read its truth:
   - its mass and radius;
   - its speed and the pull on it;

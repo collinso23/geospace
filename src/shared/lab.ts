@@ -1,4 +1,4 @@
-import type { Command, Discovery, Evidence, Observation, UnitKind, Vec3 } from './protocol';
+import type { Command, Discovery, Evidence, Observation, UnitKind, Vec3, ViewAngles } from './protocol';
 
 // The force lab's messages and files. Dev only: the game never sends these, and the host only
 // answers them on the dev server. A lab world shows the hidden truth (masses, pulls), so it is
@@ -96,8 +96,10 @@ export type LabOp =
    * unless `axes` gives two other unit directions), and free-fall paths ahead.
    */
   | { type: 'state'; field?: { center: Vec3; half: number; n: number; axes?: [Vec3, Vec3] }; paths?: number }
-  /** Ask for one sighting's hidden truth (answered with `labTruth`). */
+  /** Ask for one sighting's hidden truth (answered with `labTruth`); while truth shadows are on, it also shows its hologram. */
   | { type: 'truth'; anomalyId: string }
+  /** Show each sighting whose truth is known as a live hologram from its clearest view (marked as lab truth), or stop. */
+  | { type: 'truthShadows'; on: boolean }
   /** Change the running world (the clock runs on). */
   | { type: 'edit'; edit: LabEdit }
   /** Ask for the world as it stands, as a scenario (answered with `labScenario`): for Undo, or to save. */
@@ -135,6 +137,8 @@ export interface LabTruth {
   mass: number;
   /** The perfect readings: a deep scan, the clearest shadow watched a full watch, a full probe. */
   observations: Observation[];
+  /** The clearest view found (the hologram's). */
+  view: ViewAngles;
   evidence: Evidence;
   /** What the rules make of the perfect evidence (null if they can't classify it). */
   discovery: Discovery | null;

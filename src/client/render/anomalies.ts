@@ -7,6 +7,8 @@ import { glowTexture } from './textures';
 const COLOR_DETECTED = new THREE.Color(0xb59cff);
 const COLOR_PROJECTED = new THREE.Color(0x8fdcff);
 const COLOR_CLASSIFIED = new THREE.Color(0xffd27a);
+/** The force lab's hidden truth (dev only): never to pass for an earned shadow. */
+const COLOR_LAB_TRUTH = new THREE.Color(0xe58a5a);
 /** Points round a sighting's clock ring (one more closes it). */
 const CLOCK_STEPS = 96;
 
@@ -134,7 +136,7 @@ export class AnomalyLayer {
       v.root.visible = a.state !== 'faded';
       if (!v.root.visible) continue;
       v.root.position.set(a.pos[0], a.pos[1], a.pos[2]);
-      const color = a.state === 'classified' ? COLOR_CLASSIFIED : a.state === 'projected' ? COLOR_PROJECTED : COLOR_DETECTED;
+      const color = a.labTruth ? COLOR_LAB_TRUTH : a.state === 'classified' ? COLOR_CLASSIFIED : a.state === 'projected' ? COLOR_PROJECTED : COLOR_DETECTED;
       const hm = v.haze.material as THREE.SpriteMaterial;
       hm.color.copy(color);
       hm.opacity = a.state === 'detected' ? 0.42 + 0.18 * Math.sin(time * 1.7) : 0.16;

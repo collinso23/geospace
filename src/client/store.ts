@@ -156,6 +156,12 @@ export class ClientStore {
   advance(dt: number): void {
     const last = this.latest;
     if (!last) return;
+    // Paused, the view shows the newest state: whatever changed meanwhile (a lab edit, a logbook
+    // link) shows at once instead of waiting a tick or two behind.
+    if (last.speed === 0) {
+      this.renderTick = last.tick;
+      return;
+    }
     this.renderTick += dt * TICK_HZ * last.speed;
     const target = last.tick - 1;
     if (this.renderTick > last.tick) this.renderTick = last.tick;

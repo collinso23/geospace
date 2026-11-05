@@ -108,6 +108,6 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
   const reveal = revealFor(an.def);
   return {
     anomalyId, label: reveal.label, equation: reveal.equation, generator: an.def.generator, params: { ...an.def.params },
-    dimension: an.model.n, mass: an.mass, observations: [spatial, projection, dynamics], evidence, discovery, shortfall,
+    dimension: an.model.n, mass: an.mass, observations: [spatial, projection, dynamics], view: best!.view, evidence, discovery, shortfall,
   };
 }

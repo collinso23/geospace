@@ -55,9 +55,23 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'state':
       host.send({ kind: 'labState', state: buildLabState(host.world(), op) });
       return;
-    case 'truth':
-      host.send({ kind: 'labTruth', anomalyId: op.anomalyId, truth: labTruth(host.world(), op.anomalyId) });
+    case 'truth': {
+      const w = host.world();
+      const truth = labTruth(w, op.anomalyId);
+      host.send({ kind: 'labTruth', anomalyId: op.anomalyId, truth });
+      // Its hologram shows at once, even while paused.
+      if (truth && w.labTruthViews) {
+        w.labTruthViews.set(op.anomalyId, truth.view);
+        host.snapshot();
+      }
       return;
+    }
+    case 'truthShadows': {
+      const w = host.world();
+      w.labTruthViews = op.on ? (w.labTruthViews ?? new Map()) : null;
+      host.snapshot();
+      return;
+    }
     case 'edit': {
       const w = host.world();
       const refused = applyEdit(w, op.edit);

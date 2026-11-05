@@ -83,7 +83,9 @@ it stands as a scenario (`{ kind: 'labScenario', purpose, scenario }`, for Undo 
 report the truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
 paths), or one sighting's hidden truth (`{ kind: 'labTruth', anomalyId, truth }`: what perfect
 instruments would record now, graded by the game's own bars, and what the rules would make of
-it; the lab shows it marked as hidden truth, never as a discovery). The host answers only on the dev server (`import.meta.env.DEV`), and a built game
+it; the lab shows it marked as hidden truth, never as a discovery). With `truthShadows` on, a lab
+world's snapshots draw each sighting whose truth is known from its clearest view
+(`AnomalyView.labTruth`), and the agent API leaves those out of `shadow`. The host answers only on the dev server (`import.meta.env.DEV`), and a built game
 contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)

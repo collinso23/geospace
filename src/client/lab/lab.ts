@@ -534,7 +534,22 @@ export function startLab(deps: LabDeps): void {
     }
     return 'pending';
   };
-  truthOn.addEventListener('change', () => hud.setLabTruth(truthOn.checked ? truthOf : null));
+  truthOn.addEventListener('change', () => {
+    lab({ type: 'truthShadows', on: truthOn.checked });
+    hud.setLabTruth(truthOn.checked ? truthOf : null);
+  });
+  /** Truths for the holograms, a couple at a time (each takes the worker about 50 ms), newcomers too. */
+  const TRUTHS_PER_UPDATE = 2;
+  const askSome = () => {
+    if (!truthOn.checked) return;
+    let n = 0;
+    for (const b of latest?.bodies ?? []) {
+      if (n >= TRUTHS_PER_UPDATE) break;
+      if (b.kind !== 'anomaly' || truths.has(b.id) || asked.has(b.id)) continue;
+      truthOf(b.id);
+      n++;
+    }
+  };
   deps.onMessage((m) => {
     if (m.kind === 'labTruth') truths.set(m.anomalyId, m.truth);
   });
@@ -542,6 +557,8 @@ export function startLab(deps: LabDeps): void {
     if (e.type !== 'resync') return;
     truths.clear();
     asked.clear();
+    // A new world starts with no holograms: ask again.
+    if (truthOn.checked) lab({ type: 'truthShadows', on: true });
   });
 
   // ---- the speed actually reached: the game never lies, and neither does the lab
@@ -562,6 +579,7 @@ export function startLab(deps: LabDeps): void {
     if (m.kind !== 'labState') return;
     latest = m.state;
     spawnOn.checked = m.state.spawning;
+    askSome();
     bodies.update(m.state);
     field.setField(m.state.field);
     field.setPaths(m.state.paths);

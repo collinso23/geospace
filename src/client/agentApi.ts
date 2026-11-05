@@ -194,7 +194,8 @@ export function installAgentApi(deps: AgentDeps): void {
               ? { tier: d.tier, name: d.name, title: d.title, family: d.family, identity: d.reveal?.label ?? null, whyProvisional: d.weakReasons }
               : null,
             pair: a.pair ?? null,
-            shadow: a.projection
+            // Only an earned shadow: the force lab's hidden truth is never passed off as one.
+            shadow: a.projection && !a.labTruth
               ? { kind: a.projection.kind, live: !!a.projection.live, points: a.projection.points, edges: a.projection.edges ?? null, stacked: a.projection.stacked ?? [] }
               : null,
           };

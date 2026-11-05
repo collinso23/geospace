@@ -210,6 +210,8 @@ export interface AnomalyView {
   /** In the last part of its life. */
   fading?: boolean;
   projection?: ProjectionFeed;
+  /** Dev only: `projection` is the force lab's hidden truth (Show hidden truth), not an earned shadow. */
+  labTruth?: true;
   pair?: LivePair;
   discoveryId?: string;
   /** The logbook entry this sighting is filed under. */

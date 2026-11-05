@@ -131,6 +131,11 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       view.projection = live.feed;
     } else if (an.basis && an.projectionObservationId && !an.faded) {
       view.projection = { ...castSeen(an.model, an.basis), observationId: an.projectionObservationId };
+    } else if (!an.faded && world.labTruthViews?.has(an.def.id)) {
+      // The force lab's Show hidden truth (dev only, a lab world): its clearest view, live, marked
+      // as lab truth. An earned shadow always wins.
+      view.projection = castSeen(an.model, sightingBasis(an.frame, world.labTruthViews.get(an.def.id)!));
+      view.labTruth = true;
     }
     if (an.discovery) view.discoveryId = an.discovery.id;
     found.push({ order: an.foundOrder, view });
