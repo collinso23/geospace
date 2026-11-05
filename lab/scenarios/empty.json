@@ -1,0 +1,8 @@
+{
+  "name": "empty",
+  "note": "Nothing at all, under the sector's own laws: a blank world to build in. Place or Scatter something.",
+  "laws": { "G": 1, "massScale": 0.15, "c": null },
+  "radius": 1400,
+  "anomalies": [],
+  "units": []
+}
