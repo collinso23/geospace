@@ -130,7 +130,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lab-caption { white-space: pre-wrap; border: 1px solid var(--gold-dim); border-radius: 4px; padding: 6px 8px; background: rgba(227, 189, 107, 0.08); color: var(--ink); }
 .lab-row .action { padding: 3px 8px; }
 .lab-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.lab-row label { min-width: 84px; }
+.lab-row label:not(.lab-check) { min-width: 84px; }
+.lab-row .lab-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .lab-row input[type='range'] { flex: 1; min-width: 90px; }
 .lab-row .v { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-row select, .lab-row input[type='text'] { flex: 1; min-width: 0; }

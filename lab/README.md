@@ -15,6 +15,9 @@ groups. Your own world (without `?lab`) is untouched.
 
 ## The panel, top to bottom
 
+Hover any control, the words beside a checkbox or a row's name for a tip on what it does (the
+delay is under Settings › Interface). Clicking a checkbox's words ticks it.
+
 - **Guided tour / Frame all / Bodies.** The tour walks through the scenarios below, one stop at
   a time, with a caption saying what to watch. **Frame all** points the camera at everything.
   **Bodies** shows or hides the Bodies panel (below).
