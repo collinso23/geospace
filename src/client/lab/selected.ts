@@ -208,6 +208,7 @@ export class SelectedPanel {
       // ---- its size: weight = mass scale × size³ × the energy of its motion, so a factor on weight
       // is a cube root on size (its apparent size follows, as the game keeps the two together)
       section('shape', 'Size and motion', 'Its size, which its weight follows (weight = mass scale × size³ × the energy of its motion)');
+      row(el('span', 'lab-note', 'Changing these makes it another object: what was learned about it is cleared, and ships working it are released.'));
       const sIn = tip(el('input'), 'Its hidden size, against its kind at catalogue size (weight ×0.1 to ×10, since weight goes as size³); its apparent size follows. Applied when you let go.');
       sIn.type = 'range';
       Object.assign(sIn, { min: '-1', max: '1', step: '0.01', value: '0' });

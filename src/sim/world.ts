@@ -1582,11 +1582,45 @@ export class World {
       const j = this.units.findIndex((u) => u.id === id);
       if (j >= 0) this.units.splice(j, 1);
     }
+    this.labRelease(gone);
+  }
+
+  /** Lab: release every ship working with these bodies (on a sighting, following, paired, beaming). */
+  private labRelease(ids: ReadonlySet<string>): void {
     for (const u of this.units) {
       const o = u.order;
-      if (o && ((o.type !== 'move' && o.type !== 'follow' && gone.has(o.anomalyId)) || (o.type === 'follow' && gone.has(o.targetId)) || (o.type === 'pair' && gone.has(o.partnerId)))) u.order = null;
-      if (u.beam?.targetId && gone.has(u.beam.targetId)) u.beam = { mode: u.beam.mode };
+      if (o && ((o.type !== 'move' && o.type !== 'follow' && ids.has(o.anomalyId)) || (o.type === 'follow' && ids.has(o.targetId)) || (o.type === 'pair' && ids.has(o.partnerId)))) u.order = null;
+      if (u.beam?.targetId && ids.has(u.beam.targetId)) u.beam = { mode: u.beam.mode };
     }
+  }
+
+  /**
+   * Lab: a sighting changed (its size, rates or kind) is no longer what was measured, so what was
+   * learned about it goes: its evidence, discovery and records, and its logbook entry (it gets a
+   * fresh one of its own and keeps its designation). It is no longer the same object as its repeats,
+   * so its hidden identity goes too (it never auto-links with them). Its truth view is asked again,
+   * and ships working it are released, so no reading mixes the old object with the new.
+   */
+  private labForget(an: AnomalyRuntime): void {
+    const id = an.def.id;
+    an.evidence = {};
+    an.discovery = undefined;
+    an.inconsistentReported = false;
+    an.views = 0;
+    an.shadowHistory = [];
+    an.surveyBest = undefined;
+    an.basis = undefined;
+    an.projectionObservationId = undefined;
+    if (an.def.identity) {
+      const def = { ...an.def };
+      delete def.identity;
+      an.def = def;
+    }
+    for (let i = this.observations.length - 1; i >= 0; i--) if (this.observations[i].anomalyId === id) this.observations.splice(i, 1);
+    for (let i = this.discoveries.length - 1; i >= 0; i--) if (this.discoveries[i].anomalyId === id) this.discoveries.splice(i, 1);
+    if (this.logbook.entryOf(id)) this.logbook.unlink(id);
+    this.labTruthViews?.delete(id);
+    this.labRelease(new Set([id]));
   }
 
   /** Lab: put a sighting or a ship somewhere else; how it moves is unchanged. */
@@ -1613,12 +1647,16 @@ export class World {
     if (b) b.vel = [...vel] as Vec3;
   }
 
-  /** Lab: a sighting's hidden size and apparent radius. What it weighs follows: mass scale × size³ × its motion energy. */
+  /**
+   * Lab: a sighting's hidden size and apparent radius. What it weighs follows: mass scale × size³ ×
+   * its motion energy. It is no longer what was measured, so what was learned about it goes.
+   */
   labResize(id: string, size: number, radius: number): void {
     const an = this.anomaly(id);
     if (!an) return;
     an.def = { ...an.def, size, radius };
     an.mass = anomalyMass(an.model.energy(), size, this.laws);
+    this.labForget(an);
   }
 
   /**

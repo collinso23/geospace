@@ -496,6 +496,11 @@ export function startLab(deps: LabDeps): void {
   };
   deps.onMessage((m) => {
     if (m.kind === 'labTruth') truths.set(m.anomalyId, m.truth);
+    // A sighting changed in itself: its truth (and hologram) is asked for again.
+    if (m.kind === 'labForget') {
+      truths.delete(m.anomalyId);
+      asked.delete(m.anomalyId);
+    }
   });
   store.on((e) => {
     if (e.type !== 'resync') return;

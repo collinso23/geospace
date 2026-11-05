@@ -144,6 +144,10 @@ says how many ("1 of 3"); **Remove** takes them all.
   the two together): a heavier object is a wider ball. Beside it, its size (and against catalogue
   size) and what that makes it weigh. While you drag it shows what it will be; it applies when
   you let go, and can be undone.
+  - **Changing its size makes it another object,** so what was learned about it is cleared: its
+    readings, its discovery and its logbook entry (it gets a fresh one, keeping its name). It is
+    no longer the same object as its repeats, so it never links with them on its own, and ships
+    working it are released, so no reading mixes the old object with the new.
 - **Clock** (anomalies): **lasts forever** (as hand-placed sightings do), or how many minutes
   are left. When it runs out the sighting fades as in the game: its ships are released, and it
   stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
@@ -156,7 +160,8 @@ still.
 Edits (place, remove, position, velocity, push, stop, size, orbit, clock, scatter, clear) change
 the running world: the
 clock runs on, ships keep their orders and charges, sightings keep their clocks and their place in
-their own motion, and readings and discoveries stay. Removing a body releases any ship working
+their own motion, and readings and discoveries stay (except a sighting whose size changes, as
+above). Removing a body releases any ship working
 with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays
 where it is. Only **Load** starts a new world, and it frames the scenario.
 

@@ -81,6 +81,8 @@ The command log, together with the seed, is the save.
 world (`edit`: add, remove, set a position or a velocity, set a sighting's clock, resize, clear;
 the clock runs on; a body that isn't there or a number that isn't one is refused), give the world as
 it stands as a scenario (`{ kind: 'labScenario', purpose, scenario }`, for Undo and Save as), or
+forget what was learned about a sighting changed in itself (`{ kind: 'labForget', anomalyId }`,
+after a resize: the client drops its observations and discovery), or
 report the truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
 paths), or one sighting's hidden truth (`{ kind: 'labTruth', anomalyId, truth }`: what perfect
 instruments would record now, graded by the game's own bars, and what the rules would make of

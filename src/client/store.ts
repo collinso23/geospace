@@ -115,6 +115,11 @@ export class ClientStore {
         this.discoveries.set(m.discovery.id, m.discovery);
         this.fire({ type: 'discovery', discovery: m.discovery });
         return;
+      case 'labForget':
+        // Dev only: the force lab changed this sighting, so what was learned about it goes.
+        for (const [id, o] of this.observations) if (o.anomalyId === m.anomalyId) this.observations.delete(id);
+        for (const [id, d] of this.discoveries) if (d.anomalyId === m.anomalyId) this.discoveries.delete(id);
+        return;
       case 'fieldNote':
         this.fieldNotes.set(m.note.id, m.note);
         this.fire({ type: 'fieldNote', note: m.note });

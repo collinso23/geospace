@@ -481,6 +481,8 @@ export type ServerMessage =
   | { kind: 'labTruth'; anomalyId: string; truth: LabTruth | null }
   /** Dev only: the force-lab world as it stands, as a scenario (for Undo, or to save). */
   | { kind: 'labScenario'; purpose: 'undo' | 'save'; scenario: Scenario }
+  /** Dev only: the force lab changed a sighting (its size, rates or kind), so what was learned about it is gone. */
+  | { kind: 'labForget'; anomalyId: string }
   | {
       kind: 'resync';
       snapshot: Snapshot;

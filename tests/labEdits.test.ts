@@ -177,3 +177,45 @@ describe('exact place, velocity and the clock', () => {
     expect(saved?.life).toBeCloseTo(80, 6);
   });
 });
+
+describe('changing a sighting clears what was learned about it', () => {
+  it('a resize after quick scans: its readings, discovery and identity go, it keeps its name in a fresh logbook entry, its ships are released; the other keeps its own', () => {
+    const sandbox = file('sandbox');
+    const pick = (g: string) => sandbox.anomalies.find((x) => x.generator === g)!;
+    const l = lab({
+      ...sandbox,
+      anomalies: [{ ...pick('polytope16cell'), id: 'an-a', pos: [0, 0, 0] }, { ...pick('polytope24'), id: 'an-b', pos: [400, 0, 0] }],
+      units: [{ id: 'wf-1', kind: 'witness_frame', pos: [0, 0, 150] }, { id: 'wf-2', kind: 'witness_frame', pos: [400, 0, 150] }],
+    });
+    const w = () => l.world;
+    w().submit({ type: 'scan', unitId: 'wf-1', anomalyId: 'an-a', depth: 'quick' });
+    w().submit({ type: 'scan', unitId: 'wf-2', anomalyId: 'an-b', depth: 'quick' });
+    w().step();
+    for (let i = 0; i < 1500 && (w().unit('wf-1')!.order || w().unit('wf-2')!.order); i++) w().step();
+    const ofA = () => w().observations.filter((o) => o.anomalyId === 'an-a');
+    const ofB = () => w().observations.filter((o) => o.anomalyId === 'an-b');
+    expect(ofA().length).toBeGreaterThan(0);
+    const bBefore = ofB().length;
+    expect(bBefore).toBeGreaterThan(0);
+    w().submit({ type: 'scan', unitId: 'wf-1', anomalyId: 'an-a', depth: 'deep' });
+    l.run(5);
+    expect(w().unit('wf-1')!.order).not.toBeNull();
+    const a = w().anomaly('an-a')!;
+    a.def = { ...a.def, identity: 'object-3' };
+    const name = a.designation;
+    w().logbook.link('an-a', w().logbook.entryOf('an-b')!.id);
+    l.op({ type: 'edit', edit: { kind: 'resize', id: 'an-a', size: 30, radius: 30 } });
+    expect(ofA()).toHaveLength(0);
+    expect(w().discoveries.filter((d) => d.anomalyId === 'an-a')).toHaveLength(0);
+    expect(w().anomaly('an-a')!.evidence).toEqual({});
+    expect(w().anomaly('an-a')!.def.identity).toBeUndefined();
+    expect(w().anomaly('an-a')!.designation).toBe(name);
+    expect(w().logbook.entryOf('an-a')!.anomalyIds).toEqual(['an-a']);
+    expect(w().logbook.entryOf('an-b')!.anomalyIds).toEqual(['an-b']);
+    expect(w().unit('wf-1')!.order).toBeNull();
+    expect(ofB()).toHaveLength(bBefore);
+    expect(l.sent.some((m) => m.kind === 'labForget' && m.anomalyId === 'an-a')).toBe(true);
+    l.op({ type: 'edit', edit: { kind: 'resize', id: 'an-a', size: -1, radius: 30 } });
+    expect(l.sent.some((m) => m.kind === 'commandResult' && !m.ok && m.error?.includes('above 0'))).toBe(true);
+  });
+});

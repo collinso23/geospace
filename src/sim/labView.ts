@@ -70,6 +70,8 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       const w = host.world();
       const refused = applyEdit(w, op.edit);
       if (refused) host.send({ kind: 'commandResult', ok: false, error: `lab: ${refused}` });
+      // A sighting changed in itself is no longer what was measured: the client forgets its readings too.
+      else if (op.edit.kind === 'resize') host.send({ kind: 'labForget', anomalyId: op.edit.id });
       for (const m of w.drainOutbox()) host.send(m);
       host.snapshot();
       return;
@@ -151,6 +153,8 @@ function applyEdit(w: World, e: LabEdit): string | null {
       w.labSetClock(e.id, e.seconds);
       return null;
     case 'resize':
+      if (!w.anomaly(e.id)) return `${e.id} is not a sighting in this world`;
+      if (!(e.size > 0 && e.radius > 0 && Number.isFinite(e.size) && Number.isFinite(e.radius))) return 'a size needs a number above 0';
       w.labResize(e.id, e.size, e.radius);
       return null;
     case 'clear':
