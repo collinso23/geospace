@@ -77,8 +77,10 @@ The command log, together with the seed, is the save.
 
 ## The force lab (dev server only)
 
-`{ kind: 'lab', op }` asks the host to load a scenario, change the laws, step, or report the
-truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
+`{ kind: 'lab', op }` asks the host to load a scenario, change the laws, step, edit the running
+world (`edit`: add, remove, set a velocity, resize, clear; the clock runs on), give the world as
+it stands as a scenario (`{ kind: 'labScenario', purpose, scenario }`, for Undo and Save as), or
+report the truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
 paths), or one sighting's hidden truth (`{ kind: 'labTruth', anomalyId, truth }`: what perfect
 instruments would record now, graded by the game's own bars, and what the rules would make of
 it; the lab shows it marked as hidden truth, never as a discovery). The host answers only on the dev server (`import.meta.env.DEV`), and a built game

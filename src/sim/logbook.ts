@@ -50,6 +50,11 @@ export class Logbook {
     return this.add(anomalyId);
   }
 
+  /** The force lab took a sighting out of the world: it leaves the logbook too (an entry left empty is gone). */
+  remove(anomalyId: string): void {
+    this.detach(anomalyId);
+  }
+
   private detach(anomalyId: string): void {
     const from = this.entryOf(anomalyId);
     if (!from) return;

@@ -191,16 +191,7 @@ export class World {
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
     this.laws = sector.laws ?? NO_GRAVITY;
-    this.units = sector.units.map((u) => ({
-      id: u.id,
-      kind: u.kind,
-      name: u.name,
-      pos: [...u.pos] as Vec3,
-      vel: [...(u.vel ?? [0, 0, 0])] as Vec3,
-      forward: [0, 0, 1] as Vec3,
-      order: null,
-      ...(u.kind === 'anchor' || u.kind === 'tender' ? { charge: 1 } : {}),
-    }));
+    this.units = sector.units.map((u) => this.makeUnit(u));
     this.anomalies = sector.anomalies.map((def) => this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3));
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.source = sector.life ? new SightingSource(seed, sector.life.catalog) : null;
@@ -209,6 +200,20 @@ export class World {
       for (let i = 0; i < sector.life.startAlive; i++) this.spawn(1 - 0.2 * i);
       this.nextSpawnTick = this.gapTicks();
     }
+  }
+
+  /** A ship as the sector places it: at rest unless given a velocity, no orders, full charge. */
+  private makeUnit(u: SectorDef['units'][number]): Unit {
+    return {
+      id: u.id,
+      kind: u.kind,
+      name: u.name,
+      pos: [...u.pos] as Vec3,
+      vel: [...(u.vel ?? [0, 0, 0])] as Vec3,
+      forward: [0, 0, 1] as Vec3,
+      order: null,
+      ...(u.kind === 'anchor' || u.kind === 'tender' ? { charge: 1 } : {}),
+    };
   }
 
   private runtime(def: AnomalyDef, life: number, vel: Vec3): AnomalyRuntime {
@@ -1501,6 +1506,64 @@ export class World {
       tick: this.tick,
       commandLog: this.commandLog.map((c) => ({ tick: c.tick, command: c.command })),
     };
+  }
+
+  // ------------------------------------------------------------------ the force lab (dev only)
+  // These change the world outside the command log, so a world edited this way is never saved or
+  // replayed: only the dev server's force lab calls them (sim/labView.ts). The clock runs on.
+
+  /** Lab: a sighting placed by hand, found at once (a lab sector finds everything). */
+  labAddSighting(def: AnomalyDef): void {
+    const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
+    this.anomalies.push(an);
+    if (this.sector.revealAll) this.found(an, null);
+  }
+
+  /** Lab: a ship placed by hand, without orders. */
+  labAddShip(ship: SectorDef['units'][number]): void {
+    this.units.push(this.makeUnit(ship));
+  }
+
+  /**
+   * Lab: take bodies out of the world. A sighting leaves the logbook too. Any ship working a
+   * sighting taken out, or tied to a ship taken out (following it, its pair partner, a Tender's
+   * narrow beam on it), is released.
+   */
+  labRemove(ids: readonly string[]): void {
+    const gone = new Set(ids);
+    for (const id of gone) {
+      const i = this.anomalies.findIndex((a) => a.def.id === id);
+      if (i >= 0) {
+        this.anomalies.splice(i, 1);
+        this.logbook.remove(id);
+      }
+      const j = this.units.findIndex((u) => u.id === id);
+      if (j >= 0) this.units.splice(j, 1);
+    }
+    for (const u of this.units) {
+      const o = u.order;
+      if (o && ((o.type !== 'move' && o.type !== 'follow' && gone.has(o.anomalyId)) || (o.type === 'follow' && gone.has(o.targetId)) || (o.type === 'pair' && gone.has(o.partnerId)))) u.order = null;
+      if (u.beam?.targetId && gone.has(u.beam.targetId)) u.beam = { mode: u.beam.mode };
+    }
+  }
+
+  /** Lab: set how a sighting or a ship is moving. */
+  labSetVelocity(id: string, vel: Vec3): void {
+    const b = this.anomaly(id) ?? this.unit(id);
+    if (b) b.vel = [...vel] as Vec3;
+  }
+
+  /** Lab: a sighting's hidden size and apparent radius. What it weighs follows: mass scale × size³ × its motion energy. */
+  labResize(id: string, size: number, radius: number): void {
+    const an = this.anomaly(id);
+    if (!an) return;
+    an.def = { ...an.def, size, radius };
+    an.mass = anomalyMass(an.model.energy(), size, this.laws);
+  }
+
+  /** Lab: take every sighting and ship out of the world. */
+  labClear(): void {
+    this.labRemove([...this.anomalies.map((a) => a.def.id), ...this.units.map((u) => u.id)]);
   }
 
   /** Fingerprint of the honest record — identical runs produce identical hashes. */

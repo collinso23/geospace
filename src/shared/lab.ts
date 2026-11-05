@@ -87,7 +87,23 @@ export type LabOp =
    */
   | { type: 'state'; field?: { center: Vec3; half: number; n: number; axes?: [Vec3, Vec3] }; paths?: number }
   /** Ask for one sighting's hidden truth (answered with `labTruth`). */
-  | { type: 'truth'; anomalyId: string };
+  | { type: 'truth'; anomalyId: string }
+  /** Change the running world (the clock runs on). */
+  | { type: 'edit'; edit: LabEdit }
+  /** Ask for the world as it stands, as a scenario (answered with `labScenario`): for Undo, or to save. */
+  | { type: 'scenario'; purpose: 'undo' | 'save' };
+
+/** A force-lab edit to the running world (dev only). */
+export type LabEdit =
+  /** Bodies placed by hand (sightings are found at once). */
+  | { kind: 'add'; sightings?: Scenario['anomalies']; ships?: Scenario['units'] }
+  /** Take bodies out; ships working with them are released. */
+  | { kind: 'remove'; ids: string[] }
+  | { kind: 'velocity'; id: string; vel: Vec3 }
+  /** A sighting's hidden size and apparent radius (what it weighs follows). */
+  | { kind: 'resize'; id: string; size: number; radius: number }
+  /** Take every sighting and ship out. */
+  | { kind: 'clear' };
 
 /**
  * The force lab's hidden truth about one sighting (dev only): what perfect instruments would record
@@ -120,6 +136,9 @@ export interface LabBody {
   kind: string;
   label: string;
   generator?: string;
+  /** A sighting's numbers and hidden size (what the lab's Weight and Save work from). */
+  params?: Record<string, number>;
+  size?: number;
   mass: number;
   radius: number;
   pos: Vec3;

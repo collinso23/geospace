@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CATALOG_P2 } from '../../content/catalog';
-import { LAB_SPEEDS, type LabBody, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
+import { LAB_SPEEDS, type LabBody, type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { cross3, sub3 } from '../../sim/math/vec';
@@ -79,7 +79,7 @@ export function startLab(deps: LabDeps): void {
   row(tourBtn, frameBtn, bodiesBtn);
 
   const pick = tip(el('select'), 'The scenarios in lab/scenarios');
-  const loadBtn = button('Load', 'Load this scenario (Undo goes back to the world before)');
+  const loadBtn = button('Load', 'Load this scenario: a new world (Undo goes back to the world before)');
   row(el('label', '', 'Scenario'), pick, loadBtn);
   const note = el('div', 'lab-note');
   body.append(note);
@@ -239,15 +239,25 @@ export function startLab(deps: LabDeps): void {
     if (select && names.includes(select)) pick.value = select;
     return names;
   };
-  // Undo: the world as it stood before each edit or load, newest last.
+  // Undo: the world as it stood before each edit or load, newest last. The host builds it; its ops
+  // run in order, so a snapshot asked for just before an edit is the world before that edit.
   const history: Scenario[] = [];
   const remember = () => {
-    const s = now();
-    if (!s) return;
+    if (current) lab({ type: 'scenario', purpose: 'undo' });
+  };
+  let saving: ((s: Scenario) => void) | null = null;
+  deps.onMessage((m) => {
+    if (m.kind !== 'labScenario') return;
+    const s: Scenario = { ...m.scenario, name: current?.name ?? m.scenario.name, ...(current?.note ? { note: current.note } : {}) };
+    if (m.purpose === 'save') {
+      saving?.(s);
+      saving = null;
+      return;
+    }
     history.push(s);
     if (history.length > HISTORY) history.shift();
     undoBtn.disabled = false;
-  };
+  });
   undoBtn.disabled = true;
   const load = (s: Scenario) => {
     current = JSON.parse(JSON.stringify(s)) as Scenario;
@@ -264,27 +274,18 @@ export function startLab(deps: LabDeps): void {
     load((await (await fetch(`${API}/${name}`)).json()) as Scenario);
     await done;
   };
-  /** The scenario as things stand now: every body where it is, moving as it is, under the laws set. */
-  const now = (): Scenario | null => {
-    if (!current) return null;
-    const at = new Map((latest?.bodies ?? []).map((b) => [b.id, b]));
-    const round = (v: Vec3) => v.map((x) => Math.round(x * 1000) / 1000) as Vec3;
-    return {
-      ...current,
-      laws: { ...laws },
-      anomalies: current.anomalies.map((a) => (at.has(a.id) ? { ...a, pos: round(at.get(a.id)!.pos), vel: round(at.get(a.id)!.vel) } : a)),
-      units: current.units.map((u) => (at.has(u.id) ? { ...u, pos: round(at.get(u.id)!.pos), vel: round(at.get(u.id)!.vel) } : u)),
-      // Things as they stand: the scenario's orders and checks belong to its start, not to now.
-      commands: undefined,
-      expect: undefined,
-      ticks: 300,
-    };
-  };
+  /** The world as it stands, from the host. */
+  const asItStands = () =>
+    new Promise<Scenario>((resolve) => {
+      saving = resolve;
+      lab({ type: 'scenario', purpose: 'save' });
+    });
   loadBtn.onclick = () => void fetchAndLoad(pick.value, true);
   saveBtn.onclick = async () => {
-    const s = now();
     const name = nameIn.value.trim();
-    if (!s || !name) return hud.toast('Give the scenario a name to save it as.', 'error');
+    if (!current || !name) return hud.toast('Give the scenario a name to save it as.', 'error');
+    // Things as they stand: a scenario's own orders and checks belong to its start, not to now.
+    const s: Scenario = { ...(await asItStands()), ticks: 300 };
     const r = await fetch(`${API}/${encodeURIComponent(name)}`, { method: 'POST', body: JSON.stringify({ ...s, name }) });
     const out = (await r.json()) as { ok?: boolean; error?: string };
     if (!r.ok) return hud.toast(`Not saved: ${out.error ?? r.status}`, 'error');
@@ -301,58 +302,54 @@ export function startLab(deps: LabDeps): void {
   step1.onclick = () => lab({ type: 'step', ticks: 1 });
   step10.onclick = () => lab({ type: 'step', ticks: 10 });
 
-  // ---- editing: each edit rebuilds the world from the scenario as things stand
-  const reload = (edit: (s: Scenario) => void) => {
-    const s = now();
-    if (!s) return;
+  // ---- editing: each edit changes the running world and the clock runs on (Undo keeps the world
+  // as it stood before each one)
+  const edit = (e: LabEdit) => {
+    if (!current) return;
     remember();
-    edit(s);
-    load(s);
+    lab({ type: 'edit', edit: e });
   };
+  /** Undo rebuilds the world as it stood; the camera stays where it is. */
+  let keepCamera: { target: THREE.Vector3; distance: number; yaw: number; pitch: number } | null = null;
   undoBtn.onclick = () => {
     const s = history.pop();
     undoBtn.disabled = history.length === 0;
     if (!s) return hud.toast('Nothing to undo.', 'error');
+    const r = view.rig;
+    keepCamera = { target: r.target.clone(), distance: r.distance, yaw: r.yaw, pitch: r.pitch };
     load(s);
   };
+  store.on((e) => {
+    if (e.type !== 'resync' || !keepCamera) return;
+    view.rig.set(keepCamera.target, keepCamera.distance, keepCamera.yaw, keepCamera.pitch);
+    keepCamera = null;
+  });
+  /** Bodies as the lab's truth has them now. */
+  const anomaliesNow = () => (latest?.bodies ?? []).filter((b) => b.kind === 'anomaly');
+  const shipsNow = () => (latest?.bodies ?? []).filter((b) => b.kind !== 'anomaly');
   scatterBtn.onclick = () => {
     const count = Math.round(Number(scN.value));
     const lightest = Number(scLo.value), heaviest = Number(scHi.value);
     if (!(count >= 1 && lightest > 0 && heaviest >= lightest)) return hud.toast('Scatter needs a count of at least 1 and a weight range from a lightest above 0 to a heaviest no lighter.', 'error');
-    let added = 0;
-    reload((s) => {
-      const out = scatter({
-        count, lightest, heaviest, seed: scSeed.value.trim() || 'scatter-1', drift: scDrift.checked,
-        sectorRadius: s.radius ?? 1400,
-        ships: s.units.map((u) => u.pos),
-        taken: s.anomalies.map((a) => ({ pos: a.pos, radius: a.radius })),
-        ids: new Set([...s.anomalies, ...s.units].map((b) => b.id)),
-      });
-      added = out.length;
-      s.anomalies.push(...out);
+    const out = scatter({
+      count, lightest, heaviest, seed: scSeed.value.trim() || 'scatter-1', drift: scDrift.checked,
+      sectorRadius: current?.radius ?? 1400,
+      ships: shipsNow().map((u) => u.pos),
+      taken: anomaliesNow().map((a) => ({ pos: a.pos, radius: a.radius })),
+      ids: new Set((latest?.bodies ?? []).map((b) => b.id)),
     });
+    if (out.length) edit({ kind: 'add', sightings: out });
+    const added = out.length;
     if (added < count) hud.toast(`Room for only ${added} of ${count}: the sector is crowded.`, 'error');
   };
-  clearBtn.onclick = () =>
-    reload((s) => {
-      s.anomalies = [];
-      s.units = [];
-    });
-  /** An id no body in the scenario has yet. */
-  const freshId = (s: Scenario, prefix: string) => {
+  clearBtn.onclick = () => edit({ kind: 'clear' });
+  /** An id no body in the world has yet. */
+  const freshId = (prefix: string) => {
+    const taken = new Set((latest?.bodies ?? []).map((b) => b.id));
     let id = '';
     do id = `${prefix}${++counter}`;
-    while ([...s.anomalies, ...s.units].some((b) => b.id === id));
+    while (taken.has(id));
     return id;
-  };
-  /** An edit, then select the body it names once the rebuilt world has arrived. */
-  const reloadAndSelect = async (edit: (s: Scenario) => string) => {
-    if (!current) return;
-    let id = '';
-    const done = resynced();
-    reload((s) => (id = edit(s)));
-    await done;
-    select(id);
   };
   addBtn.onclick = () => {
     const t = view.rig.target;
@@ -361,20 +358,22 @@ export function startLab(deps: LabDeps): void {
     controls.aimPoint({
       from: [t.x, t.y, t.z],
       label: `Place ${entry ? entry.generator : v.slice(1).replace(/_/g, ' ')}`,
-      onPick: (pos) =>
-        void reloadAndSelect((s) => {
-          if (entry) {
-            const id = freshId(s, 'an-l');
-            s.anomalies.push({ id, generator: entry.generator, params: { ...entry.params }, radius: entry.radius, pos });
-            return id;
-          }
-          // Clear of every ship already there (never stacked on one).
-          const at: Vec3 = [...pos];
-          while (s.units.some((u) => Math.hypot(u.pos[0] - at[0], u.pos[1] - at[1], u.pos[2] - at[2]) < 25)) at[2] += 25;
-          const id = freshId(s, 'u-l');
-          s.units.push({ id, kind: v.slice(1) as UnitKind, pos: at });
-          return id;
-        }),
+      onPick: (pos) => {
+        if (entry) {
+          const id = freshId('an-l');
+          edit({ kind: 'add', sightings: [{ id, generator: entry.generator, params: { ...entry.params }, radius: entry.radius, pos }] });
+          controls.select([]);
+          controls.selectAnomaly(id);
+          return;
+        }
+        // Clear of every ship already there (never stacked on one).
+        const at: Vec3 = [...pos];
+        while (shipsNow().some((u) => Math.hypot(u.pos[0] - at[0], u.pos[1] - at[1], u.pos[2] - at[2]) < 25)) at[2] += 25;
+        const id = freshId('u-l');
+        edit({ kind: 'add', ships: [{ id, kind: v.slice(1) as UnitKind, pos: at }] });
+        controls.selectAnomaly(null);
+        controls.select([id]);
+      },
     });
   };
   /** The selected anomaly, as the lab's truth has it now. */
@@ -391,50 +390,39 @@ export function startLab(deps: LabDeps): void {
         const d: Vec3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
         const l = len(d);
         if (l < 0.5) return hud.toast('Aim away from it to give it a direction.', 'error');
-        const vel = d.map((x) => Math.round((x / l) * speed * 1000) / 1000) as Vec3;
-        reload((s) => {
-          for (const x of s.anomalies) if (x.id === a.id) x.vel = vel;
-        });
+        edit({ kind: 'velocity', id: a.id, vel: d.map((x) => Math.round((x / l) * speed * 1000) / 1000) as Vec3 });
       },
     });
   };
-  /** The selected anomaly as the scenario has it (its size and radius), for the weight slider. */
-  const scenarioAnomaly = () => {
-    const a = selectedAnomaly();
-    return a ? (current?.anomalies.find((x) => x.id === a.id) ?? null) : null;
-  };
+  /** What a sighting weighs against its kind at catalogue size, from the lab's truth. */
+  const factorOf = (b: LabBody | null): number | null =>
+    b?.generator && b.params ? weightFactor({ generator: b.generator, params: b.params, radius: b.radius, size: b.size }) : null;
   const showWeight = (factor: number | null, mass?: number) => {
     wIn.disabled = factor === null;
     wShow.textContent = factor === null ? 'select an anomaly' : `×${fmt(factor, factor < 1 ? 2 : 1)}${mass !== undefined ? ` · ${fmt(mass)}` : ''}`;
   };
   wIn.addEventListener('input', () => {
-    const a = scenarioAnomaly();
     const b = selectedAnomaly();
-    if (!a || !b) return;
+    const was = factorOf(b);
+    if (!b || was === null) return;
     weighing = true;
     // Exact: what it weighs goes as its size cubed.
     const factor = 10 ** Number(wIn.value);
-    showWeight(factor, (b.mass * factor) / weightFactor(a));
+    showWeight(factor, (b.mass * factor) / was);
   });
   wIn.addEventListener('change', () => {
-    const a = scenarioAnomaly();
+    const b = selectedAnomaly();
+    const was = factorOf(b);
     weighing = false;
-    if (!a) return;
-    const k = Math.cbrt(10 ** Number(wIn.value) / weightFactor(a));
-    reload((s) => {
-      for (const x of s.anomalies)
-        if (x.id === a.id) {
-          x.size = Math.round((x.size ?? x.radius) * k * 1000) / 1000;
-          x.radius = Math.round(x.radius * k * 1000) / 1000;
-        }
-    });
+    if (!b || was === null) return;
+    const k = Math.cbrt(10 ** Number(wIn.value) / was);
+    const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    edit({ kind: 'resize', id: b.id, size: r3((b.size ?? b.radius) * k), radius: r3(b.radius * k) });
   });
   stopBtn.onclick = () => {
     const a = selectedAnomaly();
     if (!a) return hud.toast('Select an anomaly to stop.', 'error');
-    reload((s) => {
-      for (const x of s.anomalies) if (x.id === a.id) x.vel = [0, 0, 0];
-    });
+    edit({ kind: 'velocity', id: a.id, vel: [0, 0, 0] });
   };
   /** The selected body, if it is in this world (a selection can outlive a reload). */
   const selected = (): string | null => {
@@ -453,10 +441,7 @@ export function startLab(deps: LabDeps): void {
   removeBtn.onclick = () => {
     const ids = new Set([...controls.selection, ...(controls.selectedAnomaly ? [controls.selectedAnomaly] : [])]);
     if (!ids.size) return hud.toast('Select a ship or an anomaly first.', 'error');
-    reload((s) => {
-      s.anomalies = s.anomalies.filter((a) => !ids.has(a.id));
-      s.units = s.units.filter((u) => !ids.has(u.id));
-    });
+    edit({ kind: 'remove', ids: [...ids] });
   };
   orbitBtn.onclick = () => {
     const id = selected();
@@ -474,9 +459,7 @@ export function startLab(deps: LabDeps): void {
     if (a < 0.05 * d) return hud.toast('From here it lies straight along the way that plane faces: turn the camera, or choose the other plane.', 'error');
     const speed = Math.sqrt((latest.laws.G * (heavy.mass + b.mass)) / Math.max(d, 1e-6));
     const vel = [0, 1, 2].map((k) => Math.round((heavy.vel[k] + (across[k] / a) * speed) * 1000) / 1000) as Vec3;
-    reload((s) => {
-      for (const x of [...s.anomalies, ...s.units]) if (x.id === id) x.vel = vel;
-    });
+    edit({ kind: 'velocity', id: b.id, vel });
   };
 
   // ---- the Bodies panel: every body, a click to select and focus
@@ -568,13 +551,12 @@ export function startLab(deps: LabDeps): void {
     field.setField(m.state.field);
     field.setPaths(m.state.paths);
     for (const [s, b] of fast) b.classList.toggle('on', store.speed === s);
-    const sa = scenarioAnomaly();
+    const factor = factorOf(selectedAnomaly());
     if (!weighing) {
-      const factor = sa ? weightFactor(sa) : null;
       if (factor !== null) wIn.value = String(Math.log10(factor));
       showWeight(factor, selectedAnomaly()?.mass);
     }
-    readout.textContent = [pace(m.state.tick), describe(m.state, selected(), sa ? weightFactor(sa) : undefined)].filter(Boolean).join('\n');
+    readout.textContent = [pace(m.state.tick), describe(m.state, selected(), factor ?? undefined)].filter(Boolean).join('\n');
   });
   setInterval(() => {
     const focus = latest?.bodies.find((b) => b.id === selected())?.pos;

@@ -1,7 +1,8 @@
 import type { Scenario, ScenarioLaws } from '../shared/lab';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import type { Laws } from './physics';
-import type { SectorDef } from './world';
+import type { Vec3 } from '../shared/protocol';
+import type { SectorDef, World } from './world';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity });
 export const scenarioLaws = (l: Laws): ScenarioLaws => ({ G: l.G, massScale: l.massScale, c: Number.isFinite(l.c) ? l.c : null });
@@ -15,6 +16,54 @@ const UNIT_NAMES: Record<string, string> = {
   gravimeter: 'Gravimeter',
 };
 
+/** A scenario's sighting as the world defines it. */
+export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
+  return {
+    id: a.id,
+    generator: a.generator as GeneratorId,
+    params: { ...a.params },
+    pos: a.pos,
+    radius: a.radius,
+    ...(a.size !== undefined ? { size: a.size } : {}),
+    ...(a.vel ? { vel: a.vel } : {}),
+    ...(a.phase !== undefined ? { phase: a.phase } : {}),
+    ...(a.life !== undefined ? { life: a.life } : {}),
+  };
+}
+
+/** A scenario's ship as the sector places it (named after its class unless it has a name). */
+export function shipDef(u: Scenario['units'][number]): SectorDef['units'][number] {
+  return { id: u.id, kind: u.kind, name: u.name ?? UNIT_NAMES[u.kind] ?? u.kind, pos: u.pos, ...(u.vel ? { vel: u.vel } : {}) };
+}
+
+/**
+ * The force-lab world as it stands, as a scenario a new world can start from (dev only: the lab's
+ * Undo and Save as): every body where it is and moving as it is, under the laws as they are, with
+ * the world's own seed (so every sighting keeps its orientation, whatever the file is called).
+ */
+export function scenarioFromWorld(w: World): Scenario {
+  return {
+    name: w.sector.id.replace(/^lab-/, ''),
+    seed: w.seed,
+    laws: scenarioLaws(w.laws),
+    radius: w.sector.radius,
+    anomalies: w.anomalies
+      .filter((a) => !a.faded)
+      .map((an) => ({
+        id: an.def.id,
+        generator: an.def.generator,
+        params: { ...an.def.params },
+        radius: an.def.radius,
+        ...(an.def.size !== undefined ? { size: an.def.size } : {}),
+        pos: [...an.pos] as Vec3,
+        vel: [...an.vel] as Vec3,
+        ...(an.def.phase !== undefined ? { phase: an.def.phase } : {}),
+        ...(Number.isFinite(an.life) ? { life: an.life } : {}),
+      })),
+    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3 })),
+  };
+}
+
 /** A scenario as a sector: hand-placed, every sighting found from the start, its own laws. */
 export function scenarioSector(s: Scenario): SectorDef {
   return {
@@ -22,20 +71,8 @@ export function scenarioSector(s: Scenario): SectorDef {
     name: `Force lab · ${s.name}`,
     seed: s.seed ?? 'lab-' + s.name,
     radius: s.radius ?? 1400,
-    units: s.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name ?? UNIT_NAMES[u.kind] ?? u.kind, pos: u.pos, ...(u.vel ? { vel: u.vel } : {}) })),
-    anomalies: s.anomalies.map(
-      (a): AnomalyDef => ({
-        id: a.id,
-        generator: a.generator as GeneratorId,
-        params: { ...a.params },
-        pos: a.pos,
-        radius: a.radius,
-        ...(a.size !== undefined ? { size: a.size } : {}),
-        ...(a.vel ? { vel: a.vel } : {}),
-        ...(a.phase !== undefined ? { phase: a.phase } : {}),
-        ...(a.life !== undefined ? { life: a.life } : {}),
-      }),
-    ),
+    units: s.units.map(shipDef),
+    anomalies: s.anomalies.map(sightingDef),
     landmarks: [],
     laws: lawsOf(s.laws),
     revealAll: true,

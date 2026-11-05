@@ -54,8 +54,10 @@ groups. Your own world (without `?lab`) is untouched.
   same seed always gives the same scatter, and asking for more keeps the first ones. **Clear**
   first to start empty; **Save as** keeps a scatter you like as a scenario (and a test).
 - **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,
-  up to 20 steps. **Clear** removes every anomaly and ship (and can be undone). The law sliders
-  act live and are not edits, so Undo leaves them as they are.
+  up to 20 steps; it rebuilds that world, so ships' orders and charges and the readings made since
+  aren't kept, and the camera stays where it is. **Clear** takes every anomaly and ship out of the
+  running world (and can be undone). The law sliders act live and are not edits, so Undo leaves
+  them as they are.
 - **Orbit the heaviest:** puts the selected body on a circular orbit about the heaviest other
   body (a circle relative to it, from both their masses), in the plane chosen under **Plane**
   (flat, or upright and facing the camera). A body off that plane circles in a tilted one
@@ -83,8 +85,11 @@ groups. Your own world (without `?lab`) is untouched.
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on).
 
-Editing (place, remove, push, stop, orbit, clear) rebuilds the world from things as they stand,
-so the clock restarts; the camera stays where it is. Loading a scenario frames it.
+Edits (place, remove, push, stop, weight, orbit, scatter, clear) change the running world: the
+clock runs on, ships keep their orders and charges, sightings keep their clocks and their place in
+their own motion, and readings and discoveries stay. Removing a body releases any ship working
+with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays
+where it is. Only **Load** starts a new world, and it frames the scenario.
 
 ## The Bodies panel
 

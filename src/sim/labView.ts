@@ -1,8 +1,8 @@
-import type { LabBody, LabOp, LabState } from '../shared/lab';
+import type { LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, type Body } from './physics';
 import { labTruth } from './labTruth';
-import { lawsOf, scenarioLaws, scenarioSector } from './scenario';
+import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
 import { UNIT_STATS } from './units';
 import { World } from './world';
 
@@ -54,6 +54,45 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'truth':
       host.send({ kind: 'labTruth', anomalyId: op.anomalyId, truth: labTruth(host.world(), op.anomalyId) });
       return;
+    case 'edit': {
+      const w = host.world();
+      const refused = applyEdit(w, op.edit);
+      if (refused) host.send({ kind: 'commandResult', ok: false, error: `lab: ${refused}` });
+      for (const m of w.drainOutbox()) host.send(m);
+      host.snapshot();
+      return;
+    }
+    case 'scenario':
+      host.send({ kind: 'labScenario', purpose: op.purpose, scenario: scenarioFromWorld(host.world()) });
+      return;
+  }
+}
+
+/** One edit to the running lab world; a reason if it was refused (an id already taken). */
+function applyEdit(w: World, e: LabEdit): string | null {
+  switch (e.kind) {
+    case 'add': {
+      const taken = new Set([...w.anomalies.map((a) => a.def.id), ...w.units.map((u) => u.id)]);
+      for (const b of [...(e.sightings ?? []), ...(e.ships ?? [])]) {
+        if (taken.has(b.id)) return `${b.id} is already in this world`;
+        taken.add(b.id);
+      }
+      for (const a of e.sightings ?? []) w.labAddSighting(sightingDef(a));
+      for (const u of e.ships ?? []) w.labAddShip(shipDef(u));
+      return null;
+    }
+    case 'remove':
+      w.labRemove(e.ids);
+      return null;
+    case 'velocity':
+      w.labSetVelocity(e.id, e.vel);
+      return null;
+    case 'resize':
+      w.labResize(e.id, e.size, e.radius);
+      return null;
+    case 'clear':
+      w.labClear();
+      return null;
   }
 }
 
@@ -68,7 +107,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       id: b.id,
       kind: an ? 'anomaly' : u!.kind,
       label: an ? an.designation : u!.name,
-      ...(an ? { generator: an.def.generator } : {}),
+      ...(an ? { generator: an.def.generator, params: { ...an.def.params }, size: an.def.size ?? an.def.radius } : {}),
       mass: b.mass,
       radius: b.radius,
       pos: b.pos,
