@@ -63,6 +63,11 @@ emergent rules of anomalies before more game work.
 - **Follow-ups (2026-11-05):** Orbit flat / Orbit upright replace the Orbit plane dropdown
   (anomalies only); spheres round any bodies ticked in the Bodies panel, with a same-scale
   option; tips on every checkbox's words and every row's name (a620b2d, c3a02a7, ab713af).
+- **The force lab, round four (2026-11-05, no rules change):** three panels (Force lab, a new
+  Selected, Bodies); sections that fold in the panel framework, for any panel; 16× and 32× in the
+  top bar; a sighting's exact place, velocity and clock, its motion rates (with exact saves) and
+  its kind can be changed, and a change clears what was learned about it (6c52d8e to d69f025).
+  See *Force lab, round four* and [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md).
 
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
 stay, plus the new lab tools. Lifetimes are unchanged. Still open: whether the
@@ -127,17 +132,22 @@ decided).
 13. ~~**The force lab, round three**~~ (2026-11-04, no rules change), planned in
     [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md). Done: 984f64e, 7bd257c, 9afbdd5, c7b2e18,
     a72ba41, d9c4e98, 74dd112.
-14. **Lab work on the emergent ruleset** for anomalies and how they interact (the operator's
+14. ~~**The force lab, round four**~~ (2026-11-05, no rules change), planned in
+    [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md). Done: 6c52d8e, c6882d9, f124e17, 22e4b76,
+    c26bff2, 13ae2f8, fe4cbc7, d69f025.
+15. **Lab work on the emergent ruleset** for anomalies and how they interact (the operator's
     focus now), then the playtest on a fresh world: the survey, the Anchors, quick scans.
-15. **End-of-Part-2 playtest.**
-16. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
+16. **End-of-Part-2 playtest.**
+17. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
    compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Now: [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md), from `13-ack-14-fine-purrfect-gem.md`: the
+- Now: [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md), from `yes-both-and-please-wiggly-turtle.md`:
+  the force lab, round four (three panels, foldable sections, new anomaly edits).
+- Done: [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md), from `13-ack-14-fine-purrfect-gem.md`: the
   force lab, round three (live edits, exact saves, spawning, truth holograms, gravity spheres).
 - Done: [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md), from `happy-doodling-token.md`: the force
   lab, round two, and the wheel.
@@ -159,7 +169,7 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the lab's round-three follow-ups (ab713af); quick scans
+- **Game repo:** committed through the lab's round four (d69f025); quick scans
   (50180f0, v23) are the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 23 (22 if quick scans are reverted); earlier saves
   don't load. Every commit that
@@ -491,10 +501,44 @@ The operator's checks of the round-two lab, and what was decided ([GAME_01_LAB3_
 | Several gravity spheres (follow-up) | A **Sphere** tick per row in the Bodies panel, besides the selected body; **same scale** so lengths compare between spheres. |
 | What each control does (follow-up) | Every control had a tip, but only on itself (a checkbox's small square). **Now** a checkbox's words show its tip and tick it, and every row's name has a tip. |
 
+## Force lab, round four (2026-11-05)
+
+The operator found the Force lab panel crowded, mixing controls for one body, controls for the
+whole sim, and information. **Built** as agreed below, no rules change (6c52d8e to d69f025; see
+[GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md) › *Progress*).
+
+**The mockup:** [GAME_01_LAB4_MOCKUP.html](GAME_01_LAB4_MOCKUP.html) (open it on the dev server at
+`/design/GAME_01_LAB4_MOCKUP.html`). Its first part is the approved layout, kept as it was shown
+("perfect", the operator, 2026-11-05). Below it, the Selected panel with the new anomaly edits
+discussed since. The panel shown as World is called Force lab in the game.
+
+| Topic | Agreed |
+|---|---|
+| Panels | Three: **Force lab** (the whole sim; shown as "World" in the mockup, but the game already has a World window, so it keeps its name and its saved place; in foldable sections: Status, Scenario, Time, Laws, Add, View), **Selected** (new: an inspector following the selection, its numbers above its controls), **Bodies** (as now). One body's numbers sit with its controls, since you read them while changing them. |
+| Foldable sections | **An inherited feature of the panel framework** (`ui/framework/`), not lab code: any panel or window, new or existing, can be given sections that fold, and each remembers its folds. The lab's three panels use it first; existing panels take it up when next worked on (candidates: the Anomaly panel, Fleet, the How to play window). In World, Laws starts folded, and Scatter's fields fold behind **Scatter…**. |
+| Where things go | Place and Scatter in World › Add (they need no selection). View (gravity view, free-fall paths, hidden truth) is a World section: it changes only what's drawn. 16× and 32× join the top bar's speed buttons in the lab. The "Dev only" note moves to World's title tip. |
+| Selection | Several ships selected: Selected shows the first with a count ("1 of 3"); Remove still acts on all. A ship selected: the anomaly-only controls give way to a note saying why. |
+| Default places | World on the left (where Force lab is now), Selected on the right under the sighting panel, Bodies beside it. |
+| Size | **Weight becomes Size**, with the weight it gives beside it (weight = mass scale × size³ × motion energy). Weight is never set on its own: it stays derived (pillar 4). |
+| New anomaly edits | **Motion rates per kind** (4D shapes: two spin rates; Lorenz-96: forcing F; tori: two rates and the faint direction; loop: its period), each with the catalogue's natural range marked, keeping its place in its motion. **Exact position and velocity** as numbers. **Its clock** (lasts forever, or minutes left). The Lorenz-96 dimension (N) is not a slider: N=5 and N=6 are different catalogue objects (use Change kind). |
+| Change kind | **In.** A Kind menu in Selected turns the sighting into another catalogue object, keeping its place, velocity and name: for comparing kinds in exactly the same setup, a tool for testing the engine's emergent behaviour. It **keeps the size** (the operator's call: it shows how sizes and kinds set the derived weight), so the weight follows the new kind's motion. Readings are cleared. |
+| Rate sliders | About ×0.2 to ×4 of the catalogue value (the faint direction 0 to 1), the natural range shaded, capped where the sim's 0.1 s step stops being accurate (tested). |
+| Exact saves | Undo and Save as store an edited sighting's motion state directly (replaying its motion with new rates would rewrite its past). |
+| A standing rule | Once built, `CLAUDE.md`'s interface standards gain one line: a panel with sections uses the framework's folding. |
+| Dropped from this round | **Another sighting of the same object** (the spawner already repeats objects once all 9 have appeared) and **a fresh orientation** (each sighting already gets its own). |
+| Stale readings | **Agreed:** changing a sighting's size, rates or kind clears what was learned about it (its logbook entry). The devil's-advocate case is recorded under *Open*, for later. |
+
 ## Open — must be decided together
 
-- Nothing open. The interlude-playtest questions were settled on 2026-10-29 (above), and the
-  fixes are interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md).
+- **Readings that go stale (for later, 2026-11-05).** In the lab, changing a sighting clears what
+  was learned about it. But the game already has truth that drifts after it is measured (a
+  chaotic flow's weight rises and falls), and emergent rules may make anomalies change in play
+  (spun up, slowed, trading energy through tides). Then players' readings go stale mid-game, and
+  the game must say so honestly (e.g. "weighed 4 minutes ago; it has changed since") rather than
+  clear a discovery, and a half-done survey must restart rather than mix the old object with
+  the new. To decide when the emergent rules let anomalies change.
+- The interlude-playtest questions were settled on 2026-10-29 (above), and the fixes are
+  interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md).
 
 ## Tabled (2026-10-27) — return after prototype 1
 

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab round four mockup</title>
+<!-- The force lab, round four: the approved panel layout (2026-11-05), and below it the Selected
+     panel's new anomaly edits (proposed). A design reference only: nothing here runs the game.
+     See GAME_01_BRAINSTORM.md, "Force lab, round four". -->
+<style>
+body{margin:0;padding:24px;background:#1b1f27;color:#d9e2f2;font:14px system-ui,'Segoe UI',sans-serif}
+h1{font:400 20px Georgia,serif;color:#e3bd6b;margin:0 0 4px}h2{font:400 16px Georgia,serif;color:#e3bd6b;margin:28px 0 4px}
+.lead{color:#8d9ab3;margin:0 0 12px;max-width:760px}
+.gm{background:#070a12;border-radius:12px;padding:10px;color:#d9e2f2;font:12px system-ui,'Segoe UI',sans-serif;line-height:1.35;max-width:760px}
+.gm button{padding:3px 7px;font:11px system-ui,'Segoe UI',sans-serif;background:#141c30;border:1px solid #2a3550;color:#d9e2f2;border-radius:4px;cursor:pointer}
+.gm .p{background:#0c111d;border:1px solid #222b3d;border-radius:6px;padding:8px 10px}
+.gm .t{font-family:Georgia,serif;color:#e3bd6b;letter-spacing:.14em;font-size:12px;margin-bottom:6px;display:flex;justify-content:space-between}
+.gm .s{color:#e3bd6b;font-size:11px;margin:8px 0 4px;cursor:pointer;user-select:none;border-top:1px solid #1a2233;padding-top:6px}
+.gm .r{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:3px 0}
+.gm .m{color:#8d9ab3}.gm .f{color:#56627c}
+.gm .sel{background:#141c30;border:1px solid #2a3550;border-radius:4px;padding:2px 6px;flex:1;font-size:11px}
+.gm .n{background:#141c30;border:1px solid #2a3550;border-radius:4px;padding:2px 5px;width:30px;font-size:11px}
+.gm .bx{display:inline-flex;gap:4px;align-items:center;font-size:11px}
+.gm .bx i{width:11px;height:11px;border:1px solid #56627c;border-radius:2px;display:inline-block;font-style:normal}
+.gm .bx i.on{background:#e3bd6b;border-color:#e3bd6b}
+.gm pre{font:11px ui-monospace,Consolas,monospace;color:#c3cde0;margin:4px 0;white-space:pre-wrap}
+.gm .new{font-size:11px;color:#070a12;background:#e3bd6b;border-radius:3px;padding:0 4px;letter-spacing:0}
+.gm table{width:100%;border-collapse:collapse;font-size:11px}.gm td,.gm th{padding:2px 3px;text-align:left;font-weight:400}.gm th{color:#8d9ab3}.gm tr.on td{color:#e3bd6b;background:#1d1a12}
+.gm .bar{position:relative;flex:1;height:4px;background:#2a3550;border-radius:2px;min-width:80px}
+.gm .bar .nat{position:absolute;top:-2px;height:8px;background:rgba(227,189,107,.28);border-radius:2px}
+.gm .bar .k{position:absolute;top:-4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#d9e2f2}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+</style>
+</head>
+<body>
+<h1>Force lab, round four</h1>
+<p class="lead">Approved 2026-11-05: the lab split into World, Selected and Bodies panels, with sections that fold. Click a gold section name to fold it. The numbers are illustrative. The panel shown as World keeps its name, Force lab (the game already has a World window).</p>
+
+<div class="gm" id="v1">
+<div class="p" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:5px 10px">
+<span style="font-family:Georgia,serif;letter-spacing:.2em;color:#e3bd6b">Geometrica</span><span class="m" style="font-style:italic">Force lab · sandbox</span>
+<span style="flex:1"></span><span class="m">t 24.7 s · tick 247</span>
+<button>⏸</button><button>½×</button><button>1×</button><button>2×</button><button>4×</button><button style="border-color:#e3bd6b">16×</button><button style="border-color:#e3bd6b">32×</button>
+<span class="new">moved here</span>
+</div>
+<div class="two">
+<div class="p">
+<div class="t"><span>World</span><span class="f">‒ ×</span></div>
+<div class="m" style="font-size:11px">16 bodies · G 1.00 · mass scale 0.150 · c ∞</div>
+<div class="r"><button>Guided tour</button><button>Frame all</button><button>Selected</button><button>Bodies</button></div>
+<div class="s" data-sec="v1sc">▾ Scenario</div>
+<div id="v1sc"><div class="r"><span class="sel">sandbox ▾</span><button>Load</button></div>
+<div class="r"><span class="sel f">name-to-save-as</span><button>Save as</button></div>
+<div class="r"><button>Undo</button><button>Clear</button></div></div>
+<div class="s" data-sec="v1tm">▾ Time</div>
+<div id="v1tm"><div class="r"><button>Step 1 tick</button><button>Step 1 s</button><span class="f" style="font-size:11px">speeds in the top bar</span></div></div>
+<div class="s" data-sec="v1lw">▸ Laws <span class="f">· G 1.00 · mass 0.150 · c ∞</span></div>
+<div id="v1lw" style="display:none"><div class="r"><span class="m" style="width:62px">G</span><input type="range" style="flex:1"><span>1.00</span></div>
+<div class="r"><span class="m" style="width:62px">Mass scale</span><input type="range" style="flex:1"><span>0.150</span></div>
+<div class="r"><span class="m" style="width:62px">Light speed</span><input type="range" style="flex:1"><span>1.0e3</span></div>
+<div class="r"><span class="bx"><i class="on"></i>no light-speed effects (the game)</span></div></div>
+<div class="s" data-sec="v1ad">▾ Add</div>
+<div id="v1ad"><div class="r"><span class="sel">polytope24 {ω1 0.31…} ▾</span><button>Place…</button></div>
+<div class="r"><button data-tog="v1scx">Scatter… ▸</button><span class="f" style="font-size:11px">12 · ×0.5 to ×4 · scatter-1</span></div>
+<div id="v1scx" style="display:none"><div class="r"><span class="n">12</span><span class="m">weighing ×</span><span class="n">0.5</span><span class="m">to ×</span><span class="n">4</span></div><div class="r"><span class="sel">scatter-1</span><span class="bx"><i></i>drifting</span><button>Scatter</button></div></div>
+<div class="r"><span class="bx"><i></i>spawning: sightings come and go</span></div></div>
+<div class="s" data-sec="v1vw">▾ View <span class="f">· draws only, never changes the world</span></div>
+<div id="v1vw"><div class="r"><span class="bx"><i class="on"></i>sphere of pull</span><span class="bx"><i></i>free-fall paths</span></div>
+<div class="r"><span class="m">sphere ×</span><span class="n">3</span><span class="bx"><i></i>own pull</span><span class="bx"><i></i>tides</span></div>
+<div class="r"><span class="bx"><i></i>every body</span><span class="bx"><i></i>same scale</span></div>
+<div class="r"><span class="bx"><i></i>hidden truth (panels, plates, holograms)</span></div></div>
+</div>
+<div style="display:grid;gap:10px">
+<div class="p">
+<div class="t"><span>Selected <span class="new">new</span></span><span class="f">‒ ×</span></div>
+<div id="v1sel"></div>
+</div>
+<div class="p">
+<div class="t"><span>Bodies</span><span class="f">‒ ×</span></div>
+<table><tr><th>Body</th><th>Kind</th><th>Weight</th><th>Speed</th><th>Sphere</th></tr>
+<tr><td>Anomaly ε</td><td>lorenz96</td><td>412</td><td>0.00</td><td><span class="bx"><i class="on"></i></span></td></tr>
+<tr><td>Anomaly ζ</td><td>torusFlow</td><td>305</td><td>0.00</td><td><span class="bx"><i class="on"></i></span></td></tr>
+<tr class="on" id="v1g"><td>Anomaly γ</td><td>16-cell</td><td>54.7</td><td>4.50</td><td><span class="bx"><i></i></span></td></tr>
+<tr><td>Anomaly α</td><td>24-cell</td><td>82.4</td><td>0.00</td><td><span class="bx"><i></i></span></td></tr>
+<tr id="v1s"><td>Parallax Scout A</td><td>scout</td><td>1.20</td><td>0.00</td><td><span class="bx"><i></i></span></td></tr>
+<tr><td class="f" colspan="5">… 11 more</td></tr></table>
+</div>
+</div>
+</div>
+<div class="r" style="margin-top:10px;justify-content:center"><span class="m">Preview Selected with:</span><button data-v1="a">Anomaly γ</button><button data-v1="s">Parallax Scout A</button><button data-v1="n">nothing</button></div>
+</div>
+
+<h2>Selected: the new anomaly edits (proposed, under discussion)</h2>
+<p class="lead">Below the approved layout: the Selected panel with Kind (change kind), Size, exact place and velocity, motion rates per kind (the catalogue's natural range shaded), and the clock. Its sections fold like World's. Each kind shows its own rates; the natural ranges are the catalogue's, the other numbers illustrative.</p>
+
+<div class="gm" id="v2" style="max-width:420px">
+<div class="p">
+<div class="t"><span>Selected</span><span class="f">‒ ×</span></div>
+<div id="v2sel"></div>
+</div>
+<div class="r" style="margin-top:10px;justify-content:center"><span class="m">Preview with:</span><button data-v2="g">Anomaly γ (16-cell)</button><button data-v2="e">Anomaly ε (Lorenz-96)</button><button data-v2="z">Anomaly ζ (6-torus)</button><button data-v2="o">Anomaly η (loop)</button><button data-v2="s">Parallax Scout A</button></div>
+</div>
+
+<script>
+const fold = (root) => {
+  root.querySelectorAll('[data-sec]').forEach((h) => (h.onclick = () => {
+    const c = document.getElementById(h.dataset.sec);
+    const open = c.style.display === 'none';
+    c.style.display = open ? '' : 'none';
+    h.firstChild.textContent = h.firstChild.textContent.replace(open ? '▸' : '▾', open ? '▾' : '▸');
+  }));
+  root.querySelectorAll('[data-tog]').forEach((b) => (b.onclick = () => {
+    const x = document.getElementById(b.dataset.tog);
+    x.style.display = x.style.display === 'none' ? '' : 'none';
+  }));
+};
+fold(document.getElementById('v1'));
+
+const V1 = {
+  a: `<div class="r"><span style="font-size:13px">Anomaly γ</span><span class="m">polytope16cell</span><span style="flex:1"></span><button>Focus</button></div>
+<pre>mass 54.70 (×1.0 its kind at catalogue size) · radius 22.0
+speed 4.50 u/s · pull 0.056 u/s²
+orbit about Anomaly ε (as if only these two): held · one turn 13.2 min · closest 566 · farthest 566 · tilted 0°
+sphere: strongest arrow 2.56e-1 u/s²</pre>
+<div class="r"><span class="m" style="width:44px">Weight</span><input type="range" style="flex:1"><span>×1.0 · 54.7</span></div>
+<div class="r"><button>Push…</button><span class="n">2</span><span class="m">u/s</span><button>Stop</button></div>
+<div class="r"><span class="m" style="width:44px">Orbit</span><button>flat</button><button>upright</button><span class="f" style="font-size:11px">about the heaviest</span></div>
+<div class="r"><span class="bx"><i></i>sphere round this body</span><span style="flex:1"></span><button>Remove</button></div>`,
+  s: `<div class="r"><span style="font-size:13px">Parallax Scout A</span><span class="m">parallax scout</span><span style="flex:1"></span><button>Focus</button></div>
+<pre>mass 1.20 · radius 4.0
+speed 0.00 u/s · pull 0.396 u/s²
+engines 5% (holding still)</pre>
+<div class="r f" style="font-size:11px">Weight, Push, Stop and Orbit are for anomalies: a ship with no orders uses its engines to hold still.</div>
+<div class="r"><span class="bx"><i></i>sphere round this body</span><span style="flex:1"></span><button>Remove</button></div>`,
+  n: `<div class="m" style="padding:10px 0">Nothing selected. Click a ship or an anomaly, or a row in Bodies.</div>`,
+};
+const v1sel = document.getElementById('v1sel');
+const showV1 = (v) => {
+  v1sel.innerHTML = V1[v];
+  document.getElementById('v1g').className = v === 'a' ? 'on' : '';
+  document.getElementById('v1s').className = v === 's' ? 'on' : '';
+};
+showV1('a');
+document.querySelectorAll('[data-v1]').forEach((b) => (b.onclick = () => showV1(b.dataset.v1)));
+
+/** A rate slider: the catalogue's natural range shaded, the knob where this sighting is. */
+const rate = (name, value, lo, hi, natLo, natHi, unit) => {
+  const pc = (x) => (100 * (x - lo)) / (hi - lo);
+  return `<div class="r"><span class="m" style="width:78px">${name}</span><span class="bar"><span class="nat" style="left:${pc(natLo)}%;width:${pc(natHi) - pc(natLo)}%"></span><span class="k" style="left:${pc(value)}%"></span></span><span style="width:62px;text-align:right">${value}${unit}</span></div>`;
+};
+const head = (name, kind, weight) => `<div class="r"><span style="font-size:13px">${name}</span><span style="flex:1"></span><button>Focus</button></div>
+<div class="r"><span class="m" style="width:40px">Kind</span><span class="sel">${kind} ▾</span><button>Change</button></div>
+<div class="f" style="font-size:11px">Change kind keeps its place, speed, name and size; its weight follows the new kind's motion. Readings are cleared.</div>`;
+const place = (pos, vel) => `<div class="s" data-sec="v2pl">▾ Place and velocity</div>
+<div id="v2pl"><div class="r"><span class="m" style="width:52px">position</span><span class="n">${pos[0]}</span><span class="n">${pos[1]}</span><span class="n">${pos[2]}</span></div>
+<div class="r"><span class="m" style="width:52px">velocity</span><span class="n">${vel[0]}</span><span class="n">${vel[1]}</span><span class="n">${vel[2]}</span><span class="m">u/s</span></div>
+<div class="r"><button>Push…</button><span class="n">2</span><span class="m">u/s</span><button>Stop</button><span class="m">Orbit</span><button>flat</button><button>upright</button></div></div>`;
+const shape = (size, weight, rates) => `<div class="s" data-sec="v2sh">▾ Size and motion <span class="f">· changing these clears its readings</span></div>
+<div id="v2sh"><div class="r"><span class="m" style="width:78px">Size</span><input type="range" style="flex:1"><span style="width:62px;text-align:right">${size}</span></div>
+<div class="f" style="font-size:11px;margin:-2px 0 4px 83px">weighs ${weight}: mass scale × size³ × motion energy</div>
+${rates}
+<div class="f" style="font-size:11px">Shaded: the catalogue's natural range. Applied when you let go.</div></div>`;
+const clock = (left) => `<div class="s" data-sec="v2ck">▾ Clock</div>
+<div id="v2ck"><div class="r"><span class="bx"><i${left ? '' : ' class="on"'}></i>lasts forever</span><span class="m">or</span><span class="n">${left || '–'}</span><span class="m">min left</span></div></div>`;
+const truth = (lines) => `<div class="s" data-sec="v2tr">▾ Truth</div><div id="v2tr"><pre>${lines}</pre></div>`;
+const tail = `<div class="r" style="margin-top:6px"><span class="bx"><i></i>sphere round this body</span><span style="flex:1"></span><button>Remove</button></div>`;
+
+const V2 = {
+  g: head('Anomaly γ', 'polytope16cell (16-cell)', '54.7') +
+    truth('speed 4.50 u/s · pull 0.056 u/s²\norbit about Anomaly ε: held · one turn 13.2 min · tilted 0°') +
+    place([0, 0, 400], [-3.17, 0, 3.17]) +
+    shape('22.0', '54.7', rate('spin rate 1', 0.23, 0.05, 0.9, 0.207, 0.253, '') + rate('spin rate 2', 0.29, 0.05, 0.9, 0.261, 0.319, '')) +
+    clock(0) + tail,
+  e: head('Anomaly ε', 'lorenz96 (N = 5)', '412') +
+    truth('speed 0.00 u/s · pull 0.031 u/s²\nweight rises and falls with its motion: now 412') +
+    place([-400, 0, 0], [0, 0, 0]) +
+    shape('34.0', '412 (now)', rate('forcing F', 8.0, 2, 16, 7.6, 8.4, '')) +
+    `<div class="f" style="font-size:11px">Dimension: N = 5 and N = 6 are different objects: use Kind.</div>` +
+    clock(0) + tail,
+  z: head('Anomaly ζ', 'torusFlow (6-torus, faint)', '305') +
+    truth('speed 0.00 u/s · pull 0.044 u/s²') +
+    place([283, 0, -283], [0, 0, 0]) +
+    shape('30.0', '305', rate('rate 1', 0.19, 0.05, 0.8, 0.19, 0.19, '') + rate('rate 2', 0.31, 0.05, 0.8, 0.31, 0.31, '') + rate('faint direction', 0.37, 0, 1, 0.37, 0.41, '')) +
+    `<div class="f" style="font-size:11px">Below the shaded faint range, a deep scan may stop hearing the sixth direction.</div>` +
+    clock(6.2) + tail,
+  o: head('Anomaly η', 'periodicOrbit (loop)', '96.1') +
+    truth('speed 0.80 u/s · pull 0.020 u/s²') +
+    place([-283, 0, 283], [0.55, 0, 0.58]) +
+    shape('30.0', '96.1', rate('period', 40, 10, 120, 36, 44, ' s')) +
+    `<div class="f" style="font-size:11px">Past the 50 s watch, a loop can pass for a torus.</div>` +
+    clock(3.5) + tail,
+  s: `<div class="r"><span style="font-size:13px">Parallax Scout A</span><span class="m">parallax scout</span><span style="flex:1"></span><button>Focus</button></div>` +
+    truth('mass 1.20 · radius 4.0\nspeed 0.00 u/s · pull 0.396 u/s²\nengines 5% (holding still)') +
+    `<div class="s" data-sec="v2pl">▾ Place</div><div id="v2pl"><div class="r"><span class="m" style="width:52px">position</span><span class="n">0</span><span class="n">0</span><span class="n">12</span></div></div>` +
+    `<div class="r f" style="font-size:11px">Kind, size, motion, velocity and clock are for anomalies: a ship with no orders uses its engines to hold still.</div>` + tail,
+};
+const v2sel = document.getElementById('v2sel');
+const showV2 = (v) => {
+  v2sel.innerHTML = V2[v];
+  fold(v2sel);
+};
+showV2('g');
+document.querySelectorAll('[data-v2]').forEach((b) => (b.onclick = () => showV2(b.dataset.v2)));
+</script>
+</body>
+</html>

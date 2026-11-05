@@ -1,8 +1,8 @@
 # The force lab, round four: three panels, foldable sections, and new anomaly edits
 
-> **Status (2026-11-05):** planned, not built. To be copied to `design/GAME_01_LAB4_PLAN.md` from
-> `~/.claude/plans/yes-both-and-please-wiggly-turtle.md` when building starts; if the two differ,
-> the newer wins. Follows `GAME_01_LAB3_PLAN.md`. The agreed design is in the brainstorm's
+> **Status (2026-11-05):** built, no rules change (still v23). Copied to `design/GAME_01_LAB4_PLAN.md`
+> from `~/.claude/plans/yes-both-and-please-wiggly-turtle.md`; if the two differ, the newer wins.
+> See *Progress* at the end. Follows `GAME_01_LAB3_PLAN.md`. The agreed design is in the brainstorm's
 > *Force lab, round four*; the approved look is `design/GAME_01_LAB4_MOCKUP.html`.
 
 ## Context
@@ -304,3 +304,42 @@ picker uses the same labels.
   7. Change kind: 6-torus to 16-cell keeps its place, and the hologram is asked for again.
   8. A screenshot of the three panels for the operator.
   - Close my test tab and bring the operator's tab back to the front.
+
+## Progress (2026-11-05)
+
+All seven parts built, each through the pre-commit hook (330 tests, golden hash unchanged), and
+checked in the browser on `game-test` in a tab of my own. Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| 1. Foldable sections in the panel framework | 6c52d8e |
+| 2. Force lab in sections; 16× and 32× in the top bar | c6882d9 |
+| 3. The Selected panel | f124e17 |
+| 4. Exact place, velocity and the clock | 22e4b76 |
+| 5. Changing a sighting clears what was learned | c26bff2 |
+| 6. Motion rates, with exact saves | 13ae2f8 |
+| 7. Change kind | fe4cbc7 |
+| Fix: the Force lab panel starts beside Fleet, not under it | d69f025 |
+
+**Checked in the browser:**
+- sections fold, a fold survives a reload, and Reset layout restores the defaults;
+- 16× and 32× are in the top bar and run;
+- Selected follows an anomaly, a ship (with its note), nothing, and several ships ("1 of 5");
+- a typed position moves the body, and a 0.05 min clock fades it;
+- after a quick scan, a rate change clears the reading and the logbook entry and releases the
+  ship in the middle of a deep scan;
+- doubling one spin rate of a 16-cell takes its weight from 54.70 to 118.18 (×2.16, as the formula
+  says), and Undo puts it back;
+- a faint 6-torus changed into a 16-cell keeps its place, takes the 16-cell's rates, and its
+  hidden truth is worked out again.
+
+**Found along the way:**
+- **Faint direction at 0** would make a 6-torus a 5-torus (its dimension changes), so the faint
+  slider stops at 0.01: a 5-torus is a change of kind.
+- **Sections rebuilt under one key** (the Selected panel rebuilds on each new selection) now
+  replace their old selves, instead of piling up.
+- **First-run places:** Force lab under a tall Fleet panel was hidden; it now starts beside it.
+  On a narrow screen Bodies can still overlap it after Reset layout; places you save stay.
+
+**Not checked in the browser:** the exact replay of rate changes and kind changes after Save as
+and Load (covered by tests, tick for tick).
