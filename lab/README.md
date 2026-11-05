@@ -35,9 +35,11 @@ groups. Your own world (without `?lab`) is untouched.
   **16× and 32×** are the lab's own, for long orbits and slow pile-ups (the game stops at 4×);
   `[` and `]` step through them too. Ticks stay 0.1 s, so a run's outcome doesn't depend on its
   speed. If the computer can't keep up, the readout's first line says how fast it really runs.
-- **Place…:** any catalogue object or ship. Aim where it goes as you aim a move: the disc follows
-  the cursor at the height the camera looks at, the wheel or a Shift-drag sets the height, Z
-  matches the selected anomaly's, a left click drops it at rest, and a right click or Esc
+- **Place…:** any catalogue object or ship. Aim where it goes as you aim a 3D move (M): the disc
+  follows the cursor at the height the camera looks at. For height, hold Shift and move the mouse
+  (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the
+  selected anomaly's height. A left click drops it at rest (a left press and drag aims as you
+  drag and drops it where you let go), a right drag turns the camera, and a right click or Esc
   cancels. The new body is selected.
 - **Weight:** for the selected anomaly, ×0.1 to ×10 against its kind at catalogue size. The
   game's rule is weight = mass scale × size³ × the energy of its own motion, so the slider sets

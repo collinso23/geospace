@@ -362,9 +362,9 @@ export class Hud {
         : controls.shiftPreview
           ? 'Aim across · drag with the {button:heightMove} for height · click the {button:heightMove} to send · wheel: raise or lower the spot · {key:matchHeight}: the selected anomaly’s height · let go of {pmod:movePreview} to cancel'
           : controls.aimLabel
-          ? `${controls.aimLabel}: aim on the disc · the wheel raises or lowers the spot, or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to pick · {mouse:order} cancels`
+          ? `${controls.aimLabel}: aim on the disc · hold {pmod:movePreview} and move the mouse for height · the wheel raises or lowers the spot · {key:matchHeight}: match the selected anomaly · {mouse:select} to place · {mouse:order} cancels`
           : controls.gizmo
-          ? 'Move: aim on the disc · wheel raises or lowers the spot, or {pmod:movePreview}-drag for height · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
+          ? 'Move: aim on the disc · hold {pmod:movePreview} and move the mouse for height · the wheel raises or lowers the spot · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
           : controls.selection.size > 0
             ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : '{Mouse:select} or {mouse:boxSelect} to select ships · {mouse:orbit}: turn · {mouse:pan}: pan · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
@@ -1197,7 +1197,7 @@ export class Hud {
         <tr><td>${f('{Mouse:pan}')} · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
         <tr><td>${f('{Mouse:swingView} on an anomaly')}</td><td>swing its parallax pair around it · the wheel rolls the baseline while you drag</td></tr>
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
-        <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, the wheel raises or lowers the spot in place or {pmod:movePreview}-drag for height, ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit`)}</td></tr>
+        <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, hold {pmod:movePreview} and move the mouse for height (or turn the wheel: the spot rises or falls in place), ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit, {mouse:order} cancels`)}</td></tr>
         <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments · on a ship: follow it (a Tender on Narrow beams to it instead)</td></tr>
         <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · or turn the wheel: the spot rises or falls in place until you move the mouse on · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>

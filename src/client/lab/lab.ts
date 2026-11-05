@@ -120,12 +120,12 @@ export function startLab(deps: LabDeps): void {
   const addPick = tip(el('select'), 'Any catalogue object, or any ship');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
-  const addBtn = button('Place…', 'Aim where it goes, as you aim a move (wheel or Shift-drag for height), and click to drop it, at rest');
+  const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
   const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
   const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body, in the plane chosen under Gravity view');
   row(removeBtn, orbitBtn);
-  const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a move, at the speed beside; then it coasts under gravity alone');
+  const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
   const pushSpeed = tip(el('input'), 'Push speed, in units a second');
   pushSpeed.type = 'number';
   Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
