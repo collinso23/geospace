@@ -1,17 +1,11 @@
 import { SECTOR_01 } from '../content/sector01';
-import type { LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
+import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
-import { accelAt, clockRate, stepFree, type Body } from './physics';
+import { accelAt, clockRate, stepFree, type Body, type Laws } from './physics';
 import { labTruth } from './labTruth';
 import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
 import { UNIT_STATS } from './units';
 import { World } from './world';
-
-/** The gravity view's default plane: flat, along x and z. */
-const FLAT: [Vec3, Vec3] = [
-  [1, 0, 0],
-  [0, 0, 1],
-];
 
 /** What the lab needs from the host it runs in. */
 export interface LabHost {
@@ -86,6 +80,45 @@ export function runLabOp(op: LabOp, host: LabHost): void {
   }
 }
 
+/** Points spread evenly over a unit sphere (a Fibonacci spiral). */
+export function spherePoints(n: number): Vec3[] {
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  return Array.from({ length: n }, (_, k) => {
+    const y = 1 - (2 * (k + 0.5)) / n;
+    const r = Math.sqrt(1 - y * y);
+    return [r * Math.cos(k * golden), y, r * Math.sin(k * golden)] as Vec3;
+  });
+}
+
+/**
+ * The gravity view's spheres (dev only): round each body named, the pull at evenly spread points of
+ * everything but the body itself, its own added if asked, and with `tides` the rest's pull at its
+ * centre taken away (what is left is the tide: a stretch along the line to a heavy neighbour and a
+ * squeeze across it).
+ */
+export function gravitySpheres(bodies: readonly Body[], laws: Laws, o: GravitySpheres) {
+  const dirs = spherePoints(o.n);
+  return o.around.flatMap((id) => {
+    const b = bodies.find((x) => x.id === id);
+    if (!b) return [];
+    const rest = bodies.filter((x) => x.id !== id);
+    const radius = Math.max(30, b.radius * o.scale);
+    const atCentre = o.tides ? accelAt(b.pos, rest, laws) : ([0, 0, 0] as Vec3);
+    const points: number[] = [], vectors: number[] = [];
+    let strongest = 0;
+    for (const d of dirs) {
+      const p: Vec3 = [b.pos[0] + radius * d[0], b.pos[1] + radius * d[1], b.pos[2] + radius * d[2]];
+      const a = accelAt(p, rest, laws);
+      const own = o.own ? accelAt(p, [b], laws) : ([0, 0, 0] as Vec3);
+      const v: Vec3 = [0, 1, 2].map((k) => a[k] - atCentre[k] + own[k]) as Vec3;
+      strongest = Math.max(strongest, Math.hypot(v[0], v[1], v[2]));
+      points.push(...p);
+      vectors.push(...v);
+    }
+    return [{ id, center: [...b.pos] as Vec3, radius, strongest, points, vectors }];
+  });
+}
+
 /** One edit to the running lab world; a reason if it was refused (an id already taken). */
 function applyEdit(w: World, e: LabEdit): string | null {
   switch (e.kind) {
@@ -141,18 +174,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
     };
   });
   const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, bodies: out };
-  if (op.field) {
-    const { center, half, n } = op.field;
-    const [u, v] = op.field.axes ?? FLAT;
-    const vectors: number[] = [];
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) {
-        const a = -half + (2 * half * j) / (n - 1), b = -half + (2 * half * i) / (n - 1);
-        const p: Vec3 = [0, 1, 2].map((k) => center[k] + a * u[k] + b * v[k]) as Vec3;
-        vectors.push(...accelAt(p, bodies, laws));
-      }
-    state.field = { center, half, n, axes: [u, v], vectors };
-  }
+  if (op.field) state.field = { spheres: gravitySpheres(bodies, laws, op.field) };
   if (op.paths) {
     // Everything coasting with engines off, sampled once a second.
     const free: Body[] = bodies.map((b) => ({ ...b, pos: [...b.pos] as Vec3, vel: [...b.vel] as Vec3, mass: world.unit(b.id) ? UNIT_STATS[world.unit(b.id)!.kind].mass : b.mass }));

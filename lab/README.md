@@ -63,15 +63,19 @@ groups. Your own world (without `?lab`) is untouched.
   running world (and can be undone). The law sliders act live and are not edits, so Undo leaves
   them as they are.
 - **Orbit the heaviest:** puts the selected body on a circular orbit about the heaviest other
-  body (a circle relative to it, from both their masses), in the plane chosen under **Plane**
-  (flat, or upright and facing the camera). A body off that plane circles in a tilted one
+  body (a circle relative to it, from both their masses), in the plane chosen under **Orbit
+  plane** (flat, or upright and facing the camera). A body off that plane circles in a tilted one
   through it.
 - **Gravity view:**
-  - **field:** arrows of pull on a flat grid round the selected body. Longer and redder is
-    stronger, on a log scale from 0.01 to 10 units/s².
+  - **sphere of pull:** about 160 arrows spread evenly on a sphere round the selected body, at
+    **sphere ×** its radius (at least 30 units). Each is the pull at that point of everything
+    but the body itself; longer and redder is stronger, scaled to the strongest on that sphere,
+    which the readout gives. Gravity has no down: the arrows point at each mass from every side.
+    - **own pull** adds the body's own (then the arrows mostly point straight in);
+    - **tides** takes away what the rest pull at the body's centre, leaving the tide: a stretch
+      along the line to a heavy neighbour and a squeeze across it;
+    - **every body** puts a sphere (of 80) round every body, each scaled to its own.
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
-  - **Plane:** the field's grid lies flat, or upright and facing the camera, to see pulls above
-    and below. Gravity has no down: the arrows point at each mass from every side.
 - **Spawning · sightings come and go** (off at first): the game's own spawner in the running
   world. 3 to 5 of its own sightings alive, a new one about every 2 minutes, each fading after
   about 8, drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with

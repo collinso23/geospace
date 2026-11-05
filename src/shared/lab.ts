@@ -91,11 +91,8 @@ export type LabOp =
   | { type: 'load'; scenario: Scenario }
   | { type: 'laws'; laws: Partial<ScenarioLaws> }
   | { type: 'step'; ticks?: number }
-  /**
-   * Ask for the truth: optionally a field of pulls on a grid across a plane (flat, along x and z,
-   * unless `axes` gives two other unit directions), and free-fall paths ahead.
-   */
-  | { type: 'state'; field?: { center: Vec3; half: number; n: number; axes?: [Vec3, Vec3] }; paths?: number }
+  /** Ask for the truth: optionally spheres of pull round bodies (GravitySpheres), and free-fall paths ahead. */
+  | { type: 'state'; field?: GravitySpheres; paths?: number }
   /** Ask for one sighting's hidden truth (answered with `labTruth`); while truth shadows are on, it also shows its hologram. */
   | { type: 'truth'; anomalyId: string }
   /** Show each sighting whose truth is known as a live hologram from its clearest view (marked as lab truth), or stop. */
@@ -104,6 +101,20 @@ export type LabOp =
   | { type: 'edit'; edit: LabEdit }
   /** Ask for the world as it stands, as a scenario (answered with `labScenario`): for Undo, or to save. */
   | { type: 'scenario'; purpose: 'undo' | 'save' };
+
+/**
+ * The gravity view: a sphere of `n` arrows spread evenly round each body named, at `scale` × its
+ * radius (at least 30 units). Each arrow is the pull at that point of everything but the body
+ * itself; `own` adds its own pull; `tides` takes away what the rest pull at its centre, leaving
+ * the stretch and squeeze across it.
+ */
+export interface GravitySpheres {
+  around: string[];
+  scale: number;
+  n: number;
+  own: boolean;
+  tides: boolean;
+}
 
 /** A force-lab edit to the running world (dev only). */
 export type LabEdit =
@@ -174,8 +185,8 @@ export interface LabState {
   /** Sightings come and go (the spawner is on). */
   spawning: boolean;
   bodies: LabBody[];
-  /** Pulls on an n × n grid across the plane through `center` along `axes` (row i along the second, column j along the first): ax, ay, az per point. */
-  field?: { center: Vec3; half: number; n: number; axes: [Vec3, Vec3]; vectors: number[] };
+  /** The gravity view: per sphere, its points and the pull at each (xyz triples), and its strongest arrow (units/s²). */
+  field?: { spheres: { id: string; center: Vec3; radius: number; strongest: number; points: number[]; vectors: number[] }[] };
   /** Where each body would fall with no thrust: xyz triples, one a second. */
   paths?: { id: string; points: number[] }[];
 }

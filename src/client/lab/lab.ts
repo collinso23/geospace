@@ -123,7 +123,7 @@ export function startLab(deps: LabDeps): void {
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
   const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
-  const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body, in the plane chosen under Gravity view');
+  const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body, in the orbit plane chosen below');
   row(removeBtn, orbitBtn);
   const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
   const pushSpeed = tip(el('input'), 'Push speed, in units a second');
@@ -152,14 +152,24 @@ export function startLab(deps: LabDeps): void {
   const scatterBtn = button('Scatter', 'Add random catalogue objects of varied weights through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
   row(el('label', '', 'seed'), scSeed, scDrift, 'drifting', scatterBtn);
 
-  const fieldOn = tip(el('input'), 'Arrows of pull on a grid round the selected body (or the view centre)');
+  const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body: the pull at each point of everything else, scaled to the strongest on the sphere (the readout gives it)');
   fieldOn.type = 'checkbox';
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
-  row(el('label', '', 'Gravity view'), fieldOn, 'field', pathsOn, 'free-fall paths (60 s)');
-  const planePick = tip(el('select'), 'The plane the field arrows lie in, and the one Orbit the heaviest circles in: flat, or upright and facing the camera');
+  row(el('label', '', 'Gravity view'), fieldOn, 'sphere of pull', pathsOn, 'free-fall paths (60 s)');
+  const sphereSize = tip(el('input'), 'The sphere’s size, against the body’s own radius (at least 30 units)');
+  sphereSize.type = 'number';
+  Object.assign(sphereSize, { min: '1.2', max: '20', step: '0.5', value: '3' });
+  const ownOn = tip(el('input'), 'Add the body’s own pull (then the arrows mostly point straight in)');
+  ownOn.type = 'checkbox';
+  const tidesOn = tip(el('input'), 'Tides: take away what the rest pull at the body’s centre, leaving the stretch along the line to a heavy neighbour and the squeeze across it');
+  tidesOn.type = 'checkbox';
+  const everyOn = tip(el('input'), 'A sphere round every body, not just the selected one');
+  everyOn.type = 'checkbox';
+  row(el('label', '', 'sphere ×'), sphereSize, ownOn, 'own pull', tidesOn, 'tides', everyOn, 'every body');
+  const planePick = tip(el('select'), 'The plane Orbit the heaviest circles in: flat, or upright and facing the camera');
   planePick.append(new Option('flat', 'flat'), new Option('upright, facing the camera', 'upright'));
-  row(el('label', '', 'Plane'), planePick);
+  row(el('label', '', 'Orbit plane'), planePick);
   /** The way the camera faces, along the ground (its horizontal part). */
   const facing = (): Vec3 => {
     const d = view.rig.target.clone().sub(view.camera.position);
@@ -507,7 +517,6 @@ export function startLab(deps: LabDeps): void {
       await fetchAndLoad(s.scenario);
       if (touring !== run) return;
       fieldOn.checked = !!s.field;
-      planePick.value = s.upright ? 'upright' : 'flat';
       pathsOn.checked = !!s.paths;
       if (s.select) select(s.select);
       frame(s.distance);
@@ -589,23 +598,17 @@ export function startLab(deps: LabDeps): void {
       if (factor !== null) wIn.value = String(Math.log10(factor));
       showWeight(factor, selectedAnomaly()?.mass);
     }
-    readout.textContent = [pace(m.state.tick), describe(m.state, selected(), factor ?? undefined)].filter(Boolean).join('\n');
+    const sphere = m.state.field?.spheres.find((s) => s.id === selected()) ?? m.state.field?.spheres[0];
+    const sphereLine = !fieldOn.checked ? '' : sphere ? `gravity sphere: strongest arrow ${sphere.strongest.toExponential(2)} u/s²${tidesOn.checked ? ' (tides)' : ''}${everyOn.checked ? ' · each sphere scaled to its own' : ''}` : 'gravity sphere: select a body (or tick every body)';
+    readout.textContent = [pace(m.state.tick), describe(m.state, selected(), factor ?? undefined), sphereLine].filter(Boolean).join('\n');
   });
   setInterval(() => {
-    const focus = latest?.bodies.find((b) => b.id === selected())?.pos;
-    const t = view.rig.target;
+    const sel = selected();
+    const around = everyOn.checked ? (latest?.bodies ?? []).map((b) => b.id) : sel ? [sel] : [];
     lab({
       type: 'state',
       ...(fieldOn.checked
-        ? {
-            field: {
-              center: focus ?? [t.x, t.y, t.z],
-              half: 400,
-              n: 17,
-              // Upright: across the camera's view and straight up.
-              ...(planePick.value === 'upright' ? { axes: [[-facing()[2], 0, facing()[0]], [0, 1, 0]] as [Vec3, Vec3] } : {}),
-            },
-          }
+        ? { field: { around, scale: Math.max(1.2, Number(sphereSize.value) || 3), n: everyOn.checked ? 80 : 160, own: ownOn.checked, tides: tidesOn.checked } }
         : {}),
       ...(pathsOn.checked ? { paths: 60 } : {}),
     });

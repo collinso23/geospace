@@ -1,14 +1,10 @@
 import * as THREE from 'three';
 import type { LabState } from '../../shared/lab';
 
-/** Weakest and strongest pulls the arrows tell apart (units/s²), on a log scale. */
-const WEAK = 0.01, STRONG = 10;
-const span = Math.log10(STRONG / WEAK);
-const shade = (a: number) => Math.min(1, Math.max(0, Math.log10(Math.max(a, WEAK) / WEAK) / span));
-
 /**
- * The force lab's gravity view: arrows of pull across a grid, flat or upright (longer and redder where it is
- * stronger, on a log scale), and each body's free-fall path for the next minute.
+ * The force lab's gravity view: a sphere of arrows round a body (or round every body), each the
+ * pull at that point, longer and redder where it is stronger, scaled to the strongest on its own
+ * sphere; and each body's free-fall path for the next minute.
  */
 export class FieldView {
   private readonly group = new THREE.Group();
@@ -25,26 +21,23 @@ export class FieldView {
       this.arrows.geometry.dispose();
       this.arrows = null;
     }
-    if (!field) return;
-    const { center, half, n, axes, vectors } = field;
-    const [u, v] = axes;
-    const cell = (2 * half) / (n - 1);
+    if (!field?.spheres.length) return;
     const pos: number[] = [], col: number[] = [];
     const color = new THREE.Color();
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) {
-        const k = (i * n + j) * 3;
-        const a = [vectors[k], vectors[k + 1], vectors[k + 2]];
+    for (const s of field.spheres) {
+      if (!(s.strongest > 0)) continue;
+      for (let k = 0; k < s.points.length; k += 3) {
+        const a = [s.vectors[k], s.vectors[k + 1], s.vectors[k + 2]];
         const mag = Math.hypot(a[0], a[1], a[2]);
         if (mag === 0) continue;
-        const t = shade(mag);
-        const len = cell * (0.15 + 0.75 * t);
-        const a0 = -half + cell * j, b0 = -half + cell * i;
-        const p = [0, 1, 2].map((k) => center[k] + a0 * u[k] + b0 * v[k]);
+        const t = mag / s.strongest;
+        const len = s.radius * (0.08 + 0.34 * t);
+        const p = [s.points[k], s.points[k + 1], s.points[k + 2]];
         pos.push(...p, p[0] + (a[0] / mag) * len, p[1] + (a[1] / mag) * len, p[2] + (a[2] / mag) * len);
         color.setHSL(0.62 * (1 - t), 0.85, 0.55);
         col.push(color.r * 0.35, color.g * 0.35, color.b * 0.35, color.r, color.g, color.b);
       }
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
