@@ -121,7 +121,6 @@ says how many ("1 of 3"); **Remove** takes them all.
   mass scale × size³ × the energy of its motion), and its dimension changes with it. What was
   learned about it is cleared (below). Lorenz-96 with N = 5 or N = 6, and a torus with or without
   its faint direction, are different objects here.
-
 - **Truth:**
   - its mass (and, for an anomaly, against its kind at catalogue size) and radius;
   - its speed and the pull on it;

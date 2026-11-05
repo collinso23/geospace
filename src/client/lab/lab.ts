@@ -6,7 +6,7 @@ import { TICK_HZ } from '../../shared/version';
 import type { Controls } from '../input/controls';
 import type { GameView } from '../render/scene';
 import type { ClientStore } from '../store';
-import { BELOW_BAR, EDGE } from '../ui/framework/layout';
+import { BELOW_BAR, EDGE, GAP } from '../ui/framework/layout';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
@@ -51,7 +51,8 @@ export function startLab(deps: LabDeps): void {
   const panel = hud.panels.register({
     id: 'lab', title: 'Force lab', kind: 'panel', className: 'lab', min: { w: 280, h: 200 },
     tip: 'Dev only: the whole lab world, and the hidden truth (masses, pulls). No lab world is saved to the browser. Guide: lab/README.md.',
-    defaults: () => ({ x: EDGE, y: BELOW_BAR + 230, w: 340, h: 0 }),
+    // First run: on the left, beside Fleet (as wide as the Fleet panel starts).
+    defaults: (vp) => ({ x: EDGE + Math.min(236, vp.w * 0.3) + GAP, y: BELOW_BAR, w: 340, h: 0 }),
   });
   const field = new FieldView(view.scene);
   let current: Scenario | null = null;
