@@ -30,6 +30,23 @@ export interface PanelLayout {
   h: number;
   visible: boolean;
   collapsed: boolean;
+  /** Sections of its body the player folded or opened (Panel.section), by key; absent: each section's default. */
+  folds?: Record<string, boolean>;
+}
+
+/** A new place and size for a panel, keeping what is not geometry (its folded sections). */
+export function keepState(prev: PanelLayout, next: PanelLayout): PanelLayout {
+  return prev.folds ? { ...next, folds: { ...prev.folds } } : next;
+}
+
+/** Whether a section is folded: as the player left it, else its own default. */
+export function isFolded(l: PanelLayout, key: string, byDefault: boolean): boolean {
+  return l.folds?.[key] ?? byDefault;
+}
+
+/** The layout with one section folded or opened. */
+export function withFold(l: PanelLayout, key: string, folded: boolean): PanelLayout {
+  return { ...l, folds: { ...l.folds, [key]: folded } };
 }
 
 /** Margin kept from the screen's edges, and the gap panels snap to between each other. */

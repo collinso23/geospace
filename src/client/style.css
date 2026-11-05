@@ -69,6 +69,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gp-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 12px 10px; scrollbar-width: thin; }
 /* A panel that sets its own body's display does so only unfolded (:not(.collapsed)), or it can't fold. */
 .gpanel.collapsed .gp-body, .gpanel.collapsed .gp-grip { display: none; }
+/* Sections that fold (Panel.section): a gold header, ▾ open or ▸ folded with a one-line summary. */
+.gp-section, .gp-section-body { display: grid; gap: 6px; min-width: 0; }
+.gp-section-head { display: flex; align-items: baseline; gap: 6px; width: 100%; min-width: 0; padding: 6px 0 2px; background: none; border: 0; border-top: 1px solid rgba(143, 168, 214, 0.12); color: var(--gold); font-size: 11px; letter-spacing: 0.08em; text-align: left; cursor: pointer; }
+.gp-section-head:hover { color: #f0d08a; }
+.gp-section-mark { flex: 0 0 10px; }
+.gp-section-title { flex: 0 0 auto; }
+.gp-section-summary { flex: 1; min-width: 0; color: var(--faint); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-section:not(.folded) > .gp-section-head .gp-section-summary { display: none; }
+.gp-section.folded > .gp-section-body { display: none; }
 .gp-grip { position: absolute; z-index: 1; }
 .gp-grip.n, .gp-grip.s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
 .gp-grip.e, .gp-grip.w { top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }

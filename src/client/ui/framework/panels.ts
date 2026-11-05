@@ -1,12 +1,13 @@
-import { BELOW_BAR, EDGE, LayoutStore, anchorRect, placeBox, resizeRect, snapMove, type Edge, type PanelLayout, type Rect, type Viewport } from './layout';
+import { BELOW_BAR, EDGE, LayoutStore, anchorRect, isFolded, keepState, placeBox, resizeRect, snapMove, withFold, type Edge, type PanelLayout, type Rect, type Viewport } from './layout';
 import { browserStorage, settings } from './settings';
-import { button } from './tooltips';
+import { button, tip, type TipText } from './tooltips';
 
 /**
  * Every panel and window lives in a frame this module owns: a title bar to drag it by,
  * grips to resize it, collapse and close buttons, and a body its owner fills and may rebuild
  * freely (the frame is never rebuilt, so the handles survive). Registering a panel is all it
- * takes for it to move, resize, remember its place, and appear in the Panels menu.
+ * takes for it to move, resize, remember its place, and appear in the Panels menu. Any panel or
+ * window can also divide its body into sections that fold (`Panel.section`), remembered with it.
  */
 
 export interface PanelSpec {
@@ -21,6 +22,18 @@ export interface PanelSpec {
   className?: string;
   /** A single line with no background (the hint): a small grip moves it; clicks pass through. */
   bare?: boolean;
+  /** A tooltip on the title: what the panel is for. */
+  tip?: TipText;
+}
+
+/** A section of a panel's body that folds (Panel.section). */
+export interface PanelSection {
+  /** The whole section, header and body: put it where it belongs. */
+  el: HTMLElement;
+  /** Where its contents go. */
+  body: HTMLElement;
+  /** One line shown beside the title while it is folded (what is inside, at a glance). */
+  setSummary(text: string): void;
 }
 
 const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
@@ -44,6 +57,8 @@ export class Panel {
   /** Hidden for now by its owner (the anomaly panel with nothing selected), whatever the player chose. */
   private active = true;
   private dispose: (() => void) | null = null;
+  /** Each section's way of showing whether it is folded, run again when the layout changes. */
+  private readonly sections: (() => void)[] = [];
 
   constructor(readonly spec: PanelSpec, private readonly manager: PanelManager, saved: PanelLayout | undefined) {
     const kind = spec.kind;
@@ -51,6 +66,7 @@ export class Panel {
     this.frame.dataset.panel = spec.id;
     this.head = h('div', 'gp-head');
     this.titleEl = h('span', 'gp-title', spec.title);
+    if (spec.tip) tip(this.titleEl, spec.tip);
     this.extra = h('span', 'gp-extra');
     const buttons = h('span', 'gp-buttons');
     const collapse = button('gp-collapse', '▾', 'Fold · or double-click the title bar');
@@ -140,6 +156,36 @@ export class Panel {
     this.body.scrollTop = 0;
   }
 
+  /**
+   * A section of this panel's body that folds: a header to click (▾ open, ▸ folded) and a body for
+   * the owner to fill. The panel remembers each section's fold with its layout, so it comes back as
+   * the player left it; Reset layout brings back `folded`, the section's default. Sections nest,
+   * and their keys only need to be unique within the panel.
+   */
+  section(key: string, title: string, opts: { folded?: boolean; tip?: string } = {}): PanelSection {
+    const byDefault = opts.folded ?? false;
+    const el = h('div', 'gp-section');
+    const mark = h('span', 'gp-section-mark');
+    const summary = h('span', 'gp-section-summary');
+    const head = button('gp-section-head', '', `${opts.tip ? opts.tip + ' · ' : ''}Click to fold or open this section`);
+    head.append(mark, h('span', 'gp-section-title', title), summary);
+    const body = h('div', 'gp-section-body');
+    el.append(head, body);
+    const show = () => {
+      const folded = isFolded(this.layout, key, byDefault);
+      el.classList.toggle('folded', folded);
+      mark.textContent = folded ? '▸' : '▾';
+    };
+    head.onclick = () => {
+      this.layout = withFold(this.layout, key, !isFolded(this.layout, key, byDefault));
+      this.manager.saveLayout(this);
+      show();
+    };
+    show();
+    this.sections.push(show);
+    return { el, body, setSummary: (text) => void (summary.textContent !== text && (summary.textContent = text)) };
+  }
+
   setCollapsed(collapsed: boolean): void {
     this.layout.collapsed = collapsed;
     this.manager.saveLayout(this);
@@ -156,6 +202,7 @@ export class Panel {
     this.frame.classList.toggle('closed', !shown);
     this.frame.classList.toggle('collapsed', this.layout.collapsed);
     (this.head.querySelector('.gp-collapse') as HTMLElement | null)?.replaceChildren(this.layout.collapsed ? '▸' : '▾');
+    for (const show of this.sections) show();
     if (!shown) return;
     const b = placeBox(this.layout, this.manager.viewport(), this.min);
     const s = this.frame.style;
@@ -283,7 +330,7 @@ export class PanelManager {
       this.setAbsolute(p, moved, false);
     }, () => {
       if (!moved) return;
-      p.layout = anchorRect(moved, vp, p.layout.h > 0 ? moved.h : 0, p.layout.visible, p.layout.collapsed);
+      p.layout = keepState(p.layout, anchorRect(moved, vp, p.layout.h > 0 ? moved.h : 0, p.layout.visible, p.layout.collapsed));
       this.saveLayout(p);
       p.place();
     });
@@ -305,7 +352,7 @@ export class PanelManager {
       this.setAbsolute(p, sized, vertical || p.layout.h > 0);
     }, () => {
       if (!sized) return;
-      p.layout = anchorRect(sized, vp, vertical || p.layout.h > 0 ? sized.h : 0, p.layout.visible, false);
+      p.layout = keepState(p.layout, anchorRect(sized, vp, vertical || p.layout.h > 0 ? sized.h : 0, p.layout.visible, false));
       this.saveLayout(p);
       p.place();
     });

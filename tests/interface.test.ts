@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, placeBox, resizeRect, snapMove } from '../src/client/ui/framework/layout';
+import { BELOW_BAR, EDGE, GAP, LayoutStore, TOP, anchorRect, isFolded, keepState, placeBox, resizeRect, snapMove, withFold } from '../src/client/ui/framework/layout';
 import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framework/settings';
 import { climbLabel } from '../src/client/input/aim';
 import { shipPages } from '../src/client/ui/shipGuide';
@@ -75,6 +75,24 @@ describe('panel layout', () => {
     expect(new LayoutStore(s).get('fleet')).toBeUndefined();
     s.setItem('geometrica.layout', 'not json');
     expect(new LayoutStore(s).get('fleet')).toBeUndefined();
+  });
+
+  it('remembers folded sections through a move, a resize and storage, and forgets them on reset', () => {
+    const start = anchorRect({ x: 100, y: 100, w: 300, h: 0 }, vp, 0);
+    expect(isFolded(start, 'laws', true)).toBe(true); // never touched: its own default
+    expect(isFolded(start, 'time', false)).toBe(false);
+    const folded = withFold(withFold(start, 'laws', false), 'time', true);
+    expect([isFolded(folded, 'laws', true), isFolded(folded, 'time', false)]).toEqual([false, true]);
+    const moved = keepState(folded, anchorRect({ x: 900, y: 300, w: 300, h: 0 }, vp, 0));
+    const sized = keepState(moved, anchorRect({ x: 900, y: 300, w: 420, h: 500 }, vp, 500));
+    expect(sized).toMatchObject({ w: 420, h: 500, folds: { laws: false, time: true } });
+    const s = memory();
+    const a = new LayoutStore(s);
+    a.set('lab', sized);
+    expect(new LayoutStore(s).get('lab')?.folds).toEqual({ laws: false, time: true });
+    a.clear();
+    expect(new LayoutStore(s).get('lab')).toBeUndefined();
+    expect(keepState(start, anchorRect({ x: 50, y: 60, w: 200, h: 0 }, vp, 0)).folds).toBeUndefined(); // nothing folded: nothing carried
   });
 });
 

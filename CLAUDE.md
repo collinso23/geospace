@@ -77,9 +77,10 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
   `agentApi.ts`; `docs/PROTOCOL.md`; README; tests.
 - **Interface standards:** every panel and window is registered with the panel manager
   (movable, resizable, foldable; a panel that sets its own body's `display` does it only under
-  `:not(.collapsed)`); every key is rebindable in `keymap.ts` (mouse buttons are fixed); every
-  control has a tooltip (`tip()` or `button(cls, text, tip)`); presentation values are settings
-  (`ui/framework/settings.ts`).
+  `:not(.collapsed)`); a panel or window with sections uses `panel.section()` (they fold, and
+  the fold is remembered with its layout); every key is rebindable in `keymap.ts` (mouse buttons
+  are fixed); every control has a tooltip (`tip()` or `button(cls, text, tip)`); presentation
+  values are settings (`ui/framework/settings.ts`).
 - **Docs to keep in step:** `README.md`, `docs/PROTOCOL.md`, `docs/INSTRUMENTS.md`,
   `lab/README.md`, the logbook's Ships page (`ui/shipGuide.ts`).
 
