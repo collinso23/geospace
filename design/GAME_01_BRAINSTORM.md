@@ -53,6 +53,14 @@ lab, round two* and [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
 - **Found:** at 10 ticks a second a fast pass through a body's middle gains a little energy (the
   fixed step). **Left for now** (the operator's call): a fix would change outcomes.
 
+**The force lab, round three** (2026-11-04, no rules change; see *Force lab, round three* and
+[GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md)). The operator is focusing on the lab and the
+emergent rules of anomalies before more game work.
+- edits act on the running world (the clock runs on); Undo and Save as pick a world up exactly;
+- an `empty` scenario; a Spawning switch (the game's own spawner); hidden-truth holograms;
+- the gravity view as a sphere of pull (with tides); clearer aiming words
+  (984f64e to 74dd112).
+
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
 stay, plus the new lab tools. Lifetimes are unchanged. Still open: whether the
 HUD drops manual aiming. Parked: *AI players, hand-off and co-op* (a possible direction, not
@@ -113,16 +121,22 @@ decided).
 12. ~~**The force lab, round two, and the wheel**~~ (2026-11-04, no rules change), planned in
     [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md). Done: b0e6caf, a0312f6, 28a6782, 843db88,
     09a592f, d8559f1, c9b977c, 1ba623a, 45befd6, 2afbd6f.
-13. **Playtest** on a fresh world: the survey, the Anchors, quick scans, the lab.
-14. **End-of-Part-2 playtest.**
-15. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
+13. ~~**The force lab, round three**~~ (2026-11-04, no rules change), planned in
+    [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md). Done: 984f64e, 7bd257c, 9afbdd5, c7b2e18,
+    a72ba41, d9c4e98, 74dd112.
+14. **Lab work on the emergent ruleset** for anomalies and how they interact (the operator's
+    focus now), then the playtest on a fresh world: the survey, the Anchors, quick scans.
+15. **End-of-Part-2 playtest.**
+16. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
    compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Now: [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md), from `happy-doodling-token.md`: the force
+- Now: [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md), from `13-ack-14-fine-purrfect-gem.md`: the
+  force lab, round three (live edits, exact saves, spawning, truth holograms, gravity spheres).
+- Done: [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md), from `happy-doodling-token.md`: the force
   lab, round two, and the wheel.
 - Done: [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md), from `anchors-orientation-quick-scans.md`:
   after the v20 playtest (Anchors that hold, sightings turned their own way, quick scans).
@@ -142,8 +156,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the lab's round two (2afbd6f); quick scans (50180f0, v23) are
-  the last rules change. Nothing pushed.
+- **Game repo:** committed through the lab's round three (74dd112); quick scans (50180f0, v23)
+  are the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 23 (22 if quick scans are reverted); earlier saves
   don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
@@ -454,6 +468,22 @@ The operator's lab requests and one control bug, and what was decided ([GAME_01_
 | More tools | A **Bodies** panel (a full HUD panel), **16× and 32×** (the operator's numbers), **Undo**, an **orbit readout** (built now, at the operator's ask). **Height marks unchanged** (the operator's call). |
 | **Found: energy gain in fast passes** | At 10 ticks a second, a body falling fast through another's middle gains a little energy each pass: about 2% over four swings in `falls-from-above`; far more for a small dense body (+70% for a radius-20 ball); 0.02% at a tenth of the step. It's the fixed step, not the gravity law. In play, sightings rarely pass through each other. **Left for now** (the operator's call, 2026-11-04): a fix (smaller steps during close passes) would change outcomes, so a rules bump. The scenario's note says so. |
 | Fixed in passing | Every lab edit rebuilt the world from the law sliders' rounded values, so the laws drifted (mass scale 50 became 50.12); now each law changes only when its slider moves. **Orbit the heaviest** used only the heavy body's mass; it now makes a true circle. Edits no longer reframe the camera. |
+
+## Force lab, round three (2026-11-04)
+
+The operator's checks of the round-two lab, and what was decided ([GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md)):
+
+| Topic | Finding and decision |
+|---|---|
+| Edits reset the tick and moved the camera | Each edit rebuilt the world, which also lost clocks, orders, charges and readings, and set off the game's new-world framing. **Now** edits act on the running world; only Load starts a new one. The game's framing is left as it is (the operator's call): it no longer fires on edits. |
+| Push and Place aiming | **Keep M mode's controls** (the operator's call); only the words changed: hold Shift and move the mouse for height, or the wheel. |
+| Undo and Save as | They pick a world up exactly: each sighting's place in its motion, its clock, the seed and the tick (tested tick for tick). Ships keep their place and motion, not orders. |
+| An empty scenario | Added: `empty`. |
+| Spawning | A **Spawning** switch runs the game's own spawner, counting only its own sightings (so `sandbox` still gets traffic). Switching on tops up to three (the operator caught that the first wording would bring three every time). Same scenario, same spawns: fine for testing (the operator's call). Save as keeps the spawner's place. |
+| Hidden truth in the view | Every sighting shows a live hologram from its clearest view in lab orange; an earned shadow wins; the agent API never reports it. Worked out two at a time. |
+| Gravity view shape | **A sphere** (recommended over a cube, whose corners sit 1.7× farther out than its faces). Its own pull is left out by default; **tides** added. **The planes went** (the operator's call). |
+| Removing a body | Releases ships working with it; no chronicle line (the operator's call). |
+| Fixed in passing | New ids skipped only sightings still in space and could clash with a gone one. A paused view lagged up to two ticks behind (older than this round). Spawning while paused now shows at once. |
 
 ## Open — must be decided together
 
