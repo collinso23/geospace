@@ -123,3 +123,57 @@ describe('lab edits on the running world', () => {
     if (m?.kind === 'labScenario') expect(m.scenario.anomalies.find((a) => a.id === 'an-s')!.pos).toEqual(l.world.anomaly('an-s')!.pos);
   });
 });
+
+describe('exact place, velocity and the clock', () => {
+  it('a body moved by number keeps how it moves, a ship its order; the clock runs on', () => {
+    const l = lab(file('gravity-tractor'));
+    l.run(100);
+    const tick = l.world.tick;
+    const vel = [...l.world.anomaly('an-a')!.vel];
+    l.op({ type: 'edit', edit: { kind: 'position', id: 'an-a', pos: [50, 20, -10] } });
+    l.op({ type: 'edit', edit: { kind: 'position', id: 'anc-1', pos: [50, 20, -100] } });
+    expect(l.world.anomaly('an-a')!.pos).toEqual([50, 20, -10]);
+    expect(l.world.anomaly('an-a')!.vel).toEqual(vel);
+    expect(l.world.unit('anc-1')!.pos).toEqual([50, 20, -100]);
+    expect(l.world.unit('anc-1')!.order?.type).toBe('stabilize');
+    expect(l.world.tick).toBe(tick);
+    l.op({ type: 'edit', edit: { kind: 'position', id: 'nobody', pos: [0, 0, 0] } });
+    l.op({ type: 'edit', edit: { kind: 'velocity', id: 'an-a', vel: [Number.NaN, 0, 0] } });
+    expect(l.sent.filter((m) => m.kind === 'commandResult' && !m.ok)).toHaveLength(2);
+    expect(l.world.anomaly('an-a')!.vel).toEqual(vel);
+  });
+
+  it('a clock set to 30 s fades an unwatched sighting at 30 s; null makes it last again', () => {
+    const l = lab(file('two-body-orbit'));
+    l.op({ type: 'edit', edit: { kind: 'clock', id: 'an-s', seconds: 30 } });
+    expect(l.world.anomaly('an-s')).toMatchObject({ life: 30, lifeMax: 30 });
+    l.run(299);
+    expect(l.world.anomaly('an-s')!.faded).toBe(false);
+    l.run(2);
+    expect(l.world.anomaly('an-s')!.faded).toBe(true);
+    l.op({ type: 'edit', edit: { kind: 'clock', id: 'an-t', seconds: 30 } });
+    l.op({ type: 'edit', edit: { kind: 'clock', id: 'an-t', seconds: null } });
+    l.run(400);
+    expect(l.world.anomaly('an-t')).toMatchObject({ faded: false, life: Infinity });
+    l.op({ type: 'edit', edit: { kind: 'clock', id: 'an-t', seconds: 0 } });
+    expect(l.sent.some((m) => m.kind === 'commandResult' && !m.ok && m.error?.includes('above 0'))).toBe(true);
+  });
+
+  it('a sighting whose clock runs out releases the ship holding it, and Save as keeps a clock', () => {
+    const l = lab(file('gravity-tractor'));
+    l.run(50);
+    expect(l.world.unit('anc-1')!.order?.type).toBe('stabilize');
+    l.op({ type: 'edit', edit: { kind: 'clock', id: 'an-a', seconds: 1 } });
+    l.run(100);
+    expect(l.world.anomaly('an-a')!.faded).toBe(true);
+    expect(l.world.unit('anc-1')!.order).toBeNull();
+    const k = lab(file('two-body-orbit'));
+    k.op({ type: 'edit', edit: { kind: 'clock', id: 'an-s', seconds: 90 } });
+    k.run(100);
+    k.op({ type: 'scenario', purpose: 'save' });
+    const m = k.sent.find((x) => x.kind === 'labScenario');
+    const saved = m?.kind === 'labScenario' ? m.scenario.anomalies.find((a) => a.id === 'an-s') : undefined;
+    expect(saved?.lifeMax).toBe(90);
+    expect(saved?.life).toBeCloseTo(80, 6);
+  });
+});

@@ -124,6 +124,24 @@ export class SelectedPanel {
       return l;
     };
     const beside = (text: string, of: HTMLElement) => tip(el('span', '', text), of.dataset.tip ?? '');
+    /** Three number boxes for x, y, z: applied on Enter or on leaving them, and never overwritten while one is being typed in. */
+    const vecRow = (label: string, what: string, apply: (v: Vec3) => void) => {
+      const boxes = [0, 1, 2].map((k) => {
+        const i = tip(el('input', 'lab-vec'), `${what} · ${'xyz'[k]}`);
+        i.type = 'number';
+        i.step = 'any';
+        return i;
+      });
+      for (const i of boxes)
+        i.addEventListener('change', () => {
+          const v = boxes.map((x) => Number(x.value)) as Vec3;
+          if (boxes.every((x) => x.value.trim() !== '') && v.every(Number.isFinite)) apply(v);
+        });
+      row(rowName(label, what), ...boxes);
+      return (v: Vec3) => boxes.forEach((x, k) => void (document.activeElement !== x && (x.value = String(Math.round(v[k] * 100) / 100))));
+    };
+    let showVel: ((v: Vec3) => void) | null = null;
+    let showClock: ((a: LabBody) => void) | null = null;
 
     // ---- who it is
     const name = el('span', 'lab-sel-name', b.label);
@@ -144,8 +162,10 @@ export class SelectedPanel {
     let sizeIn: HTMLInputElement | null = null;
     let sizeShow: HTMLElement | null = null;
     let sizing = false;
+    section('place', anomaly ? 'Place and velocity' : 'Place', anomaly ? 'Where it is and how it moves: gravity alone moves it from then on, as in the game' : 'Where it is (its engines hold it there)');
+    const showPos = vecRow('position', 'Where it is, in units from the sector’s centre', (pos) => edit({ kind: 'position', id: b.id, pos }));
     if (anomaly) {
-      section('place', 'Place and velocity', 'Set it moving: gravity alone moves it from then on, as in the game');
+      showVel = vecRow('velocity', 'How it moves, in units a second (gravity alone changes it from then on)', (vel) => edit({ kind: 'velocity', id: b.id, vel }));
       const pushBtn = button('Push…', 'Set it moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
       const pushSpeed = tip(el('input'), 'Push speed, in units a second');
       pushSpeed.type = 'number';
@@ -220,16 +240,37 @@ export class SelectedPanel {
         sizeIn.value = String(Math.log10(factor));
         sizeShow.textContent = sizeLine(a, factor);
       };
+      // ---- its clock: how long it lasts before it fades, as sightings do in the game
+      section('clock', 'Clock', 'How long it lasts before it fades, as sightings do in the game');
+      const forever = tip(el('input'), 'Ticked: it lasts (as hand-placed sightings do). Unticked: it fades when the minutes beside run out, and its ships are released');
+      forever.type = 'checkbox';
+      const minutes = tip(el('input'), 'Minutes left on its clock (it runs slower while ships work on it, as in the game); Enter applies');
+      minutes.type = 'number';
+      Object.assign(minutes, { min: '0.05', step: '0.1' });
+      row(boxed(forever, 'lasts forever'), beside('or', minutes), minutes, beside('min left', minutes));
+      forever.onchange = () => edit({ kind: 'clock', id: b.id, seconds: forever.checked ? null : Math.round((Number(minutes.value) > 0 ? Number(minutes.value) : 5) * 600) / 10 });
+      minutes.onchange = () => {
+        const m = Number(minutes.value);
+        if (m > 0) edit({ kind: 'clock', id: b.id, seconds: Math.round(m * 600) / 10 });
+      };
+      showClock = (a) => {
+        forever.checked = a.life === undefined;
+        if (document.activeElement !== minutes) minutes.value = a.life === undefined ? '' : (a.life / 60).toFixed(2);
+      };
       this.refresh = (s, a, sphere) => {
         readout.textContent = describe(s, a, sphere);
+        showPos(a.pos);
+        showVel?.(a.vel);
         refreshSize(a);
+        showClock?.(a);
         footer(a);
       };
     } else {
+      row(el('span', 'lab-note', 'Velocity, Push, Stop, Orbit, Size and the clock are for anomalies: a ship with no orders uses its engines to hold still.'));
       into = body;
-      row(el('span', 'lab-note', 'Push, Stop, Orbit and Size are for anomalies: a ship with no orders uses its engines to hold still.'));
       this.refresh = (s, a, sphere) => {
         readout.textContent = describe(s, a, sphere);
+        showPos(a.pos);
         const n = controls.selection.size;
         many.textContent = n > 1 ? `1 of ${n} selected ships · Remove takes them all` : '';
         footer(a);

@@ -123,6 +123,10 @@ export type LabEdit =
   /** Take bodies out; ships working with them are released. */
   | { kind: 'remove'; ids: string[] }
   | { kind: 'velocity'; id: string; vel: Vec3 }
+  /** Put a sighting or a ship somewhere else (how it moves is unchanged). */
+  | { kind: 'position'; id: string; pos: Vec3 }
+  /** A sighting's clock: seconds left, or null to last. */
+  | { kind: 'clock'; id: string; seconds: number | null }
   /** A sighting's hidden size and apparent radius (what it weighs follows). */
   | { kind: 'resize'; id: string; size: number; radius: number }
   /** Take every sighting and ship out. */
@@ -177,6 +181,9 @@ export interface LabBody {
   clockRate: number;
   /** Angular momentum of a spinning shape (the Spin preview). */
   spin?: Vec3;
+  /** A sighting's clock: seconds left, and what it began with (absent: it lasts). */
+  life?: number;
+  lifeMax?: number;
 }
 
 export interface LabState {

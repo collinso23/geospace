@@ -125,8 +125,11 @@ says how many ("1 of 3"); **Remove** takes them all.
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on);
   - its gravity sphere's strongest arrow, when it has one.
-- **Place and velocity** (anomalies):
-  - **Push… / Stop:** **Push** aims a direction as Place aims and sets it moving that way at the
+- **Place and velocity:**
+  - **position** and **velocity** as numbers (x, y, z), applied on Enter or when you leave the
+    box; a box you are typing in is never overwritten. A ship has only its position (its engines
+    hold it there).
+  - **Push… / Stop** (anomalies): **Push** aims a direction as Place aims and sets it moving that way at the
     speed beside (units a second); **Stop** brings it to rest. Both only set how it starts: from
     then on gravity alone moves it, as in the game, where sightings have no engines.
   - **Orbit flat / upright:** a circular orbit about the heaviest other body (a circle relative to
@@ -141,12 +144,17 @@ says how many ("1 of 3"); **Remove** takes them all.
   the two together): a heavier object is a wider ball. Beside it, its size (and against catalogue
   size) and what that makes it weigh. While you drag it shows what it will be; it applies when
   you let go, and can be undone.
+- **Clock** (anomalies): **lasts forever** (as hand-placed sightings do), or how many minutes
+  are left. When it runs out the sighting fades as in the game: its ships are released, and it
+  stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
 - **sphere round this body** (the Bodies panel's tick, kept in step) and **Remove**.
 
-A ship has only its truth, the sphere tick and Remove: Push, Stop, Orbit and Size are for
-anomalies, because a ship with no orders uses its engines to hold still.
+A ship has only its truth, its position, the sphere tick and Remove: velocity, Push, Stop, Orbit,
+Size and the clock are for anomalies, because a ship with no orders uses its engines to hold
+still.
 
-Edits (place, remove, push, stop, size, orbit, scatter, clear) change the running world: the
+Edits (place, remove, position, velocity, push, stop, size, orbit, clock, scatter, clear) change
+the running world: the
 clock runs on, ships keep their orders and charges, sightings keep their clocks and their place in
 their own motion, and readings and discoveries stay. Removing a body releases any ship working
 with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays

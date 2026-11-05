@@ -1589,6 +1589,24 @@ export class World {
     }
   }
 
+  /** Lab: put a sighting or a ship somewhere else; how it moves is unchanged. */
+  labSetPosition(id: string, pos: Vec3): void {
+    const b = this.anomaly(id) ?? this.unit(id);
+    if (b) b.pos = [...pos] as Vec3;
+  }
+
+  /**
+   * Lab: a sighting's clock, `seconds` left (and to begin with, so its clock ring reads full), or
+   * null to last. Run out, it fades as in the game: its ships are released, and it stays in the
+   * logbook. Ships working on it slow it, as always.
+   */
+  labSetClock(id: string, seconds: number | null): void {
+    const an = this.anomaly(id);
+    if (!an || an.faded) return;
+    an.life = an.lifeMax = seconds ?? Infinity;
+    an.fadingWarned = false;
+  }
+
   /** Lab: set how a sighting or a ship is moving. */
   labSetVelocity(id: string, vel: Vec3): void {
     const b = this.anomaly(id) ?? this.unit(id);

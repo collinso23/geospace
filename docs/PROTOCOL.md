@@ -78,7 +78,8 @@ The command log, together with the seed, is the save.
 ## The force lab (dev server only)
 
 `{ kind: 'lab', op }` asks the host to load a scenario, change the laws, step, edit the running
-world (`edit`: add, remove, set a velocity, resize, clear; the clock runs on), give the world as
+world (`edit`: add, remove, set a position or a velocity, set a sighting's clock, resize, clear;
+the clock runs on; a body that isn't there or a number that isn't one is refused), give the world as
 it stands as a scenario (`{ kind: 'labScenario', purpose, scenario }`, for Undo and Save as), or
 report the truth (`{ kind: 'labState', state }`: masses, pulls, clock rates, a field of pulls, free-fall
 paths), or one sighting's hidden truth (`{ kind: 'labTruth', anomalyId, truth }`: what perfect

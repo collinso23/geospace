@@ -119,7 +119,7 @@ export function gravitySpheres(bodies: readonly Body[], laws: Laws, o: GravitySp
   });
 }
 
-/** One edit to the running lab world; a reason if it was refused (an id already taken). */
+/** One edit to the running lab world; a reason if it was refused (an id already taken, an unknown body, a number that isn't one). */
 function applyEdit(w: World, e: LabEdit): string | null {
   switch (e.kind) {
     case 'add': {
@@ -136,7 +136,19 @@ function applyEdit(w: World, e: LabEdit): string | null {
       w.labRemove(e.ids);
       return null;
     case 'velocity':
+      if (!w.anomaly(e.id) && !w.unit(e.id)) return `${e.id} is not in this world`;
+      if (!e.vel.every(Number.isFinite)) return 'a velocity needs three numbers';
       w.labSetVelocity(e.id, e.vel);
+      return null;
+    case 'position':
+      if (!w.anomaly(e.id) && !w.unit(e.id)) return `${e.id} is not in this world`;
+      if (!e.pos.every(Number.isFinite)) return 'a position needs three numbers';
+      w.labSetPosition(e.id, e.pos);
+      return null;
+    case 'clock':
+      if (!w.anomaly(e.id)) return `${e.id} is not a sighting in this world`;
+      if (e.seconds !== null && !(Number.isFinite(e.seconds) && e.seconds > 0)) return 'a clock needs a number of seconds above 0';
+      w.labSetClock(e.id, e.seconds);
       return null;
     case 'resize':
       w.labResize(e.id, e.size, e.radius);
@@ -171,6 +183,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       ...(u ? { strain: u.strain ?? 0 } : {}),
       clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius }),
       ...(b.spin ? { spin: b.spin } : {}),
+      ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
     };
   });
   const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, bodies: out };
