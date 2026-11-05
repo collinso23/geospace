@@ -157,6 +157,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lab-sel-head .action { margin-left: auto; }
 .lab-sel-foot { justify-content: space-between; }
 .lab-row input.lab-vec { width: 0; flex: 1; min-width: 52px; }
+.lab-rate { position: relative; flex: 1; display: flex; align-items: center; min-width: 90px; }
+.lab-rate input[type='range'] { flex: 1; width: 100%; margin: 0; }
+.lab-rate-band { position: absolute; top: 50%; height: 6px; margin-top: -3px; min-width: 3px; background: rgba(227, 189, 107, 0.5); border-radius: 2px; pointer-events: none; }
+.lab-rate-v { margin-top: -4px; text-align: right; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .lab-readout, .lab-status { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink); margin: 0; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }

@@ -61,6 +61,12 @@ abstract class PhaseFlow implements AnomalyModel {
     this.phase = s.slice();
   }
 
+  takeMotion(from: AnomalyModel): void {
+    if (!(from instanceof PhaseFlow)) throw new Error('takeMotion: another kind of flow');
+    this.phase = from.phase.slice();
+    this.history = from.history.map((p) => p.slice());
+  }
+
   cloud(): number[][] {
     return this.history;
   }

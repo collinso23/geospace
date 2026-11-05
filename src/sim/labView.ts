@@ -2,6 +2,7 @@ import { SECTOR_01 } from '../content/sector01';
 import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, type Body, type Laws } from './physics';
+import { rateProblem } from './labRates';
 import { labTruth } from './labTruth';
 import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
 import { UNIT_STATS } from './units';
@@ -71,7 +72,7 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       const refused = applyEdit(w, op.edit);
       if (refused) host.send({ kind: 'commandResult', ok: false, error: `lab: ${refused}` });
       // A sighting changed in itself is no longer what was measured: the client forgets its readings too.
-      else if (op.edit.kind === 'resize') host.send({ kind: 'labForget', anomalyId: op.edit.id });
+      else if (op.edit.kind === 'resize' || op.edit.kind === 'motion') host.send({ kind: 'labForget', anomalyId: op.edit.id });
       for (const m of w.drainOutbox()) host.send(m);
       host.snapshot();
       return;
@@ -157,6 +158,14 @@ function applyEdit(w: World, e: LabEdit): string | null {
       if (!(e.size > 0 && e.radius > 0 && Number.isFinite(e.size) && Number.isFinite(e.radius))) return 'a size needs a number above 0';
       w.labResize(e.id, e.size, e.radius);
       return null;
+    case 'motion': {
+      const an = w.anomaly(e.id);
+      if (!an || an.faded) return `${e.id} is not a sighting in this world`;
+      const problem = rateProblem(an.def.generator, an.def.params, e.rates);
+      if (problem) return problem;
+      w.labSetMotion(e.id, e.rates);
+      return null;
+    }
     case 'clear':
       w.labClear();
       return null;

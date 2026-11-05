@@ -128,6 +128,11 @@ export class RegularPolytope implements AnomalyModel {
     this.theta2 = s[1];
   }
 
+  /** Its angles in both planes (a rigid shape has no trail). */
+  takeMotion(from: AnomalyModel): void {
+    this.setState(from.state());
+  }
+
   clone(): RegularPolytope {
     return new RegularPolytope(this.kind, this.omega1, this.omega2, this.theta1, this.theta2);
   }

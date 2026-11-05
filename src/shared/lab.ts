@@ -37,6 +37,8 @@ export interface Scenario {
     pos: Vec3;
     vel?: Vec3;
     phase?: number;
+    /** The lab changed its motion's rates: those it began with and each change, at its step (0.1 s each). */
+    motion?: { start: Record<string, number>; edits: { step: number; params: Record<string, number> }[] };
     /** Seconds of its own clock (absent: it lasts). */
     life?: number;
     /** What its clock began with, if it has run since (a world picked up again). */
@@ -129,6 +131,8 @@ export type LabEdit =
   | { kind: 'clock'; id: string; seconds: number | null }
   /** A sighting's hidden size and apparent radius (what it weighs follows). */
   | { kind: 'resize'; id: string; size: number; radius: number }
+  /** New rates for a sighting's own motion (only those that change; within the lab's reach, src/sim/labRates.ts). */
+  | { kind: 'motion'; id: string; rates: Record<string, number> }
   /** Take every sighting and ship out. */
   | { kind: 'clear' }
   /** Sightings come and go as in the game, or no new ones. */

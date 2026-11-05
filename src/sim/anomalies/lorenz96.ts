@@ -74,6 +74,12 @@ export class Lorenz96 implements AnomalyModel {
     this.x = s.slice();
   }
 
+  takeMotion(from: AnomalyModel): void {
+    if (!(from instanceof Lorenz96)) throw new Error('takeMotion: another kind of flow');
+    this.x = from.x.slice();
+    this.history = from.history.map((p) => p.slice());
+  }
+
   clone(): Lorenz96 {
     const c = new Lorenz96(this.N, this.F, this.timeScale, this.x, false);
     c.center = this.center;

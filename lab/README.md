@@ -138,16 +138,32 @@ says how many ("1 of 3"); **Remove** takes them all.
     most level orbit through the line (level when the two are at the same height, tilted when one
     is higher); **upright** upward, the vertical orbit through the two. The camera plays no part.
     From straight above or below only upright works.
-- **Size and motion** (anomalies): **Size** sets its hidden size, from weight ×0.1 to ×10 against
-  its kind at catalogue size. The game's rule is weight = mass scale × size³ × the energy of its
-  own motion, so the weight follows the size (and its apparent size follows too, as the game keeps
-  the two together): a heavier object is a wider ball. Beside it, its size (and against catalogue
-  size) and what that makes it weigh. While you drag it shows what it will be; it applies when
-  you let go, and can be undone.
-  - **Changing its size makes it another object,** so what was learned about it is cleared: its
-    readings, its discovery and its logbook entry (it gets a fresh one, keeping its name). It is
-    no longer the same object as its repeats, so it never links with them on its own, and ships
-    working it are released, so no reading mixes the old object with the new.
+- **Size and motion** (anomalies):
+  - **Size** sets its hidden size, from weight ×0.1 to ×10 against its kind at catalogue size.
+    The game's rule is weight = mass scale × size³ × the energy of its own motion, so the weight
+    follows the size (and its apparent size follows too, as the game keeps the two together): a
+    heavier object is a wider ball. Beside it, its size (and against catalogue size) and what that
+    makes it weigh. While you drag it shows what it will be; it applies when you let go, and can be
+    undone.
+  - **Its motion's rates,** one slider each, carrying on from where it is in its motion. The
+    weight follows the energy of its motion, so faster motion weighs more (both spin rates of a
+    4D shape doubled, four times as much). Rates in radians a second show one turn's time beside
+    them (one full turn is 2π, about 6.28, radians). The shaded band under each slider is the
+    catalogue's natural range; the sliders reach ×0.2 to ×4 of the catalogue's value, so you can go
+    well outside it. Applied when you let go, each one an Undo step; Undo and Save as replay every
+    change exactly where it happened.
+
+    | Kind | Its rates |
+    |---|---|
+    | 4D shapes (24-cell, 16-cell, tesseract, 5-cell) | **spin rate 1** and **spin rate 2**: a 4D shape turns in two planes at right angles at once (the xy- and zw-planes), each at its own rate |
+    | Lorenz-96 | **forcing F**: how hard the flow is driven (its dimension N is another catalogue object, not a rate) |
+    | torus | **rate 1** and **rate 2**, its two winding rates |
+    | 6-torus | the same, and its **faint direction** (0.01 to 1: at 0 it would be a 5-torus); below the band a deep scan may stop hearing it |
+    | loop | **loop rate**; a turn longer than 50 s outlasts the 50 s watch, and the loop may pass for a torus |
+  - **Changing its size or rates makes it another object,** so what was learned about it is
+    cleared: its readings, its discovery and its logbook entry (it gets a fresh one, keeping its
+    name). It is no longer the same object as its repeats, so it never links with them on its own,
+    and ships working it are released, so no reading mixes the old object with the new.
 - **Clock** (anomalies): **lasts forever** (as hand-placed sightings do), or how many minutes
   are left. When it runs out the sighting fades as in the game: its ships are released, and it
   stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
@@ -160,8 +176,8 @@ still.
 Edits (place, remove, position, velocity, push, stop, size, orbit, clock, scatter, clear) change
 the running world: the
 clock runs on, ships keep their orders and charges, sightings keep their clocks and their place in
-their own motion, and readings and discoveries stay (except a sighting whose size changes, as
-above). Removing a body releases any ship working
+their own motion, and readings and discoveries stay (except a sighting whose size or rates
+change, as above). Removing a body releases any ship working
 with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays
 where it is. Only **Load** starts a new world, and it frames the scenario.
 

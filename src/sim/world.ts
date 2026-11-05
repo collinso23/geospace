@@ -20,7 +20,7 @@ import type {
 } from '../shared/protocol';
 import { fmtMass } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
-import { createModel } from './anomalies/create';
+import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, probeReasons, scanReasons } from './evidence';
@@ -1656,6 +1656,23 @@ export class World {
     if (!an) return;
     an.def = { ...an.def, size, radius };
     an.mass = anomalyMass(an.model.energy(), size, this.laws);
+    this.labForget(an);
+  }
+
+  /**
+   * Lab: new rates for a sighting's own motion, carrying on from where it is in its motion. The change
+   * is recorded at its step, so a world picked up again replays it exactly (createModel). What it
+   * weighs follows its new motion energy; it is another object now, so what was learned goes.
+   */
+  labSetMotion(id: string, rates: Record<string, number>): void {
+    const an = this.anomaly(id);
+    if (!an || an.faded) return;
+    const params = { ...an.def.params, ...rates };
+    const step = Math.round((an.def.phase ?? 0) * 10) + this.tick - an.born;
+    const was = an.def.motion ?? { start: { ...an.def.params }, edits: [] };
+    an.def = { ...an.def, params, motion: { start: was.start, edits: [...was.edits, { step, params }] } };
+    an.model = withRates(an.model, an.def, params);
+    an.mass = anomalyMass(an.model.energy(), an.def.size ?? an.def.radius, this.laws);
     this.labForget(an);
   }
 

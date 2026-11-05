@@ -23,6 +23,8 @@ export interface AnomalyDef {
   size?: number;
   /** Seconds of the object's own motion before the sector begins: where in its turning or flowing this sighting starts. */
   phase?: number;
+  /** The force lab changed its motion's rates (dev only; `params` holds the rates it has now). */
+  motion?: AnomalyMotion;
   /** Hand-placed sightings (lab scenarios, tests): how it is moving at the start, and how long its clock lasts. */
   vel?: Vec3;
   life?: number;
@@ -30,6 +32,16 @@ export interface AnomalyDef {
   lifeMax?: number;
   /** A lab world picked up again: the sector's spawner made it (it counts toward the sightings alive). */
   spawned?: boolean;
+}
+
+/**
+ * A sighting's rate changes (the force lab, dev only): the rates it began with, and each change with
+ * the step of its own motion (0.1 s each) when it was made, so a world picked up again replays them
+ * exactly where they happened.
+ */
+export interface AnomalyMotion {
+  start: Record<string, number>;
+  edits: { step: number; params: Record<string, number> }[];
 }
 
 export type StructureShape =
@@ -64,6 +76,8 @@ export interface AnomalyModel {
    * damped flow's rises and falls. What it weighs follows from this (physics.ts anomalyMass).
    */
   energy(): number;
+  /** Carry on from where another of its kind is in its motion: its state, and its trail where it has one (the force lab's rate changes). */
+  takeMotion(from: AnomalyModel): void;
   /** How each of its parts moves, in its own units per game second (rigid shapes: the Spin preview). */
   partVelocities?(): number[][];
 }

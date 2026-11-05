@@ -5,6 +5,7 @@ import { BELOW_BAR, EDGE } from '../ui/framework/layout';
 import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import { circularOrbit, orbitLine } from './orbit';
+import { rateSpecs, turnTime } from '../../sim/labRates';
 import { weightFactor } from './weight';
 
 // The force lab's Selected panel (dev only): the selected ship or anomaly, its hidden truth above
@@ -207,7 +208,7 @@ export class SelectedPanel {
 
       // ---- its size: weight = mass scale × size³ × the energy of its motion, so a factor on weight
       // is a cube root on size (its apparent size follows, as the game keeps the two together)
-      section('shape', 'Size and motion', 'Its size, which its weight follows (weight = mass scale × size³ × the energy of its motion)');
+      section('shape', 'Size and motion', 'Its size and its motion’s rates, which its weight follows (weight = mass scale × size³ × the energy of its motion)');
       row(el('span', 'lab-note', 'Changing these makes it another object: what was learned about it is cleared, and ships working it are released.'));
       const sIn = tip(el('input'), 'Its hidden size, against its kind at catalogue size (weight ×0.1 to ×10, since weight goes as size³); its apparent size follows. Applied when you let go.');
       sIn.type = 'range';
@@ -216,6 +217,54 @@ export class SelectedPanel {
       row(rowName('Size', sIn.dataset.tip ?? ''), sIn, sShow);
       sizeIn = sIn;
       sizeShow = sShow;
+
+      // ---- its motion's rates: radians a second (with one turn's time beside) or plain numbers, the
+      // catalogue's natural range shaded under each; applied when you let go, each one an Undo step
+      const num = (v: number) => (Math.abs(v) < 10 ? v.toFixed(3) : v.toFixed(2));
+      const rateRows = (b.generator && b.params ? rateSpecs(b.generator, b.params) : []).map((r) => {
+        const what = `${r.what}. Shaded: the catalogue’s natural range (${num(r.natural[0])} to ${num(r.natural[1])}). Applied when you let go.`;
+        const input = tip(el('input'), what);
+        input.type = 'range';
+        Object.assign(input, { min: String(r.min), max: String(r.max), step: String((r.max - r.min) / 500) });
+        const track = el('span', 'lab-rate');
+        const band = el('span', 'lab-rate-band');
+        const pc = (x: number) => (100 * (x - r.min)) / (r.max - r.min);
+        band.style.left = `${pc(r.natural[0])}%`;
+        band.style.width = `${Math.max(0.6, pc(r.natural[1]) - pc(r.natural[0]))}%`;
+        track.append(input, band);
+        row(rowName(r.label, what), track);
+        const show = tip(el('div', 'lab-rate-v'), what);
+        into.append(show);
+        const words = (v: number) => (r.unit ? `${num(v)} rad/s · one turn every ${turnTime(v)}` : num(v));
+        let dragging = false;
+        input.addEventListener('input', () => {
+          dragging = true;
+          show.textContent = words(Number(input.value));
+        });
+        input.addEventListener('change', () => {
+          dragging = false;
+          const v = Math.min(r.max, Math.max(r.min, Number(Number(input.value).toPrecision(4))));
+          edit({ kind: 'motion', id: b.id, rates: { [r.key]: v } });
+        });
+        return (a: LabBody) => {
+          const v = a.params?.[r.key];
+          if (dragging || v === undefined) return;
+          input.value = String(v);
+          show.textContent = words(v);
+        };
+      });
+      const kindNote =
+        b.generator === 'lorenz96'
+          ? 'Its dimension (N = 5 or 6) is another catalogue object, not a rate.'
+          : b.generator === 'torusFlow' && b.params?.faint
+            ? 'Below the shaded band, a deep scan may stop hearing the sixth direction.'
+            : b.generator === 'periodicOrbit'
+              ? 'A turn longer than 50 s outlasts the 50 s watch: the loop may pass for a torus.'
+              : b.params?.omega1 !== undefined
+                ? 'Both spin rates doubled, it weighs four times as much: weight follows the energy of its motion.'
+                : '';
+      if (kindNote) row(el('span', 'lab-note', kindNote));
+      const refreshRates = (a: LabBody) => rateRows.forEach((f) => f(a));
       const sizeLine = (a: LabBody, factor: number) => {
         const size = (a.size ?? a.radius) * Math.cbrt(factor / (factorOf(a) ?? factor));
         return `${fmt(size, 1)} (×${fmt(Math.cbrt(factor), 2)} catalogue) · weighs ${fmt((a.mass * factor) / (factorOf(a) ?? factor))}`;
@@ -263,6 +312,7 @@ export class SelectedPanel {
         showPos(a.pos);
         showVel?.(a.vel);
         refreshSize(a);
+        refreshRates(a);
         showClock?.(a);
         footer(a);
       };

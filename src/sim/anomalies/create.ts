@@ -11,11 +11,29 @@ const POLYTOPE: Partial<Record<GeneratorId, PolytopeKind>> = {
 };
 
 export function createModel(def: AnomalyDef): AnomalyModel {
-  const model = buildModel(def);
+  // A sighting the force lab changed begins with its first rates, and takes each change at the step
+  // of its motion where it was made, as it did live: so a world picked up again is exactly the same.
+  const edits = def.motion?.edits ?? [];
+  let model = buildModel(def.motion ? { ...def, params: def.motion.start } : def);
+  let next = 0;
   // Where in its own motion this sighting begins — two sightings of one thing differ here.
   const steps = Math.round((def.phase ?? 0) * 10);
-  for (let i = 0; i < steps; i++) model.advance(0.1);
+  for (let i = 0; i < steps; i++) {
+    while (next < edits.length && edits[next].step <= i) model = withRates(model, def, edits[next++].params);
+    model.advance(0.1);
+  }
+  while (next < edits.length) model = withRates(model, def, edits[next++].params);
   return model;
+}
+
+/**
+ * The same object with new rates (the force lab): built afresh for them, so its normalisation suits
+ * them, and carrying on from where `model` is in its motion (its state and its trail).
+ */
+export function withRates(model: AnomalyModel, def: AnomalyDef, params: Record<string, number>): AnomalyModel {
+  const next = buildModel({ ...def, params });
+  next.takeMotion(model);
+  return next;
 }
 
 function buildModel(def: AnomalyDef): AnomalyModel {
