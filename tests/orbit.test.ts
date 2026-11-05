@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { twoBody, type OrbitBody } from '../src/client/lab/orbit';
+import { circularOrbit, twoBody, type OrbitBody } from '../src/client/lab/orbit';
 import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
 import { cross3, dot3, len3, sub3 } from '../src/sim/math/vec';
@@ -76,5 +76,49 @@ describe('orbit estimate', () => {
       prev = now;
     }
     if (e?.kind === 'held') expect(Math.abs(ticks * 0.1 - e.period) / e.period).toBeLessThan(0.02);
+  });
+});
+
+describe('the Orbit buttons', () => {
+  const circular = (b: OrbitBody, o: OrbitBody) => {
+    const e = twoBody(b, o, 1);
+    expect(e?.kind).toBe('held');
+    if (e?.kind !== 'held') throw new Error('not held');
+    expect(e.closest).toBeCloseTo(len3(sub3(b.pos, o.pos)), 6);
+    expect(e.farthest).toBeCloseTo(len3(sub3(b.pos, o.pos)), 6);
+    return e;
+  };
+  const orbiting = (pos: Vec3, plane: 'flat' | 'upright', o: OrbitBody = heavy) => {
+    const vel = circularOrbit(light(pos, [0, 0, 0]), o, 1, plane);
+    if (typeof vel === 'string') throw new Error(vel);
+    return light(pos, vel);
+  };
+
+  it('level with it: flat gives a level circle, upright a vertical one, whichever way the line runs', () => {
+    for (const pos of [[100, 0, 0], [0, 0, -100], [70, 0, 70]] as Vec3[]) {
+      expect(circular(orbiting(pos, 'flat'), heavy).tilt).toBeCloseTo(0, 6);
+      const up = orbiting(pos, 'upright');
+      expect(up.vel[1]).toBeGreaterThan(0);
+      expect(circular(up, heavy).tilt).toBeCloseTo(90, 6);
+    }
+  });
+
+  it('higher than it: flat is as level as an orbit through that line can be, upright stays vertical', () => {
+    // 30° above: the plane must hold the line, so the most level one is tilted 30°.
+    const pos: Vec3 = [100 * Math.cos(Math.PI / 6), 100 * Math.sin(Math.PI / 6), 0];
+    expect(circular(orbiting(pos, 'flat'), heavy).tilt).toBeCloseTo(30, 6);
+    expect(circular(orbiting(pos, 'upright'), heavy).tilt).toBeCloseTo(90, 6);
+  });
+
+  it('straight above: flat says why not, upright still circles', () => {
+    expect(typeof circularOrbit(light([0, 100, 0], [0, 0, 0]), heavy, 1, 'flat')).toBe('string');
+    expect(circular(orbiting([0, 100, 0], 'upright'), heavy).tilt).toBeCloseTo(90, 6);
+  });
+
+  it('about a moving body: the circle is relative to it', () => {
+    const mover: OrbitBody = { ...heavy, pos: [10, 20, 30], vel: [1, -2, 3] };
+    const b = orbiting([110, 20, 30], 'flat', mover);
+    expect(len3(sub3(b.vel, mover.vel))).toBeCloseTo(Math.sqrt(mu / 100), 9);
+    circular(b, mover);
   });
 });

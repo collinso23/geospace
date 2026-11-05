@@ -3,7 +3,6 @@ import { CATALOG_P2 } from '../../content/catalog';
 import { LAB_SPEEDS, type LabBody, type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
-import { cross3, sub3 } from '../../sim/math/vec';
 import type { Controls } from '../input/controls';
 import type { GameView } from '../render/scene';
 import type { ClientStore } from '../store';
@@ -12,7 +11,7 @@ import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
-import { orbitLine } from './orbit';
+import { circularOrbit, orbitLine } from './orbit';
 import { scatter } from './scatter';
 import { weightFactor } from './weight';
 import { TOUR } from './tour';
@@ -123,8 +122,9 @@ export function startLab(deps: LabDeps): void {
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
   const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
-  const orbitBtn = button('Orbit the heaviest', 'Put the selected body on a circular orbit about the heaviest other body, in the orbit plane chosen below');
-  row(removeBtn, orbitBtn);
+  const orbitFlat = button('Orbit flat', 'Put the selected anomaly on a circular orbit about the heaviest other body, setting off sideways: the most level orbit through the line between them');
+  const orbitUp = button('Orbit upright', 'Put the selected anomaly on a circular orbit about the heaviest other body, setting off upward: the upright orbit through the line between them');
+  row(removeBtn, orbitFlat, orbitUp);
   const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
   const pushSpeed = tip(el('input'), 'Push speed, in units a second');
   pushSpeed.type = 'number';
@@ -167,17 +167,6 @@ export function startLab(deps: LabDeps): void {
   const everyOn = tip(el('input'), 'A sphere round every body, not just the selected one');
   everyOn.type = 'checkbox';
   row(el('label', '', 'sphere ×'), sphereSize, ownOn, 'own pull', tidesOn, 'tides', everyOn, 'every body');
-  const planePick = tip(el('select'), 'The plane Orbit the heaviest circles in: flat, or upright and facing the camera');
-  planePick.append(new Option('flat', 'flat'), new Option('upright, facing the camera', 'upright'));
-  row(el('label', '', 'Orbit plane'), planePick);
-  /** The way the camera faces, along the ground (its horizontal part). */
-  const facing = (): Vec3 => {
-    const d = view.rig.target.clone().sub(view.camera.position);
-    const f = Math.hypot(d.x, d.z);
-    return f < 1e-6 ? [0, 0, -1] : [d.x / f, 0, d.z / f];
-  };
-  /** The chosen plane's normal: straight up for flat, the camera's facing for upright. */
-  const planeNormal = (): Vec3 => (planePick.value === 'upright' ? facing() : [0, 1, 0]);
   // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
   // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
   const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
@@ -467,24 +456,18 @@ export function startLab(deps: LabDeps): void {
     if (!ids.size) return hud.toast('Select a ship or an anomaly first.', 'error');
     edit({ kind: 'remove', ids: [...ids] });
   };
-  orbitBtn.onclick = () => {
-    const id = selected();
-    const b = latest?.bodies.find((x) => x.id === id);
-    const heavy = latest?.bodies.filter((x) => x.id !== id).sort((p, q) => q.mass - p.mass)[0];
-    if (!b || !heavy || !latest) return hud.toast('Select a body, with something heavier to orbit.', 'error');
-    // A circular orbit about it: relative speed √(G(M + m)/r) (both masses: the two circle their
-    // shared centre), across the line to it and along the chosen plane
-    // (r × n lies in the plane and across r; the orbit's own plane holds r, so a body off the
-    // chosen plane circles in a tilted one).
-    const r = sub3(b.pos, heavy.pos);
-    const d = len(r);
-    const across = cross3(r, planeNormal());
-    const a = len(across);
-    if (a < 0.05 * d) return hud.toast('From here it lies straight along the way that plane faces: turn the camera, or choose the other plane.', 'error');
-    const speed = Math.sqrt((latest.laws.G * (heavy.mass + b.mass)) / Math.max(d, 1e-6));
-    const vel = [0, 1, 2].map((k) => Math.round((heavy.vel[k] + (across[k] / a) * speed) * 1000) / 1000) as Vec3;
-    edit({ kind: 'velocity', id: b.id, vel });
+  /** A circular orbit about the heaviest other body, for the selected anomaly. Anomalies only: a ship with no orders uses its engines to hold still, so it can't keep one. */
+  const orbit = (plane: 'flat' | 'upright') => {
+    const b = selectedAnomaly();
+    if (!b || !latest) return hud.toast('Select an anomaly to orbit. A ship with no orders uses its engines to hold still, so it can’t keep an orbit.', 'error');
+    const heavy = latest.bodies.filter((x) => x.id !== b.id).sort((p, q) => q.mass - p.mass)[0];
+    if (!heavy) return hud.toast('There is nothing else here to orbit.', 'error');
+    const vel = circularOrbit(b, heavy, latest.laws.G, plane);
+    if (typeof vel === 'string') return hud.toast(`Can’t orbit ${heavy.label}: ${vel}.`, 'error');
+    edit({ kind: 'velocity', id: b.id, vel: vel.map((x) => Math.round(x * 1000) / 1000) as Vec3 });
   };
+  orbitFlat.onclick = () => orbit('flat');
+  orbitUp.onclick = () => orbit('upright');
 
   // ---- the Bodies panel: every body, a click to select and focus
   const bodies = new BodiesPanel({

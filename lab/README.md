@@ -62,10 +62,14 @@ groups. Your own world (without `?lab`) is untouched.
   aren't kept, and the camera stays where it is. **Clear** takes every anomaly and ship out of the
   running world (and can be undone). The law sliders act live and are not edits, so Undo leaves
   them as they are.
-- **Orbit the heaviest:** puts the selected body on a circular orbit about the heaviest other
-  body (a circle relative to it, from both their masses), in the plane chosen under **Orbit
-  plane** (flat, or upright and facing the camera). A body off that plane circles in a tilted one
-  through it.
+- **Orbit flat / Orbit upright:** put the selected anomaly on a circular orbit about the
+  heaviest other body (a circle relative to it, from both their masses). An orbit's plane always
+  holds the line between the two, so the buttons choose which way across that line it sets off:
+  **flat** sideways along the ground, the most level orbit through the line (level when the two
+  are at the same height, tilted when one is higher); **upright** upward, the vertical orbit
+  through the two. The camera plays no part. From straight above or below only upright works.
+  Anomalies only: a ship with no orders uses its engines to hold still, so it can't keep an
+  orbit.
 - **Gravity view:**
   - **sphere of pull:** about 160 arrows spread evenly on a sphere round the selected body, at
     **sphere ×** its radius (at least 30 units). Each is the pull at that point of everything
