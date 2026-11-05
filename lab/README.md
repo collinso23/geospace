@@ -18,6 +18,12 @@ groups. Your own world (without `?lab`) is untouched.
 Hover any control, the words beside a checkbox or a row's name for a tip on what it does (the
 delay is under Settings › Interface). Clicking a checkbox's words ticks it.
 
+At the top, the status: whether the computer keeps up, the tick, the bodies and the laws, and the
+gravity spheres shown. Below it the panel is in sections (Scenario, Time, Laws, Add, Selected
+body, View): click a gold section name to fold or open it. Laws and Scatter start folded, showing
+a one-line summary; the panel remembers what you fold, with its place (Reset layout under Panels
+puts both back).
+
 - **Guided tour / Frame all / Bodies.** The tour walks through the scenarios below, one stop at
   a time, with a caption saying what to watch. **Frame all** points the camera at everything.
   **Bodies** shows or hides the Bodies panel (below).
@@ -34,10 +40,10 @@ delay is under Settings › Interface). Clicking a checkbox's words ticks it.
   - **Light speed:** tick **no light-speed effects** for the game's physics. Untick it to preview
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
-- **Time:** Pause/Play, step one tick (0.1 s) or one second. The top bar's speed buttons work too.
-  **16× and 32×** are the lab's own, for long orbits and slow pile-ups (the game stops at 4×);
+- **Time:** step one tick (0.1 s) or one second. Pause and the speeds are in the top bar, where
+  the lab adds its own **16× and 32×**, for long orbits and slow pile-ups (the game stops at 4×);
   `[` and `]` step through them too. Ticks stay 0.1 s, so a run's outcome doesn't depend on its
-  speed. If the computer can't keep up, the readout's first line says how fast it really runs.
+  speed. If the computer can't keep up, the status's first line says how fast it really runs.
 - **Place…:** any catalogue object or ship. Aim where it goes as you aim a 3D move (M): the disc
   follows the cursor at the height the camera looks at. For height, hold Shift and move the mouse
   (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the

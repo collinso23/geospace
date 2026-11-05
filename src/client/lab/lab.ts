@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CATALOG_P2 } from '../../content/catalog';
-import { LAB_SPEEDS, type LabBody, type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
+import { type LabBody, type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import type { Controls } from '../input/controls';
@@ -50,22 +50,32 @@ export function startLab(deps: LabDeps): void {
   const lab = (op: LabOp) => send({ kind: 'lab', op });
   const panel = hud.panels.register({
     id: 'lab', title: 'Force lab', kind: 'panel', className: 'lab', min: { w: 280, h: 200 },
-    defaults: (vp) => ({ x: vp.w - 340 - EDGE, y: BELOW_BAR + 260, w: 340, h: 0 }),
+    tip: 'Dev only: the whole lab world, and the hidden truth (masses, pulls). No lab world is saved to the browser. Guide: lab/README.md.',
+    defaults: () => ({ x: EDGE, y: BELOW_BAR + 230, w: 340, h: 0 }),
   });
   const field = new FieldView(view.scene);
   let current: Scenario | null = null;
   let latest: LabState | null = null;
   let counter = 0;
 
-  // ---- the panel
+  // ---- the panel: a status at the top, then sections that fold (each remembered with the layout)
   const body = panel.body;
   body.innerHTML = '';
   const button = (text: string, what: string) => tipButton('action', text, what);
+  /** Where the next rows go: the panel's body, or the section being filled. */
+  let into: HTMLElement = body;
   const row = (...kids: (HTMLElement | string)[]) => {
     const r = el('div', 'lab-row');
     r.append(...kids);
-    body.append(r);
+    into.append(r);
     return r;
+  };
+  /** A section that folds, in `parent` (the panel's body unless nested); the rows that follow go into it. */
+  const section = (key: string, title: string, what: string, folded = false, parent: HTMLElement = body) => {
+    const s = panel.section(key, title, { folded, tip: what });
+    parent.append(s.el);
+    into = s.body;
+    return s;
   };
   /** A row's name, with a tip saying what the row is for. */
   const rowName = (text: string, what: string) => tip(el('label', '', text), what);
@@ -77,27 +87,39 @@ export function startLab(deps: LabDeps): void {
   };
   /** Words beside a control, carrying its tip. */
   const beside = (text: string, of: HTMLElement) => tip(el('span', '', text), of.dataset.tip ?? '');
-  body.append(el('div', 'lab-note', 'Dev only · shows the hidden truth (masses, pulls). Nothing here is saved to the browser. Guide: lab/README.md.'));
   const caption = el('div', 'lab-caption');
   caption.hidden = true;
   body.append(caption);
+  // The status: whether the computer keeps up, the tick, the bodies and the laws, the gravity view.
+  const status = tip(el('pre', 'lab-status'), 'The lab world now: its tick, how many bodies, its laws, and the gravity spheres shown');
+  body.append(status);
 
   const tourBtn = button('Guided tour', 'Walk through the scenarios, one stop at a time, with a caption saying what to watch');
   const frameBtn = button('Frame all', 'Point the camera at everything in this world');
   const bodiesBtn = button('Bodies', 'Show or hide the Bodies panel: every body, its kind, weight and speed');
   row(tourBtn, frameBtn, bodiesBtn);
 
+  section('scenario', 'Scenario', 'Load a ready-made world, save this one, or undo an edit');
   const pick = tip(el('select'), 'The scenarios in lab/scenarios');
   const loadBtn = button('Load', 'Load this scenario: a new world (Undo goes back to the world before)');
   row(rowName('Scenario', 'Ready-made worlds in lab/scenarios: pick one, then Load it'), pick, loadBtn);
   const note = el('div', 'lab-note');
-  body.append(note);
+  into.append(note);
   const nameIn = tip(el('input'), 'Lowercase letters, digits and dashes');
   nameIn.type = 'text';
   nameIn.placeholder = 'name-to-save-as';
   const saveBtn = button('Save as', 'Save the world as it stands now to lab/scenarios/<name>.json (it runs as a test too)');
   row(nameIn, saveBtn);
+  const undoBtn = button('Undo', `Go back to the world before the last edit or load (up to ${HISTORY})`);
+  const clearBtn = button('Clear', 'Remove every anomaly and ship (Undo brings them back)');
+  row(undoBtn, clearBtn);
 
+  section('time', 'Time', 'Step the world on. Pause and the speeds, the lab’s own 16× and 32× too, are in the top bar');
+  const step1 = button('Step 1 tick', 'Run one tick (0.1 s)');
+  const step10 = button('Step 1 s', 'Run one second (10 ticks)');
+  row(rowName('Step', 'Run the world on by one tick or one second (pause first, in the top bar)'), step1, step10);
+
+  const lawsSec = section('laws', 'Laws', 'This world’s laws, live: gravity’s strength, how much motion weighs, light speed', true);
   const slider = (label: string, what: string, min: number, max: number, step: number, show: (v: number) => string) => {
     const input = tip(el('input'), what);
     input.type = 'range';
@@ -113,24 +135,44 @@ export function startLab(deps: LabDeps): void {
   noLight.type = 'checkbox';
   row(el('label', '', ''), boxed(noLight, 'no light-speed effects (the game)'));
   const relNote = el('div', 'lab-note', 'Relativity preview: time dilation and Spin only. No light delay yet, so this is partial physics.');
-  body.append(relNote);
+  into.append(relNote);
 
-  const pause = button('Pause', 'Pause or play · {key:pause}');
-  const step1 = button('Step 1 tick', 'Run one tick (0.1 s)');
-  const step10 = button('Step 1 s', 'Run one second (10 ticks)');
-  row(rowName('Time', 'Run, pause or step the lab world; below, faster speeds of the lab’s own'), pause, step1, step10);
-  const fast = LAB_SPEEDS.map((s) => {
-    const b = button(`${s}×`, `Lab only: run ${s} times faster than real time (the game stops at 4×) · {key:slower} and {key:faster} step through`);
-    b.onclick = () => setSpeed(s);
-    return [s, b] as const;
-  });
-  row(el('label', '', ''), ...fast.map(([, b]) => b));
-
+  const addSec = section('add', 'Add', 'Put new bodies into the world: by hand, at random, or as the game spawns them');
   const addPick = tip(el('select'), 'Any catalogue object, or any ship');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
+  const scatterSec = section('scatter', 'Scatter', 'Random catalogue objects of varied weights through the whole sector', true, addSec.body);
+  const num = (value: string, min: string, max: string, step: string, what: string) => {
+    const input = tip(el('input'), what);
+    input.type = 'number';
+    Object.assign(input, { value, min, max, step });
+    return input;
+  };
+  const scN = num('12', '1', '60', '1', 'How many objects to scatter');
+  const scLo = num('0.5', '0.01', '100', '0.1', 'The lightest, against its kind at catalogue size');
+  const scHi = num('4', '0.01', '100', '0.1', 'The heaviest, against its kind at catalogue size');
+  row(rowName('How many', 'How many random catalogue objects, and how heavy against their kind at catalogue size'), scN, beside('weighing ×', scLo), scLo, beside('to ×', scHi), scHi);
+  const scSeed = tip(el('input'), 'The seed: the same seed always gives the same scatter');
+  scSeed.type = 'text';
+  scSeed.value = 'scatter-1';
+  const scDrift = tip(el('input'), 'Ticked: each drifts slowly (0.5–1 u/s, as sightings arrive in the game); else at rest');
+  scDrift.type = 'checkbox';
+  const scatterBtn = button('Scatter', 'Add random catalogue objects of varied weights through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
+  row(rowName('seed', scSeed.dataset.tip ?? ''), scSeed, boxed(scDrift, 'drifting'), scatterBtn);
+  const scatterSummary = () => scatterSec.setSummary(`${scN.value} · ×${scLo.value} to ×${scHi.value} · ${scSeed.value}${scDrift.checked ? ' · drifting' : ''}`);
+  for (const i of [scN, scLo, scHi, scSeed, scDrift]) i.addEventListener('input', scatterSummary);
+  scatterSummary();
+  into = addSec.body;
+  const spawnOn = tip(el('input'), 'Sightings come and go as in the game: 3 to 5 of the spawner’s own alive, a new one about every 2 minutes, each fading after about 8 (hand-placed ones don’t count, and last). Switching on tops up to 3 at once; off, no new ones come and those there fade on their own clocks.');
+  spawnOn.type = 'checkbox';
+  row(rowName('Spawning', 'Whether new sightings arrive and fade on their own, as in the game'), boxed(spawnOn, 'sightings come and go'));
+  spawnOn.addEventListener('change', () => edit({ kind: 'spawning', on: spawnOn.checked }));
+
+  section('body', 'Selected body', 'The selected ship or anomaly: its truth, and changes to it alone');
+  const readout = el('pre', 'lab-readout');
+  into.append(readout);
   const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
   const orbitFlat = button('Orbit flat', 'Put the selected anomaly on a circular orbit about the heaviest other body, setting off sideways: the most level orbit through the line between them');
   const orbitUp = button('Orbit upright', 'Put the selected anomaly on a circular orbit about the heaviest other body, setting off upward: the upright orbit through the line between them');
@@ -141,28 +183,17 @@ export function startLab(deps: LabDeps): void {
   Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
   const stopBtn = button('Stop', 'Bring the selected anomaly to rest; gravity takes it from there');
   row(pushBtn, pushSpeed, beside('u/s', pushSpeed), stopBtn);
-  const undoBtn = button('Undo', `Go back to the world before the last edit or load (up to ${HISTORY})`);
-  const clearBtn = button('Clear', 'Remove every anomaly and ship (Undo brings them back)');
-  row(undoBtn, clearBtn);
-  const num = (value: string, min: string, max: string, step: string, what: string) => {
-    const input = tip(el('input'), what);
-    input.type = 'number';
-    Object.assign(input, { value, min, max, step });
-    return input;
-  };
-  const scN = num('12', '1', '60', '1', 'How many objects to scatter');
-  const scLo = num('0.5', '0.01', '100', '0.1', 'The lightest, against its kind at catalogue size');
-  const scHi = num('4', '0.01', '100', '0.1', 'The heaviest, against its kind at catalogue size');
-  row(rowName('Scatter', 'Add random catalogue objects through the whole sector: how many, and how heavy against their kind at catalogue size'), scN, beside('weighing ×', scLo), scLo, beside('to ×', scHi), scHi);
-  const scSeed = tip(el('input'), 'The seed: the same seed always gives the same scatter');
-  scSeed.type = 'text';
-  scSeed.value = 'scatter-1';
-  const scDrift = tip(el('input'), 'Ticked: each drifts slowly (0.5–1 u/s, as sightings arrive in the game); else at rest');
-  scDrift.type = 'checkbox';
-  const scatterBtn = button('Scatter', 'Add random catalogue objects of varied weights through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
-  row(rowName('seed', scSeed.dataset.tip ?? ''), scSeed, boxed(scDrift, 'drifting'), scatterBtn);
+  // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
+  // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
+  const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
+  wIn.type = 'range';
+  Object.assign(wIn, { min: '-1', max: '1', step: '0.01', value: '0' });
+  const wShow = tip(el('span', 'v'), wIn.dataset.tip ?? '');
+  row(rowName('Weight', wIn.dataset.tip ?? ''), wIn, wShow);
+  let weighing = false;
 
-  const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest on the sphere (the readout gives it)');
+  section('view', 'View', 'What is drawn: gravity made visible, and the hidden truth. Nothing here changes the world');
+  const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest on the sphere (the status gives it)');
   fieldOn.type = 'checkbox';
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
@@ -178,26 +209,14 @@ export function startLab(deps: LabDeps): void {
   everyOn.type = 'checkbox';
   const sameOn = tip(el('input'), 'With several spheres: one scale for all, so arrow lengths compare from sphere to sphere (else each is scaled to its own strongest arrow)');
   sameOn.type = 'checkbox';
-  row(rowName('sphere ×', sphereSize.dataset.tip ?? ''), sphereSize, boxed(ownOn, 'own pull'), boxed(tidesOn, 'tides'), boxed(everyOn, 'every body'), boxed(sameOn, 'same scale'));
+  row(rowName('sphere ×', sphereSize.dataset.tip ?? ''), sphereSize, boxed(ownOn, 'own pull'), boxed(tidesOn, 'tides'));
+  row(el('label', '', ''), boxed(everyOn, 'every body'), boxed(sameOn, 'same scale'));
   /** Bodies with a sphere kept round them (ticked in the Bodies panel), besides the selected one. */
   const kept = new Set<string>();
-  // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
-  // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
-  const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
-  wIn.type = 'range';
-  Object.assign(wIn, { min: '-1', max: '1', step: '0.01', value: '0' });
-  const wShow = tip(el('span', 'v'), wIn.dataset.tip ?? '');
-  row(rowName('Weight', wIn.dataset.tip ?? ''), wIn, wShow);
-  let weighing = false;
-  const spawnOn = tip(el('input'), 'Sightings come and go as in the game: 3 to 5 of the spawner’s own alive, a new one about every 2 minutes, each fading after about 8 (hand-placed ones don’t count, and last). Switching on tops up to 3 at once; off, no new ones come and those there fade on their own clocks.');
-  spawnOn.type = 'checkbox';
-  row(rowName('Spawning', 'Whether new sightings arrive and fade on their own, as in the game'), boxed(spawnOn, 'sightings come and go'));
-  spawnOn.addEventListener('change', () => edit({ kind: 'spawning', on: spawnOn.checked }));
   const truthOn = tip(el('input'), 'Show each sighting’s hidden truth in its panel and on its plate: what perfect instruments would record now, and what the rules make of it. Marked as lab truth, never a discovery.');
   truthOn.type = 'checkbox';
-  row(rowName('Hidden truth', 'Show what each sighting truly is, beyond what the ships have earned: lab only, never a discovery'), boxed(truthOn, 'show in each sighting’s panel and plate'));
-  const readout = el('pre', 'lab-readout');
-  body.append(readout);
+  row(rowName('Hidden truth', 'Show what each sighting truly is, beyond what the ships have earned: lab only, never a discovery'), boxed(truthOn, 'panels, plates and holograms'));
+  into = body;
 
   // ---- laws: the scenario's as loaded, each one changed only when its own slider moves (the
   // sliders round to their steps, so reading all three back would nudge the others on every edit)
@@ -205,9 +224,11 @@ export function startLab(deps: LabDeps): void {
   let laws: ScenarioLaws = lawsNow();
   const setLaw = (part: Partial<ScenarioLaws>) => {
     laws = { ...laws, ...part };
+    lawsSec.setSummary(lawsLine(laws));
     lab({ type: 'laws', laws: part });
   };
   const showLaws = (l: ScenarioLaws) => {
+    lawsSec.setSummary(lawsLine(l));
     gS.set(l.G);
     mS.set(Math.log10(Math.max(l.massScale, 1e-3)));
     noLight.checked = l.c === null;
@@ -318,12 +339,8 @@ export function startLab(deps: LabDeps): void {
     await list(name);
   };
 
-  // ---- time
-  const setSpeed = (speed: number) => {
-    deps.setSpeed(speed);
-    pause.textContent = speed === 0 ? 'Play' : 'Pause';
-  };
-  pause.onclick = () => setSpeed(store.speed === 0 ? 1 : 0);
+  // ---- time (pause and the speeds, the lab's own too, are in the top bar)
+  const setSpeed = (speed: number) => deps.setSpeed(speed);
   step1.onclick = () => lab({ type: 'step', ticks: 1 });
   step10.onclick = () => lab({ type: 'step', ticks: 10 });
 
@@ -596,7 +613,6 @@ export function startLab(deps: LabDeps): void {
     bodies.update(m.state);
     field.setField(m.state.field, sameOn.checked);
     field.setPaths(m.state.paths);
-    for (const [s, b] of fast) b.classList.toggle('on', store.speed === s);
     const factor = factorOf(selectedAnomaly());
     if (!weighing) {
       if (factor !== null) wIn.value = String(Math.log10(factor));
@@ -615,7 +631,8 @@ export function startLab(deps: LabDeps): void {
         : spheres.length === 1
           ? `gravity sphere: strongest arrow ${u(sphere.strongest)}${tides}`
           : `gravity spheres: ${spheres.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
-    readout.textContent = [pace(m.state.tick), describe(m.state, selected(), factor ?? undefined), sphereLine].filter(Boolean).join('\n');
+    status.textContent = [pace(m.state.tick), `tick ${m.state.tick} · ${m.state.bodies.length} bodies · ${lawsLine(m.state.laws)}`, sphereLine].filter(Boolean).join('\n');
+    readout.textContent = describe(m.state, selected(), factor ?? undefined);
   });
   setInterval(() => {
     const sel = selected();
@@ -633,12 +650,15 @@ export function startLab(deps: LabDeps): void {
   void list().then((names) => fetchAndLoad(names.includes('sandbox') ? 'sandbox' : names[0]));
 }
 
+/** The laws in one line: the Laws section's summary and the status line. */
+function lawsLine(l: ScenarioLaws): string {
+  return `G ${fmt(l.G)} · mass scale ${fmt(l.massScale, 3)} · c ${l.c === null ? '∞' : fmt(l.c, 0)}`;
+}
+
 function describe(s: LabState, id: string | null, factor?: number): string {
   const b: LabBody | undefined = s.bodies.find((x) => x.id === id);
-  const head = `tick ${s.tick} · ${s.bodies.length} bodies · G ${fmt(s.laws.G)} · mass scale ${fmt(s.laws.massScale, 3)} · c ${s.laws.c === null ? '∞' : fmt(s.laws.c, 0)}`;
-  if (!b) return `${head}\nSelect a ship or an anomaly to read its truth.`;
+  if (!b) return 'Select a ship or an anomaly to read its truth.';
   const lines = [
-    head,
     `${b.label} (${b.generator ?? b.kind})`,
     `mass ${fmt(b.mass)}${factor !== undefined ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its kind at catalogue size)` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,

@@ -1,4 +1,5 @@
 import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
+import { LAB_SPEEDS } from '../../shared/lab';
 import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, WATCH_SECONDS, viewFrom } from '../../sim/instruments/projection';
@@ -259,9 +260,12 @@ export class Hud {
     this.sector = h('div', 'sector');
     this.clock = h('div', 'clock');
     const speeds = h('div', 'speeds');
-    for (const s of SPEEDS) {
+    // The force lab adds its own faster speeds (LAB_SPEEDS), for long orbits and slow pile-ups.
+    const speedList: number[] = [...SPEEDS, ...(deps.lab ? LAB_SPEEDS : [])];
+    for (const s of speedList) {
       const label = s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`;
-      const b = button('speed', label, s === 0 ? 'Pause · {key:pause}' : `Game speed ${label} · {key:slower} and {key:faster} step it`);
+      const lab = (LAB_SPEEDS as readonly number[]).includes(s);
+      const b = button('speed', label, s === 0 ? 'Pause · {key:pause}' : lab ? `Lab only: ${label}, faster than the game allows (it stops at 4×) · {key:slower} and {key:faster} step through` : `Game speed ${label} · {key:slower} and {key:faster} step it`);
       b.onclick = () => deps.setSpeed(s);
       this.speedButtons.set(s, b);
       speeds.append(b);
