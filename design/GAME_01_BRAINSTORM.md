@@ -5,7 +5,7 @@ Started 2026-10-27 (operator + Claude) in the Geometrica idea home; moved into t
 `design/` on 2026-11-03. The universe material it draws on stays outside this repo. Update as
 decisions land.
 
-## ▶ Resume here (pinned 2026-11-04)
+## ▶ Resume here (pinned 2026-11-05)
 
 **Where we stopped:** **Part 2 Step 6** (sightings that come and go, the Anchor, the clock ring)
 is built, committed (40a3599, aa6df23, 46181da) and playtested. **Step 7 is now *Forces*: real
@@ -60,6 +60,9 @@ emergent rules of anomalies before more game work.
 - an `empty` scenario; a Spawning switch (the game's own spawner); hidden-truth holograms;
 - the gravity view as a sphere of pull (with tides); clearer aiming words
   (984f64e to 74dd112).
+- **Follow-ups (2026-11-05):** Orbit flat / Orbit upright replace the Orbit plane dropdown
+  (anomalies only); spheres round any bodies ticked in the Bodies panel, with a same-scale
+  option; tips on every checkbox's words and every row's name (a620b2d, c3a02a7, ab713af).
 
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
 stay, plus the new lab tools. Lifetimes are unchanged. Still open: whether the
@@ -156,8 +159,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the lab's round three (74dd112); quick scans (50180f0, v23)
-  are the last rules change. Nothing pushed.
+- **Game repo:** committed through the lab's round-three follow-ups (ab713af); quick scans
+  (50180f0, v23) are the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 23 (22 if quick scans are reverted); earlier saves
   don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
@@ -484,6 +487,9 @@ The operator's checks of the round-two lab, and what was decided ([GAME_01_LAB3_
 | Gravity view shape | **A sphere** (recommended over a cube, whose corners sit 1.7× farther out than its faces). Its own pull is left out by default; **tides** added. **The planes went** (the operator's call). |
 | Removing a body | Releases ships working with it; no chronicle line (the operator's call). |
 | Fixed in passing | New ids skipped only sightings still in space and could clash with a gone one. A paused view lagged up to two ticks behind (older than this round). Spawning while paused now shows at once. |
+| Orbit plane did nothing (follow-up, 2026-11-05) | It acted only when Orbit was pressed; "upright, facing the camera" was wrong (an orbit's plane holds the line between the two, so the camera only chose which way round); a ship given an orbit braked to rest. **Now** Orbit flat and Orbit upright, independent of the camera, for anomalies only. |
+| Several gravity spheres (follow-up) | A **Sphere** tick per row in the Bodies panel, besides the selected body; **same scale** so lengths compare between spheres. |
+| What each control does (follow-up) | Every control had a tip, but only on itself (a checkbox's small square). **Now** a checkbox's words show its tip and tick it, and every row's name has a tip. |
 
 ## Open — must be decided together
 

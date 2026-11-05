@@ -310,3 +310,14 @@ checked in the browser on `game-test`. Nothing pushed.
 
 **Not checked in the browser:** a captured (earned) shadow staying cyan beside lab holograms.
 It is covered by a test.
+
+## Follow-ups (2026-11-05)
+
+The operator's questions after trying the round-three lab, checked in the code and on
+`game-test`, then built on their go-ahead (no rules change, 318 tests):
+
+| Question | Found | Built | Commit |
+|---|---|---|---|
+| The Orbit plane dropdown does nothing | It worked, but only when Orbit was pressed; "upright, facing the camera" was wrong (an orbit's plane holds the line between the two bodies, so the camera only chose which way round); a ship given an orbit braked to rest under its engines. | **Orbit flat** (sets off sideways: the most level orbit through the line) and **Orbit upright** (sets off upward: the vertical one), neither using the camera; anomalies only, with a note for ships. `circularOrbit` in `orbit.ts`, tested. | a620b2d |
+| Several gravity spheres | One (the selected body) or all. | A **Sphere** tick per row in the Bodies panel, kept besides the selected body; **same scale** puts them on one scale; 80 arrows each past four spheres. | c3a02a7 |
+| Describe each option | Every control had a tip, but a checkbox's words and the row names had none. | A checkbox and its words are one control (hover shows the tip, a click ticks it); every row's name has a tip; words beside number boxes carry their control's. | ab713af |
