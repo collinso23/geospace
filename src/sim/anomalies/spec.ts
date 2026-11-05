@@ -26,6 +26,8 @@ export interface AnomalyDef {
   /** Hand-placed sightings (lab scenarios, tests): how it is moving at the start, and how long its clock lasts. */
   vel?: Vec3;
   life?: number;
+  /** A lab world picked up again: what its clock began with, before the `life` it has left. */
+  lifeMax?: number;
 }
 
 export type StructureShape =

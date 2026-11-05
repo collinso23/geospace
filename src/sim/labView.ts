@@ -28,7 +28,10 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'load':
       try {
         const w = new World(scenarioSector(op.scenario));
-        w.step(); // places and finds everything
+        // A world picked up again resumes at its own tick; a scenario from its start runs one tick to
+        // place and find everything.
+        if (op.scenario.tick !== undefined) w.labFindAll();
+        else w.step();
         host.setWorld(w);
         host.restart();
       } catch (e) {

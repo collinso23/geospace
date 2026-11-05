@@ -2,6 +2,8 @@ import type { Scenario, ScenarioLaws } from '../shared/lab';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import type { Laws } from './physics';
 import type { Vec3 } from '../shared/protocol';
+import { TICK_DT } from '../shared/version';
+import { round } from './math/vec';
 import type { SectorDef, World } from './world';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity });
@@ -28,6 +30,7 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
     ...(a.vel ? { vel: a.vel } : {}),
     ...(a.phase !== undefined ? { phase: a.phase } : {}),
     ...(a.life !== undefined ? { life: a.life } : {}),
+    ...(a.lifeMax !== undefined ? { lifeMax: a.lifeMax } : {}),
   };
 }
 
@@ -39,7 +42,9 @@ export function shipDef(u: Scenario['units'][number]): SectorDef['units'][number
 /**
  * The force-lab world as it stands, as a scenario a new world can start from (dev only: the lab's
  * Undo and Save as): every body where it is and moving as it is, under the laws as they are, with
- * the world's own seed (so every sighting keeps its orientation, whatever the file is called).
+ * the world's own seed (so every sighting keeps its orientation, whatever the file is called), its
+ * tick, and each sighting's place in its own motion and its clock, so a new world picks up exactly
+ * where this one is. Ships keep their place and motion, not their orders or charges.
  */
 export function scenarioFromWorld(w: World): Scenario {
   return {
@@ -47,6 +52,7 @@ export function scenarioFromWorld(w: World): Scenario {
     seed: w.seed,
     laws: scenarioLaws(w.laws),
     radius: w.sector.radius,
+    tick: w.tick,
     anomalies: w.anomalies
       .filter((a) => !a.faded)
       .map((an) => ({
@@ -57,8 +63,8 @@ export function scenarioFromWorld(w: World): Scenario {
         ...(an.def.size !== undefined ? { size: an.def.size } : {}),
         pos: [...an.pos] as Vec3,
         vel: [...an.vel] as Vec3,
-        ...(an.def.phase !== undefined ? { phase: an.def.phase } : {}),
-        ...(Number.isFinite(an.life) ? { life: an.life } : {}),
+        phase: round((an.def.phase ?? 0) + (w.tick - an.born) * TICK_DT, 1),
+        ...(Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
       })),
     units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3 })),
   };
@@ -77,6 +83,7 @@ export function scenarioSector(s: Scenario): SectorDef {
     laws: lawsOf(s.laws),
     revealAll: true,
     lab: true,
+    ...(s.tick !== undefined ? { startTick: s.tick } : {}),
     ...(s.commands?.length ? { script: s.commands } : {}),
   };
 }

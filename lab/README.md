@@ -19,8 +19,10 @@ groups. Your own world (without `?lab`) is untouched.
   a time, with a caption saying what to watch. **Frame all** points the camera at everything.
   **Bodies** shows or hides the Bodies panel (below).
 - **Scenario.** Pick one and **Load**. Its note shows underneath.
-- **Save as.** Saves the world as it stands now (where everything is, how it moves, the laws you
-  set) to `lab/scenarios/<name>.json`. Names are lowercase letters, digits and dashes.
+- **Save as.** Saves the world as it stands now to `lab/scenarios/<name>.json`: where everything
+  is and how it moves, the laws you set, the tick, the world's seed, and each sighting's place in
+  its own motion and what is left of its clock, so loading it picks up exactly where it was. Ships
+  keep their place and motion, not their orders or charges. Names are lowercase letters, digits and dashes.
 - **Laws, live** (each changes only when you move its own slider; edits and Save as keep the
   laws exactly as they are otherwise):
   - **G:** gravity's strength.

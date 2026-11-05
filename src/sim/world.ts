@@ -81,6 +81,8 @@ export interface SectorDef {
   revealAll?: boolean;
   /** A force-lab world (dev only): the host lets its time run faster (LAB_SPEEDS). */
   lab?: boolean;
+  /** A force-lab world picked up again (Undo, a saved world): the tick its clock starts at. */
+  startTick?: number;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
 }
@@ -130,6 +132,11 @@ export interface AnomalyRuntime {
   shadowHistory: { tick: number; clarity: number; view: number }[];
   /** The clearest view any survey here has read: where the next survey starts. */
   surveyBest?: { view: ViewAngles; clarity: number };
+  /**
+   * The tick its motion is counted from: it advances one 0.1 s step a tick until it fades, so it is
+   * `def.phase` + (tick − born) × 0.1 s into its own motion (the lab saves that, to pick it up again).
+   */
+  born: number;
 }
 
 /** One entry of the honest record. Never sent to clients. */
@@ -190,9 +197,14 @@ export class World {
   private reportedContradictions = new Set<string>();
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
+    this.tick = sector.startTick ?? 0;
     this.laws = sector.laws ?? NO_GRAVITY;
     this.units = sector.units.map((u) => this.makeUnit(u));
-    this.anomalies = sector.anomalies.map((def) => this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3));
+    this.anomalies = sector.anomalies.map((def) => {
+      const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
+      if (def.lifeMax !== undefined) an.lifeMax = def.lifeMax;
+      return an;
+    });
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.source = sector.life ? new SightingSource(seed, sector.life.catalog) : null;
     if (sector.life) {
@@ -239,6 +251,7 @@ export class World {
       inconsistentReported: false,
       views: 0,
       shadowHistory: [],
+      born: this.tick,
     };
   }
 
@@ -782,6 +795,8 @@ export class World {
     this.waiting = null;
     const an = this.runtime({ ...next, pos: plan.pos }, plan.lifetime, plan.vel);
     an.life = round(plan.lifetime * share, 1);
+    // This tick's motion step has already run: it starts moving on the next.
+    an.born = this.tick + 1;
     this.anomalies.push(an);
     this.spawned++;
     this.lastSpawnTick = this.tick;
@@ -1559,6 +1574,11 @@ export class World {
     if (!an) return;
     an.def = { ...an.def, size, radius };
     an.mass = anomalyMass(an.model.energy(), size, this.laws);
+  }
+
+  /** Lab: find everything at once, without running a tick (a world picked up again resumes exactly). */
+  labFindAll(): void {
+    this.detect();
   }
 
   /** Lab: take every sighting and ship out of the world. */

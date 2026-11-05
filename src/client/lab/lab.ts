@@ -285,7 +285,15 @@ export function startLab(deps: LabDeps): void {
     const name = nameIn.value.trim();
     if (!current || !name) return hud.toast('Give the scenario a name to save it as.', 'error');
     // Things as they stand: a scenario's own orders and checks belong to its start, not to now.
-    const s: Scenario = { ...(await asItStands()), ticks: 300 };
+    // Positions and speeds to 6 places, for a readable file.
+    const r6 = (v: Vec3) => v.map((x) => Math.round(x * 1e6) / 1e6) as Vec3;
+    const all = await asItStands();
+    const s: Scenario = {
+      ...all,
+      anomalies: all.anomalies.map((a) => ({ ...a, pos: r6(a.pos), ...(a.vel ? { vel: r6(a.vel) } : {}) })),
+      units: all.units.map((u) => ({ ...u, pos: r6(u.pos), ...(u.vel ? { vel: r6(u.vel) } : {}) })),
+      ticks: 300,
+    };
     const r = await fetch(`${API}/${encodeURIComponent(name)}`, { method: 'POST', body: JSON.stringify({ ...s, name }) });
     const out = (await r.json()) as { ok?: boolean; error?: string };
     if (!r.ok) return hud.toast(`Not saved: ${out.error ?? r.status}`, 'error');
@@ -327,6 +335,8 @@ export function startLab(deps: LabDeps): void {
   /** Bodies as the lab's truth has them now. */
   const anomaliesNow = () => (latest?.bodies ?? []).filter((b) => b.kind === 'anomaly');
   const shipsNow = () => (latest?.bodies ?? []).filter((b) => b.kind !== 'anomaly');
+  /** Every id in the world, a sighting that has faded or left included (the world keeps those). */
+  const takenIds = () => new Set([...(latest?.bodies ?? []).map((b) => b.id), ...(store.latest?.anomalies ?? []).map((a) => a.id)]);
   scatterBtn.onclick = () => {
     const count = Math.round(Number(scN.value));
     const lightest = Number(scLo.value), heaviest = Number(scHi.value);
@@ -336,7 +346,7 @@ export function startLab(deps: LabDeps): void {
       sectorRadius: current?.radius ?? 1400,
       ships: shipsNow().map((u) => u.pos),
       taken: anomaliesNow().map((a) => ({ pos: a.pos, radius: a.radius })),
-      ids: new Set((latest?.bodies ?? []).map((b) => b.id)),
+      ids: takenIds(),
     });
     if (out.length) edit({ kind: 'add', sightings: out });
     const added = out.length;
@@ -345,7 +355,7 @@ export function startLab(deps: LabDeps): void {
   clearBtn.onclick = () => edit({ kind: 'clear' });
   /** An id no body in the world has yet. */
   const freshId = (prefix: string) => {
-    const taken = new Set((latest?.bodies ?? []).map((b) => b.id));
+    const taken = takenIds();
     let id = '';
     do id = `${prefix}${++counter}`;
     while (taken.has(id));

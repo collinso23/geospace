@@ -22,6 +22,8 @@ export interface Scenario {
   laws: ScenarioLaws;
   /** Sector radius (default 1400): past it a sighting has left. */
   radius?: number;
+  /** A world picked up again (Undo, Save as): the tick its clock starts at. Absent: 0, and the lab runs one tick to place everything. */
+  tick?: number;
   anomalies: {
     id: string;
     generator: string;
@@ -33,6 +35,8 @@ export interface Scenario {
     phase?: number;
     /** Seconds of its own clock (absent: it lasts). */
     life?: number;
+    /** What its clock began with, if it has run since (a world picked up again). */
+    lifeMax?: number;
   }[];
   units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
   /** Orders given by themselves at set ticks, in the lab and in the test. */
