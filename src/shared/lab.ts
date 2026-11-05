@@ -24,6 +24,10 @@ export interface Scenario {
   radius?: number;
   /** A world picked up again (Undo, Save as): the tick its clock starts at. Absent: 0, and the lab runs one tick to place everything. */
   tick?: number;
+  /** Sightings come and go, as in the game (the sector's own spawner, counting only its own sightings). */
+  spawning?: boolean;
+  /** A world picked up again: how many the spawner had made, so it carries on from there. */
+  spawnedSoFar?: number;
   anomalies: {
     id: string;
     generator: string;
@@ -37,6 +41,8 @@ export interface Scenario {
     life?: number;
     /** What its clock began with, if it has run since (a world picked up again). */
     lifeMax?: number;
+    /** The spawner made it (it counts toward the 3–5 alive). */
+    spawned?: boolean;
   }[];
   units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
   /** Orders given by themselves at set ticks, in the lab and in the test. */
@@ -107,7 +113,9 @@ export type LabEdit =
   /** A sighting's hidden size and apparent radius (what it weighs follows). */
   | { kind: 'resize'; id: string; size: number; radius: number }
   /** Take every sighting and ship out. */
-  | { kind: 'clear' };
+  | { kind: 'clear' }
+  /** Sightings come and go as in the game, or no new ones. */
+  | { kind: 'spawning'; on: boolean };
 
 /**
  * The force lab's hidden truth about one sighting (dev only): what perfect instruments would record
@@ -159,6 +167,8 @@ export interface LabBody {
 export interface LabState {
   tick: number;
   laws: ScenarioLaws;
+  /** Sightings come and go (the spawner is on). */
+  spawning: boolean;
   bodies: LabBody[];
   /** Pulls on an n × n grid across the plane through `center` along `axes` (row i along the second, column j along the first): ax, ay, az per point. */
   field?: { center: Vec3; half: number; n: number; axes: [Vec3, Vec3]; vectors: number[] };

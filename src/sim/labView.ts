@@ -1,3 +1,4 @@
+import { SECTOR_01 } from '../content/sector01';
 import type { LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, type Body } from './physics';
@@ -96,6 +97,10 @@ function applyEdit(w: World, e: LabEdit): string | null {
     case 'clear':
       w.labClear();
       return null;
+    case 'spawning':
+      // The sector's own rules: 3–5 alive, one about every 2 minutes, each lasting about 8.
+      w.labSetSpawning(e.on ? SECTOR_01.life! : null);
+      return null;
   }
 }
 
@@ -121,7 +126,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       ...(b.spin ? { spin: b.spin } : {}),
     };
   });
-  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), bodies: out };
+  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, bodies: out };
   if (op.field) {
     const { center, half, n } = op.field;
     const [u, v] = op.field.axes ?? FLAT;

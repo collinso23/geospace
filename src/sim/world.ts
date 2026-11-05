@@ -83,6 +83,8 @@ export interface SectorDef {
   lab?: boolean;
   /** A force-lab world picked up again (Undo, a saved world): the tick its clock starts at. */
   startTick?: number;
+  /** A force-lab world picked up again: how many sightings its spawner had made, so it carries on from there. */
+  spawnedSoFar?: number;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
 }
@@ -137,6 +139,8 @@ export interface AnomalyRuntime {
    * `def.phase` + (tick − born) × 0.1 s into its own motion (the lab saves that, to pick it up again).
    */
   born: number;
+  /** The spawner made it (a lab world counts only these toward its 3–5 alive). */
+  spawned?: boolean;
 }
 
 /** One entry of the honest record. Never sent to clients. */
@@ -184,7 +188,7 @@ export class World {
   /** The sector's physics (the force lab changes it live). */
   laws: Laws;
   /** Where new sightings come from (sectors with a life), and when the next is due. */
-  private readonly source: SightingSource | null;
+  private source: SightingSource | null;
   private waiting: Omit<AnomalyDef, 'pos'> | null = null;
   private spawned = 0;
   private nextSpawnTick = 0;
@@ -203,15 +207,29 @@ export class World {
     this.anomalies = sector.anomalies.map((def) => {
       const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
       if (def.lifeMax !== undefined) an.lifeMax = def.lifeMax;
+      if (def.spawned) an.spawned = true;
       return an;
     });
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.source = sector.life ? new SightingSource(seed, sector.life.catalog) : null;
-    if (sector.life) {
-      // The first few are staggered, so they don't all fade together.
-      for (let i = 0; i < sector.life.startAlive; i++) this.spawn(1 - 0.2 * i);
-      this.nextSpawnTick = this.gapTicks();
-    }
+    if (sector.life) this.startSpawning(sector.life);
+  }
+
+  /**
+   * The sector's first sightings, staggered so they don't all fade together, then the schedule. A
+   * lab world picked up again carries on: its source skips what it had already made, and only the
+   * spawned sightings short of the starting few arrive (none in a game world, which starts empty).
+   */
+  private startSpawning(life: SectorLife): void {
+    for (; this.spawned < (this.sector.spawnedSoFar ?? 0); this.spawned++) this.source!.next();
+    const alive = this.anomalies.filter((a) => !a.faded && a.spawned).length;
+    for (let i = 0; i < life.startAlive - alive; i++) this.spawn(1 - 0.2 * i);
+    this.nextSpawnTick = this.tick + this.gapTicks();
+  }
+
+  /** How many sightings the sector's spawner has made. */
+  get spawnedSoFar(): number {
+    return this.spawned;
   }
 
   /** A ship as the sector places it: at rest unless given a velocity, no orders, full charge. */
@@ -770,19 +788,23 @@ export class World {
   private spawnDue(): void {
     const life = this.sector.life;
     if (!life) return;
-    const alive = this.anomalies.filter((a) => !a.faded).length;
+    // A lab world counts only the spawner's own: it adds the game's traffic to a hand-built scene.
+    const alive = this.anomalies.filter((a) => !a.faded && (!this.sector.lab || a.spawned)).length;
     if (alive >= life.maxAlive) return;
     const short = alive < life.minAlive && this.tick - this.lastSpawnTick >= SHORT_GAP_SECONDS * TICK_HZ;
     if (this.tick < this.nextSpawnTick && !short) return;
-    if (this.spawn()) this.nextSpawnTick = this.tick + this.gapTicks();
+    if (this.spawn(1, true)) this.nextSpawnTick = this.tick + this.gapTicks();
   }
 
   private gapTicks(): number {
     return Math.round(spawnGap(this.seed, this.spawned, this.sector.life!) * TICK_HZ);
   }
 
-  /** The next sighting appears somewhere clear; `share` of its life left (staggered at the start). */
-  private spawn(share = 1): boolean {
+  /**
+   * The next sighting appears somewhere clear; `share` of its life left (staggered at the start).
+   * `afterMotion`: this tick's motion step has already run, so it starts moving on the next.
+   */
+  private spawn(share = 1, afterMotion = false): boolean {
     const life = this.sector.life!;
     const next = this.waiting ?? this.source!.next();
     const alive = this.anomalies.filter((a) => !a.faded).map((a) => a.pos);
@@ -795,8 +817,8 @@ export class World {
     this.waiting = null;
     const an = this.runtime({ ...next, pos: plan.pos }, plan.lifetime, plan.vel);
     an.life = round(plan.lifetime * share, 1);
-    // This tick's motion step has already run: it starts moving on the next.
-    an.born = this.tick + 1;
+    an.born = this.tick + (afterMotion ? 1 : 0);
+    an.spawned = true;
     this.anomalies.push(an);
     this.spawned++;
     this.lastSpawnTick = this.tick;
@@ -1574,6 +1596,24 @@ export class World {
     if (!an) return;
     an.def = { ...an.def, size, radius };
     an.mass = anomalyMass(an.model.energy(), size, this.laws);
+  }
+
+  /**
+   * Lab: sightings come and go as in the game (the sector's `life`), or no new ones (null). Switched
+   * on, it tops up to the starting few, counting only the spawner's own; its source carries on from
+   * where it was, so no sighting comes twice. Off, the ones there fade on their own clocks.
+   */
+  labSetSpawning(life: SectorLife | null): void {
+    if (!life) {
+      this.sector.life = undefined;
+      return;
+    }
+    if (this.sector.life) return;
+    this.sector.life = life;
+    this.source ??= new SightingSource(this.seed, life.catalog);
+    this.startSpawning(life);
+    // Found at once, even while paused (a lab sector finds everything).
+    if (this.sector.revealAll) this.detect();
   }
 
   /** Lab: find everything at once, without running a tick (a world picked up again resumes exactly). */

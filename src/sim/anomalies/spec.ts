@@ -28,6 +28,8 @@ export interface AnomalyDef {
   life?: number;
   /** A lab world picked up again: what its clock began with, before the `life` it has left. */
   lifeMax?: number;
+  /** A lab world picked up again: the sector's spawner made it (it counts toward the sightings alive). */
+  spawned?: boolean;
 }
 
 export type StructureShape =

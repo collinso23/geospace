@@ -72,6 +72,14 @@ groups. Your own world (without `?lab`) is untouched.
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
   - **Plane:** the field's grid lies flat, or upright and facing the camera, to see pulls above
     and below. Gravity has no down: the arrows point at each mass from every side.
+- **Spawning · sightings come and go** (off at first): the game's own spawner in the running
+  world. 3 to 5 of its own sightings alive, a new one about every 2 minutes, each fading after
+  about 8, drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with
+  no ships, anywhere in the sector's ball). Hand-placed sightings don't count toward the 3–5,
+  and they last. Switching it on tops up to 3 at once, with staggered clocks; off, no new ones
+  come and those there fade on their own clocks. The same scenario brings the same sightings in
+  the same order. Save as keeps the setting, the spawned sightings' clocks and how far the
+  spawner had got, so a saved world carries on without a fresh three.
 - **Hidden truth** (off at first): each sighting's panel shows, at its top, what it truly is (its
   label, equation and numbers, its dimension and weight), the readings perfect instruments would
   record now (a deep scan, the clearest of 96 views watched a full 50 s, a full probe, graded by

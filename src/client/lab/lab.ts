@@ -176,6 +176,10 @@ export function startLab(deps: LabDeps): void {
   const wShow = el('span', 'v');
   row(el('label', '', 'Weight'), wIn, wShow);
   let weighing = false;
+  const spawnOn = tip(el('input'), 'Sightings come and go as in the game: 3 to 5 of the spawner’s own alive, a new one about every 2 minutes, each fading after about 8 (hand-placed ones don’t count, and last). Switching on tops up to 3 at once; off, no new ones come and those there fade on their own clocks.');
+  spawnOn.type = 'checkbox';
+  row(el('label', '', 'Spawning'), spawnOn, 'sightings come and go');
+  spawnOn.addEventListener('change', () => edit({ kind: 'spawning', on: spawnOn.checked }));
   const truthOn = tip(el('input'), 'Show each sighting’s hidden truth in its panel and on its plate: what perfect instruments would record now, and what the rules make of it. Marked as lab truth, never a discovery.');
   truthOn.type = 'checkbox';
   row(el('label', '', 'Hidden truth'), truthOn, 'show in each sighting’s panel and plate');
@@ -557,6 +561,7 @@ export function startLab(deps: LabDeps): void {
   deps.onMessage((m) => {
     if (m.kind !== 'labState') return;
     latest = m.state;
+    spawnOn.checked = m.state.spawning;
     bodies.update(m.state);
     field.setField(m.state.field);
     field.setPaths(m.state.paths);

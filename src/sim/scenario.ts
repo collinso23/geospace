@@ -1,3 +1,4 @@
+import { SECTOR_01 } from '../content/sector01';
 import type { Scenario, ScenarioLaws } from '../shared/lab';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import type { Laws } from './physics';
@@ -31,6 +32,7 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
     ...(a.phase !== undefined ? { phase: a.phase } : {}),
     ...(a.life !== undefined ? { life: a.life } : {}),
     ...(a.lifeMax !== undefined ? { lifeMax: a.lifeMax } : {}),
+    ...(a.spawned ? { spawned: true } : {}),
   };
 }
 
@@ -53,6 +55,8 @@ export function scenarioFromWorld(w: World): Scenario {
     laws: scenarioLaws(w.laws),
     radius: w.sector.radius,
     tick: w.tick,
+    ...(w.sector.life ? { spawning: true } : {}),
+    ...(w.spawnedSoFar ? { spawnedSoFar: w.spawnedSoFar } : {}),
     anomalies: w.anomalies
       .filter((a) => !a.faded)
       .map((an) => ({
@@ -65,6 +69,7 @@ export function scenarioFromWorld(w: World): Scenario {
         vel: [...an.vel] as Vec3,
         phase: round((an.def.phase ?? 0) + (w.tick - an.born) * TICK_DT, 1),
         ...(Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
+        ...(an.spawned ? { spawned: true } : {}),
       })),
     units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3 })),
   };
@@ -84,6 +89,9 @@ export function scenarioSector(s: Scenario): SectorDef {
     revealAll: true,
     lab: true,
     ...(s.tick !== undefined ? { startTick: s.tick } : {}),
+    // Sightings come and go by the sector's own rules (src/content/sector01.ts).
+    ...(s.spawning ? { life: SECTOR_01.life } : {}),
+    ...(s.spawnedSoFar ? { spawnedSoFar: s.spawnedSoFar } : {}),
     ...(s.commands?.length ? { script: s.commands } : {}),
   };
 }
