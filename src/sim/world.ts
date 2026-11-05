@@ -1677,6 +1677,27 @@ export class World {
   }
 
   /**
+   * Lab: turn a sighting into another catalogue object at its catalogue rates, keeping its id and
+   * name, its place, velocity and size (what it weighs follows the new kind's motion). Its model,
+   * sensor embedding and frame are built afresh for its new dimension (the same seeded draws by id),
+   * and its motion is counted from now. It is another object, so what was learned about it goes.
+   */
+  labChangeKind(id: string, generator: AnomalyDef['generator'], params: Record<string, number>): void {
+    const an = this.anomaly(id);
+    if (!an || an.faded) return;
+    const def: AnomalyDef = { ...an.def, generator, params: { ...params }, phase: 0 };
+    delete def.motion;
+    an.def = def;
+    an.model = createModel(def);
+    an.mass = anomalyMass(an.model.energy(), def.size ?? def.radius, this.laws);
+    an.embedding = randomOrthonormalColumns(SENSOR_DIM, an.model.n, forkRng(this.seed, 'embed/' + id));
+    an.frame = randomOrthonormalColumns(an.model.n, an.model.n, forkRng(this.seed, 'frame/' + id));
+    an.orientation = undefined;
+    an.born = this.tick;
+    this.labForget(an);
+  }
+
+  /**
    * Lab: sightings come and go as in the game (the sector's `life`), or no new ones (null). Switched
    * on, it tops up to the starting few, counting only the spawner's own; its source carries on from
    * where it was, so no sighting comes twice. Off, the ones there fade on their own clocks.

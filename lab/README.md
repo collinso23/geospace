@@ -115,6 +115,13 @@ The ship or anomaly you have selected (click it in the view, or its row in Bodie
 kind, and **Focus** to bring the camera to it. With several ships selected it shows the first and
 says how many ("1 of 3"); **Remove** takes them all.
 
+- **Kind** (anomalies): any catalogue object, then **Change**. It turns the sighting into that
+  object at its catalogue rates, keeping its place, velocity, name and size, so you can run
+  different kinds in exactly the same setup; its weight follows the new kind's motion (weight =
+  mass scale × size³ × the energy of its motion), and its dimension changes with it. What was
+  learned about it is cleared (below). Lorenz-96 with N = 5 or N = 6, and a torus with or without
+  its faint direction, are different objects here.
+
 - **Truth:**
   - its mass (and, for an anomaly, against its kind at catalogue size) and radius;
   - its speed and the pull on it;
@@ -156,11 +163,11 @@ says how many ("1 of 3"); **Remove** takes them all.
     | Kind | Its rates |
     |---|---|
     | 4D shapes (24-cell, 16-cell, tesseract, 5-cell) | **spin rate 1** and **spin rate 2**: a 4D shape turns in two planes at right angles at once (the xy- and zw-planes), each at its own rate |
-    | Lorenz-96 | **forcing F**: how hard the flow is driven (its dimension N is another catalogue object, not a rate) |
+    | Lorenz-96 | **forcing F**: how hard the flow is driven (its dimension N is another catalogue object: use Kind) |
     | torus | **rate 1** and **rate 2**, its two winding rates |
     | 6-torus | the same, and its **faint direction** (0.01 to 1: at 0 it would be a 5-torus); below the band a deep scan may stop hearing it |
     | loop | **loop rate**; a turn longer than 50 s outlasts the 50 s watch, and the loop may pass for a torus |
-  - **Changing its size or rates makes it another object,** so what was learned about it is
+  - **Changing its size, rates or kind makes it another object,** so what was learned about it is
     cleared: its readings, its discovery and its logbook entry (it gets a fresh one, keeping its
     name). It is no longer the same object as its repeats, so it never links with them on its own,
     and ships working it are released, so no reading mixes the old object with the new.
@@ -169,14 +176,14 @@ says how many ("1 of 3"); **Remove** takes them all.
   stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
 - **sphere round this body** (the Bodies panel's tick, kept in step) and **Remove**.
 
-A ship has only its truth, its position, the sphere tick and Remove: velocity, Push, Stop, Orbit,
-Size and the clock are for anomalies, because a ship with no orders uses its engines to hold
-still.
+A ship has only its truth, its position, the sphere tick and Remove: kind, velocity, Push, Stop,
+Orbit, size, rates and the clock are for anomalies, because a ship with no orders uses its engines
+to hold still.
 
-Edits (place, remove, position, velocity, push, stop, size, orbit, clock, scatter, clear) change
-the running world: the
+Edits (place, remove, kind, position, velocity, push, stop, size, rates, orbit, clock, scatter,
+clear) change the running world: the
 clock runs on, ships keep their orders and charges, sightings keep their clocks and their place in
-their own motion, and readings and discoveries stay (except a sighting whose size or rates
+their own motion, and readings and discoveries stay (except a sighting whose size, rates or kind
 change, as above). Removing a body releases any ship working
 with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays
 where it is. Only **Load** starts a new world, and it frames the scenario.

@@ -133,6 +133,8 @@ export type LabEdit =
   | { kind: 'resize'; id: string; size: number; radius: number }
   /** New rates for a sighting's own motion (only those that change; within the lab's reach, src/sim/labRates.ts). */
   | { kind: 'motion'; id: string; rates: Record<string, number> }
+  /** Turn a sighting into catalogue object `entry` (its index in the catalogue), keeping its place, velocity, name and size. */
+  | { kind: 'kind'; id: string; entry: number }
   /** Take every sighting and ship out. */
   | { kind: 'clear' }
   /** Sightings come and go as in the game, or no new ones. */

@@ -74,6 +74,15 @@ export function rateProblem(generator: string, params: Record<string, number>, r
   return Object.keys(rates).length ? null : 'no rates given';
 }
 
+const NAMES: Record<string, string> = { polytope24: '24-cell', polytope16cell: '16-cell', tesseract: 'tesseract', simplex5: '5-cell', periodicOrbit: 'loop' };
+
+/** A catalogue object in plain words: "16-cell", "Lorenz-96 (N = 5)", "6-torus, faint", "loop". */
+export function kindLabel(e: { generator: string; params: Record<string, number> }): string {
+  if (e.generator === 'lorenz96') return `Lorenz-96 (N = ${e.params.N})`;
+  if (e.generator === 'torusFlow') return e.params.faint ? '6-torus, faint' : 'torus';
+  return NAMES[e.generator] ?? e.generator;
+}
+
 /** One full turn at this rate (radians a second), in words: "27.3 s" or "12.5 min". */
 export function turnTime(radPerSecond: number): string {
   const s = (2 * Math.PI) / radPerSecond;

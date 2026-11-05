@@ -5,7 +5,8 @@ import { BELOW_BAR, EDGE } from '../ui/framework/layout';
 import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import { circularOrbit, orbitLine } from './orbit';
-import { rateSpecs, turnTime } from '../../sim/labRates';
+import { CATALOG_P2 } from '../../content/catalog';
+import { catalogEntryFor, kindLabel, rateSpecs, turnTime } from '../../sim/labRates';
 import { weightFactor } from './weight';
 
 // The force lab's Selected panel (dev only): the selected ship or anomaly, its hidden truth above
@@ -81,7 +82,8 @@ export class SelectedPanel {
     this.state = state;
     const id = this.deps.selected();
     const b = state.bodies.find((x) => x.id === id) ?? null;
-    const key = b ? `${b.id} ${b.kind} ${b.generator ?? ''}` : '';
+    // Rebuilt for another body, or the same one turned into another kind (its rates differ).
+    const key = b ? `${b.id} ${b.kind} ${b.generator && b.params ? catalogEntryFor(b.generator, b.params)?.index : ''}` : '';
     if (key !== this.builtFor) {
       this.builtFor = key;
       this.build(b);
@@ -146,13 +148,25 @@ export class SelectedPanel {
 
     // ---- who it is
     const name = el('span', 'lab-sel-name', b.label);
-    const kind = el('span', 'lab-note', anomaly ? (b.generator ?? 'anomaly') : b.kind.replace(/_/g, ' '));
+    const kind = el('span', 'lab-note', anomaly ? (b.generator && b.params ? kindLabel({ generator: b.generator, params: b.params }) : 'anomaly') : b.kind.replace(/_/g, ' '));
     const focus = button('Focus', `Bring the camera to ${b.label}`);
     focus.onclick = () => this.deps.focus(b.id);
     const head = row(name, kind, focus);
     head.classList.add('lab-sel-head');
     const many = el('div', 'lab-note');
     body.append(many);
+    // ---- what it is: any catalogue object, keeping its place, velocity, name and size
+    if (anomaly && b.generator && b.params) {
+      const kindPick = tip(el('select'), 'The catalogue object it is: pick another, then Change');
+      for (const [i, e] of CATALOG_P2.entries()) kindPick.append(new Option(kindLabel(e), String(i)));
+      const now = catalogEntryFor(b.generator, b.params);
+      if (now) kindPick.value = String(now.index);
+      const change = button('Change', 'Turn it into the object picked, at its catalogue rates: it keeps its place, speed, name and size, and its weight follows the new kind’s motion. What was learned about it is cleared.');
+      change.onclick = () => {
+        if (kindPick.value !== String(now?.index)) edit({ kind: 'kind', id: b.id, entry: Number(kindPick.value) });
+      };
+      row(rowName('Kind', kindPick.dataset.tip ?? ''), kindPick, change);
+    }
 
     // ---- its truth
     section('truth', 'Truth', 'What it truly is and how it moves: hidden truth, never a reading');
@@ -255,7 +269,7 @@ export class SelectedPanel {
       });
       const kindNote =
         b.generator === 'lorenz96'
-          ? 'Its dimension (N = 5 or 6) is another catalogue object, not a rate.'
+          ? 'Its dimension (N = 5 or 6) is another catalogue object, not a rate: use Kind.'
           : b.generator === 'torusFlow' && b.params?.faint
             ? 'Below the shaded band, a deep scan may stop hearing the sixth direction.'
             : b.generator === 'periodicOrbit'
@@ -317,7 +331,7 @@ export class SelectedPanel {
         footer(a);
       };
     } else {
-      row(el('span', 'lab-note', 'Velocity, Push, Stop, Orbit, Size and the clock are for anomalies: a ship with no orders uses its engines to hold still.'));
+      row(el('span', 'lab-note', 'Kind, velocity, Push, Stop, Orbit, size, rates and the clock are for anomalies: a ship with no orders uses its engines to hold still.'));
       into = body;
       this.refresh = (s, a, sphere) => {
         readout.textContent = describe(s, a, sphere);

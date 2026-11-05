@@ -11,6 +11,7 @@ import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
+import { kindLabel } from '../../sim/labRates';
 import { scatter } from './scatter';
 import { SelectedPanel } from './selected';
 import { TOUR } from './tour';
@@ -139,7 +140,7 @@ export function startLab(deps: LabDeps): void {
 
   const addSec = section('add', 'Add', 'Put new bodies into the world: by hand, at random, or as the game spawns them');
   const addPick = tip(el('select'), 'Any catalogue object, or any ship');
-  for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(`${e.generator} ${JSON.stringify(e.params)}`, 'a' + i));
+  for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(kindLabel(e), 'a' + i));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
@@ -379,7 +380,7 @@ export function startLab(deps: LabDeps): void {
     const entry = v.startsWith('a') ? CATALOG_P2[Number(v.slice(1))] : null;
     controls.aimPoint({
       from: [t.x, t.y, t.z],
-      label: `Place ${entry ? entry.generator : v.slice(1).replace(/_/g, ' ')}`,
+      label: `Place ${entry ? kindLabel(entry) : v.slice(1).replace(/_/g, ' ')}`,
       onPick: (pos) => {
         if (entry) {
           const id = freshId('an-l');
