@@ -8,123 +8,145 @@ part of playing it. A built game contains none of it.
 
 1. Run the dev server (`npm run dev`, or the "game-01" preview).
 2. Open `http://localhost:5173/?lab` (any dev address works with `?lab` added).
-3. The **Force lab** panel appears on the right and loads the `sandbox` scenario.
+3. The **Force lab**, **Selected** and **Bodies** panels appear, and the lab loads the `sandbox` scenario.
 
 Nothing in the lab is saved to the browser: not the autosave, not the dev resume, not control
 groups. Your own world (without `?lab`) is untouched.
 
-## The panel, top to bottom
+## Three panels
+
+The lab has three panels, each moved, resized and folded like any other, and remembered where you
+put them:
+
+- **Force lab:** the whole world. The scenario, time, the laws, adding bodies, and what is drawn.
+- **Selected:** the ship or anomaly you have selected. Its hidden truth, and the changes you can
+  make to it alone.
+- **Bodies:** every body in the world, one row each.
 
 Hover any control, the words beside a checkbox or a row's name for a tip on what it does (the
-delay is under Settings › Interface). Clicking a checkbox's words ticks it.
+delay is under Settings › Interface). Clicking a checkbox's words ticks it. The panels are in
+sections: click a gold section name to fold or open it. A folded section shows a one-line summary,
+and each panel remembers what you fold, with its place (Reset layout under Panels puts both back).
+
+## The Force lab panel
 
 At the top, the status: whether the computer keeps up, the tick, the bodies and the laws, and the
-gravity spheres shown. Below it the panel is in sections (Scenario, Time, Laws, Add, Selected
-body, View): click a gold section name to fold or open it. Laws and Scatter start folded, showing
-a one-line summary; the panel remembers what you fold, with its place (Reset layout under Panels
-puts both back).
+gravity spheres shown. Then:
 
-- **Guided tour / Frame all / Bodies.** The tour walks through the scenarios below, one stop at
-  a time, with a caption saying what to watch. **Frame all** points the camera at everything.
-  **Bodies** shows or hides the Bodies panel (below).
-- **Scenario.** Pick one and **Load**. Its note shows underneath.
-- **Save as.** Saves the world as it stands now to `lab/scenarios/<name>.json`: where everything
-  is and how it moves, the laws you set, the tick, the world's seed, and each sighting's place in
-  its own motion and what is left of its clock, so loading it picks up exactly where it was. Ships
-  keep their place and motion, not their orders or charges. Names are lowercase letters, digits and dashes.
-- **Laws, live** (each changes only when you move its own slider; edits and Save as keep the
-  laws exactly as they are otherwise):
+- **Guided tour / Frame all / Selected / Bodies.** The tour walks through the scenarios below,
+  one stop at a time, with a caption saying what to watch. **Frame all** points the camera at
+  everything. **Selected** and **Bodies** show or hide those panels.
+- **Scenario:**
+  - Pick one and **Load**. Its note shows underneath.
+  - **Save as** saves the world as it stands now to `lab/scenarios/<name>.json`: where everything
+    is and how it moves, the laws you set, the tick, the world's seed, and each sighting's place in
+    its own motion and what is left of its clock, so loading it picks up exactly where it was.
+    Ships keep their place and motion, not their orders or charges. Names are lowercase letters,
+    digits and dashes.
+  - **Undo** goes back to the world as it stood before the last edit or Load, up to 20 steps; it
+    rebuilds that world, so ships' orders and charges and the readings made since aren't kept, and
+    the camera stays where it is. **Clear** takes every anomaly and ship out of the running world
+    (and can be undone). The law sliders act live and are not edits, so Undo leaves them as they
+    are.
+- **Time:** step one tick (0.1 s) or one second. Pause and the speeds are in the top bar, where
+  the lab adds its own **16× and 32×**, for long orbits and slow pile-ups (the game stops at 4×);
+  `[` and `]` step through them too. Ticks stay 0.1 s, so a run's outcome doesn't depend on its
+  speed. If the computer can't keep up, the status's first line says how fast it really runs.
+- **Laws, live** (folded at first; each changes only when you move its own slider, and edits and
+  Save as keep the laws exactly as they are otherwise):
   - **G:** gravity's strength.
   - **Mass scale:** how much an anomaly's motion energy weighs. Its mass is mass scale × size³ ×
     the energy of its own motion.
   - **Light speed:** tick **no light-speed effects** for the game's physics. Untick it to preview
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
-- **Time:** step one tick (0.1 s) or one second. Pause and the speeds are in the top bar, where
-  the lab adds its own **16× and 32×**, for long orbits and slow pile-ups (the game stops at 4×);
-  `[` and `]` step through them too. Ticks stay 0.1 s, so a run's outcome doesn't depend on its
-  speed. If the computer can't keep up, the status's first line says how fast it really runs.
-- **Place…:** any catalogue object or ship. Aim where it goes as you aim a 3D move (M): the disc
-  follows the cursor at the height the camera looks at. For height, hold Shift and move the mouse
-  (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the
-  selected anomaly's height. A left click drops it at rest (a left press and drag aims as you
-  drag and drops it where you let go), a right drag turns the camera, and a right click or Esc
-  cancels. The new body is selected.
-- **Weight:** for the selected anomaly, ×0.1 to ×10 against its kind at catalogue size. The
-  game's rule is weight = mass scale × size³ × the energy of its own motion, so the slider sets
-  its hidden size (and its apparent size with it, as the game keeps the two together); a heavier
-  object is a wider ball. While you drag it shows the weight it will give; it applies when you
-  let go, and can be undone. The readout gives the same factor beside the mass.
-- **Push… / Stop:** for the selected anomaly. **Push** aims a direction the same way and sets it
-  moving that way at the speed beside (units a second); **Stop** brings it to rest. Both only set
-  how it starts: from then on gravity alone moves it, as in the game, where sightings have no
-  engines.
-- **Remove selected:** removes the selected ships or anomaly.
-- **Scatter:** adds random catalogue objects through the whole ball of the sector (not just a
-  flat disc): how many, a weight range against each one's kind at catalogue size (spread evenly
-  on a log scale), a seed, and whether they drift slowly (0.5–1 u/s, as sightings arrive in the
-  game) or start at rest. They keep clear of the ships, of what is there and of each other. The
-  same seed always gives the same scatter, and asking for more keeps the first ones. **Clear**
-  first to start empty; **Save as** keeps a scatter you like as a scenario (and a test).
-- **Undo / Clear:** **Undo** goes back to the world as it stood before the last edit or Load,
-  up to 20 steps; it rebuilds that world, so ships' orders and charges and the readings made since
-  aren't kept, and the camera stays where it is. **Clear** takes every anomaly and ship out of the
-  running world (and can be undone). The law sliders act live and are not edits, so Undo leaves
-  them as they are.
-- **Orbit flat / Orbit upright:** put the selected anomaly on a circular orbit about the
-  heaviest other body (a circle relative to it, from both their masses). An orbit's plane always
-  holds the line between the two, so the buttons choose which way across that line it sets off:
-  **flat** sideways along the ground, the most level orbit through the line (level when the two
-  are at the same height, tilted when one is higher); **upright** upward, the vertical orbit
-  through the two. The camera plays no part. From straight above or below only upright works.
-  Anomalies only: a ship with no orders uses its engines to hold still, so it can't keep an
-  orbit.
-- **Gravity view:**
+- **Add:**
+  - **Place…:** any catalogue object or ship. Aim where it goes as you aim a 3D move (M): the
+    disc follows the cursor at the height the camera looks at. For height, hold Shift and move the
+    mouse (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the
+    selected anomaly's height. A left click drops it at rest (a left press and drag aims as you
+    drag and drops it where you let go), a right drag turns the camera, and a right click or Esc
+    cancels. The new body is selected.
+  - **Scatter** (folded at first) adds random catalogue objects through the whole ball of the
+    sector (not just a flat disc): how many, a weight range against each one's kind at catalogue
+    size (spread evenly on a log scale), a seed, and whether they drift slowly (0.5–1 u/s, as
+    sightings arrive in the game) or start at rest. They keep clear of the ships, of what is there
+    and of each other. The same seed always gives the same scatter, and asking for more keeps the
+    first ones. **Clear** first to start empty; **Save as** keeps a scatter you like as a scenario
+    (and a test).
+  - **Spawning · sightings come and go** (off at first): the game's own spawner in the running
+    world. 3 to 5 of its own sightings alive, a new one about every 2 minutes, each fading after
+    about 8, drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with
+    no ships, anywhere in the sector's ball). Hand-placed sightings don't count toward the 3–5,
+    and they last. Switching it on tops up to 3 at once, with staggered clocks; off, no new ones
+    come and those there fade on their own clocks. The same scenario brings the same sightings in
+    the same order. Save as keeps the setting, the spawned sightings' clocks and how far the
+    spawner had got, so a saved world carries on without a fresh three.
+- **View** (it changes only what is drawn, never the world):
   - **sphere of pull:** about 160 arrows spread evenly on a sphere round the selected body, and
-    round any body ticked in the Bodies panel's **Sphere** column, at **sphere ×** its radius (at
-    least 30 units). Each is the pull at that point of everything
-    but the body itself; longer and redder is stronger, scaled to the strongest on that sphere,
-    which the readout gives. Gravity has no down: the arrows point at each mass from every side.
+    round any body ticked in the Bodies panel's **Sphere** column (or in Selected), at **sphere ×**
+    its radius (at least 30 units). Each is the pull at that point of everything but the body
+    itself; longer and redder is stronger, scaled to the strongest on that sphere, which the status
+    gives. Gravity has no down: the arrows point at each mass from every side.
     - **own pull** adds the body's own (then the arrows mostly point straight in);
     - **tides** takes away what the rest pull at the body's centre, leaving the tide: a stretch
       along the line to a heavy neighbour and a squeeze across it;
     - **every body** puts a sphere round every body (80 arrows each when there are more than
       four spheres);
     - **same scale:** with several spheres, one scale for all, so arrow lengths compare from
-      sphere to sphere; otherwise each is scaled to its own strongest arrow, and the readout gives
-      the selected one's.
+      sphere to sphere; otherwise each is scaled to its own strongest arrow.
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
-- **Spawning · sightings come and go** (off at first): the game's own spawner in the running
-  world. 3 to 5 of its own sightings alive, a new one about every 2 minutes, each fading after
-  about 8, drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with
-  no ships, anywhere in the sector's ball). Hand-placed sightings don't count toward the 3–5,
-  and they last. Switching it on tops up to 3 at once, with staggered clocks; off, no new ones
-  come and those there fade on their own clocks. The same scenario brings the same sightings in
-  the same order. Save as keeps the setting, the spawned sightings' clocks and how far the
-  spawner had got, so a saved world carries on without a fresh three.
-- **Hidden truth** (off at first): each sighting's panel shows, at its top, what it truly is (its
-  label, equation and numbers, its dimension and weight), the readings perfect instruments would
-  record now (a deep scan, the clearest of 96 views watched a full 50 s, a full probe, graded by
-  the game's own bars) and what the rules make of them. **Open plate** draws the plate from those
-  perfect readings, stamped "LAB · HIDDEN TRUTH — NOT A DISCOVERY" (on downloads too). The
-  earned evidence rows stay as earned; untick to take it all away. It is worked out on a copy of
-  the sighting with random draws of its own, so the world runs exactly as it would have.
-  In the view, every sighting is drawn as a live hologram of its shadow from that clearest view,
-  in lab orange, never the colour of an earned shadow (a captured shadow keeps its own colour).
-  The truths are worked out two at a time, four times a second (each takes about 50 ms), so with
-  many sightings the holograms appear over a few seconds; new arrivals get theirs the same way.
-  The agent API never reports a lab-truth hologram as a shadow.
-- **Readout:** select a ship or an anomaly (click it) to read its truth:
-  - its mass and radius;
+  - **Hidden truth** (off at first): each sighting's panel shows, at its top, what it truly is
+    (its label, equation and numbers, its dimension and weight), the readings perfect instruments
+    would record now (a deep scan, the clearest of 96 views watched a full 50 s, a full probe,
+    graded by the game's own bars) and what the rules make of them. **Open plate** draws the plate
+    from those perfect readings, stamped "LAB · HIDDEN TRUTH — NOT A DISCOVERY" (on downloads too).
+    The earned evidence rows stay as earned; untick to take it all away. It is worked out on a copy
+    of the sighting with random draws of its own, so the world runs exactly as it would have. In
+    the view, every sighting is drawn as a live hologram of its shadow from that clearest view, in
+    lab orange, never the colour of an earned shadow (a captured shadow keeps its own colour). The
+    truths are worked out two at a time, four times a second (each takes about 50 ms), so with many
+    sightings the holograms appear over a few seconds; new arrivals get theirs the same way. The
+    agent API never reports a lab-truth hologram as a shadow.
+
+## The Selected panel
+
+The ship or anomaly you have selected (click it in the view, or its row in Bodies): its name and
+kind, and **Focus** to bring the camera to it. With several ships selected it shows the first and
+says how many ("1 of 3"); **Remove** takes them all.
+
+- **Truth:**
+  - its mass (and, for an anomaly, against its kind at catalogue size) and radius;
   - its speed and the pull on it;
   - its orbit about the body pulling on it hardest, as if only those two existed (Kepler's
     two-body answer, so an estimate): held or escaping, how long one turn takes, its closest and
-    farthest distance (centre to centre), and how far its plane is tilted from flat. It says
-    when the path would pass inside the other body, where Kepler no longer applies;
+    farthest distance (centre to centre), and how far its plane is tilted from flat. It says when
+    the path would pass inside the other body, where Kepler no longer applies;
   - its engine strain (ships);
-  - its clock rate and spin (when light speed is on).
+  - its clock rate and spin (when light speed is on);
+  - its gravity sphere's strongest arrow, when it has one.
+- **Place and velocity** (anomalies):
+  - **Push… / Stop:** **Push** aims a direction as Place aims and sets it moving that way at the
+    speed beside (units a second); **Stop** brings it to rest. Both only set how it starts: from
+    then on gravity alone moves it, as in the game, where sightings have no engines.
+  - **Orbit flat / upright:** a circular orbit about the heaviest other body (a circle relative to
+    it, from both their masses). An orbit's plane always holds the line between the two, so the
+    buttons choose which way across that line it sets off: **flat** sideways along the ground, the
+    most level orbit through the line (level when the two are at the same height, tilted when one
+    is higher); **upright** upward, the vertical orbit through the two. The camera plays no part.
+    From straight above or below only upright works.
+- **Size and motion** (anomalies): **Size** sets its hidden size, from weight ×0.1 to ×10 against
+  its kind at catalogue size. The game's rule is weight = mass scale × size³ × the energy of its
+  own motion, so the weight follows the size (and its apparent size follows too, as the game keeps
+  the two together): a heavier object is a wider ball. Beside it, its size (and against catalogue
+  size) and what that makes it weigh. While you drag it shows what it will be; it applies when
+  you let go, and can be undone.
+- **sphere round this body** (the Bodies panel's tick, kept in step) and **Remove**.
 
-Edits (place, remove, push, stop, weight, orbit, scatter, clear) change the running world: the
+A ship has only its truth, the sphere tick and Remove: Push, Stop, Orbit and Size are for
+anomalies, because a ship with no orders uses its engines to hold still.
+
+Edits (place, remove, push, stop, size, orbit, scatter, clear) change the running world: the
 clock runs on, ships keep their orders and charges, sightings keep their clocks and their place in
 their own motion, and readings and discoveries stay. Removing a body releases any ship working
 with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays
@@ -136,9 +158,8 @@ Every body in the world, one row each: its name, its kind (the object, or the sh
 it weighs and how fast it moves. Anomalies come first, heaviest first, then ships. Click a row to
 select that body and bring the camera to it; the selected row is highlighted. Tick a row's
 **Sphere** to keep a gravity sphere round that body as well as round the selected one (ticking
-one turns the sphere of pull on); with **every body** on, every row is ticked. Like every panel it
-can be moved, resized and folded, and it remembers where you put it. It shows the hidden truth,
-so it exists only in the lab.
+one turns the sphere of pull on); with **every body** on, every row is ticked. It shows the hidden
+truth, so it exists only in the lab.
 
 ## The scenarios
 

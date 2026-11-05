@@ -1,0 +1,257 @@
+import type { LabBody, LabEdit, LabState } from '../../shared/lab';
+import type { Vec3 } from '../../shared/protocol';
+import type { Controls } from '../input/controls';
+import { BELOW_BAR, EDGE } from '../ui/framework/layout';
+import type { Panel, PanelManager } from '../ui/framework/panels';
+import { button as tipButton, tip } from '../ui/framework/tooltips';
+import { circularOrbit, orbitLine } from './orbit';
+import { weightFactor } from './weight';
+
+// The force lab's Selected panel (dev only): the selected ship or anomaly, its hidden truth above
+// the changes you can make to it alone. Its sections are built when the selection changes and
+// their numbers updated four times a second, so a control is never replaced under the pointer and
+// a box being typed in is never overwritten.
+
+export interface SelectedDeps {
+  panels: PanelManager;
+  controls: Controls;
+  /** Change the running world (Undo keeps the world as it stood before). */
+  edit(e: LabEdit): void;
+  toast(message: string, kind?: 'error'): void;
+  /** Bring the camera to it, as Focus does. */
+  focus(id: string): void;
+  /** The selected body, if it is in this world. */
+  selected(): string | null;
+  /** Whether a gravity sphere is kept round this body (the Bodies panel's tick, kept in step). */
+  sphere(id: string): boolean;
+  setSphere(id: string, on: boolean): void;
+  /** Every body has a sphere (View's every body). */
+  everySphere(): boolean;
+}
+
+const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
+const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+/** What a sighting weighs against its kind at catalogue size (weight goes as size³). */
+export function factorOf(b: LabBody | null): number | null {
+  return b?.generator && b.params ? weightFactor({ generator: b.generator, params: b.params, radius: b.radius, size: b.size }) : null;
+}
+
+/** The truth about one body, in plain lines (its name is in the panel's header). */
+export function describe(s: LabState, b: LabBody, sphere?: number): string {
+  const factor = factorOf(b);
+  const lines = [
+    `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its kind at catalogue size)` : ''} · radius ${fmt(b.radius, 1)}`,
+    `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
+  ];
+  const orbit = orbitLine(b, s.bodies, s.laws.G);
+  if (orbit) lines.push(orbit);
+  if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
+  if (s.laws.c !== null) lines.push(`clock rate ${b.clockRate.toFixed(4)}${b.spin ? ` · spin |J| ${fmt(len(b.spin))}` : ''}`);
+  if (sphere !== undefined) lines.push(`gravity sphere: strongest arrow ${sphere.toExponential(2)} u/s²`);
+  return lines.join('\n');
+}
+
+export class SelectedPanel {
+  readonly panel: Panel;
+  /** What the panel was built for: the body's id and kind ('' for nothing selected). */
+  private builtFor: string | null = null;
+  /** Updates the numbers of what was built, from the newest truth. */
+  private refresh: ((s: LabState, b: LabBody, sphere?: number) => void) | null = null;
+  private state: LabState | null = null;
+
+  constructor(private readonly deps: SelectedDeps) {
+    this.panel = deps.panels.register({
+      id: 'labSelected', title: 'Selected', kind: 'panel', className: 'lab lab-selected', min: { w: 260, h: 90 },
+      tip: 'Dev only: the selected ship or anomaly, its hidden truth, and the changes you can make to it alone',
+      defaults: (vp) => ({ x: vp.w - EDGE - 320, y: BELOW_BAR + 300, w: 320, h: 0 }),
+    });
+  }
+
+  /** The newest truth (four times a second), with this body's gravity sphere if it has one. */
+  update(state: LabState, sphere?: number): void {
+    this.state = state;
+    const id = this.deps.selected();
+    const b = state.bodies.find((x) => x.id === id) ?? null;
+    const key = b ? `${b.id} ${b.kind} ${b.generator ?? ''}` : '';
+    if (key !== this.builtFor) {
+      this.builtFor = key;
+      this.build(b);
+    }
+    if (b) this.refresh?.(state, b, sphere);
+  }
+
+  /** The body as the newest truth has it. */
+  private now(id: string): LabBody | null {
+    return this.state?.bodies.find((x) => x.id === id) ?? null;
+  }
+
+  private build(b: LabBody | null): void {
+    const body = this.panel.body;
+    body.innerHTML = '';
+    this.refresh = null;
+    if (!b) {
+      body.append(el('div', 'lab-note', 'Nothing selected. Click a ship or an anomaly in the view, or a row in Bodies.'));
+      return;
+    }
+    const { controls, edit, toast } = this.deps;
+    const anomaly = b.kind === 'anomaly';
+    const button = (text: string, what: string) => tipButton('action', text, what);
+    let into: HTMLElement = body;
+    const row = (...kids: (HTMLElement | string)[]) => {
+      const r = el('div', 'lab-row');
+      r.append(...kids);
+      into.append(r);
+      return r;
+    };
+    const section = (key: string, title: string, what: string) => {
+      const s = this.panel.section(key, title, { tip: what });
+      body.append(s.el);
+      into = s.body;
+      return s;
+    };
+    const rowName = (text: string, what: string) => tip(el('label', '', text), what);
+    const boxed = (input: HTMLInputElement, words: string) => {
+      const l = tip(el('label', 'lab-check'), input.dataset.tip ?? '');
+      l.append(input, words);
+      return l;
+    };
+    const beside = (text: string, of: HTMLElement) => tip(el('span', '', text), of.dataset.tip ?? '');
+
+    // ---- who it is
+    const name = el('span', 'lab-sel-name', b.label);
+    const kind = el('span', 'lab-note', anomaly ? (b.generator ?? 'anomaly') : b.kind.replace(/_/g, ' '));
+    const focus = button('Focus', `Bring the camera to ${b.label}`);
+    focus.onclick = () => this.deps.focus(b.id);
+    const head = row(name, kind, focus);
+    head.classList.add('lab-sel-head');
+    const many = el('div', 'lab-note');
+    body.append(many);
+
+    // ---- its truth
+    section('truth', 'Truth', 'What it truly is and how it moves: hidden truth, never a reading');
+    const readout = el('pre', 'lab-readout');
+    into.append(readout);
+
+    // ---- moving it
+    let sizeIn: HTMLInputElement | null = null;
+    let sizeShow: HTMLElement | null = null;
+    let sizing = false;
+    if (anomaly) {
+      section('place', 'Place and velocity', 'Set it moving: gravity alone moves it from then on, as in the game');
+      const pushBtn = button('Push…', 'Set it moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
+      const pushSpeed = tip(el('input'), 'Push speed, in units a second');
+      pushSpeed.type = 'number';
+      Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
+      const stopBtn = button('Stop', 'Bring it to rest; gravity takes it from there');
+      row(pushBtn, pushSpeed, beside('u/s', pushSpeed), stopBtn);
+      const orbitFlat = button('flat', 'A circular orbit about the heaviest other body, setting off sideways: the most level orbit through the line between them');
+      const orbitUp = button('upright', 'A circular orbit about the heaviest other body, setting off upward: the upright orbit through the line between them');
+      row(rowName('Orbit', 'A circular orbit about the heaviest other body (both their weights)'), orbitFlat, orbitUp);
+      pushBtn.onclick = () => {
+        const a = this.now(b.id);
+        if (!a) return;
+        const speed = Math.max(0, Number(pushSpeed.value) || 0);
+        controls.aimPoint({
+          from: a.pos,
+          label: `Push ${a.label} at ${speed} u/s`,
+          onPick: (p) => {
+            const at = this.now(b.id)?.pos ?? a.pos;
+            const d: Vec3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
+            const l = len(d);
+            if (l < 0.5) return toast('Aim away from it to give it a direction.', 'error');
+            edit({ kind: 'velocity', id: b.id, vel: d.map((x) => Math.round((x / l) * speed * 1000) / 1000) as Vec3 });
+          },
+        });
+      };
+      stopBtn.onclick = () => edit({ kind: 'velocity', id: b.id, vel: [0, 0, 0] });
+      const orbit = (plane: 'flat' | 'upright') => {
+        const a = this.now(b.id);
+        const all = this.state?.bodies ?? [];
+        const heavy = all.filter((x) => x.id !== b.id).sort((p, q) => q.mass - p.mass)[0];
+        if (!a || !this.state) return;
+        if (!heavy) return toast('There is nothing else here to orbit.', 'error');
+        const vel = circularOrbit(a, heavy, this.state.laws.G, plane);
+        if (typeof vel === 'string') return toast(`Can’t orbit ${heavy.label}: ${vel}.`, 'error');
+        edit({ kind: 'velocity', id: b.id, vel: vel.map((x) => Math.round(x * 1000) / 1000) as Vec3 });
+      };
+      orbitFlat.onclick = () => orbit('flat');
+      orbitUp.onclick = () => orbit('upright');
+
+      // ---- its size: weight = mass scale × size³ × the energy of its motion, so a factor on weight
+      // is a cube root on size (its apparent size follows, as the game keeps the two together)
+      section('shape', 'Size and motion', 'Its size, which its weight follows (weight = mass scale × size³ × the energy of its motion)');
+      const sIn = tip(el('input'), 'Its hidden size, against its kind at catalogue size (weight ×0.1 to ×10, since weight goes as size³); its apparent size follows. Applied when you let go.');
+      sIn.type = 'range';
+      Object.assign(sIn, { min: '-1', max: '1', step: '0.01', value: '0' });
+      const sShow = tip(el('span', 'v lab-sel-size'), sIn.dataset.tip ?? '');
+      row(rowName('Size', sIn.dataset.tip ?? ''), sIn, sShow);
+      sizeIn = sIn;
+      sizeShow = sShow;
+      const sizeLine = (a: LabBody, factor: number) => {
+        const size = (a.size ?? a.radius) * Math.cbrt(factor / (factorOf(a) ?? factor));
+        return `${fmt(size, 1)} (×${fmt(Math.cbrt(factor), 2)} catalogue) · weighs ${fmt((a.mass * factor) / (factorOf(a) ?? factor))}`;
+      };
+      sIn.addEventListener('input', () => {
+        const a = this.now(b.id);
+        if (!a) return;
+        sizing = true;
+        sShow.textContent = sizeLine(a, 10 ** Number(sIn.value));
+      });
+      sIn.addEventListener('change', () => {
+        sizing = false;
+        const a = this.now(b.id);
+        const was = factorOf(a);
+        if (!a || was === null) return;
+        const k = Math.cbrt(10 ** Number(sIn.value) / was);
+        const r3 = (x: number) => Math.round(x * 1000) / 1000;
+        edit({ kind: 'resize', id: b.id, size: r3((a.size ?? a.radius) * k), radius: r3(a.radius * k) });
+      });
+      const refreshSize = (a: LabBody) => {
+        const factor = factorOf(a);
+        if (sizing || factor === null || !sizeIn || !sizeShow) return;
+        sizeIn.value = String(Math.log10(factor));
+        sizeShow.textContent = sizeLine(a, factor);
+      };
+      this.refresh = (s, a, sphere) => {
+        readout.textContent = describe(s, a, sphere);
+        refreshSize(a);
+        footer(a);
+      };
+    } else {
+      into = body;
+      row(el('span', 'lab-note', 'Push, Stop, Orbit and Size are for anomalies: a ship with no orders uses its engines to hold still.'));
+      this.refresh = (s, a, sphere) => {
+        readout.textContent = describe(s, a, sphere);
+        const n = controls.selection.size;
+        many.textContent = n > 1 ? `1 of ${n} selected ships · Remove takes them all` : '';
+        footer(a);
+      };
+    }
+
+    // ---- its gravity sphere, and taking it out
+    into = body;
+    const sphereOn = tip(el('input'), () => (this.deps.everySphere() ? 'Every body has a sphere: untick every body (View) to choose' : `Keep a gravity sphere round ${b.label}, as well as round the selected body (the Bodies panel's tick)`));
+    sphereOn.type = 'checkbox';
+    sphereOn.onchange = () => this.deps.setSphere(b.id, sphereOn.checked);
+    const remove = button('Remove', 'Take it out of the world (with every selected ship); Undo brings it back');
+    remove.onclick = () => {
+      const ids = new Set([...controls.selection, ...(controls.selectedAnomaly ? [controls.selectedAnomaly] : [])]);
+      if (ids.size) edit({ kind: 'remove', ids: [...ids] });
+    };
+    const foot = row(boxed(sphereOn, 'sphere round this body'), remove);
+    foot.classList.add('lab-sel-foot');
+    const footer = (a: LabBody) => {
+      const every = this.deps.everySphere();
+      sphereOn.checked = every || this.deps.sphere(a.id);
+      sphereOn.disabled = every;
+    };
+  }
+}

@@ -42,7 +42,7 @@ export class BodiesPanel {
   constructor(private readonly deps: BodiesDeps) {
     this.panel = deps.panels.register({
       id: 'labBodies', title: 'Bodies', kind: 'panel', className: 'lab-bodies', min: { w: 240, h: 90 },
-      defaults: (vp) => ({ x: vp.w - 340 - EDGE - GAP - 300, y: BELOW_BAR + 260, w: 300, h: 0 }),
+      defaults: (vp) => ({ x: vp.w - EDGE - 320 - GAP - 300, y: BELOW_BAR + 300, w: 300, h: 0 }),
     });
     const body = this.panel.body;
     body.innerHTML = '';

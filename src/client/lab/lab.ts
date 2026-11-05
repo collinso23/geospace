@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CATALOG_P2 } from '../../content/catalog';
-import { type LabBody, type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
+import { type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import type { Controls } from '../input/controls';
@@ -11,9 +11,8 @@ import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
-import { circularOrbit, orbitLine } from './orbit';
 import { scatter } from './scatter';
-import { weightFactor } from './weight';
+import { SelectedPanel } from './selected';
 import { TOUR } from './tour';
 
 // The force lab (dev only, ?lab): any anomaly, ship or law, placed by hand, with the hidden truth
@@ -97,7 +96,8 @@ export function startLab(deps: LabDeps): void {
   const tourBtn = button('Guided tour', 'Walk through the scenarios, one stop at a time, with a caption saying what to watch');
   const frameBtn = button('Frame all', 'Point the camera at everything in this world');
   const bodiesBtn = button('Bodies', 'Show or hide the Bodies panel: every body, its kind, weight and speed');
-  row(tourBtn, frameBtn, bodiesBtn);
+  const selectedBtn = button('Selected', 'Show or hide the Selected panel: the selected body’s truth, and the changes you can make to it');
+  row(tourBtn, frameBtn, selectedBtn, bodiesBtn);
 
   section('scenario', 'Scenario', 'Load a ready-made world, save this one, or undo an edit');
   const pick = tip(el('select'), 'The scenarios in lab/scenarios');
@@ -169,28 +169,6 @@ export function startLab(deps: LabDeps): void {
   spawnOn.type = 'checkbox';
   row(rowName('Spawning', 'Whether new sightings arrive and fade on their own, as in the game'), boxed(spawnOn, 'sightings come and go'));
   spawnOn.addEventListener('change', () => edit({ kind: 'spawning', on: spawnOn.checked }));
-
-  section('body', 'Selected body', 'The selected ship or anomaly: its truth, and changes to it alone');
-  const readout = el('pre', 'lab-readout');
-  into.append(readout);
-  const removeBtn = button('Remove selected', 'Remove the selected ships or anomaly');
-  const orbitFlat = button('Orbit flat', 'Put the selected anomaly on a circular orbit about the heaviest other body, setting off sideways: the most level orbit through the line between them');
-  const orbitUp = button('Orbit upright', 'Put the selected anomaly on a circular orbit about the heaviest other body, setting off upward: the upright orbit through the line between them');
-  row(removeBtn, orbitFlat, orbitUp);
-  const pushBtn = button('Push…', 'Set the selected anomaly moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
-  const pushSpeed = tip(el('input'), 'Push speed, in units a second');
-  pushSpeed.type = 'number';
-  Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
-  const stopBtn = button('Stop', 'Bring the selected anomaly to rest; gravity takes it from there');
-  row(pushBtn, pushSpeed, beside('u/s', pushSpeed), stopBtn);
-  // Weight, for the selected anomaly: the game's rule is weight = mass scale × size³ × its motion
-  // energy, so this sets its hidden size (and its apparent radius with it, as the game keeps them).
-  const wIn = tip(el('input'), 'What the selected anomaly weighs, against its kind at catalogue size (×0.1 to ×10): sets its hidden size, and its apparent size with it, since weight goes as size³. Applied when you let go.');
-  wIn.type = 'range';
-  Object.assign(wIn, { min: '-1', max: '1', step: '0.01', value: '0' });
-  const wShow = tip(el('span', 'v'), wIn.dataset.tip ?? '');
-  row(rowName('Weight', wIn.dataset.tip ?? ''), wIn, wShow);
-  let weighing = false;
 
   section('view', 'View', 'What is drawn: gravity made visible, and the hidden truth. Nothing here changes the world');
   const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest on the sphere (the status gives it)');
@@ -420,54 +398,6 @@ export function startLab(deps: LabDeps): void {
       },
     });
   };
-  /** The selected anomaly, as the lab's truth has it now. */
-  const selectedAnomaly = (): LabBody | null => latest?.bodies.find((b) => b.id === selected() && b.kind === 'anomaly') ?? null;
-  pushBtn.onclick = () => {
-    const a = selectedAnomaly();
-    if (!a) return hud.toast('Select an anomaly to push.', 'error');
-    const speed = Math.max(0, Number(pushSpeed.value) || 0);
-    controls.aimPoint({
-      from: a.pos,
-      label: `Push ${a.label} at ${speed} u/s`,
-      onPick: (p) => {
-        const at = latest?.bodies.find((b) => b.id === a.id)?.pos ?? a.pos;
-        const d: Vec3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
-        const l = len(d);
-        if (l < 0.5) return hud.toast('Aim away from it to give it a direction.', 'error');
-        edit({ kind: 'velocity', id: a.id, vel: d.map((x) => Math.round((x / l) * speed * 1000) / 1000) as Vec3 });
-      },
-    });
-  };
-  /** What a sighting weighs against its kind at catalogue size, from the lab's truth. */
-  const factorOf = (b: LabBody | null): number | null =>
-    b?.generator && b.params ? weightFactor({ generator: b.generator, params: b.params, radius: b.radius, size: b.size }) : null;
-  const showWeight = (factor: number | null, mass?: number) => {
-    wIn.disabled = factor === null;
-    wShow.textContent = factor === null ? 'select an anomaly' : `×${fmt(factor, factor < 1 ? 2 : 1)}${mass !== undefined ? ` · ${fmt(mass)}` : ''}`;
-  };
-  wIn.addEventListener('input', () => {
-    const b = selectedAnomaly();
-    const was = factorOf(b);
-    if (!b || was === null) return;
-    weighing = true;
-    // Exact: what it weighs goes as its size cubed.
-    const factor = 10 ** Number(wIn.value);
-    showWeight(factor, (b.mass * factor) / was);
-  });
-  wIn.addEventListener('change', () => {
-    const b = selectedAnomaly();
-    const was = factorOf(b);
-    weighing = false;
-    if (!b || was === null) return;
-    const k = Math.cbrt(10 ** Number(wIn.value) / was);
-    const r3 = (x: number) => Math.round(x * 1000) / 1000;
-    edit({ kind: 'resize', id: b.id, size: r3((b.size ?? b.radius) * k), radius: r3(b.radius * k) });
-  });
-  stopBtn.onclick = () => {
-    const a = selectedAnomaly();
-    if (!a) return hud.toast('Select an anomaly to stop.', 'error');
-    edit({ kind: 'velocity', id: a.id, vel: [0, 0, 0] });
-  };
   /** The selected body, if it is in this world (a selection can outlive a reload). */
   const selected = (): string | null => {
     const here = new Set((latest?.bodies ?? []).map((b) => b.id));
@@ -482,39 +412,23 @@ export function startLab(deps: LabDeps): void {
       controls.selectAnomaly(id);
     }
   };
-  removeBtn.onclick = () => {
-    const ids = new Set([...controls.selection, ...(controls.selectedAnomaly ? [controls.selectedAnomaly] : [])]);
-    if (!ids.size) return hud.toast('Select a ship or an anomaly first.', 'error');
-    edit({ kind: 'remove', ids: [...ids] });
-  };
-  /** A circular orbit about the heaviest other body, for the selected anomaly. Anomalies only: a ship with no orders uses its engines to hold still, so it can't keep one. */
-  const orbit = (plane: 'flat' | 'upright') => {
-    const b = selectedAnomaly();
-    if (!b || !latest) return hud.toast('Select an anomaly to orbit. A ship with no orders uses its engines to hold still, so it can’t keep an orbit.', 'error');
-    const heavy = latest.bodies.filter((x) => x.id !== b.id).sort((p, q) => q.mass - p.mass)[0];
-    if (!heavy) return hud.toast('There is nothing else here to orbit.', 'error');
-    const vel = circularOrbit(b, heavy, latest.laws.G, plane);
-    if (typeof vel === 'string') return hud.toast(`Can’t orbit ${heavy.label}: ${vel}.`, 'error');
-    edit({ kind: 'velocity', id: b.id, vel: vel.map((x) => Math.round(x * 1000) / 1000) as Vec3 });
-  };
-  orbitFlat.onclick = () => orbit('flat');
-  orbitUp.onclick = () => orbit('upright');
 
-  // ---- the Bodies panel: every body, a click to select and focus
-  const bodies = new BodiesPanel({
-    panels: hud.panels,
-    select,
-    focus: (id) => (store.latest?.units.some((u) => u.id === id) ? controls.focusUnits([id], true, 'lab bodies') : controls.focusAnomaly(id, 'lab bodies')),
-    selected,
-    sphere: (id) => kept.has(id),
-    setSphere: (id, on) => {
+  // ---- the Bodies and Selected panels: every body (a click selects and focuses), and the selected
+  // one's truth and changes. A body's gravity sphere is ticked in either, kept in step.
+  const focusOn = (id: string) => (store.latest?.units.some((u) => u.id === id) ? controls.focusUnits([id], true, 'lab bodies') : controls.focusAnomaly(id, 'lab bodies'));
+  const spheres = {
+    sphere: (id: string) => kept.has(id),
+    setSphere: (id: string, on: boolean) => {
       if (!on) return void kept.delete(id);
       kept.add(id);
       fieldOn.checked = true;
     },
     everySphere: () => everyOn.checked,
-  });
+  };
+  const bodies = new BodiesPanel({ panels: hud.panels, select, focus: focusOn, selected, ...spheres });
   bodiesBtn.onclick = () => bodies.panel.toggle();
+  const chosen = new SelectedPanel({ panels: hud.panels, controls, edit, toast: (t, k) => hud.toast(t, k), focus: focusOn, selected, ...spheres });
+  selectedBtn.onclick = () => chosen.panel.toggle();
 
   // ---- the guided tour: each stop loads a scenario, sets the view, and says what to watch
   let touring = 0; // bumps on start and on stop, so a stopped tour's wait ends quietly
@@ -613,14 +527,9 @@ export function startLab(deps: LabDeps): void {
     bodies.update(m.state);
     field.setField(m.state.field, sameOn.checked);
     field.setPaths(m.state.paths);
-    const factor = factorOf(selectedAnomaly());
-    if (!weighing) {
-      if (factor !== null) wIn.value = String(Math.log10(factor));
-      showWeight(factor, selectedAnomaly()?.mass);
-    }
-    const spheres = m.state.field?.spheres ?? [];
-    const sphere = spheres.find((s) => s.id === selected()) ?? spheres[0];
-    const most = Math.max(0, ...spheres.map((s) => s.strongest));
+    const shown = m.state.field?.spheres ?? [];
+    const sphere = shown.find((s) => s.id === selected()) ?? shown[0];
+    const most = Math.max(0, ...shown.map((s) => s.strongest));
     const u = (x: number) => `${x.toExponential(2)} u/s²`;
     const tides = tidesOn.checked ? ' (tides)' : '';
     const nameOf = (id: string) => m.state.bodies.find((b) => b.id === id)?.label ?? id;
@@ -628,11 +537,11 @@ export function startLab(deps: LabDeps): void {
       ? ''
       : !sphere
         ? 'gravity sphere: select a body, tick one in Bodies, or tick every body'
-        : spheres.length === 1
+        : shown.length === 1
           ? `gravity sphere: strongest arrow ${u(sphere.strongest)}${tides}`
-          : `gravity spheres: ${spheres.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
+          : `gravity spheres: ${shown.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
     status.textContent = [pace(m.state.tick), `tick ${m.state.tick} · ${m.state.bodies.length} bodies · ${lawsLine(m.state.laws)}`, sphereLine].filter(Boolean).join('\n');
-    readout.textContent = describe(m.state, selected(), factor ?? undefined);
+    chosen.update(m.state, shown.find((s) => s.id === selected())?.strongest);
   });
   setInterval(() => {
     const sel = selected();
@@ -653,19 +562,4 @@ export function startLab(deps: LabDeps): void {
 /** The laws in one line: the Laws section's summary and the status line. */
 function lawsLine(l: ScenarioLaws): string {
   return `G ${fmt(l.G)} · mass scale ${fmt(l.massScale, 3)} · c ${l.c === null ? '∞' : fmt(l.c, 0)}`;
-}
-
-function describe(s: LabState, id: string | null, factor?: number): string {
-  const b: LabBody | undefined = s.bodies.find((x) => x.id === id);
-  if (!b) return 'Select a ship or an anomaly to read its truth.';
-  const lines = [
-    `${b.label} (${b.generator ?? b.kind})`,
-    `mass ${fmt(b.mass)}${factor !== undefined ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its kind at catalogue size)` : ''} · radius ${fmt(b.radius, 1)}`,
-    `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
-  ];
-  const orbit = orbitLine(b, s.bodies, s.laws.G);
-  if (orbit) lines.push(orbit);
-  if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
-  if (s.laws.c !== null) lines.push(`clock rate ${b.clockRate.toFixed(4)}${b.spin ? ` · spin |J| ${fmt(len(b.spin))}` : ''}`);
-  return lines.join('\n');
 }

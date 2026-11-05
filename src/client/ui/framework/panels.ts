@@ -57,8 +57,8 @@ export class Panel {
   /** Hidden for now by its owner (the anomaly panel with nothing selected), whatever the player chose. */
   private active = true;
   private dispose: (() => void) | null = null;
-  /** Each section's way of showing whether it is folded, run again when the layout changes. */
-  private readonly sections: (() => void)[] = [];
+  /** Each section's way of showing whether it is folded, by key (a rebuilt section replaces its old self), run again when the layout changes. */
+  private readonly sections = new Map<string, () => void>();
 
   constructor(readonly spec: PanelSpec, private readonly manager: PanelManager, saved: PanelLayout | undefined) {
     const kind = spec.kind;
@@ -182,7 +182,7 @@ export class Panel {
       show();
     };
     show();
-    this.sections.push(show);
+    this.sections.set(key, show);
     return { el, body, setSummary: (text) => void (summary.textContent !== text && (summary.textContent = text)) };
   }
 
@@ -202,7 +202,7 @@ export class Panel {
     this.frame.classList.toggle('closed', !shown);
     this.frame.classList.toggle('collapsed', this.layout.collapsed);
     (this.head.querySelector('.gp-collapse') as HTMLElement | null)?.replaceChildren(this.layout.collapsed ? '▸' : '▾');
-    for (const show of this.sections) show();
+    for (const show of this.sections.values()) show();
     if (!shown) return;
     const b = placeBox(this.layout, this.manager.viewport(), this.min);
     const s = this.frame.style;

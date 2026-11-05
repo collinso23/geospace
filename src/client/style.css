@@ -153,6 +153,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lab-bodies .bodies tbody tr { cursor: pointer; }
 .lab-bodies .bodies tbody tr:hover { background: rgba(255, 255, 255, 0.06); }
 .lab-bodies .bodies tbody tr.on { color: var(--gold); background: rgba(227, 189, 107, 0.1); }
+.lab-sel-head .lab-sel-name { font-size: 13px; color: var(--ink); }
+.lab-sel-head .action { margin-left: auto; }
+.lab-sel-foot { justify-content: space-between; }
 .lab-readout, .lab-status { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 11px; color: var(--ink); margin: 0; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }
