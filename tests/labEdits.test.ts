@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { twoBody } from '../src/client/lab/orbit';
 import type { LabOp, Scenario } from '../src/shared/lab';
 import type { ServerMessage } from '../src/shared/protocol';
 import { runLabOp } from '../src/sim/labView';
@@ -121,6 +122,33 @@ describe('lab edits on the running world', () => {
     const m = l.sent.find((x) => x.kind === 'labScenario');
     expect(m?.kind === 'labScenario' && m.scenario.seed).toBe(l.world.seed);
     if (m?.kind === 'labScenario') expect(m.scenario.anomalies.find((a) => a.id === 'an-s')!.pos).toEqual(l.world.anomaly('an-s')!.pos);
+  });
+});
+
+describe('Orbit, worked out as it applies', () => {
+  it('while the world runs, the circle is exact about what it orbits as the world stands then; a ship, or a sighting alone, is refused', () => {
+    const l = lab(file('moon'));
+    l.run(40);
+    // Knocked off course first: at rest, it is leaving its neighbour at the neighbour's own speed.
+    l.op({ type: 'edit', edit: { kind: 'velocity', id: 'an-moon', vel: [0, 0, 0] } });
+    l.run(3);
+    l.op({ type: 'edit', edit: { kind: 'orbit', id: 'an-moon', plane: 'flat' } });
+    const m = l.world.anomaly('an-moon')!, p = l.world.anomaly('an-planet')!;
+    const e = twoBody({ pos: m.pos, vel: m.vel, mass: m.mass, radius: m.def.radius }, { pos: p.pos, vel: p.vel, mass: p.mass, radius: p.def.radius }, l.world.laws.G);
+    expect(e?.kind).toBe('held');
+    if (e?.kind === 'held') {
+      expect(e.farthest / e.closest).toBeCloseTo(1, 9);
+      expect(e.tilt).toBeCloseTo(0, 6);
+    }
+    const refused = () => l.sent.filter((s) => s.kind === 'commandResult' && !s.ok).map((s) => (s as { error?: string }).error);
+    const alone = lab({ ...file('moon'), anomalies: file('moon').anomalies.slice(0, 1), units: [{ id: 'ps-1', kind: 'parallax_scout', pos: [100, 0, 0] }] });
+    alone.op({ type: 'edit', edit: { kind: 'orbit', id: 'an-star', plane: 'flat' } });
+    alone.op({ type: 'edit', edit: { kind: 'orbit', id: 'ps-1', plane: 'flat' } });
+    expect(alone.sent.filter((s) => s.kind === 'commandResult' && !s.ok).map((s) => (s as { error?: string }).error)).toEqual([
+      'lab: there is no other sighting here to orbit (ships fly on their engines, so none can be orbited)',
+      'lab: ps-1 is not a sighting in this world',
+    ]);
+    expect(refused()).toEqual([]);
   });
 });
 

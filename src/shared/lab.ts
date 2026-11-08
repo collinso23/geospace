@@ -125,6 +125,12 @@ export type LabEdit =
   /** Take bodies out; ships working with them are released. */
   | { kind: 'remove'; ids: string[] }
   | { kind: 'velocity'; id: string; vel: Vec3 }
+  /**
+   * A sighting on a circular orbit about what it orbits (src/sim/labOrbit.ts), setting off flat or
+   * upright: worked out from the world as it stands when the edit applies, so it is exact while the
+   * world runs (the panel's numbers are a moment old, and the body it circles moves on).
+   */
+  | { kind: 'orbit'; id: string; plane: 'flat' | 'upright' }
   /** Put a sighting or a ship somewhere else (how it moves is unchanged). */
   | { kind: 'position'; id: string; pos: Vec3 }
   /** A sighting's clock: seconds left, or null to last. */

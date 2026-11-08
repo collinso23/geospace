@@ -147,7 +147,9 @@ says how many ("1 of 3"); **Remove** takes them all.
     buttons choose which way across that line it sets off: **flat** sideways along the ground, the
     most level orbit through the line (level when the two are at the same height, tilted when one
     is higher); **upright** upward, the vertical orbit through the two. The camera plays no part.
-    From straight above or below only upright works.
+    From straight above or below only upright works. The circle is worked out the moment the edit
+    reaches the world, not from the panel's numbers (a moment old), so it is exact while the world
+    runs, at any speed, even about a body that is itself moving.
 - **Size and motion** (anomalies):
   - **Size** sets its hidden size, from weight ×0.1 to ×10 against its kind at catalogue size.
     The game's rule is weight = mass scale × size³ × the energy of its own motion, so the weight

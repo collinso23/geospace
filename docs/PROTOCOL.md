@@ -78,7 +78,8 @@ The command log, together with the seed, is the save.
 ## The force lab (dev server only)
 
 `{ kind: 'lab', op }` asks the host to load a scenario, change the laws, step, edit the running
-world (`edit`: add, remove, set a position or a velocity, set a sighting's clock, resize, set
+world (`edit`: add, remove, set a position or a velocity, put a sighting on a circular orbit about
+what it orbits (`orbit`, worked out from the world as the edit applies), set a sighting's clock, resize, set
 its motion's rates within the lab's reach (`src/sim/labRates.ts`), turn it into another catalogue
 object (`kind`), clear;
 the clock runs on; a body that isn't there or a number that isn't one is refused), give the world as

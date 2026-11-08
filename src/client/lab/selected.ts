@@ -223,7 +223,8 @@ export class SelectedPanel {
           return toast(all.some((x) => x.id !== b.id && x.kind === 'anomaly') ? 'Nothing pulls on it (G, or the weights, are zero).' : 'There is no other sighting here to orbit (ships fly on their engines, so none can be orbited).', 'error');
         const vel = circularOrbit(a, centre, this.state.laws.G, plane);
         if (typeof vel === 'string') return toast(`Can’t orbit ${centre.label}: ${vel}.`, 'error');
-        edit({ kind: 'velocity', id: b.id, vel: vel.map((x) => Math.round(x * 1000) / 1000) as Vec3 });
+        // The host works the circle out again as the edit applies: these numbers are a moment old.
+        edit({ kind: 'orbit', id: b.id, plane });
       };
       orbitFlat.onclick = () => orbit('flat');
       orbitUp.onclick = () => orbit('upright');

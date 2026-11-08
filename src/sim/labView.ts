@@ -3,6 +3,7 @@ import { SECTOR_01 } from '../content/sector01';
 import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, type Body, type Laws } from './physics';
+import { circularOrbit, orbitCentre } from './labOrbit';
 import { rateProblem } from './labRates';
 import { labTruth } from './labTruth';
 import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
@@ -144,6 +145,18 @@ function applyEdit(w: World, e: LabEdit): string | null {
       if (!e.vel.every(Number.isFinite)) return 'a velocity needs three numbers';
       w.labSetVelocity(e.id, e.vel);
       return null;
+    case 'orbit': {
+      if (e.plane !== 'flat' && e.plane !== 'upright') return 'an orbit sets off flat or upright';
+      const { bodies } = buildLabState(w, { type: 'state' });
+      const b = bodies.find((x) => x.id === e.id && x.kind === 'anomaly');
+      if (!b) return `${e.id} is not a sighting in this world`;
+      const found = orbitCentre(b, bodies, w.laws.G);
+      if (!found) return bodies.some((x) => x.id !== e.id && x.kind === 'anomaly') ? 'nothing pulls on it (G, or the weights, are zero)' : 'there is no other sighting here to orbit (ships fly on their engines, so none can be orbited)';
+      const vel = circularOrbit(b, found.centre, w.laws.G, e.plane);
+      if (typeof vel === 'string') return `can’t orbit ${found.centre.label}: ${vel}`;
+      w.labSetVelocity(e.id, vel);
+      return null;
+    }
     case 'position':
       if (!w.anomaly(e.id) && !w.unit(e.id)) return `${e.id} is not in this world`;
       if (!e.pos.every(Number.isFinite)) return 'a position needs three numbers';
