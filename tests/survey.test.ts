@@ -139,7 +139,7 @@ describe('a survey in the world', () => {
     expect(o.type === 'pair' && o.view).toEqual(an.surveyBest!.view);
   });
 
-  it('shows where it is to the player, and a hand on the view takes over', () => {
+  it('shows where it is to the player', () => {
     const w = world('tesseract');
     const id = w.anomalies[0].def.id;
     w.submit({ type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: id, depth: 'deep' });
@@ -148,10 +148,5 @@ describe('a survey in the world', () => {
     expect(seen.type).toBe('projectionScan');
     expect(seen.survey).toMatchObject({ depth: 'deep', of: SURVEY.deep.views });
     expect(seen.survey!.view).toBeGreaterThanOrEqual(1);
-    w.submit({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view: START });
-    w.step();
-    const o = w.unit('ps-1')!.order!;
-    expect(o.type === 'pair' && o.issuedAs).toBe('positionPair');
-    expect(o.type === 'pair' && o.survey).toBeUndefined();
   });
 });

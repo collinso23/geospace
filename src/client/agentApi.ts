@@ -40,10 +40,6 @@ Act (all orders are high-level and take game time):
                                                  A quick scan reads good when nothing sat at the edge
                                                  of hearing (it ruled a missed direction out); else
                                                  weak, saying a deep scan can tell
-  order({type:'positionPair', unitIds:['ps-1','ps-2'], anomalyId,
-         view:{azimuth, elevation, roll}})        Parallax pair holds a view (radians);
-                                                 anomaly.pair shows its clarity and watchedSeconds live
-  order({type:'capture', anomalyId})              record the live pair's current shadow
   order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId, depth:'quick'|'deep'})
                                                  survey: the pair finds a clear view by itself,
                                                  reading the clarity meter warmer or colder, and
@@ -54,7 +50,9 @@ Act (all orders are high-level and take game time):
                                                  the clearest it saw (weak, saying why). A later
                                                  survey here starts from the clearest view so far.
                                                  unit.order.survey: {depth, view, of, clearest,
-                                                 watching}. positionPair on the pair takes over.
+                                                 watching}. A new projectionScan on the pair starts
+                                                 a fresh survey. anomaly.pair shows its clarity and
+                                                 watchedSeconds live.
   Shadows arrive as seen: points that overlap from a view are one point (shadow.stacked lists
   those spots), in the live view and in captures alike. Clarity 0..1
   says how cleanly a view separates the parts, measured against the shadow's own spacing;

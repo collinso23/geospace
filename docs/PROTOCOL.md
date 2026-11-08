@@ -40,7 +40,8 @@ then lets the scouts go. `quick` (default) tries up to 4 views and captures a cl
 (weak: watched too briefly); `deep` tries up to 10 and watches a clear path 50 s first. Out of
 views, it captures the clearest it saw, weak with its reason. It starts from the clearest view an
 earlier survey of that sighting read, else from where the scouts come in. Its order carries
-`survey {depth, view, of, clearest, watching}`; a `positionPair` on the same pair takes over.
+`survey {depth, view, of, clearest, watching}`; a new `projectionScan` on the same pair starts a
+fresh survey.
 The command log, together with the seed, is the save.
 
 ## Server → client

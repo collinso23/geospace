@@ -4,7 +4,7 @@ import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
 import { LandmarkLayer } from './landmarks';
-import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo, type ViewGhost } from './overlays';
+import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo } from './overlays';
 import { ShipLayer } from './ships';
 import { Sky } from './skybox';
 
@@ -12,7 +12,6 @@ export interface ViewState {
   selection: Set<string>;
   selectedAnomaly: string | null;
   gizmo: MoveGizmo | null;
-  ghost: ViewGhost | null;
   /** Draw the 3D grid in front of the camera. */
   grid: boolean;
   /** Lines from each ship to its place while aiming a group move. */
@@ -89,7 +88,7 @@ export class GameView {
     this.landmarks.update(dt);
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
-    this.orders.update(state.gizmo, state.ghost, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
+    this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
     this.renderer.render(this.scene, this.camera);
   }
 

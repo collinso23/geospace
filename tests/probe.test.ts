@@ -56,10 +56,10 @@ describe('the probe', () => {
   });
 
   it('starts a scenario after its first tick, so an order at 0 s finds its target', () => {
-    const lines = probe({ scenario: 'sandbox', seconds: 2, every: 1, only: ['ps-1'], orders: [{ at: 0, command: { type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-1', view: { azimuth: 0, elevation: 0, roll: 0 } } }] });
+    const lines = probe({ scenario: 'sandbox', seconds: 2, every: 1, only: ['ps-1'], orders: [{ at: 0, command: { type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-1' } }] });
     expect(summaryOf(lines).rejected).toBe(0);
     expect(samples(lines)[0].tick).toBe(1);
-    expect(samples(lines).at(-1)!.bodies[0].order).toMatch(/^positionPair/);
+    expect(samples(lines).at(-1)!.bodies[0].order).toMatch(/^projectionScan/);
   });
 
   it('starts from a real sector, or carries on from a save', () => {

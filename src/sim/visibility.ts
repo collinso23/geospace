@@ -35,17 +35,15 @@ function orderView(u: Unit, tick: number): OrderView | null {
     const cal = Math.round(CALIBRATE_SECONDS * TICK_HZ);
     const s = o.survey;
     // A survey's progress is how far through its views it is, or through a path's watch.
-    const live = !s ? 1 : s.watching ? Math.min(1, (tick - o.watchFrom) / (WATCH_SECONDS * TICK_HZ)) : (s.views - 1) / SURVEY[s.depth].views;
+    const live = s.watching ? Math.min(1, (tick - o.watchFrom) / (WATCH_SECONDS * TICK_HZ)) : (s.views - 1) / SURVEY[s.depth].views;
     return {
-      type: o.issuedAs,
+      type: 'projectionScan',
       phase: o.phase,
       anomalyId: o.anomalyId,
       view: { ...o.view },
       restAt: r3(o.station),
       progress: o.phase === 'calibrating' ? round(Math.min(1, o.ticks / cal), 3) : o.phase === 'live' ? round(live, 3) : 0,
-      ...(s
-        ? { survey: { depth: s.depth, view: s.views, of: SURVEY[s.depth].views, clearest: s.clearest.clarity < 0 ? null : round(s.clearest.clarity, 3), watching: s.watching } }
-        : {}),
+      survey: { depth: s.depth, view: s.views, of: SURVEY[s.depth].views, clearest: s.clearest.clarity < 0 ? null : round(s.clearest.clarity, 3), watching: s.watching },
     };
   }
   // A scan's length depends on its depth; the other instruments have one duration.

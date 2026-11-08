@@ -62,9 +62,8 @@ npm run build
     scan can't hear faint directions; a *deep* one can. It also senses bearing-only signals.
   - **Parallax Scouts (a pair):** the shadow puzzle. **Survey** sends the pair to find a clear
     view by itself, reading the clarity meter warmer or colder, and capture it (a **deep
-    survey** tries more views and watches a moving path long enough to trust). Or **Hold view**
-    and aim by hand: swing the pair around the anomaly (drag on it; the wheel rolls), watch the
-    live clarity and its 30 s history strip, and capture (C). About one view in three is clear.
+    survey** tries more views and watches a moving path long enough to trust). Its live clarity
+    and 30 s history strip show on the sighting's panel. About one view in three is clear.
     Points that overlap from a view count as one; a crowded view can make a moving path seem to
     close.
   - **Flow Probe:** the Lyapunov exponent and rigidity.

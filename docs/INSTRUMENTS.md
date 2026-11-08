@@ -33,8 +33,8 @@ reports it in plain words.
   off station) can't rule out, and says so.
 
 **Parallax pair** (two scouts, baseline 70)
-- **Positioning:** `positionPair` holds a view (azimuth, elevation, roll). The pair calibrates
-  for 3 s, then goes live. `capture` records the current shadow.
+- **Positioning:** a survey moves the pair from view to view (azimuth, elevation, roll). At each
+  one the pair calibrates for 3 s, then goes live. Nobody aims it by hand.
 - **Survey** (`projectionScan`, `src/sim/instruments/survey.ts`): the pair finds a clear view by
   itself, reading only the clarity meter, twice a second, as a player would.
   - **The search:** a view that stays below 0.8 for its look (quick 3 s, deep 5 s) gives way to

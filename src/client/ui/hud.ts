@@ -1,8 +1,8 @@
-import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitKind, UnitView, Vec3 } from '../../shared/protocol';
+import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitKind, UnitView } from '../../shared/protocol';
 import { LAB_SPEEDS } from '../../shared/lab';
 import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
-import { CLEAR, WATCH_SECONDS, viewFrom } from '../../sim/instruments/projection';
+import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 import { SURVEY } from '../../sim/instruments/survey';
 import { ANCHOR, TENDER, UNIT_STATS } from '../../sim/units';
 import { fmtMass } from '../../shared/format';
@@ -38,7 +38,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 type Slot = 'dimension' | 'structure' | 'dynamics' | 'mass';
 const ROWS: readonly Slot[] = [...SLOTS, 'mass'];
-const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe: 'dynamics', projectionScan: 'structure', positionPair: 'structure', weigh: 'mass' };
+const SLOT_OF_ORDER: Partial<Record<string, Slot>> = { scan: 'dimension', probe: 'dynamics', projectionScan: 'structure', weigh: 'mass' };
 const SLOT_OF_INSTRUMENT: Record<InstrumentKind, Slot> = { spatial_analyzer: 'dimension', projection: 'structure', dynamics_probe: 'dynamics', gravimeter: 'mass' };
 
 /** A weighing in plain words. */
@@ -88,10 +88,7 @@ function activity(o: OrderView, again: boolean): string {
   const doing = again ? 're-measuring' : 'measuring';
   if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring' ? `${doing} · ${pct}` : `${doing} · instrument en route`;
   if (o.type === 'weigh') return o.phase === 'falling' ? `weighing · falling · ${pct}` : o.phase === 'orbiting' ? `weighing · in orbit · ${pct}` : 'weighing · Gravimeter en route';
-  if (o.survey) return `${o.survey.depth === 'deep' ? 'deep survey' : 'surveying'} · ${surveyWords(o.survey, o.phase)}`;
-  if (o.phase === 'calibrating') return `scouts calibrating · ${pct}`;
-  if (o.phase === 'live') return 'live shadow · capture to record';
-  return 'scouts en route';
+  return o.survey ? `${o.survey.depth === 'deep' ? 'deep survey' : 'surveying'} · ${surveyWords(o.survey, o.phase)}` : 'scouts en route';
 }
 
 /** Where a survey is: which view, calibrating or watching, the clearest reading so far. */
@@ -131,10 +128,9 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   return `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
 }
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Anomaly-panel buttons that send instruments: who goes comes from the selection, else the nearest idle ship. */
-const DISPATCH = ['scan', 'deep', 'view', 'survey', 'deepSurvey', 'probe', 'weigh', 'stabilize', 'all'] as const;
+const DISPATCH = ['scan', 'deep', 'survey', 'deepSurvey', 'probe', 'weigh', 'stabilize', 'all'] as const;
 type Dispatch = (typeof DISPATCH)[number];
 
 /** Seconds of clarity history the strip under the meter shows. */
@@ -555,15 +551,6 @@ export class Hud {
           <div class="clarity"><i></i></div>
           <div class="sv-history" data-tip="The last 30 seconds of clarity here, newest on the right. A cut marks where the view moved."></div>
           <div class="sv-hint"></div>
-          <div class="buttons nudges">
-            <button data-a="az-" data-tip="Swing the pair left">◀</button>
-            <button data-a="az+" data-tip="Swing the pair right">▶</button>
-            <button data-a="el+" data-tip="Swing the pair up">▲</button>
-            <button data-a="el-" data-tip="Swing the pair down">▼</button>
-            <button data-a="roll-" data-tip="Roll the baseline">⟲</button>
-            <button data-a="roll+" data-tip="Roll the baseline">⟳</button>
-            <button data-a="capture" class="primary" data-tip="Record this shadow · {key:capture}">Capture</button>
-          </div>
         </div>
         <div class="buttons">
           <button data-a="scan" data-tip="Witness Frame · quick scan from standoff (10 s): settles the count unless something faint sits at the edge">Scan</button>
@@ -575,7 +562,6 @@ export class Hud {
         <div class="buttons">
           <button data-a="survey" data-tip="Parallax Scouts A + B · find a clear view by themselves and capture it">Survey</button>
           <button data-a="deepSurvey" data-tip="Parallax Scouts A + B · a longer survey that also watches a moving path">Deep survey</button>
-          <button data-a="view" data-tip="Parallax Scouts A + B · take up a view and show the live shadow">Hold view</button>
         </div>
         <div class="buttons">
           <button data-a="all" class="primary" data-tip="Deploy the selection, or the nearest idle ship of each kind">Deploy</button>
@@ -631,7 +617,7 @@ export class Hud {
     for (const [k, r] of Object.entries(rows) as [Slot, Row][]) {
       const row = p.querySelector(`.ev[data-k="${k}"]`)!;
       const o = active[k];
-      const working = !!o && (o.phase !== 'live' || !!o.survey); // a live view waits on the player; a survey works on
+      const working = !!o;
       const earned = r.grade !== undefined;
       const noteKey = `${a.id}:${k}`;
       if (working) this.rowNotes.delete(noteKey);
@@ -676,40 +662,17 @@ export class Hud {
     const state = p.querySelector('.sv-state')!;
     const hint = p.querySelector('.sv-hint')!;
     const meter = p.querySelector('.clarity i') as HTMLElement;
-    const live = pair?.phase === 'live';
-    p.querySelectorAll('.nudges button').forEach((b) => ((b as HTMLButtonElement).disabled = !pair || pair.phase === 'travel'));
-    (p.querySelector('[data-a="capture"]') as HTMLButtonElement).disabled = !live;
     meter.style.width = `${Math.round((pair?.clarity ?? 0) * 100)}%`;
     meter.className = pair && pair.clarity >= CLEAR ? 'good' : pair && pair.clarity < CLEAR / 2 ? 'poor' : '';
     p.querySelector('.sv-history')!.innerHTML = historyStrip(pair?.history ?? [], this.deps.store.latest?.tick ?? 0);
     if (!pair) {
       state.textContent = 'no pair';
-      hint.textContent = keymap.fill('“Survey” sends the scouts to find a clear view by themselves. “Hold view” lets you aim: {mouse:swingView} on the anomaly to swing them around it.');
+      hint.textContent = '“Survey” sends the scouts to find a clear view by themselves.';
       return;
     }
     const survey = this.deps.store.latest?.units.find((u) => u.id === pair.unitIds[0])?.order?.survey;
-    if (survey) {
-      state.textContent = `${survey.depth === 'deep' ? 'deep survey' : 'surveying'} · ${surveyWords(survey, pair.phase)}`;
-      hint.textContent = keymap.fill('The scouts are finding a clear view by themselves, warmer or colder. Swing or nudge the view to take over.');
-      return;
-    }
-    if (pair.phase === 'travel') {
-      state.textContent = 'scouts en route';
-      hint.textContent = 'The shadow appears once both scouts are on station.';
-      return;
-    }
-    const points = pair.apparentPoints !== undefined ? `${pair.apparentPoints} distinct points · ` : '';
-    const watching = pair.watchedSeconds !== undefined ? ` · watching ${clock(pair.watchedSeconds)}` : '';
-    state.textContent = (pair.phase === 'calibrating' ? 'calibrating' : `${points}clarity ${Math.round(pair.clarity * 100)}%`) + watching;
-    const path = pair.apparentPoints === undefined;
-    hint.textContent =
-      pair.phase === 'calibrating'
-        ? 'Holding still to calibrate…'
-        : pair.clarity < CLEAR / 2
-          ? keymap.fill('Parts crowd together from here (amber). {Mouse:swingView} on the anomaly or nudge the view; the wheel rolls while you drag. The strip below shows whether you are getting warmer.')
-          : pair.clarity >= CLEAR
-            ? keymap.fill(path ? 'A clean view. A moving path needs time to show whether it returns; hold it, then capture ({key:capture}).' : 'A clean view. Capture it ({key:capture}).')
-            : 'Getting clearer. A cleaner view makes stronger evidence; a crowded one can mislead.';
+    state.textContent = survey ? `${survey.depth === 'deep' ? 'deep survey' : 'surveying'} · ${surveyWords(survey, pair.phase)}` : 'surveying';
+    hint.textContent = 'The scouts are finding a clear view by themselves, warmer or colder.';
   }
 
   /**
@@ -777,17 +740,6 @@ export class Hud {
       const cmd: Command = action === 'deepSurvey' ? { type: 'projectionScan', unitIds, anomalyId, depth: 'deep' } : { type: 'projectionScan', unitIds, anomalyId };
       return { cmds: [cmd], tip: `${what}\n${s.name} + ${t.name} · ${how}` };
     }
-    if (action === 'view') {
-      const what = 'Take up a view and show the live shadow';
-      const picked = units.some((u) => u.kind === 'parallax_scout' && sel.has(u.id));
-      if (a.pair && !picked) return { cmds: [], tip: `${what}\nThe scouts already hold a view here: {Mouse:swingView} on the anomaly to swing them` };
-      const pair = pairFor(a.pos, units, sel);
-      if (pair.ids.length === 0) return { cmds: [], tip: `${what}\nNeeds two scouts, and no idle pair is free: select scouts to send them anyway` };
-      const [s, t] = pair.ids.map((id) => units.find((u) => u.id === id)!);
-      const mid: Vec3 = [(s.pos[0] + t.pos[0]) / 2, (s.pos[1] + t.pos[1]) / 2, (s.pos[2] + t.pos[2]) / 2];
-      const how = pair.selected === 2 ? 'selected' : pair.selected === 1 ? 'selected, with the nearest idle scout' : 'nearest idle';
-      return { cmds: [{ type: 'positionPair', unitIds: [s.id, t.id], anomalyId, view: viewFrom(a.pos, mid) }], tip: `${what}\n${s.name} + ${t.name} · ${how}` };
-    }
     // Deploy: the selection's instruments, or with nothing selected the nearest idle ship of each kind.
     const what = 'Deploy every instrument';
     if (a.state === 'classified') return { cmds: [], tip: `${what}\nAlready classified` };
@@ -819,20 +771,6 @@ export class Hud {
     const send = (cmds: Command[]) => cmds.forEach((c) => void issue(c));
     if ((DISPATCH as readonly string[]).includes(action)) return send(this.dispatchPlan(anomalyId, action as Dispatch).cmds);
     switch (action) {
-      case 'az-':
-        return controls.nudgeView(anomalyId, -0.25, 0, 0);
-      case 'az+':
-        return controls.nudgeView(anomalyId, 0.25, 0, 0);
-      case 'el+':
-        return controls.nudgeView(anomalyId, 0, 0.2, 0);
-      case 'el-':
-        return controls.nudgeView(anomalyId, 0, -0.2, 0);
-      case 'roll-':
-        return controls.nudgeView(anomalyId, 0, 0, -0.35);
-      case 'roll+':
-        return controls.nudgeView(anomalyId, 0, 0, 0.35);
-      case 'capture':
-        return controls.capture(anomalyId);
       case 'plate':
         return this.openPlate(anomalyId);
       case 'focus':
@@ -1199,7 +1137,6 @@ export class Hud {
         <tr><td>${f('{Mouse:orbit}')} · ${k('turnLeft')} / ${k('turnRight')}</td><td>turn the camera</td></tr>
         <tr><td>Wheel · ${k('zoomIn')} / ${k('zoomOut')}</td><td>zoom from one hull out to the sector map</td></tr>
         <tr><td>${f('{Mouse:pan}')} · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
-        <tr><td>${f('{Mouse:swingView} on an anomaly')}</td><td>swing its parallax pair around it · the wheel rolls the baseline while you drag</td></tr>
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
         <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, hold {pmod:movePreview} and move the mouse for height (or turn the wheel: the spot rises or falls in place), ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit, {mouse:order} cancels`)}</td></tr>
         <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments · on a ship: follow it (a Tender on Narrow beams to it instead)</td></tr>
@@ -1222,7 +1159,7 @@ export class Hud {
       <p><button class="help-keys" data-tip="Open Settings on the key bindings">Settings and keys (${k('settings')})</button></p>
       <h3>Instruments</h3>
       <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
-      <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the view. Survey: they find a clear view by themselves and capture it (up to ${SURVEY.quick.views} views; a deep survey tries up to ${SURVEY.deep.views} and watches a moving path ${WATCH_SECONDS} s first). Hold view: you aim them yourself.<br>
+      <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the view. Survey: they find a clear view by themselves and capture it (up to ${SURVEY.quick.views} views; a deep survey tries up to ${SURVEY.deep.views} and watches a moving path ${WATCH_SECONDS} s first).<br>
       <b>Flow Probe</b> — dynamics: do nearby states diverge (Lyapunov exponent), and does the object keep its shape?</p>
       <h3>For AI players</h3>
       <p class="muted">The same game is exposed to agents as <code>window.geometrica</code>: <code>help()</code>, <code>getView()</code>, <code>order(cmd)</code>, <code>wait(ticks)</code>, <code>setSpeed(x)</code>, <code>observations()</code>, <code>discoveries()</code>, <code>plate(id)</code>. Agents see exactly what the HUD shows — nothing more.</p>`;

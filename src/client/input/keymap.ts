@@ -13,7 +13,7 @@ export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
   | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid'
-  | 'moveMode' | 'matchHeight' | 'capture' | 'stop' | 'clear'
+  | 'moveMode' | 'matchHeight' | 'stop' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
@@ -45,7 +45,6 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'toggleGrid', group: 'Camera', label: 'Show or hide the 3D grid', defaults: [] },
   { id: 'moveMode', group: 'Orders', label: '3D move', defaults: ['KeyM'] },
   { id: 'matchHeight', group: 'Orders', label: "Move: match the anomaly's height", defaults: ['KeyZ'] },
-  { id: 'capture', group: 'Orders', label: 'Capture the live shadow', defaults: ['KeyC'] },
   { id: 'stop', group: 'Orders', label: 'Hold position', defaults: ['KeyX'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({
@@ -100,7 +99,7 @@ export const POINTER_ROLES: readonly { id: PointerRole; label: string; defaults:
 /** Mouse buttons, by PointerEvent.button. */
 export const BUTTON_NAMES = ['left', 'middle', 'right', 'back', 'forward'] as const;
 
-export type MouseAction = 'select' | 'boxSelect' | 'swingView' | 'order' | 'orbit' | 'pan' | 'heightMove' | 'focusClick';
+export type MouseAction = 'select' | 'boxSelect' | 'order' | 'orbit' | 'pan' | 'heightMove' | 'focusClick';
 
 export interface MouseActionInfo {
   id: MouseAction;
@@ -113,7 +112,6 @@ export interface MouseActionInfo {
 export const MOUSE_ACTIONS: readonly MouseActionInfo[] = [
   { id: 'select', label: 'Select a ship or an anomaly · confirm a 3D move', gesture: 'click', button: 0 },
   { id: 'boxSelect', label: 'Box-select ships', gesture: 'drag', button: 0 },
-  { id: 'swingView', label: 'Swing a parallax pair around its anomaly (press on the anomaly)', gesture: 'drag', button: 0 },
   { id: 'order', label: 'Order: move here, or deploy on an anomaly · cancel a 3D move', gesture: 'click', button: 2 },
   { id: 'orbit', label: 'Turn the camera', gesture: 'drag', button: 2 },
   { id: 'pan', label: 'Pan the camera', gesture: 'drag', button: 1 },

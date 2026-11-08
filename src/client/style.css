@@ -213,8 +213,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .sv-history i.poor { background: #ff9a5a; }
 .sv-history b { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -1px; background: rgba(255, 255, 255, 0.45); }
 .sv-hint { font-size: 11px; color: var(--muted); min-height: 2.8em; }
-.anomaly .nudges button { flex: 0 0 auto; min-width: 28px; padding: 3px 6px; }
-.anomaly .nudges button.primary { flex: 1; }
 .anomaly .buttons button { flex: 1; background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 5px 6px; cursor: pointer; }
 .anomaly .buttons button:hover:not(:disabled) { border-color: var(--gold-dim); }
 .anomaly .buttons button.primary { border-color: var(--gold-dim); color: var(--gold); }

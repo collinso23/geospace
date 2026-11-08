@@ -257,11 +257,6 @@ export interface MoveGizmo {
   slots: { from: Vec3; to: Vec3 }[];
 }
 
-export interface ViewGhost {
-  center: Vec3;
-  stations: [Vec3, Vec3];
-}
-
 /**
  * Move-order preview and lines to current orders. The preview is a triangle from where the
  * ships are now: a disc at their height with the flat leg across it, the height leg up or
@@ -279,8 +274,6 @@ export class OrderFx {
   private readonly arc: THREE.Line;
   private readonly marker: THREE.Mesh;
   private readonly orderLines: THREE.LineSegments;
-  private readonly ghostMarks: THREE.Mesh[];
-  private readonly ghostLines = segments(3, 0x8fdcff);
   private readonly slotMarks: THREE.InstancedMesh;
   private readonly slotLines = segments(MAX_SLOT_LINES, 0xffd27a);
   /** Faint lines from each ship at work on a sighting to it; brighter for the Anchor holding one. */
@@ -317,15 +310,6 @@ export class OrderFx {
     );
     this.orderLines.frustumCulled = false;
     this.group.add(this.orderLines);
-    const cyan = new THREE.MeshBasicMaterial({ color: 0x8fdcff, transparent: true, opacity: 0.9, depthWrite: false });
-    this.ghostMarks = [0, 1].map(() => new THREE.Mesh(new THREE.OctahedronGeometry(3, 0), cyan));
-    for (const m of this.ghostMarks) {
-      m.visible = false;
-      this.group.add(m);
-    }
-    (this.ghostLines.material as THREE.LineBasicMaterial).opacity = 0.6;
-    this.ghostLines.visible = false;
-    this.group.add(this.ghostLines);
     this.slotMarks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1.4, 0), gold(0.65), MAX_SLOTS);
     this.slotMarks.count = 0;
     this.slotMarks.frustumCulled = false;
@@ -342,29 +326,12 @@ export class OrderFx {
 
   update(
     gizmo: MoveGizmo | null,
-    ghost: ViewGhost | null,
     units: InterpUnit[],
     anomalies: AnomalyView[],
     selection: Set<string>,
     time: number,
     slotLines: boolean,
   ): void {
-    this.ghostLines.visible = !!ghost;
-    for (const m of this.ghostMarks) m.visible = !!ghost;
-    if (ghost) {
-      const gp = this.ghostLines.geometry.attributes.position as THREE.BufferAttribute;
-      const [a, b] = ghost.stations;
-      gp.setXYZ(0, ...a);
-      gp.setXYZ(1, ...ghost.center);
-      gp.setXYZ(2, ...b);
-      gp.setXYZ(3, ...ghost.center);
-      gp.setXYZ(4, ...a);
-      gp.setXYZ(5, ...b);
-      gp.needsUpdate = true;
-      this.ghostMarks[0].position.set(...a);
-      this.ghostMarks[1].position.set(...b);
-      for (const m of this.ghostMarks) m.rotation.y = time * 2;
-    }
     const on = !!gizmo;
     for (const o of [this.disc, this.fill, this.radial, this.vertical, this.slant, this.arc, this.marker]) o.visible = on;
     if (gizmo) {

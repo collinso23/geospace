@@ -37,10 +37,6 @@ export type Command =
    * view an earlier survey of this sighting read, or from where the scouts come in.
    */
   | { type: 'projectionScan'; unitIds: [string, string]; anomalyId: string; depth?: 'quick' | 'deep' }
-  /** Hold the pair at a chosen view; it stays live (previewing the shadow) until reassigned. */
-  | { type: 'positionPair'; unitIds: [string, string]; anomalyId: string; view: ViewAngles }
-  /** Record the live pair's current shadow as an observation. */
-  | { type: 'capture'; anomalyId: string }
   | { type: 'probe'; unitId: string; anomalyId: string }
   /** The Anchor holds a sighting steady (its clock slows a lot) while its charge lasts. */
   /**

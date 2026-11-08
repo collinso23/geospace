@@ -136,7 +136,7 @@ describe('mouse and keys', () => {
   it('the mouse buttons are the fixed gestures the game always had', () => {
     const k = new Keymap();
     const buttons = Object.fromEntries(MOUSE_ACTIONS.map((m) => [m.id, k.mouseButton(m.id)]));
-    expect(buttons).toEqual({ select: 0, boxSelect: 0, swingView: 0, order: 2, orbit: 2, pan: 1, heightMove: 2, focusClick: 0 });
+    expect(buttons).toEqual({ select: 0, boxSelect: 0, order: 2, orbit: 2, pan: 1, heightMove: 2, focusClick: 0 });
     expect([k.pointerModifier('selectAdd'), k.pointerModifier('movePreview')]).toEqual(['Shift', 'Shift']);
     expect(k.fill('{Mouse:select} or {mouse:boxSelect} · {mouse:orbit} · {mouse:focusClick} · hold {pmod:movePreview}, press the {button:heightMove}')).toBe(
       'Left-click or left-drag · right-drag · double-click · hold Shift, press the right button',

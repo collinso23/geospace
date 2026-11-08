@@ -5,7 +5,6 @@ import { sectorById } from '../src/content/sector01';
 import type { Command, Evidence, ServerMessage } from '../src/shared/protocol';
 import { RULES_VERSION } from '../src/shared/version';
 import { classify } from '../src/sim/classify';
-import { CLEAR } from '../src/sim/instruments/projection';
 import { replay, runSession, type SessionScript } from '../src/sim/session';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World } from '../src/sim/world';
@@ -76,18 +75,14 @@ class Agent {
   anomaly(id: string) {
     return this.view().anomalies.find((a) => a.id === id)!;
   }
-  /** Swing the pair through candidate views, reading only the reported clarity, until one reads clear. */
-  findCleanView(id: string): void {
-    const candidates = [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1, 5.9].flatMap((az) =>
-      [-0.9, -0.3, 0.4, 1.0].flatMap((el) => [az * 0.7, az * 0.7 + 1.6].map((roll) => ({ azimuth: az, elevation: el, roll }))),
-    );
-    for (const view of candidates) {
-      this.order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view });
-      this.run(1); // the new view takes over on the next tick
-      for (let t = 0; t < 400 && this.anomaly(id).pair?.phase !== 'live'; t += 10) this.run(10);
-      if ((this.anomaly(id).pair?.clarity ?? 0) >= CLEAR) return;
+  /** Deep surveys until the shadow reads good: the pair finds its own view, and lets go when done. */
+  survey(id: string): void {
+    for (let i = 0; i < 3; i++) {
+      this.order({ type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: id, depth: 'deep' });
+      this.run(1);
+      this.until(() => !this.world.unit('ps-1')!.order, 4000);
+      if (this.world.anomaly(id)!.evidence.structure?.grade === 'good') return;
     }
-    throw new Error('no clean view found');
   }
   /** Run until any live discovery update for the anomaly arrives (or time runs out). */
   until(pred: () => boolean, maxTicks: number): void {
@@ -116,20 +111,10 @@ function deepScan(agent: Agent, id: string): void {
   }
 }
 
-function careful(agent: Agent, id: string, kind: 'discrete' | 'continuous'): void {
+function careful(agent: Agent, id: string): void {
   agent.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
   deepScan(agent, id);
-  agent.findCleanView(id);
-  // Watch a continuous object for longer than any loop could take, then capture on a clear moment.
-  // A view that crowds as the path fills in is swapped for a cleaner one, watched again.
-  const clear = () => (agent.anomaly(id).pair?.clarity ?? 0) >= CLEAR;
-  for (let i = 0; kind === 'continuous' && i < 3; i++) {
-    agent.run(560);
-    agent.until(clear, 600);
-    if (clear()) break;
-    agent.findCleanView(id);
-  }
-  agent.order({ type: 'capture', anomalyId: id });
+  agent.survey(id);
   agent.until(() => agent.discovery(id)?.tier === 'confirmed', 1500);
 }
 
@@ -141,7 +126,7 @@ describe('look-alikes: rushed evidence can mislead, careful evidence confirms', 
     expect(first.tier).toBe('provisional');
     expect(first.ruleId).toBe('quasi-periodic-flow'); // wrong, and honestly marked provisional
     expect(first.weakReasons.join(' ')).toMatch(/watched for only/);
-    careful(a, 'an-o', 'continuous');
+    careful(a, 'an-o');
     const final = a.discovery('an-o')!;
     expect(final.tier).toBe('confirmed');
     expect(final.ruleId).toBe('periodic-orbit');
@@ -153,7 +138,7 @@ describe('look-alikes: rushed evidence can mislead, careful evidence confirms', 
     const a = new Agent('fixture-02');
     rushed(a, 'an-f');
     expect(a.world.anomaly('an-f')!.evidence.dimension).toMatchObject({ value: 5, grade: 'weak' });
-    careful(a, 'an-f', 'continuous');
+    careful(a, 'an-f');
     const d = a.discovery('an-f')!;
     expect(d.tier).toBe('confirmed');
     expect(d.name).toBe('six-dimensional quasi-periodic flow');
@@ -162,7 +147,7 @@ describe('look-alikes: rushed evidence can mislead, careful evidence confirms', 
   it('a clean view of the tesseract confirms it; nothing is revealed before that', () => {
     const a = new Agent('fixture-02');
     a.run(5);
-    careful(a, 'an-t', 'discrete');
+    careful(a, 'an-t');
     const d = a.discovery('an-t')!;
     expect(d.tier).toBe('confirmed');
     expect(d.name).toBe('tesseract');
@@ -172,48 +157,14 @@ describe('look-alikes: rushed evidence can mislead, careful evidence confirms', 
   });
 });
 
-describe('shadow puzzle orders', () => {
-  const approach = { tick: 0, command: { type: 'move' as const, unitIds: ['wf-1', 'ps-1', 'ps-2', 'fp-1'], target: [300, 25, -180] as [number, number, number] } };
-
-  it('capture is refused until a pair is live, then records the view it was taken from', () => {
-    const view = { azimuth: 0.7, elevation: 0.4, roll: 0.9 };
-    const run = runSession({
-      sectorId: 'fixture-01',
-      untilTick: 600,
-      commands: [
-        approach,
-        { tick: 150, command: { type: 'capture', anomalyId: 'an-a' } },
-        { tick: 150, command: { type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-a', view } },
-        { tick: 550, command: { type: 'capture', anomalyId: 'an-a' } },
-      ],
-    });
-    expect(run.rejected.map((r) => r.error)).toEqual(['no parallax pair is live at that anomaly yet']);
-    const obs = run.world.observations.find((o) => o.instrument === 'projection');
-    expect(obs).toBeDefined();
-    if (obs?.instrument !== 'projection') return;
-    expect(obs.view).toEqual(view);
-    expect(obs.structure).toMatchObject({ kind: 'discrete', vertexCount: 24 });
-    // The pair stays on station after a capture, ready for another view.
-    const pair = run.world.pairAt('an-a', true);
-    expect(pair?.order.phase).toBe('live');
-  });
-
-  it('snapshots carry the live shadow and its clarity while the pair holds a view', () => {
-    const run = runSession(
-      {
-        sectorId: 'fixture-01',
-        untilTick: 520,
-        commands: [approach, { tick: 150, command: { type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-a', view: { azimuth: 0.7, elevation: 0.4, roll: 0.9 } } }],
-      },
-      undefined,
-      10,
-    );
-    const last = [...run.outbound].reverse().find((m) => m.kind === 'snapshot');
-    if (last?.kind !== 'snapshot') throw new Error('no snapshot');
-    const a = last.snapshot.anomalies.find((x) => x.id === 'an-a')!;
-    expect(a.pair?.phase).toBe('live');
-    expect(a.pair?.clarity).toBeGreaterThan(0);
-    expect(a.projection?.live).toBe(true);
+describe('taking a shadow', () => {
+  it('a hand-held view and a hand capture are refused: the survey is the only way', () => {
+    const w = new World(sectorById('fixture-01'));
+    const gone = [
+      { type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-a', view: { azimuth: 0, elevation: 0, roll: 0 } },
+      { type: 'capture', anomalyId: 'an-a' },
+    ];
+    for (const c of gone) expect(w.submit(c as unknown as Command)).toMatchObject({ ok: false, error: 'unknown command' });
   });
 });
 

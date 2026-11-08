@@ -81,7 +81,6 @@ export class Companion {
           this.say(LINES.detectedTip, [], 'tip:detected');
         }
         if (ev.type === 'evidence_inconsistent') this.say(LINES.inconsistent, []);
-        if (ev.type === 'order_completed' && ev.text.includes('shadow is live')) this.say(LINES.pairLive, [], 'tip:pair-live');
         if (ev.type === 'order_completed' && ev.text.includes('no clear view')) this.say(LINES.surveyMissed, [], 'tip:survey-missed');
         if (ev.type === 'order_issued' && ev.text.includes('place of')) this.say(LINES.tractor, [], 'tip:tractor');
         if (ev.type === 'order_issued' && ev.text.includes('beaming power')) this.say(LINES.beam, [], 'tip:beam');

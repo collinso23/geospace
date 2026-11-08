@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG_P2 } from '../src/content/catalog';
 import { createModel } from '../src/sim/anomalies/create';
-import { CLEAR } from '../src/sim/instruments/projection';
 import { FIXTURE_03, SECTOR_01, START_FLEET } from '../src/content/sector01';
 import type { Command, ServerMessage } from '../src/shared/protocol';
 import { generateSector } from '../src/sim/sectorGen';
@@ -47,20 +46,14 @@ class Player {
     this.order({ type: 'probe', unitId: 'fp-1', anomalyId: id });
     this.until(() => !!this.anomaly(id).evidence.dynamics, 1500);
   }
-  /** Swing the pair around the anomaly until a view reads clear, then capture it. */
+  /** Deep surveys until the shadow reads good: the pair finds its own clear view. */
   cleanShadow(id: string): void {
-    for (const az of [0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1, 5.9])
-      for (const el of [-0.9, -0.3, 0.4, 1.0])
-        for (const roll of [az * 0.7, az * 0.7 + 1.6]) {
-        this.order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: id, view: { azimuth: az, elevation: el, roll } });
-        this.run(1); // the new view takes over on the next tick
-        this.until(() => this.anomaly(id).pair?.phase === 'live', 600);
-        if ((this.anomaly(id).pair?.clarity ?? 0) >= CLEAR) {
-          this.order({ type: 'capture', anomalyId: id });
-          this.run(2);
-          if (this.anomaly(id).evidence.structure?.grade === 'good') return;
-        }
-      }
+    for (let i = 0; i < 3; i++) {
+      this.order({ type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: id, depth: 'deep' });
+      this.run(1);
+      this.until(() => !this.world.unit('ps-1')!.order, 4000);
+      if (this.anomaly(id).evidence.structure?.grade === 'good') return;
+    }
     throw new Error('no clean view found');
   }
   /** Earn all three good readings on one sighting, and with them its confirmed verdict. */

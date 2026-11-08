@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import type { Command, Vec3, ViewAngles } from '../../shared/protocol';
+import type { Command, Vec3 } from '../../shared/protocol';
 import { DEFAULT_FORMATION, formationSlots, type FormationId } from '../../sim/formation';
-import { pairStations } from '../../sim/instruments/projection';
 import { UNIT_STATS } from '../../sim/units';
 import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
@@ -79,12 +78,12 @@ export interface ControlHooks {
 /**
  * Mouse and keyboard → selection, camera, and high-level orders. Keys and the mouse
  * modifiers come from the keymap and can be rebound; the mouse buttons are fixed:
- *   Left: select / box-select / swing a pair (on its anomaly) / confirm move; double: focus.
+ *   Left: select / box-select / confirm move; double: focus.
  *   Right-click: order (on a ship: follow it).  Right-drag: orbit.  Middle-drag: pan.
  *   Hold Shift: preview a move · right-drag sets its height, then aim again · right-click
  *   sends it (over an anomaly too) · let go of Shift to cancel.
- *   Wheel or the zoom keys: zoom ship ↔ map (the wheel rolls a pair's baseline while swinging,
- *   and while aiming a move it raises or lowers the spot in place, as a height drag does).
+ *   Wheel or the zoom keys: zoom ship ↔ map (while aiming a move the wheel raises or lowers the
+ *   spot in place, as a height drag does).
  */
 export class Controls {
   readonly selection = new Set<string>();
@@ -95,14 +94,6 @@ export class Controls {
   /** Ring buffer of raw input transitions — for diagnosing playtest glitches. */
   readonly inputLog: InputLogEntry[] = [];
   private move: MoveMode | null = null;
-  /** Dragging on an anomaly swings its parallax pair to a new view. */
-  private viewDrag: {
-    anomalyId: string;
-    unitIds: [string, string];
-    base: ViewAngles;
-    view: ViewAngles;
-    radius: number;
-  } | null = null;
   private down: Press | null = null;
   private readonly box: HTMLDivElement;
   private readonly readout: HTMLDivElement;
@@ -157,12 +148,6 @@ export class Controls {
     });
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      // While swinging a pair's view the wheel rolls its baseline.
-      if (this.viewDrag) {
-        this.noteWheel(e, 'roll');
-        this.viewDrag.view.roll += e.deltaY * 0.003;
-        return;
-      }
       // In move mode the wheel sets the height of the destination instead of zooming.
       if (this.move) {
         this.noteWheel(e, 'height');
@@ -242,40 +227,12 @@ export class Controls {
   }
 
   private release(reason: string): void {
-    this.viewDrag = null;
     // A height drag can't outlive its press. (A Shift-move between presses can: Shift ends it.)
     if (this.move?.pinned) this.endMoveMode();
     if (!this.down) return;
     this.log('press released', `button ${this.down.button}${this.down.dragged ? ' dragging' : ''} (${reason})`);
     this.down = null;
     this.box.style.display = 'none';
-  }
-
-  /** Ghost stations shown while dragging a pair to a new view. They ride with the sighting as it drifts. */
-  get viewGhost(): { center: Vec3; stations: [Vec3, Vec3] } | null {
-    const d = this.viewDrag;
-    const center = d && this.lastFrame?.anomalies.find((a) => a.id === d.anomalyId)?.pos;
-    if (!d || !center) return null;
-    return { center, stations: pairStations(center, d.radius, d.view) };
-  }
-
-  /** Move the pair at an anomaly to a view offset from its current one. */
-  nudgeView(anomalyId: string, dAzimuth: number, dElevation: number, dRoll: number): void {
-    const a = this.lastFrame?.anomalies.find((x) => x.id === anomalyId);
-    if (!a?.pair) return;
-    const v = a.pair.view;
-    this.hooks.issue({
-      type: 'positionPair',
-      unitIds: a.pair.unitIds,
-      anomalyId,
-      view: { azimuth: v.azimuth + dAzimuth, elevation: Math.max(-1.4, Math.min(1.4, v.elevation + dElevation)), roll: v.roll + dRoll },
-    });
-  }
-
-  /** Capture the live shadow at an anomaly, if its pair is on station. */
-  capture(anomalyId: string | null): void {
-    const a = this.lastFrame?.anomalies.find((x) => x.id === anomalyId);
-    if (a?.pair?.phase === 'live') this.hooks.issue({ type: 'capture', anomalyId: a.id });
   }
 
   /** True while the height-move button is held in a Shift-move, choosing its height. */
@@ -295,7 +252,7 @@ export class Controls {
 
   /** Busy with the pointer: a press, a move being aimed, or a view being swung. */
   get busy(): boolean {
-    return !!this.down || !!this.move || !!this.viewDrag;
+    return !!this.down || !!this.move;
   }
 
   /**
@@ -663,14 +620,6 @@ export class Controls {
       this.startHeightMove(e.clientX, e.clientY);
       press.consumed = !!this.move;
     }
-    // Pressing on an anomaly that has a parallax pair starts a view drag.
-    if (e.button === button('swingView') && !this.move) {
-      const hit = this.pick(e.clientX, e.clientY);
-      const a = hit?.type === 'anomaly' ? this.lastFrame?.anomalies.find((x) => x.id === hit.id) : undefined;
-      if (a?.pair) {
-        this.viewDrag = { anomalyId: a.id, unitIds: a.pair.unitIds, base: { ...a.pair.view }, view: { ...a.pair.view }, radius: a.radius };
-      }
-    }
   }
 
   private onMove(e: PointerEvent): void {
@@ -702,11 +651,7 @@ export class Controls {
     if (!d.dragged && Math.hypot(e.clientX - d.x, e.clientY - d.y) > settings.num('mouse.dragPx')) d.dragged = true;
     if (!d.dragged) return;
     if (d.consumed) return; // the press belongs to a Shift-move: it sets height, never turns the camera
-    if (this.viewDrag && d.button === button('swingView')) {
-      const v = this.viewDrag;
-      v.view.azimuth = v.base.azimuth - (e.clientX - d.x) * 0.008;
-      v.view.elevation = Math.max(-1.4, Math.min(1.4, v.base.elevation + (e.clientY - d.y) * 0.008));
-    } else if (d.button === button('orbit')) this.orbit(dx, dy);
+    if (d.button === button('orbit')) this.orbit(dx, dy);
     else if (d.button === button('pan')) this.view.rig.pan(dx, dy);
     else if (d.button === button('boxSelect') && !this.move) {
       const x0 = Math.min(d.x, e.clientX), y0 = Math.min(d.y, e.clientY);
@@ -743,21 +688,6 @@ export class Controls {
     }
     if (e.target !== this.canvas && !d.dragged) return; // clicks on HUD panels are theirs
     if (!d.dragged && d.button === button('focusClick')) this.maybeDoubleClick(e);
-    if (this.viewDrag && d.button === button('swingView')) {
-      const v = this.viewDrag;
-      this.viewDrag = null;
-      if (d.dragged || v.view.roll !== v.base.roll) {
-        const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
-        this.hooks.issue({
-          type: 'positionPair',
-          unitIds: v.unitIds,
-          anomalyId: v.anomalyId,
-          view: { azimuth: r4(v.view.azimuth), elevation: r4(v.view.elevation), roll: r4(v.view.roll) },
-        });
-        this.selectAnomaly(v.anomalyId);
-        return;
-      }
-    }
     const adding = keymap.pointerHeld('selectAdd', e);
     if (d.button === button('select') && this.move && !this.move.pinned) {
       const target = this.gizmo!.final.map((x) => Math.round(x * 10) / 10) as Vec3;
@@ -944,9 +874,6 @@ export class Controls {
       }
       case 'matchHeight':
         this.snapMoveHeight();
-        break;
-      case 'capture':
-        this.capture(this.selectedAnomaly);
         break;
       case 'stop':
         if (this.selection.size > 0) this.hooks.issue({ type: 'stop', unitIds: [...this.selection] });

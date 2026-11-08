@@ -35,7 +35,6 @@ import {
   PAIR_STANDOFF,
   WATCH_SECONDS,
   castShadow,
-  normalizeView,
   pairStations,
   readShadow,
   seenShadow,
@@ -350,19 +349,11 @@ export class World {
         return needUnit(cmd.unitId, 'flow_probe') ?? needLive(cmd.anomalyId);
       case 'weigh':
         return needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
-      case 'projectionScan':
-      case 'positionPair': {
+      case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
           return 'projection needs two different parallax scouts';
-        if (cmd.type === 'positionPair') {
-          const v = cmd.view;
-          if (!v || ![v.azimuth, v.elevation, v.roll].every((x) => Number.isFinite(x)))
-            return 'view needs finite azimuth, elevation and roll (radians)';
-        }
         return needUnit(cmd.unitIds[0], 'parallax_scout') ?? needUnit(cmd.unitIds[1], 'parallax_scout') ?? needLive(cmd.anomalyId);
       }
-      case 'capture':
-        return needLive(cmd.anomalyId) ?? (this.pairAt(cmd.anomalyId, true) ? null : 'no parallax pair is live at that anomaly yet');
       case 'stabilize': {
         const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
         if (err) return err;
@@ -471,33 +462,30 @@ export class World {
         this.emit('order_issued', `${u.name}: ${verb} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
-      case 'projectionScan':
-      case 'positionPair': {
+      case 'projectionScan': {
         const [a, b] = cmd.unitIds.map((id) => this.unit(id)!);
         const an = this.anomaly(cmd.anomalyId)!;
-        // Re-aiming the same pair is not a cancellation worth announcing.
+        // Surveying again with the same pair is not a cancellation worth announcing.
         if (a.order?.type === 'pair' && a.order.partnerId === b.id) a.order = b.order = null;
         this.cancel(a);
         this.cancel(b);
         // A survey starts from the clearest view an earlier one read here, or from where the scouts come in.
-        const view =
-          cmd.type === 'positionPair' ? normalizeView(cmd.view) : (an.surveyBest?.view ?? viewFrom(an.pos, scale3(add3(a.pos, b.pos), 0.5)));
+        const view = an.surveyBest?.view ?? viewFrom(an.pos, scale3(add3(a.pos, b.pos), 0.5));
         const [sa, sb] = pairStations(an.pos, an.def.radius, view);
         an.views++;
-        const survey = cmd.type === 'projectionScan' ? startSurvey(cmd.depth === 'deep' ? 'deep' : 'quick', view) : undefined;
+        const survey = startSurvey(cmd.depth === 'deep' ? 'deep' : 'quick', view);
         const base = {
           type: 'pair' as const,
-          issuedAs: cmd.type,
           anomalyId: an.def.id,
           view,
           phase: 'travel' as const,
           ticks: 0,
           watchFrom: this.tick,
-          ...(survey ? { survey } : {}),
+          survey,
         };
         a.order = { ...base, station: sa, partnerId: b.id, leader: true };
         b.order = { ...base, station: sb, partnerId: a.id, leader: false };
-        const what = !survey ? 'take up a view of' : survey.depth === 'deep' ? 'deep survey of' : 'survey of';
+        const what = survey.depth === 'deep' ? 'deep survey of' : 'survey of';
         this.emit('order_issued', `${a.name} + ${b.name}: ${what} ${an.designation}.`, {
           unitIds: [a.id, b.id],
           anomalyId: an.def.id,
@@ -548,12 +536,6 @@ export class World {
         this.emit('order_issued', `${u.name}: ${holdWords(o.time, o.place)} ${this.anomaly(o.anomalyId)!.designation}.`, { unitIds: [u.id], anomalyId: o.anomalyId });
         return;
       }
-      case 'capture': {
-        const an = this.anomaly(cmd.anomalyId)!;
-        const pair = this.pairAt(an.def.id, true);
-        if (pair) this.capture(pair.leader, pair.follower, an, false);
-        return;
-      }
       case 'link': {
         const an = this.anomaly(cmd.anomalyId)!;
         const others = this.members(cmd.entryId).map((m) => m.designation);
@@ -573,12 +555,11 @@ export class World {
     }
   }
 
-  /** The parallax pair working an anomaly, if any (optionally only once it is live). */
-  pairAt(anomalyId: string, liveOnly = false): { leader: Unit; follower: Unit; order: PairOrder } | null {
+  /** The parallax pair working an anomaly, if any. */
+  pairAt(anomalyId: string): { leader: Unit; follower: Unit; order: PairOrder } | null {
     for (const u of this.units) {
       const o = u.order;
       if (o?.type !== 'pair' || !o.leader || o.anomalyId !== anomalyId) continue;
-      if (liveOnly && o.phase !== 'live') continue;
       const follower = this.unit(o.partnerId);
       if (follower?.order?.type === 'pair' && follower.order.partnerId === u.id) return { leader: u, follower, order: o };
     }
@@ -863,7 +844,7 @@ export class World {
    * for the look's length gives way to the next one, warmer or colder (instruments/survey.ts).
    */
   private surveyStep(u: Unit, partner: Unit, an: AnomalyRuntime, o: PairOrder, po: PairOrder, tick: number): void {
-    const s = o.survey!;
+    const s = o.survey;
     // Back at its clearest view, its views spent: it takes that as it is.
     if (s.last) return this.endSurvey(u, partner, an, s, this.capture(u, partner, an, true) === 'good');
     o.ticks += tick;
@@ -1028,14 +1009,10 @@ export class World {
         po.ticks = o.ticks;
         if (o.ticks >= Math.round(CALIBRATE_SECONDS * TICK_HZ)) {
           o.phase = po.phase = 'live';
-          if (o.survey) o.ticks = po.ticks = 0; // it starts looking
-          else this.emit('order_completed', `Parallax pair on station at ${an.designation}: the shadow is live.`, {
-            unitIds: [u.id, partner.id],
-            anomalyId: an.def.id,
-          });
+          o.ticks = po.ticks = 0; // it starts looking
         }
       }
-      if (o.phase === 'live' && o.survey) this.surveyStep(u, partner, an, o, po, tick);
+      if (o.phase === 'live') this.surveyStep(u, partner, an, o, po, tick);
       return;
     }
     o.ticks += tick;

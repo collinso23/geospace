@@ -41,22 +41,4 @@ describe('what the HUD is told about measurements in progress', () => {
     expect(measuring).toBeGreaterThanOrEqual(249); // 25 s at 10 Hz
     expect(last).toBeGreaterThan(0.99);
   });
-
-  it('the live watch clock matches what a capture records, and restarts when the view moves', () => {
-    const { world, order, step, run } = setup();
-    const view = { azimuth: 0.7, elevation: 0.3, roll: 0.4 };
-    order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-o', view });
-    const pair = () => buildSnapshot(world, 1).anomalies.find((a) => a.id === 'an-o')!.pair;
-    for (let t = 0; t < 2000 && pair()?.phase !== 'live'; t++) step();
-    run(200);
-    const shown = pair()!.watchedSeconds!;
-    expect(shown).toBeGreaterThan(20);
-    order({ type: 'capture', anomalyId: 'an-o' });
-    const obs = step().find((m) => m.kind === 'observation');
-    expect(obs?.kind === 'observation' && obs.observation.instrument === 'projection' && obs.observation.watchedSeconds).toBe(shown);
-
-    order({ type: 'positionPair', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-o', view: { ...view, azimuth: 1.4 } });
-    for (let t = 0; t < 2000 && pair()?.phase !== 'calibrating'; t++) step();
-    expect(pair()!.watchedSeconds!).toBeLessThan(1);
-  });
 });

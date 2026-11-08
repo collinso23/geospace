@@ -112,7 +112,7 @@ function startWorld(spec: ProbeSpec): World {
 function orderLabel(u: Unit): string | null {
   const o = u.order;
   if (!o) return null;
-  const words: string[] = [o.type === 'pair' ? o.issuedAs : o.type];
+  const words: string[] = [o.type === 'pair' ? 'projectionScan' : o.type];
   if ('phase' in o) words.push(o.phase);
   if ('anomalyId' in o) words.push(o.anomalyId);
   if (o.type === 'follow') words.push(o.targetId);

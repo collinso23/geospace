@@ -143,7 +143,6 @@ export type Order =
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';
-      issuedAs: 'projectionScan' | 'positionPair';
       anomalyId: string;
       view: ViewAngles;
       station: Vec3;
@@ -151,8 +150,8 @@ export type Order =
       ticks: number;
       partnerId: string;
       leader: boolean;
-      /** projectionScan: the pair surveys for a clear view by itself (both orders share it). */
-      survey?: SurveyState;
+      /** The pair surveys for a clear view by itself (both orders share it). */
+      survey: SurveyState;
       /** Tick the pair started watching from this view (set when calibration begins). */
       watchFrom: number;
       pushedTicks?: number;
