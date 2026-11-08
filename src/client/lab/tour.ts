@@ -64,6 +64,6 @@ export const TOUR: TourStop[] = [
   {
     scenario: 'falls-from-above', title: 'Gravity has no down', select: 'an-l', field: true, speed: 2, distance: 1000, seconds: 22,
     caption:
-      'A light 5-cell starts at rest 300 straight above a heavy 24-cell, and falls toward its centre exactly as it would from the side: the arrows on the sphere round it all point at the heavy one, from above, below and every side. Nothing is solid, so it slides through the middle and swings out as far below, then back, about 90 s a round trip (45 s at this 2× speed).',
+      'A light 5-cell starts at rest 300 straight above a heavy 24-cell, and falls toward its centre exactly as it would from the side: the arrows round it all point at the heavy one, from above, below and every side. Nothing is solid, so it slides through the middle and swings out as far below, then back, about 90 s a round trip (45 s at this 2× speed).',
   },
 ];

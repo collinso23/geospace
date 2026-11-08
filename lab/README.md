@@ -31,7 +31,7 @@ and each panel remembers what you fold, with its place (Reset layout under Panel
 ## The Force lab panel
 
 At the top, the status: whether the computer keeps up, the tick, the bodies and the laws, and the
-gravity spheres shown. Then:
+fields of pull shown. Then:
 
 - **Guided tour / Frame all / Selected / Bodies.** The tour walks through the scenarios below,
   one stop at a time, with a caption saying what to watch. **Frame all** points the camera at
@@ -83,18 +83,20 @@ gravity spheres shown. Then:
     the same order. Save as keeps the setting, the spawned sightings' clocks and how far the
     spawner had got, so a saved world carries on without a fresh three.
 - **View** (it changes only what is drawn, never the world):
-  - **sphere of pull:** about 160 arrows spread evenly on a sphere round the selected body, and
-    round any body ticked in the Bodies panel's **Sphere** column (or in Selected), at **sphere ×**
-    its radius (at least 30 units). Each is the pull at that point of everything but the body
-    itself; longer and redder is stronger, scaled to the strongest on that sphere, which the status
-    gives. Gravity has no down: the arrows point at each mass from every side.
+  - **field of pull:** about 160 arrows spread evenly on a ball round the selected body, and
+    round any body ticked in the Bodies panel's **Field** column (or in Selected), at **distance ×**
+    its radius (at least 30 units). Each is the real pull at that point of everything but the body
+    itself; longer and redder is stronger, scaled to the strongest round that body, which the
+    status gives. Gravity has no down: the arrows point at each mass from every side. A greater
+    distance measures the pull farther out, so the arrows can change, but it only draws: the world
+    is untouched. It is not a body's sphere of influence (see *What a body orbits*).
     - **own pull** adds the body's own (then the arrows mostly point straight in);
     - **tides** takes away what the rest pull at the body's centre, leaving the tide: a stretch
       along the line to a heavy neighbour and a squeeze across it;
-    - **every body** puts a sphere round every body (80 arrows each when there are more than
-      four spheres);
-    - **same scale:** with several spheres, one scale for all, so arrow lengths compare from
-      sphere to sphere; otherwise each is scaled to its own strongest arrow.
+    - **every body** puts a field round every body (80 arrows each when there are more than
+      four);
+    - **same scale:** with several fields, one scale for all, so arrow lengths compare from
+      field to field; otherwise each is scaled to its own strongest arrow.
   - **free-fall paths:** where every body would coast in the next 60 s with engines off.
   - **Hidden truth** (off at first): each sighting's panel shows, at its top, what it truly is
     (its label, equation and numbers, its dimension and weight), the readings perfect instruments
@@ -131,7 +133,7 @@ says how many ("1 of 3"); **Remove** takes them all.
     when another body pulls on it harder, "in P's sphere of influence (S pulls harder)";
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on);
-  - its gravity sphere's strongest arrow, when it has one.
+  - its field of pull's strongest arrow, when it has one.
 - **Place and velocity:**
   - **position** and **velocity** as numbers (x, y, z), applied on Enter or when you leave the
     box; a box you are typing in is never overwritten. A ship has only its position (its engines
@@ -175,9 +177,9 @@ says how many ("1 of 3"); **Remove** takes them all.
 - **Clock** (anomalies): **lasts forever** (as hand-placed sightings do), or how many minutes
   are left. When it runs out the sighting fades as in the game: its ships are released, and it
   stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
-- **sphere round this body** (the Bodies panel's tick, kept in step) and **Remove**.
+- **field round this body** (the Bodies panel's tick, kept in step) and **Remove**.
 
-A ship has only its truth, its position, the sphere tick and Remove: kind, velocity, Push, Stop,
+A ship has only its truth, its position, the field tick and Remove: kind, velocity, Push, Stop,
 Orbit, size, rates and the clock are for anomalies, because a ship with no orders uses its engines
 to hold still.
 
@@ -216,8 +218,8 @@ hardest. Load `moon` to see where they differ.
 Every body in the world, one row each: its name, its kind (the object, or the ship class), what
 it weighs and how fast it moves. Anomalies come first, heaviest first, then ships. Click a row to
 select that body and bring the camera to it; the selected row is highlighted. Tick a row's
-**Sphere** to keep a gravity sphere round that body as well as round the selected one (ticking
-one turns the sphere of pull on); with **every body** on, every row is ticked. It shows the hidden
+**Field** to keep a field of pull round that body as well as round the selected one (ticking
+one turns the field of pull on); with **every body** on, every row is ticked. It shows the hidden
 truth, so it exists only in the lab.
 
 ## The scenarios

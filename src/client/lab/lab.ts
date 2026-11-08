@@ -92,7 +92,7 @@ export function startLab(deps: LabDeps): void {
   caption.hidden = true;
   body.append(caption);
   // The status: whether the computer keeps up, the tick, the bodies and the laws, the gravity view.
-  const status = tip(el('pre', 'lab-status'), 'The lab world now: its tick, how many bodies, its laws, and the gravity spheres shown');
+  const status = tip(el('pre', 'lab-status'), 'The lab world now: its tick, how many bodies, its laws, and the fields of pull shown');
   body.append(status);
 
   const tourBtn = button('Guided tour', 'Walk through the scenarios, one stop at a time, with a caption saying what to watch');
@@ -173,25 +173,25 @@ export function startLab(deps: LabDeps): void {
   spawnOn.addEventListener('change', () => edit({ kind: 'spawning', on: spawnOn.checked }));
 
   section('view', 'View', 'What is drawn: gravity made visible, and the hidden truth. Nothing here changes the world');
-  const fieldOn = tip(el('input'), 'A sphere of arrows round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest on the sphere (the status gives it)');
+  const fieldOn = tip(el('input'), 'Arrows spread evenly round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest of them (the status gives it). It only draws: the world is untouched');
   fieldOn.type = 'checkbox';
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
-  row(rowName('Gravity view', 'Gravity made visible: spheres of arrows showing the pull round bodies, and the paths everything would coast along'), boxed(fieldOn, 'sphere of pull'), boxed(pathsOn, 'free-fall paths (60 s)'));
-  const sphereSize = tip(el('input'), 'The sphere’s size, against the body’s own radius (at least 30 units)');
+  row(rowName('Gravity view', 'Gravity made visible: fields of arrows showing the pull round bodies, and the paths everything would coast along'), boxed(fieldOn, 'field of pull'), boxed(pathsOn, 'free-fall paths (60 s)'));
+  const sphereSize = tip(el('input'), 'How far out the arrows sit, against the body’s own radius (at least 30 units): each arrow is the real pull at its point, so farther out shows the field farther out');
   sphereSize.type = 'number';
   Object.assign(sphereSize, { min: '1.2', max: '20', step: '0.5', value: '3' });
   const ownOn = tip(el('input'), 'Add the body’s own pull (then the arrows mostly point straight in)');
   ownOn.type = 'checkbox';
   const tidesOn = tip(el('input'), 'Tides: take away what the rest pull at the body’s centre, leaving the stretch along the line to a heavy neighbour and the squeeze across it');
   tidesOn.type = 'checkbox';
-  const everyOn = tip(el('input'), 'A sphere round every body, not just the selected one and those ticked in the Bodies panel');
+  const everyOn = tip(el('input'), 'A field round every body, not just the selected one and those ticked in the Bodies panel');
   everyOn.type = 'checkbox';
-  const sameOn = tip(el('input'), 'With several spheres: one scale for all, so arrow lengths compare from sphere to sphere (else each is scaled to its own strongest arrow)');
+  const sameOn = tip(el('input'), 'With several fields: one scale for all, so arrow lengths compare from field to field (else each is scaled to its own strongest arrow)');
   sameOn.type = 'checkbox';
-  row(rowName('sphere ×', sphereSize.dataset.tip ?? ''), sphereSize, boxed(ownOn, 'own pull'), boxed(tidesOn, 'tides'));
+  row(rowName('distance ×', sphereSize.dataset.tip ?? ''), sphereSize, boxed(ownOn, 'own pull'), boxed(tidesOn, 'tides'));
   row(el('label', '', ''), boxed(everyOn, 'every body'), boxed(sameOn, 'same scale'));
-  /** Bodies with a sphere kept round them (ticked in the Bodies panel), besides the selected one. */
+  /** Bodies with a field of pull kept round them (ticked in the Bodies panel), besides the selected one. */
   const kept = new Set<string>();
   const truthOn = tip(el('input'), 'Show each sighting’s hidden truth in its panel and on its plate: what perfect instruments would record now, and what the rules make of it. Marked as lab truth, never a discovery.');
   truthOn.type = 'checkbox';
@@ -416,7 +416,7 @@ export function startLab(deps: LabDeps): void {
   };
 
   // ---- the Bodies and Selected panels: every body (a click selects and focuses), and the selected
-  // one's truth and changes. A body's gravity sphere is ticked in either, kept in step.
+  // one's truth and changes. A body's field of pull is ticked in either, kept in step.
   const focusOn = (id: string) => (store.latest?.units.some((u) => u.id === id) ? controls.focusUnits([id], true, 'lab bodies') : controls.focusAnomaly(id, 'lab bodies'));
   const spheres = {
     sphere: (id: string) => kept.has(id),
@@ -543,10 +543,10 @@ export function startLab(deps: LabDeps): void {
     const sphereLine = !fieldOn.checked
       ? ''
       : !sphere
-        ? 'gravity sphere: select a body, tick one in Bodies, or tick every body'
+        ? 'field of pull: select a body, tick one in Bodies, or tick every body'
         : shown.length === 1
-          ? `gravity sphere: strongest arrow ${u(sphere.strongest)}${tides}`
-          : `gravity spheres: ${shown.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
+          ? `field of pull: strongest arrow ${u(sphere.strongest)}${tides}`
+          : `fields of pull: ${shown.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
     status.textContent = [pace(m.state.tick), `tick ${m.state.tick} · ${m.state.bodies.length} bodies · ${lawsLine(m.state.laws)}`, sphereLine].filter(Boolean).join('\n');
     chosen.update(m.state, shown.find((s) => s.id === selected())?.strongest);
   });

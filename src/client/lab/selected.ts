@@ -24,10 +24,10 @@ export interface SelectedDeps {
   focus(id: string): void;
   /** The selected body, if it is in this world. */
   selected(): string | null;
-  /** Whether a gravity sphere is kept round this body (the Bodies panel's tick, kept in step). */
+  /** Whether a field of pull is kept round this body (the Bodies panel's tick, kept in step). */
   sphere(id: string): boolean;
   setSphere(id: string, on: boolean): void;
-  /** Every body has a sphere (View's every body). */
+  /** Every body has a field (View's every body). */
   everySphere(): boolean;
 }
 
@@ -57,7 +57,7 @@ export function describe(s: LabState, b: LabBody, sphere?: number): string {
   if (orbit) lines.push(orbit);
   if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
   if (s.laws.c !== null) lines.push(`clock rate ${b.clockRate.toFixed(4)}${b.spin ? ` · spin |J| ${fmt(len(b.spin))}` : ''}`);
-  if (sphere !== undefined) lines.push(`gravity sphere: strongest arrow ${sphere.toExponential(2)} u/s²`);
+  if (sphere !== undefined) lines.push(`field of pull: strongest arrow ${sphere.toExponential(2)} u/s²`);
   return lines.join('\n');
 }
 
@@ -77,7 +77,7 @@ export class SelectedPanel {
     });
   }
 
-  /** The newest truth (four times a second), with this body's gravity sphere if it has one. */
+  /** The newest truth (four times a second), with this body's field of pull if it has one. */
   update(state: LabState, sphere?: number): void {
     this.state = state;
     const id = this.deps.selected();
@@ -351,9 +351,9 @@ export class SelectedPanel {
       };
     }
 
-    // ---- its gravity sphere, and taking it out
+    // ---- its field of pull, and taking it out
     into = body;
-    const sphereOn = tip(el('input'), () => (this.deps.everySphere() ? 'Every body has a sphere: untick every body (View) to choose' : `Keep a gravity sphere round ${b.label}, as well as round the selected body (the Bodies panel's tick)`));
+    const sphereOn = tip(el('input'), () => (this.deps.everySphere() ? 'Every body has a field: untick every body (View) to choose' : `Keep a field of pull round ${b.label}, as well as round the selected body (the Bodies panel's tick)`));
     sphereOn.type = 'checkbox';
     sphereOn.onchange = () => this.deps.setSphere(b.id, sphereOn.checked);
     const remove = button('Remove', 'Take it out of the world (with every selected ship); Undo brings it back');
@@ -361,7 +361,7 @@ export class SelectedPanel {
       const ids = new Set([...controls.selection, ...(controls.selectedAnomaly ? [controls.selectedAnomaly] : [])]);
       if (ids.size) edit({ kind: 'remove', ids: [...ids] });
     };
-    const foot = row(boxed(sphereOn, 'sphere round this body'), remove);
+    const foot = row(boxed(sphereOn, 'field round this body'), remove);
     foot.classList.add('lab-sel-foot');
     const footer = (a: LabBody) => {
       const every = this.deps.everySphere();

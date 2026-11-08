@@ -5,7 +5,7 @@ import { tip } from '../ui/framework/tooltips';
 
 // The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight and
 // speed, from the hidden truth the lab already shows. A click selects a body and brings the camera
-// to it; a tick keeps a gravity sphere round it. Rows are rebuilt only when the set of bodies changes, so a click never lands on a row
+// to it; a tick keeps a field of pull round it. Rows are rebuilt only when the set of bodies changes, so a click never lands on a row
 // being replaced; otherwise only their numbers change.
 
 export interface BodiesDeps {
@@ -16,11 +16,11 @@ export interface BodiesDeps {
   focus(id: string): void;
   /** The selected body, if any. */
   selected(): string | null;
-  /** Whether a gravity sphere is kept round this body. */
+  /** Whether a field of pull is kept round this body. */
   sphere(id: string): boolean;
-  /** Keep a gravity sphere round this body, or stop. */
+  /** Keep a field of pull round this body, or stop. */
   setSphere(id: string, on: boolean): void;
-  /** Every body has a sphere (Gravity view's every body), so the ticks are all on and fixed. */
+  /** Every body has a field (Gravity view's every body), so the ticks are all on and fixed. */
   everySphere(): boolean;
 }
 
@@ -56,7 +56,7 @@ export class BodiesPanel {
       ['Kind', 'What it is: the object (hidden truth) or the ship class'],
       ['Weight', 'What it truly weighs (hidden truth)'],
       ['Speed', 'How fast it moves, in units a second'],
-      ['Sphere', 'Keep a gravity sphere round it (Gravity view), as well as round the selected body'],
+      ['Field', 'Keep a field of pull round it (Gravity view), as well as round the selected body'],
     ]) {
       const th = document.createElement('th');
       th.textContent = text;
@@ -104,7 +104,7 @@ export class BodiesPanel {
       const speed = cell('');
       const sphere = document.createElement('input');
       sphere.type = 'checkbox';
-      tip(sphere, () => (this.deps.everySphere() ? 'Every body has a sphere: untick every body (Gravity view) to choose' : `Keep a gravity sphere round ${b.label}`));
+      tip(sphere, () => (this.deps.everySphere() ? 'Every body has a field: untick every body (Gravity view) to choose' : `Keep a field of pull round ${b.label}`));
       // A tick is not a click on the row: it neither selects nor moves the camera.
       sphere.onclick = (e) => e.stopPropagation();
       sphere.onchange = () => this.deps.setSphere(b.id, sphere.checked);

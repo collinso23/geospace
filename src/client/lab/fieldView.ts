@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { LabState } from '../../shared/lab';
 
 /**
- * The force lab's gravity view: spheres of arrows round bodies, each arrow the pull at that point,
+ * The force lab's gravity view (the field of pull): balls of arrows round bodies, each arrow the pull at that point,
  * longer and redder where it is stronger, scaled to the strongest on its own sphere (or, with one
  * scale, the strongest on any of them, so lengths compare from sphere to sphere); and each body's
  * free-fall path for the next minute.
