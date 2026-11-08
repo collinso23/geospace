@@ -71,7 +71,8 @@ emergent rules of anomalies before more game work.
 - **What a body orbits, and the field of pull (2026-11-08, no rules change):** the Orbit buttons
   and the orbit readout use the body whose sphere of influence it is in (a new `moon` scenario
   shows it); Orbit is worked out as the edit applies, so it is exact while the world runs; the
-  gravity view's sphere of pull is now the field of pull (393f359, 7b0b7fe, da6d61d). See *Force
+  gravity view's sphere of pull is now the field of pull; a tiny number no longer reads 0.00
+  (393f359, 7b0b7fe, da6d61d, e5cd422). See *Force
   lab: what a body orbits* and [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md).
 
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans

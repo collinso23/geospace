@@ -172,6 +172,7 @@ in the browser on `game-test` in a tab of my own. Nothing pushed.
 | 1. Orbit and the readout use the sphere of influence; the `moon` scenario | 393f359 |
 | 2. The field of pull | 7b0b7fe |
 | Fix found while checking: Orbit worked out as the edit applies | da6d61d |
+| Fix (the operator's go-ahead): a tiny number shows its first digits, never 0.00 (the moon's weight against its kind reads ×1.0e-6) | e5cd422 |
 
 **Changed from the plan while building:**
 - **Two guards on the test.** On its own, the ratio test named a lighter body as what a heavy one
