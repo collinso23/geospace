@@ -1,6 +1,19 @@
 import type { Observation } from '../../shared/protocol';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 
+export const AGE_TIP = 'How long ago this reading was taken, in game time. Things can change after they are measured.';
+
+/** A reading's age in plain words, from its age in game seconds. No age known: nothing, never a guess. */
+export function ageWords(seconds: number | null): string {
+  if (seconds === null) return '';
+  if (seconds < 10) return 'just now';
+  if (seconds < 60) return `${Math.floor(seconds)} s ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return minutes ? `${hours} h ${minutes} min ago` : `${hours} h ago`;
+}
+
 /**
  * Why a new reading lost to the one already held, in plain words, for the Lens. Built from what
  * the observation itself records (its view's clarity, how long it was watched, how deep it heard).

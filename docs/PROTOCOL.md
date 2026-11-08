@@ -100,7 +100,9 @@ contains none of it. See `lab/README.md`.
 `help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
 `discoveries()`, `plate(id)`, `logbook()`, `fieldGuide()`.
 
-It's the same protocol and the same masked view as the HUD. A minimal agent:
+It's the same protocol and the same masked view as the HUD. Every observation carries its `tick`:
+(`getView().tick` − `tick`) ÷ 10 is its age in game seconds, the age the HUD shows beside each
+reading. A minimal agent:
 
 ```js
 const g = window.geometrica;

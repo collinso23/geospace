@@ -211,6 +211,12 @@ export class ClientStore {
     return [...this.observations.values()].filter((o) => o.anomalyId === anomalyId);
   }
 
+  /** How long ago a reading was taken, in game seconds; null for one this client never received. */
+  readingSeconds(observationId: string | undefined): number | null {
+    const o = observationId ? this.observations.get(observationId) : undefined;
+    return o && this.latest ? Math.max(0, (this.latest.tick - o.tick) / TICK_HZ) : null;
+  }
+
   discoveryFor(anomalyId: string): Discovery | undefined {
     return [...this.discoveries.values()].find((d) => d.anomalyId === anomalyId);
   }

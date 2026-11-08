@@ -16,8 +16,8 @@ import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
 import { button, tip, type SceneTip } from './framework/tooltips';
-import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
-import { notKeptLine } from './readingNotes';
+import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, refreshAges, slotText, type LogbookDeps, type LogbookTab } from './logbook';
+import { AGE_TIP, ageWords, notKeptLine } from './readingNotes';
 import { buildSettings } from './settingsWindow';
 
 const SAVE_KEY = 'geometrica.p1.save';
@@ -355,6 +355,7 @@ export class Hud {
     this.renderFleet(frame.units, frame.anomalies);
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
+    refreshAges(store);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
     const hint = keymap.fill(
       controls.heightDrag
@@ -534,10 +535,10 @@ export class Hud {
       p.innerHTML = `
         <div class="identity"></div>
         <div class="lab-truth" hidden></div>
-        <div class="ev" data-k="dimension"><div class="ev-label">Dimension</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="structure"><div class="ev-label">Shadow</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
-        <div class="ev" data-k="mass"><div class="ev-label">Mass</div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dimension"><div class="ev-label">Dimension<span class="ev-age" data-tip="${AGE_TIP}"></span></div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="structure"><div class="ev-label">Shadow<span class="ev-age" data-tip="${AGE_TIP}"></span></div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="dynamics"><div class="ev-label">Dynamics<span class="ev-age" data-tip="${AGE_TIP}"></span></div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
+        <div class="ev" data-k="mass"><div class="ev-label">Mass<span class="ev-age" data-tip="${AGE_TIP}"></span></div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="entry-box">
           <div class="sv-head"><span class="ev-label">Logbook</span><span class="entry-name"></span></div>
           <div class="entry-contra"></div>
@@ -633,11 +634,13 @@ export class Hud {
       else status = this.rowNotes.get(noteKey) ?? (o ? activity(o, true) : '');
       row.querySelector('.ev-status')!.textContent = status;
       row.querySelector('.ev-why')!.textContent = earned ? r.why.join(' · ') : '';
+      row.querySelector('.ev-age')!.textContent = earned ? ageWords(store.readingSeconds(e[k]?.observationId)) : '';
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
       const pooled = others.length && k !== 'mass' ? entry!.evidence[k] : undefined;
+      const pooledAge = pooled ? ageWords(store.readingSeconds(pooled.observationId)) : '';
       row.querySelector('.ev-entry')!.textContent =
         pooled && pooled.observationId !== e[k]?.observationId
-          ? `logbook: ${slotText(entry!.evidence, k as Exclude<Slot, 'mass'>)} · from ${desOf(store.observations.get(pooled.observationId)?.anomalyId)}`
+          ? `logbook: ${slotText(entry!.evidence, k as Exclude<Slot, 'mass'>)} · from ${desOf(store.observations.get(pooled.observationId)?.anomalyId)}${pooledAge ? ` · ${pooledAge}` : ''}`
           : '';
     }
     p.querySelector('.entry-name')!.textContent = others.length ? `filed with ${others.map(desOf).join(', ')}` : 'an entry of its own';

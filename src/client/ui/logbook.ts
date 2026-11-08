@@ -1,5 +1,6 @@
 import type { Command, EntryView, Evidence, ProjectionObservation } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
+import { AGE_TIP, ageWords } from './readingNotes';
 import { shipPages } from './shipGuide';
 import type { ClientStore } from '../store';
 import { button, tip } from './framework/tooltips';
@@ -100,7 +101,7 @@ function latestShadow(store: ClientStore, anomalyIds: string[]): ProjectionObser
 }
 
 /** Rows of evidence; anything not yet measured is a redaction bar, never a description. */
-function evidenceTable(e: Evidence): HTMLElement {
+function evidenceTable(e: Evidence, store: ClientStore): HTMLElement {
   const t = h('table', 'lb-evidence');
   for (const k of SLOTS) {
     const row = h('tr');
@@ -110,11 +111,24 @@ function evidenceTable(e: Evidence): HTMLElement {
     if (text) {
       cell.textContent = text;
       if (e[k]?.grade === 'weak') cell.className = 'weak';
+      const id = e[k]?.observationId;
+      const age = h('span', 'ev-age', ageWords(store.readingSeconds(id)));
+      age.dataset.tip = AGE_TIP;
+      if (id) age.dataset.obs = id;
+      cell.append(age);
     } else cell.append(h('span', 'lb-bar'));
     row.append(cell);
     t.append(row);
   }
   return t;
+}
+
+/** Readings in an open logbook age in place, so a redraw never takes its scroll or thumbnails. */
+export function refreshAges(store: ClientStore): void {
+  document.querySelectorAll<HTMLElement>('.lb-evidence .ev-age[data-obs]').forEach((el) => {
+    const text = ageWords(store.readingSeconds(el.dataset.obs));
+    if (el.textContent !== text) el.textContent = text;
+  });
 }
 
 /** The logbook: entries you have found (never a count of what remains), and the field guide. */
@@ -190,7 +204,7 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
     const body = h('div', 'lb-body');
     const thumb = h('div');
     thumb.innerHTML = shadowThumb(latestShadow(store, e.anomalyIds), 72);
-    body.append(evidenceTable(e.evidence), thumb);
+    body.append(evidenceTable(e.evidence, store), thumb);
     row.append(body);
     for (const c of e.contradictions) row.append(h('div', 'lb-contra', `Readings disagree — ${c.text}`));
     const sightings = h('div', 'lb-sightings');
@@ -266,7 +280,7 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
   const selfBody = h('div', 'lb-body');
   const selfThumb = h('div');
   selfThumb.innerHTML = shadowThumb(latestShadow(store, [anomalyId]), 72);
-  selfBody.append(evidenceTable(a?.evidence ?? {}), selfThumb);
+  selfBody.append(evidenceTable(a?.evidence ?? {}, store), selfThumb);
   self.append(selfBody);
   box.append(self);
   const candidates = (store.latest?.logbook.entries ?? []).filter((e) => !e.anomalyIds.includes(anomalyId));
@@ -295,7 +309,7 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
     const body = h('div', 'lb-body');
     const thumb = h('div');
     thumb.innerHTML = shadowThumb(latestShadow(store, e.anomalyIds), 72);
-    body.append(evidenceTable(e.evidence), thumb);
+    body.append(evidenceTable(e.evidence, store), thumb);
     row.append(body, error);
     box.append(row);
   }

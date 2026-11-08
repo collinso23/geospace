@@ -68,7 +68,8 @@ npm run build
     close.
   - **Flow Probe:** the Lyapunov exponent and rigidity.
 - **Provisional vs confirmed:** every evidence slot is graded good or weak, with a
-  plain-language reason.
+  plain-language reason. The Anomaly panel and the logbook show how long ago each reading was
+  taken, in game time.
 - **Rules decide, the companion narrates.**
   - Classification is a pure function of the evidence (`src/sim/classify.ts`).
   - The companion ("Lens") only speaks about data the player has earned, and cites it.

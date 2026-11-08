@@ -15,7 +15,9 @@ classify it and reveal what it is.
 Read:
   getView()            → tick, speed, units (id, kind, pos, order), anomalies (evidence,
                          discovery), signals (bearing-only), recentEvents
-  observations(id?)    → full instrument readings, optionally for one anomaly
+  observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
+                         (getView().tick − tick) / 10 is its age in game seconds, the age the
+                         HUD shows beside each reading
   discoveries()        → classified anomalies with revealed identity
   plate(anomalyId)     → the anomaly's plate as an SVG string
   logbook()            → your logbook: entries (sightings you filed as one thing) with pooled
