@@ -124,10 +124,11 @@ says how many ("1 of 3"); **Remove** takes them all.
 - **Truth:**
   - its mass (and, for an anomaly, against its kind at catalogue size) and radius;
   - its speed and the pull on it;
-  - its orbit about the body pulling on it hardest, as if only those two existed (Kepler's
-    two-body answer, so an estimate): held or escaping, how long one turn takes, its closest and
-    farthest distance (centre to centre), and how far its plane is tilted from flat. It says when
-    the path would pass inside the other body, where Kepler no longer applies;
+  - its orbit about what it orbits (see *What a body orbits* below), as if only those two existed
+    (Kepler's two-body answer, so an estimate): held or escaping, how long one turn takes, its
+    closest and farthest distance (centre to centre), and how far its plane is tilted from flat.
+    It says when the path would pass inside the other body, where Kepler no longer applies, and,
+    when another body pulls on it harder, "in P's sphere of influence (S pulls harder)";
   - its engine strain (ships);
   - its clock rate and spin (when light speed is on);
   - its gravity sphere's strongest arrow, when it has one.
@@ -138,8 +139,9 @@ says how many ("1 of 3"); **Remove** takes them all.
   - **Push… / Stop** (anomalies): **Push** aims a direction as Place aims and sets it moving that way at the
     speed beside (units a second); **Stop** brings it to rest. Both only set how it starts: from
     then on gravity alone moves it, as in the game, where sightings have no engines.
-  - **Orbit flat / upright:** a circular orbit about the heaviest other body (a circle relative to
-    it, from both their masses). An orbit's plane always holds the line between the two, so the
+  - **Orbit flat / upright:** a circular orbit about what it orbits, named beside the buttons
+    (see *What a body orbits* below): a circle relative to that body, from both their masses. An
+    orbit's plane always holds the line between the two, so the
     buttons choose which way across that line it sets off: **flat** sideways along the ground, the
     most level orbit through the line (level when the two are at the same height, tilted when one
     is higher); **upright** upward, the vertical orbit through the two. The camera plays no part.
@@ -187,6 +189,28 @@ change, as above). Removing a body releases any ship working
 with it (one following it, its pair partner, a Tender's narrow beam on it). The camera stays
 where it is. Only **Load** starts a new world, and it frames the scenario.
 
+### What a body orbits
+
+The Truth readout and the Orbit buttons need one other body to refer to. It isn't simply the one
+pulling hardest: the Moon orbits Earth although the Sun pulls on it about 2.2× harder, because the
+Sun pulls on Earth almost as hard, so the two fall round the Sun together. The lab uses Laplace's
+sphere-of-influence test (the one the textbook radius a·(m/M)^(2/5) comes from):
+
+- For each other sighting at least as heavy as it (a lighter one orbits it, not the other way
+  round), compare that sighting's pull on it, relative to the sighting, with the **disturbance**:
+  how differently everything else pulls on the two of them.
+- A sighting **holds** it when its pull beats the disturbance (about: it is inside that sighting's
+  Hill sphere). Of those that hold it, the one with the biggest margin is what it orbits.
+- When none holds it, it is the body pulling hardest. That happens when it is the heaviest about,
+  or when it falls through a crowd or toward a close pair, held by no single body.
+- Ships are never what it orbits: they fly on their engines, so neither this test nor Kepler's
+  estimate applies to them. A sighting whose only neighbours are ships has no orbit line. A ship's
+  own readout still names the sighting it would orbit.
+
+Gravity itself is unchanged: every body pulls every other, and nothing in the world asks what it
+orbits. In a flat setup like `sandbox` or `scatter`, every sighting's answer is the body pulling
+hardest. Load `moon` to see where they differ.
+
 ## The Bodies panel
 
 Every body in the world, one row each: its name, its kind (the object, or the ship class), what
@@ -221,6 +245,7 @@ truth, so it exists only in the lab.
 | `tilted-orbit` | The two-body orbit stood on its edge, over the top and back under. | period within 2% of Kepler's third law; its plane stays upright within 1° |
 | `scatter` | Twelve random objects (seed `scatter-1`, ×0.5 to ×4) through the whole sector, at rest, under the sector's own laws: they slowly fall together, the heavy flows pulling hardest. Best at 16× or 32×. | runs clean |
 | `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |
+| `moon` | A heavy 24-cell, a small 5-cell circling it at 1,200, and a tiny 5-cell circling that at 16. The big one pulls on the tiny one about 1.7× harder than its neighbour does, yet it stays with its neighbour, inside its sphere of influence, as the Moon stays with Earth. Select the tiny one: its orbit line is about its neighbour. | the neighbour turns 85°+ about the big one; the tiny one ends within 38 of it (its neighbour's Hill sphere) |
 
 ## Scenarios are tests
 

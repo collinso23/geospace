@@ -1,11 +1,13 @@
-// The force lab's orbit readout: Kepler's two-body orbits from position and velocity.
+// The force lab's orbit readout: Kepler's two-body orbits from position and velocity, about the body
+// whose sphere of influence it is in.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { circularOrbit, twoBody, type OrbitBody } from '../src/client/lab/orbit';
-import type { Scenario } from '../src/shared/lab';
+import { circularOrbit, orbitCentre, orbitLine, twoBody, type OrbitBody } from '../src/client/lab/orbit';
+import type { LabBody, Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
+import { buildLabState } from '../src/sim/labView';
 import { cross3, dot3, len3, sub3 } from '../src/sim/math/vec';
 import { scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
@@ -120,5 +122,79 @@ describe('the Orbit buttons', () => {
     const b = orbiting([110, 20, 30], 'flat', mover);
     expect(len3(sub3(b.vel, mover.vel))).toBeCloseTo(Math.sqrt(mu / 100), 9);
     circular(b, mover);
+  });
+});
+
+describe('what a body orbits: the sphere of influence', () => {
+  const body = (id: string, kind: string, mass: number, pos: Vec3, vel: Vec3 = [0, 0, 0]): LabBody => ({ id, kind, label: id, mass, radius: 0.01, pos, vel, pull: [0, 0, 0], clockRate: 1 });
+  // The real proportions, G = 1: the Sun 333 000 Earths, the Moon 0.0123 of one; Earth 389
+  // Earth–Moon distances from the Sun, going round it, and the Moon going round Earth.
+  const sun = body('Sun', 'anomaly', 333_000, [0, 0, 0]);
+  const vEarth = Math.sqrt(333_001 / 389);
+  const earth = body('Earth', 'anomaly', 1, [389, 0, 0], [0, 0, vEarth]);
+  const moon = body('Moon', 'anomaly', 0.0123, [390, 0, 0], [0, 0, vEarth + Math.sqrt(1.0123)]);
+
+  it('the Moon orbits Earth, though the Sun pulls on it about 2.2 times harder, and the line says so', () => {
+    expect(333_000 / 390 ** 2 / 1).toBeCloseTo(2.19, 2);
+    const found = orbitCentre(moon, [sun, earth, moon], 1);
+    expect(found?.centre.id).toBe('Earth');
+    expect(found?.hardest.id).toBe('Sun');
+    expect(orbitLine(moon, [sun, earth, moon], 1)).toMatch(/^orbit about Earth \(as if only these two\): held .* · in Earth’s sphere of influence \(Sun pulls harder\)$/);
+  });
+
+  it('half-way to the Sun it would orbit the Sun, and the line needs no note', () => {
+    const far = { ...moon, pos: [194.5, 0, 0] as Vec3 };
+    expect(orbitCentre(far, [sun, earth, far], 1)).toMatchObject({ centre: { id: 'Sun' }, hardest: { id: 'Sun' } });
+    expect(orbitLine(far, [sun, earth, far], 1)).not.toMatch(/sphere of influence/);
+  });
+
+  it('a body never orbits a lighter one: with nothing heavier about, the Sun’s line is about the one pulling hardest', () => {
+    expect(orbitCentre(sun, [sun, earth, moon], 1)).toMatchObject({ centre: { id: 'Earth' }, hardest: { id: 'Earth' }, held: false });
+    expect(orbitCentre(earth, [sun, earth, moon], 1)).toMatchObject({ centre: { id: 'Sun' }, held: true });
+  });
+
+  it('near a close heavy pair no single body holds it, so the line is about the one pulling hardest, with no note', () => {
+    const a = body('A', 'anomaly', 1000, [-25, 0, 0]);
+    const c = body('C', 'anomaly', 1000, [25, 0, 0]);
+    const speck = body('speck', 'anomaly', 0.01, [500, 0, 0], [0, 0, 1]);
+    expect(orbitCentre(speck, [a, c, speck], 1)).toMatchObject({ centre: { id: 'C' }, hardest: { id: 'C' }, held: false });
+    expect(orbitLine(speck, [a, c, speck], 1)).not.toMatch(/sphere of influence/);
+  });
+
+  it('in the sandbox and the scatter, every sighting’s line is about the body pulling hardest, as before', () => {
+    for (const name of ['sandbox', 'scatter']) {
+      const s = JSON.parse(fs.readFileSync(path.resolve(__dirname, `../lab/scenarios/${name}.json`), 'utf8')) as Scenario;
+      const w = new World(scenarioSector(s));
+      const { bodies } = buildLabState(w, { type: 'state' });
+      for (const b of bodies.filter((x) => x.kind === 'anomaly')) {
+        const found = orbitCentre(b, bodies, w.laws.G)!;
+        expect(found.centre.id, `${name} ${b.id}`).toBe(found.hardest.id);
+      }
+    }
+  });
+
+  it('two bodies alone: the other one; a ship is never a centre, but reads its own orbit; no gravity, no centre', () => {
+    expect(orbitCentre(earth, [sun, earth], 1)?.centre.id).toBe('Sun');
+    const ship = body('scout', 'scout', 250, [389.5, 0, 0]);
+    expect(orbitCentre(ship, [sun, earth, ship], 1)?.centre.id).toBe('Earth');
+    expect(orbitCentre(earth, [sun, earth, ship], 1)).toMatchObject({ centre: { id: 'Sun' }, hardest: { id: 'Sun' } });
+    expect(orbitCentre(earth, [earth, ship], 1)).toBeNull();
+    expect(orbitCentre(moon, [sun, earth, moon], 0)).toBeNull();
+  });
+
+  it('the moon scenario at its start: the tiny 5-cell orbits its neighbour though the 24-cell pulls harder; Orbit about that neighbour is a circle', () => {
+    const s = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lab/scenarios/moon.json'), 'utf8')) as Scenario;
+    const w = new World(scenarioSector(s));
+    const { bodies } = buildLabState(w, { type: 'state' });
+    const get = (id: string) => bodies.find((b) => b.id === id)!;
+    const [star, planet, tiny] = [get('an-star'), get('an-planet'), get('an-moon')];
+    expect(star.mass / len3(sub3(star.pos, tiny.pos)) ** 2).toBeGreaterThan(1.5 * (planet.mass / len3(sub3(planet.pos, tiny.pos)) ** 2));
+    expect(orbitCentre(tiny, bodies, w.laws.G)).toMatchObject({ centre: { id: 'an-planet' }, hardest: { id: 'an-star' } });
+    expect(orbitLine(tiny, bodies, w.laws.G)).toContain(`in ${planet.label}’s sphere of influence (${star.label} pulls harder)`);
+    const vel = circularOrbit(tiny, planet, w.laws.G, 'flat');
+    if (typeof vel === 'string') throw new Error(vel);
+    const e = twoBody({ ...tiny, vel }, planet, w.laws.G);
+    expect(e?.kind).toBe('held');
+    if (e?.kind === 'held') expect(e.farthest / e.closest).toBeCloseTo(1, 9);
   });
 });

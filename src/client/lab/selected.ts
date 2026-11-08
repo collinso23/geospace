@@ -4,7 +4,7 @@ import type { Controls } from '../input/controls';
 import { BELOW_BAR, EDGE } from '../ui/framework/layout';
 import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
-import { circularOrbit, orbitLine } from './orbit';
+import { circularOrbit, orbitCentre, orbitLine } from './orbit';
 import { CATALOG_P2 } from '../../content/catalog';
 import { catalogEntryFor, kindLabel, rateSpecs, turnTime } from '../../sim/labRates';
 import { weightFactor } from './weight';
@@ -187,9 +187,16 @@ export class SelectedPanel {
       Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
       const stopBtn = button('Stop', 'Bring it to rest; gravity takes it from there');
       row(pushBtn, pushSpeed, beside('u/s', pushSpeed), stopBtn);
-      const orbitFlat = button('flat', 'A circular orbit about the heaviest other body, setting off sideways: the most level orbit through the line between them');
-      const orbitUp = button('upright', 'A circular orbit about the heaviest other body, setting off upward: the upright orbit through the line between them');
-      row(rowName('Orbit', 'A circular orbit about the heaviest other body (both their weights)'), orbitFlat, orbitUp);
+      // About the sighting whose sphere of influence it is in (orbitCentre), named beside the buttons.
+      const holder = 'what it orbits, named beside: the sighting whose sphere of influence it is in (its pull holds it more than the rest disturb it), or the one pulling hardest when none holds it';
+      const orbitFlat = button('flat', `A circular orbit about ${holder}, setting off sideways: the most level orbit through the line between them`);
+      const orbitUp = button('upright', `A circular orbit about ${holder}, setting off upward: the upright orbit through the line between them`);
+      const about = tip(el('span', 'lab-note'), 'What it would orbit: the sighting whose sphere of influence it is in, though another may pull harder (the Truth readout then says so), or the one pulling hardest when none holds it. Never a ship: ships fly on their engines');
+      row(rowName('Orbit', `A circular orbit (from both their weights) about ${holder}`), orbitFlat, orbitUp, about);
+      const showAbout = (s: LabState, a: LabBody) => {
+        const found = orbitCentre(a, s.bodies, s.laws.G);
+        about.textContent = found ? `about ${found.centre.label}` : 'nothing to orbit';
+      };
       pushBtn.onclick = () => {
         const a = this.now(b.id);
         if (!a) return;
@@ -209,12 +216,13 @@ export class SelectedPanel {
       stopBtn.onclick = () => edit({ kind: 'velocity', id: b.id, vel: [0, 0, 0] });
       const orbit = (plane: 'flat' | 'upright') => {
         const a = this.now(b.id);
-        const all = this.state?.bodies ?? [];
-        const heavy = all.filter((x) => x.id !== b.id).sort((p, q) => q.mass - p.mass)[0];
         if (!a || !this.state) return;
-        if (!heavy) return toast('There is nothing else here to orbit.', 'error');
-        const vel = circularOrbit(a, heavy, this.state.laws.G, plane);
-        if (typeof vel === 'string') return toast(`Can’t orbit ${heavy.label}: ${vel}.`, 'error');
+        const all = this.state.bodies;
+        const centre = orbitCentre(a, all, this.state.laws.G)?.centre;
+        if (!centre)
+          return toast(all.some((x) => x.id !== b.id && x.kind === 'anomaly') ? 'Nothing pulls on it (G, or the weights, are zero).' : 'There is no other sighting here to orbit (ships fly on their engines, so none can be orbited).', 'error');
+        const vel = circularOrbit(a, centre, this.state.laws.G, plane);
+        if (typeof vel === 'string') return toast(`Can’t orbit ${centre.label}: ${vel}.`, 'error');
         edit({ kind: 'velocity', id: b.id, vel: vel.map((x) => Math.round(x * 1000) / 1000) as Vec3 });
       };
       orbitFlat.onclick = () => orbit('flat');
@@ -325,6 +333,7 @@ export class SelectedPanel {
         readout.textContent = describe(s, a, sphere);
         showPos(a.pos);
         showVel?.(a.vel);
+        showAbout(s, a);
         refreshSize(a);
         refreshRates(a);
         showClock?.(a);
