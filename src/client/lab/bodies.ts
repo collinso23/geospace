@@ -2,6 +2,7 @@ import type { LabBody, LabState } from '../../shared/lab';
 import { BELOW_BAR, EDGE, GAP } from '../ui/framework/layout';
 import type { Panel, PanelManager } from '../ui/framework/panels';
 import { tip } from '../ui/framework/tooltips';
+import { fmt } from './fmt';
 
 // The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight and
 // speed, from the hidden truth the lab already shows. A click selects a body and brings the camera
@@ -24,7 +25,6 @@ export interface BodiesDeps {
   everySphere(): boolean;
 }
 
-const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 
 /** Anomalies first, heaviest first; then ships, in the world's order. */
 export function bodyOrder(bodies: readonly LabBody[]): LabBody[] {

@@ -4,6 +4,7 @@ import type { Controls } from '../input/controls';
 import { BELOW_BAR, EDGE } from '../ui/framework/layout';
 import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
+import { fmt } from './fmt';
 import { circularOrbit, orbitCentre, orbitLine } from './orbit';
 import { CATALOG_P2 } from '../../content/catalog';
 import { catalogEntryFor, kindLabel, rateSpecs, turnTime } from '../../sim/labRates';
@@ -31,7 +32,6 @@ export interface SelectedDeps {
   everySphere(): boolean;
 }
 
-const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
