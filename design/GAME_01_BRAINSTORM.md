@@ -77,7 +77,7 @@ emergent rules of anomalies before more game work.
 
 **Agreed 2026-11-08** (after the operator's playtest of v23 and the lab tools):
 - The playtest went well: **quick scans stay**. The lab work on the emergent rules is fine for now.
-- **Rules v24, to plan next:**
+- **Rules v24, built** (343464c, 5dd51ff; see [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md) › *Progress*):
   - remove **manual aiming** (the hand-aim order `positionPair`: the View button, the swing drag,
     nudging) and **Capture (C)**, for humans and agents alike, with their tests;
   - **reading ages**: each reading shows how long ago it was taken (display only).
@@ -87,8 +87,9 @@ emergent rules of anomalies before more game work.
 - The End-of-Part-2 and Honest-AI playtests are tabled. *AI players, hand-off and co-op* stay
   parked. Lifetimes are unchanged.
 
-**Next:** draft the v24 plan; then the gravity-at-scale design discussion; the emergent ruleset
-(with readings that go stale, under *Open*) when the operator is ready to discuss it.
+**Next:** the operator plays v24 on a fresh world; the gravity-at-scale design discussion; the
+emergent ruleset (with readings that go stale, under *Open*) when the operator is ready to
+discuss it.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -154,8 +155,8 @@ emergent rules of anomalies before more game work.
     pull, planned in [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md): 393f359, 7b0b7fe, da6d61d.
 15. ~~**Lab work on the emergent ruleset**, then the playtest on a fresh world~~ (2026-11-08): the
     lab work is fine for now; the playtest went well, and quick scans stay.
-16. **Rules v24: no manual aiming, and reading ages.** Remove the hand-aim order and Capture (C)
-    with their tests; each reading shows its age. To plan next.
+16. ~~**Rules v24: no manual aiming, and reading ages.**~~ Done (2026-11-08), planned in
+    [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md): 343464c, 5dd51ff.
 17. **Gravity at scale** (design first, then build it for real): see *Gravity at scale and the
     long-form world*. It includes the fast-pass energy fix.
 18. **End-of-Part-2 playtest.** Tabled (2026-11-08).
@@ -167,7 +168,7 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
+- Done: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
   no manual aiming or Capture, and reading ages.
 - Done: [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md), from
   `lab-orbit-centre-field-of-pull.md`: what a body orbits (the sphere of influence), Orbit worked
@@ -196,10 +197,9 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the lab's orbit follow-ups (07dea79); quick scans
-  (50180f0, v23) are the last rules change. Nothing pushed.
-- **Saves:** the game's rules are now version 23 (v24 next: no manual aiming); earlier saves
-  don't load. Every commit that
+- **Game repo:** committed through reading ages (5dd51ff); no manual aiming (343464c, v24) is
+  the last rules change. Nothing pushed.
+- **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
 - **Design record:** this `design/` folder, moved from the idea home on 2026-11-03 (its earlier

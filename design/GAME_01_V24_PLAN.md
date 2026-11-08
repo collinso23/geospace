@@ -1,6 +1,6 @@
 # Rules v24: no manual aiming, and reading ages
 
-> **Status (2026-11-08):** approved, building. Saved as
+> **Status (2026-11-08):** built, rules v24. Saved as
 > `~/.claude/plans/v24-no-manual-aiming.md` and copied to `design/GAME_01_V24_PLAN.md`; if the two
 > differ, the newer wins.
 
@@ -161,3 +161,30 @@ order view of a pair is always `projectionScan`. `RULES_VERSION` 24 (`src/shared
   5. `geometrica.order({type:'positionPair',…})` and `{type:'capture',…}` are refused.
   6. No console errors, plus one screenshot of the Anomaly panel as proof.
   - Then close my test tab and bring the operator's tab back to the front.
+
+## Progress (2026-11-08)
+
+All parts built, each through the pre-commit hook (347 tests, golden guard ok). Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| 0. The recorded decisions and this plan | ee947ae |
+| 1. Remove hand-aiming and Capture (rules v24) | 343464c |
+| 2. Reading ages | 5dd51ff |
+
+**Found along the way:**
+- **The demo's log hash did change** (57642f0f to ab1333e6), against this plan's guess: the log records the rules version. With that number put back to 23 the hash is v23's exactly, and the chronicle is identical, so the demo plays out the same.
+- `scripts/probeRun.ts` also read `issuedAs`; a pair's order now reads `projectionScan` there.
+- **Every switched test passed on deep surveys,** the loop's long watch and the tesseract's clean view included, so none was bent.
+- **Deleted with the hand-aiming tests:** the end-to-end check that the live shadow lists only the points a view shows. The unit check of the same rule stays (`puzzle.test.ts` › *stacked corners arrive as one point*).
+- **The logbook's ages tick in place** (`refreshAges`): it redraws only when its entries change, so an open window would otherwise have shown stale ages.
+
+**Checked in the browser** (`game-test`, a tab of my own, closed afterwards; no console or server errors):
+- the Anomaly panel has Survey and Deep survey, and no Hold view, nudges or Capture; Help and the Ships page say nothing about aiming by hand;
+- `positionPair` and `capture` are refused as unknown commands, and the agent help has neither;
+- with a pair at a sighting, a left-drag from the sighting drew the selection box, sent no command, and left the view and survey alone; C sent nothing;
+- a survey runs with its state, clarity meter and strip, and records its reading;
+- ages read right against the ticks (1,049 ticks: "1 min ago"), grow with game time, and tick on in an open logbook;
+- the game itself (no `?lab`) starts a fresh world on v24.
+
+**Not checked:** the operator's own world, which starts fresh on their next load.
