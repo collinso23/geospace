@@ -224,6 +224,16 @@ select that body and bring the camera to it; the selected row is highlighted. Ti
 one turns the field of pull on); with **every body** on, every row is ticked. It shows the hidden
 truth, so it exists only in the lab.
 
+## Known limits
+
+- **Fast passes through a body.** The world moves in fixed 0.1 s ticks, at every speed. A body
+  that crosses another's middle in only a few ticks comes out slightly too fast or too slow: in
+  `falls-from-above` its swings run up to about 2% high, and a small, very heavy body can fling a
+  light one out of the sector. In the live sector each pass is off by under 0.25%, either way.
+  The fix (only bodies in a close pass take smaller steps) is part of the *gravity at scale*
+  design in the brainstorm. Until then, when testing a rule that trades energy, keep passes slow
+  or allow for this.
+
 ## The scenarios
 
 | Scenario | What it shows | Tested |

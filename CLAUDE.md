@@ -65,8 +65,8 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
   lab scenarios, `npm run probe` and `npm run sweep` before asking the operator to judge them in
   play.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are
-  command-log replays, so a bump means the operator's next load starts a fresh world: say so
-  before doing it. `tests/golden.json` records the demo session's log hash per version: after a
+  command-log replays, so a bump means the operator's next load starts a fresh world; that is
+  expected at this stage, so don't warn about it. `tests/golden.json` records the demo session's log hash per version: after a
   bump, and only once nothing else fails, add the new version's entry (the failing test gives
   it). Never edit an entry already committed; the guard refuses it.
 - **The pre-commit hook** (`.githooks/pre-commit`, on through `core.hooksPath`) runs

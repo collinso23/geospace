@@ -41,8 +41,7 @@ and [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md) › *Progress*):
   next.
 
 - **v23:** a quick scan reads good when it can rule out a faint direction (nothing at the edge
-  of hearing). It's the last commit, so it can be taken out alone: reverted as rules v24, since
-  the replay guard refuses a plain revert by design.
+  of hearing). **Kept** after the operator's playtest (2026-11-08).
 
 **The force lab, round two, and the wheel** (2026-11-04, no rules change: still v23; see *Force
 lab, round two* and [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
@@ -51,7 +50,8 @@ lab, round two* and [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
   anomaly; an orbit readout; an upright gravity field and orbits in any plane, with three 3D
   scenarios; Scatter; Show hidden truth on the sighting panel and plate (a0312f6 to 2afbd6f).
 - **Found:** at 10 ticks a second a fast pass through a body's middle gains a little energy (the
-  fixed step). **Left for now** (the operator's call): a fix would change outcomes.
+  fixed step). **Left for now** (the operator's call): a fix would change outcomes. On 2026-11-08
+  the fix moved into the *gravity at scale* design (see *Gravity at scale and the long-form world*).
 
 **The force lab, round three** (2026-11-04, no rules change; see *Force lab, round three* and
 [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md)). The operator is focusing on the lab and the
@@ -75,10 +75,20 @@ emergent rules of anomalies before more game work.
   (393f359, 7b0b7fe, da6d61d, e5cd422). See *Force
   lab: what a body orbits* and [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md).
 
-**Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
-stay, plus the new lab tools. Lifetimes are unchanged. Still open: whether the
-HUD drops manual aiming. Parked: *AI players, hand-off and co-op* (a possible direction, not
-decided).
+**Agreed 2026-11-08** (after the operator's playtest of v23 and the lab tools):
+- The playtest went well: **quick scans stay**. The lab work on the emergent rules is fine for now.
+- **Rules v24, to plan next:**
+  - remove **manual aiming** (the hand-aim order `positionPair`: the View button, the swing drag,
+    nudging) and **Capture (C)**, for humans and agents alike, with their tests;
+  - **reading ages**: each reading shows how long ago it was taken (display only).
+- A rules bump needs no warning any more: a fresh world is expected at this stage (`CLAUDE.md`).
+- **The fast-pass energy error** is not fixed in v24. It moves into a new design step, **gravity at
+  scale**, discussed before any code (see *Gravity at scale and the long-form world*).
+- The End-of-Part-2 and Honest-AI playtests are tabled. *AI players, hand-off and co-op* stay
+  parked. Lifetimes are unchanged.
+
+**Next:** draft the v24 plan; then the gravity-at-scale design discussion; the emergent ruleset
+(with readings that go stale, under *Open*) when the operator is ready to discuss it.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -142,16 +152,23 @@ decided).
     [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md). Done: 6c52d8e, c6882d9, f124e17, 22e4b76,
     c26bff2, 13ae2f8, fe4cbc7, d69f025. Follow-ups (2026-11-08), what a body orbits and the field of
     pull, planned in [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md): 393f359, 7b0b7fe, da6d61d.
-15. **Lab work on the emergent ruleset** for anomalies and how they interact (the operator's
-    focus now), then the playtest on a fresh world: the survey, the Anchors, quick scans.
-16. **End-of-Part-2 playtest.**
-17. **Honest-AI playtest.** Claude plays a fresh world through `window.geometrica` only, then
-   compares with how a human plays. The sim MCP server (see *Development tooling*) is built here.
+15. ~~**Lab work on the emergent ruleset**, then the playtest on a fresh world~~ (2026-11-08): the
+    lab work is fine for now; the playtest went well, and quick scans stay.
+16. **Rules v24: no manual aiming, and reading ages.** Remove the hand-aim order and Capture (C)
+    with their tests; each reading shows its age. To plan next.
+17. **Gravity at scale** (design first, then build it for real): see *Gravity at scale and the
+    long-form world*. It includes the fast-pass energy fix.
+18. **End-of-Part-2 playtest.** Tabled (2026-11-08).
+19. **Honest-AI playtest.** Tabled (2026-11-08). Claude plays a fresh world through
+   `window.geometrica` only, then compares with how a human plays. The sim MCP server (see
+   *Development tooling*) is built here.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
+  no manual aiming or Capture, and reading ages.
 - Done: [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md), from
   `lab-orbit-centre-field-of-pull.md`: what a body orbits (the sphere of influence), Orbit worked
   out as it applies, and the field of pull.
@@ -179,9 +196,9 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the lab's round four (d69f025); quick scans
+- **Game repo:** committed through the lab's orbit follow-ups (07dea79); quick scans
   (50180f0, v23) are the last rules change. Nothing pushed.
-- **Saves:** the game's rules are now version 23 (22 if quick scans are reverted); earlier saves
+- **Saves:** the game's rules are now version 23 (v24 next: no manual aiming); earlier saves
   don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
@@ -456,7 +473,7 @@ The operator's notes from playing v18, and what was decided (built in rules v19 
 | Topic | Decision |
 |---|---|
 | The shadow puzzle runs out of time | The physics made every job longer, and hand-aiming the pair was the one instrument not automated. **Decided: a survey.** `projectionScan` became a survey that reads the clarity meter warmer or colder and captures the first good reading. **Quick** (up to 4 views, a path captured at once, weak) or **deep** (up to 10 views, a clear path watched 50 s), chosen like the Witness Frame's scans. Out of views it keeps the clearest, weak with its reason. Swinging the view by hand takes over. In RTS terms the micro is now managing ships and orders, not steering one ship round a puzzle, and an AI's edge at precise manual aiming is gone, since both use the same order. |
-| Manual aiming | **Kept for now**; whether the HUD drops it is decided after playtesting v20. |
+| Manual aiming | Kept for a while; **removed in v24** (decided 2026-11-08), with Capture (C), for humans and agents alike: the survey is the only way to take a shadow. |
 | Easier puzzle (lower bar) | **No:** the 0.8 clarity bar is what keeps "a good reading is never wrong". |
 | Sighting lifetimes | **Untouched;** the operator will recommend longer or shorter from the v20 playtest. |
 | Blind or guided search | **Guided** (the operator's call): it follows warmer and colder, as a player would. It still decides from clarity alone, so it gives nothing away. |
@@ -475,7 +492,7 @@ The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN
 | Lifetimes | **Unchanged** (the operator's call). |
 | Anchor tests to watch | Four lab scenarios (two Anchors on one sighting; a free neighbour; two pairs far apart; two pairs pulling on each other). **They found a bug:** an Anchor holding against any steady outside pull burned its charge in 70–115 s. **Fixed (v21):** it answers other masses' average pull, smooths what it wants, shares a sighting with other Anchors, and no longer dives close in to turn. Every Anchor now holds the full five minutes. |
 | Panel layout, camera on sightings, two servers side by side | Fine; no change. |
-| Quick scans | **v23, the last commit,** so it can be reverted alone after the operator tests it. A scan's count is good when it can rule out a missed direction: nothing at the edge of hearing, and that edge at or under 1%. Real science, nothing invented: ruling out is easier than detecting. Quick scans now settle every sandbox object except the faint torus. |
+| Quick scans | **Kept** after the operator's playtest (2026-11-08). Built as v23. A scan's count is good when it can rule out a missed direction: nothing at the edge of hearing, and that edge at or under 1%. Real science, nothing invented: ruling out is easier than detecting. Quick scans now settle every sandbox object except the faint torus. |
 
 ## Force lab, round two (2026-11-04)
 
@@ -553,6 +570,94 @@ as agreed, no rules change (393f359, 7b0b7fe, da6d61d; see
 | Orbit while the world runs | Found while checking: the panel's numbers are a moment old, so about a moving body the circle came out lopsided (14 to 17 instead of 16). The host now works Orbit out as the edit applies: exact at any speed. |
 | The field of pull | View's "sphere of pull" is now the **field of pull** ("distance ×", the Bodies panel's **Field** column), so it isn't confused with the sphere of influence. It only draws: "distance ×" sets where the pull is measured, never the world. |
 
+## Gravity at scale and the long-form world (2026-11-08)
+
+**How it came up.** The fast-pass energy error was to be fixed in v24 by splitting gravity into
+8 smaller steps every tick. The operator pushed back: the long form hosts many players, each with
+their own units, structures and part of the map, in a chunked, procedurally generated world, and
+gravity's cost grows with the square of the number of bodies. So the fix moved here, and gravity
+is to be designed for that world. **Design first (discuss before any code), then build it for
+real.** Nothing is built yet.
+
+**Measured** (throwaway scripts, not kept; computer times are from this PC, outside the browser):
+- **Speed never changes outcomes.** A tick is always 0.1 s of game time; speed is only how many
+  ticks run per real second. The error comes from the length of each jump, not the speed.
+- **In the live sector** sightings pass through each other about 9 times an hour (28 passes in
+  3 hours over 5 worlds), each crossing in 2 to 4 s. Each comes out within 0.25% of its true
+  speed (mostly 0.1%), sometimes high, sometimes low. Nobody would see it in play.
+- **In the lab it shows.** `falls-from-above`, the swing above its start after 3 minutes, by
+  gravity steps per tick: 1 (today) 2.0%; 2 0.25%; 4 0.035%; 8 0.004%; 16 about 0. A small, very
+  heavy body (radius 10 instead of 60, same weight) flings the light one out of the sector in 72 s
+  today, and is still 15% off at 8 steps, 4% at 16.
+- **Cost grows with the square of the bodies.** Computer time per tick (whole tick):
+
+  | Sightings | 1 step | 8 steps |
+  |---|---|---|
+  | 12 | 0.05 ms | 0.07 ms |
+  | 100 | 0.38 ms | 1.3 ms |
+  | 400 | 2.6 ms | 16.9 ms |
+  | 800 | 9.3 ms | 65.6 ms |
+
+  To keep up, a tick must be worked out in 100 ms at 1×, 12.5 ms at 8× and 3.1 ms at 32×. With
+  every body pulling every other, 10,000 bodies would take about 1.5 s per tick even at 1 step.
+
+| Topic | Agreed |
+|---|---|
+| The energy fix | **Not in v24.** A split for everyone pays the extra on every body to fix the few in a close pass. It is designed here instead, as **per-body steps**: a body in open space keeps 0.1 s, only bodies in a close pass take smaller steps, and the server's tick stays 0.1 s. |
+| Scale | **N players with N objects:** only hardware limits it, never poorly optimised code (operator). |
+| Chunks nobody is in | **Keep moving:** it gives the universe feel (operator). |
+| Pull between players' parts | **Allowed:** players' structures apply their physics. Damage to objects, structures and units may be what discourages griefing (operator). |
+| A player's section | **Tied to the render distance of the objects they control** (operator). |
+| Game 01 or later | **Build it for real in game 01;** it can be repurposed, improved or expanded later (operator). |
+| Until it is built | The fast-pass error is noted in `lab/README.md` › *Known limits*, so the emergent-rules work knows it is there. |
+
+**Concerns to design for** (raised by Claude, acknowledged by the operator):
+1. **Every body pulling every body can't scale.** Real methods with a small, stated error:
+   - far chunks pull as summaries (a chunk's total mass at its centre: the tree method
+     astronomers use, which maps onto chunks);
+   - light things feel every pull but only pull what is near (a ship beside a sighting barely
+     moves it), turning "every body × every body" into "every body × the heavy ones".
+2. **Per-body steps** for close passes (above): the cheap option at scale.
+3. **Saves and rules changes.** A command-log replay from the start and a fresh world per rules
+   change don't fit a shared world that runs for months: chunk snapshots, and a way to carry
+   worlds across rules changes. Needed before anyone's world must last.
+4. **Chunks nobody is in keep moving:** at lower detail, lone bodies following their orbits by
+   formula until someone comes near, or fast-forwarded when visited. To choose.
+5. **Player-made mass:** griefing and server load. Limits on heavy things per chunk and per player,
+   with damage.
+6. **No speed control in shared time.** Today's waits (a 50 s deep survey, weighing orbits of
+   minutes, sightings lasting about 8 minutes) assume speed-up: retune them, or let solo and co-op
+   worlds keep speed while the shared world runs in real time.
+
+**Comments:**
+- A chunk generated from the seed on its first visit must agree with what drifted in from its
+  neighbours. Over long play real gravity gathers matter into clumps; sightings that come and go
+  help keep an endless world from collapsing into a few heaps.
+- Graphics cards use lower-precision numbers, so positions jitter far from the origin: draw
+  relative to the nearest chunk.
+- If regions run on several servers, the maths must come out identical on different machines.
+
+**Browser limits** (the operator asked; Claude's recommendation, **not yet agreed**):
+- **Single player can stay in the browser.** Its limits: one machine (a worker per core;
+  WebAssembly for tight maths); a few gigabytes of memory per tab, so only nearby chunks are held
+  in full; storage, since today's autosave sits in localStorage (about 5 MB) and chunk snapshots
+  need IndexedDB or the browser's private file storage; the world only runs while the tab is open
+  (chunks that keep moving mean fast-forwarding on the next load); and the hidden truth is in the
+  player's own browser, readable with the developer tools (they only spoil their own game).
+- **Multiplayer needs real servers, with browsers as clients only.** A player's browser as the
+  server is limited by that one machine, its upload and its uptime, and it holds everyone's
+  hidden truth (pillar 5 breaks for the host, who could also fake shared discoveries). Real
+  servers run the same TypeScript sim (it already runs in Node for the tests and scripts), keep the
+  hidden truth, and can split regions across machines, handing bodies over at borders and sharing
+  gravity summaries. The project's shape already allows it: `src/server/` is a stand-in server and
+  `protocol.ts` the only contract.
+- **GPU gravity (WebGPU)** is fast but has no 64-bit numbers and doesn't promise identical results
+  on different hardware, so it can't move the authoritative world.
+- **Identical maths across browsers:** JavaScript doesn't promise identical sine, cosine and the
+  like across engines (the sim uses them), so a save could replay differently in another browser,
+  and in a chaotic world a last-digit difference grows into a different world. The sim will need
+  its own maths functions once saves or worlds move between machines.
+
 ## Open — must be decided together
 
 - **Readings that go stale (for later, 2026-11-05).** In the lab, changing a sighting clears what
@@ -562,6 +667,19 @@ as agreed, no rules change (393f359, 7b0b7fe, da6d61d; see
   the game must say so honestly (e.g. "weighed 4 minutes ago; it has changed since") rather than
   clear a discovery, and a half-done survey must restart rather than mix the old object with
   the new. To decide when the emergent rules let anomalies change.
+  **Agreed 2026-11-08, in four layers** (nothing may use hidden truth: the player learns of a
+  change only through their own ships):
+  1. Every reading shows its age. **Built in v24.**
+  2. Drift the player already knows about. A shape never shifts: kind, settings and size are
+     fixed for an object's life. Only a chaotic flow's (Lorenz-96's) weight wanders, because it
+     is the energy of its motion (measured: up to ×3 in half an hour, more than half within a
+     minute). The Gravimeter already says when the pull rose and fell during a weighing; such a
+     weighing's range would widen as it ages.
+  3. A change a ship sees (once emergent rules allow changes): an event line, a "before the
+     change" mark on earlier readings in the Anomaly panel and the logbook, and a survey in
+     progress starts again. With no ship there, a reading only carries its age.
+  4. The logbook never clears a discovery in the game, only dates it ("it has changed since").
+  Layers 2 to 4 wait for the emergent ruleset discussion, which the operator wants to have.
 - The interlude-playtest questions were settled on 2026-10-29 (above), and the fixes are
   interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md).
 
@@ -601,6 +719,8 @@ as agreed, no rules change (393f359, 7b0b7fe, da6d61d; see
   into an anomaly to collect a sample (NASA's Stardust flew through a comet's dust).
   Multiplayer means shared time (no speed control), chunk snapshots instead of command-log
   replays, and splitting regions across servers at scale. Physics keeps no sector assumptions.
+  **2026-11-08:** the operator chose to build it for real in game 01; see *Gravity at scale and
+  the long-form world*.
 - **Later units and systems:** a gravity-detection unit (sensitivity upgrades); fuel and
   flip-and-burn travel; a hull and damage system.
 - **Smarter ship movement** (parked 2026-10-30): ships now fly straight lines and hover against a
