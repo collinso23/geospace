@@ -5,7 +5,7 @@ Started 2026-10-27 (operator + Claude) in the Geometrica idea home; moved into t
 `design/` on 2026-11-03. The universe material it draws on stays outside this repo. Update as
 decisions land.
 
-## ▶ Resume here (pinned 2026-11-05)
+## ▶ Resume here (pinned 2026-11-08)
 
 **Where we stopped:** **Part 2 Step 6** (sightings that come and go, the Anchor, the clock ring)
 is built, committed (40a3599, aa6df23, 46181da) and playtested. **Step 7 is now *Forces*: real
@@ -68,6 +68,11 @@ emergent rules of anomalies before more game work.
   top bar; a sighting's exact place, velocity and clock, its motion rates (with exact saves) and
   its kind can be changed, and a change clears what was learned about it (6c52d8e to d69f025).
   See *Force lab, round four* and [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md).
+- **What a body orbits, and the field of pull (2026-11-08, no rules change):** the Orbit buttons
+  and the orbit readout use the body whose sphere of influence it is in (a new `moon` scenario
+  shows it); Orbit is worked out as the edit applies, so it is exact while the world runs; the
+  gravity view's sphere of pull is now the field of pull (393f359, 7b0b7fe, da6d61d). See *Force
+  lab: what a body orbits* and [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md).
 
 **Next:** the operator tests everything on a fresh world (rules v23), and says whether quick scans
 stay, plus the new lab tools. Lifetimes are unchanged. Still open: whether the
@@ -134,7 +139,8 @@ decided).
     a72ba41, d9c4e98, 74dd112.
 14. ~~**The force lab, round four**~~ (2026-11-05, no rules change), planned in
     [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md). Done: 6c52d8e, c6882d9, f124e17, 22e4b76,
-    c26bff2, 13ae2f8, fe4cbc7, d69f025.
+    c26bff2, 13ae2f8, fe4cbc7, d69f025. Follow-ups (2026-11-08), what a body orbits and the field of
+    pull, planned in [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md): 393f359, 7b0b7fe, da6d61d.
 15. **Lab work on the emergent ruleset** for anomalies and how they interact (the operator's
     focus now), then the playtest on a fresh world: the survey, the Anchors, quick scans.
 16. **End-of-Part-2 playtest.**
@@ -145,7 +151,10 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Now: [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md), from `yes-both-and-please-wiggly-turtle.md`:
+- Done: [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md), from
+  `lab-orbit-centre-field-of-pull.md`: what a body orbits (the sphere of influence), Orbit worked
+  out as it applies, and the field of pull.
+- Done: [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md), from `yes-both-and-please-wiggly-turtle.md`:
   the force lab, round four (three panels, foldable sections, new anomaly edits).
 - Done: [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md), from `13-ack-14-fine-purrfect-gem.md`: the
   force lab, round three (live edits, exact saves, spawning, truth holograms, gravity spheres).
@@ -527,6 +536,21 @@ discussed since. The panel shown as World is called Force lab in the game.
 | A standing rule | Once built, `CLAUDE.md`'s interface standards gain one line: a panel with sections uses the framework's folding. |
 | Dropped from this round | **Another sighting of the same object** (the spawner already repeats objects once all 9 have appeared) and **a fresh orientation** (each sighting already gets its own). |
 | Stale readings | **Agreed:** changing a sighting's size, rates or kind clears what was learned about it (its logbook entry). The devil's-advocate case is recorded under *Open*, for later. |
+
+## Force lab: what a body orbits, and the field of pull (2026-11-08)
+
+The operator asked how Orbit works ("sounds like we are inventing something"). Orbit only sets a
+starting velocity, like Push: a lab edit, not physics, and gravity alone acts afterwards. **Built**
+as agreed, no rules change (393f359, 7b0b7fe, da6d61d; see
+[GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md) › *Progress*).
+
+| Topic | Agreed |
+|---|---|
+| A momentum-conserving Orbit | **Turned down** (the operator: "No dont do this"). Orbit still changes only the selected body's velocity. |
+| What a body orbits | Not the heaviest other body (the old Orbit buttons) or the one pulling hardest (the old readout), but the one whose **sphere of influence** it is in (Laplace's test), as in real life: the Moon orbits Earth though the Sun pulls on it about 2.2× harder. It only chooses which body the lab's Orbit buttons and orbit readout refer to: gravity is unchanged, so it is not a rule change. The readout says when another body pulls harder. |
+| Found while building | Two guards keep it physical. A body orbits only a sighting at least as heavy as itself, and only one that holds it (its pull beats the disturbance: about its Hill sphere). Otherwise it is the body pulling hardest, as before. Ships are never what a body orbits: they fly on their engines. In every earlier scenario each sighting keeps the body it had; the new `moon` scenario shows where the two differ. |
+| Orbit while the world runs | Found while checking: the panel's numbers are a moment old, so about a moving body the circle came out lopsided (14 to 17 instead of 16). The host now works Orbit out as the edit applies: exact at any speed. |
+| The field of pull | View's "sphere of pull" is now the **field of pull** ("distance ×", the Bodies panel's **Field** column), so it isn't confused with the sphere of influence. It only draws: "distance ×" sets where the pull is measured, never the world. |
 
 ## Open — must be decided together
 
