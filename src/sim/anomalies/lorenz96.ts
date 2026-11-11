@@ -52,7 +52,8 @@ export class Lorenz96 implements AnomalyModel {
         this.history.push(this.x.slice());
       }
       this.center = meanOf(this.history);
-      this.scale = Math.max(...this.history.map((p) => distN(p, this.center)));
+      // A ring that has come to rest has no spread at all: never divide by zero (no catalogue flow comes near).
+      this.scale = Math.max(1e-30, ...this.history.map((p) => distN(p, this.center)));
     }
   }
 

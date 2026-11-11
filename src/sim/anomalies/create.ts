@@ -57,6 +57,9 @@ function buildModel(def: AnomalyDef): AnomalyModel {
       if ('problem' in shape) throw new Error(`mirrors ${angles.join('·')} make no shape (${shape.problem})`);
       return new RigidShape(shape.corners, p.omega1 ?? 0.27, p.omega2 ?? 0.19, 0, 0, shape.edges);
     }
+    case 'ringFlow':
+      // The Lorenz-96 rule at any drive, from rest to chaos.
+      return new Lorenz96(p.N ?? 5, p.F ?? 8, 0.5);
     case 'coupledRhythms': {
       // Where each rhythm starts, seeded by the sighting, so it can be watched falling in step.
       const rates = rhythmRates(p);

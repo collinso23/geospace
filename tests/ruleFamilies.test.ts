@@ -147,3 +147,39 @@ describe('rule families: coupled rhythms (the Kuramoto model)', () => {
     expect(ruleLabel('coupledRhythms', { ...two, K: 0.12 })).toBe('2 rhythms at 0.2, 0.3 rad/s, coupling 0.12');
   });
 });
+
+describe('rule families: a ring (the Lorenz-96 rule at any drive)', () => {
+  const read = (F: number) => labTruth(alone('ringFlow', { N: 5, F }, 34), 'an-r')!;
+
+  it('a weak drive lets it come to rest: no directions, almost no weight, and no rule fits', () => {
+    const t = read(0.5);
+    expect(t.evidence.dimension?.value).toBe(0);
+    expect(t.mass).toBeLessThan(0.1);
+    expect(t.discovery).toBeNull();
+    expect(t.shortfall.join(' ')).toMatch(/fit no rule/);
+  });
+
+  it('a little stronger, the first change is a travelling wave: a path that repeats', () => {
+    const t = read(1.2);
+    expect(t.evidence.structure?.reading).toMatchObject({ kind: 'continuous', nonRepeating: false });
+    expect(t.evidence.dynamics?.regime).toBe('neutral');
+  });
+
+  it('at a drive of 8 it is today’s Lorenz-96: chaos in 5 directions', () => {
+    const t = read(8);
+    expect(t.evidence.dimension?.value).toBe(5);
+    expect(t.evidence.dynamics?.regime).toBe('chaotic');
+    expect(t.evidence.structure?.reading).toMatchObject({ kind: 'continuous', nonRepeating: true });
+  });
+
+  it('a ring at rest reads without a single number that isn’t one', () => {
+    const bad: string[] = [];
+    const walk = (x: unknown, at: string): void => {
+      if (typeof x === 'number' && !Number.isFinite(x)) bad.push(at);
+      else if (Array.isArray(x)) x.forEach((v, i) => walk(v, `${at}[${i}]`));
+      else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, `${at}.${k}`);
+    };
+    walk(read(0), 'truth');
+    expect(bad).toEqual([]);
+  });
+});

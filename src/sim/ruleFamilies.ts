@@ -4,7 +4,7 @@ import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
 // appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
 // the host, which refuses numbers a family can't use. The game's own catalogue never draws one.
 
-export type FamilyId = 'mirrorShape' | 'coupledRhythms';
+export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow';
 
 /** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
 export interface RuleNumber {
@@ -84,6 +84,17 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
         base,
       })),
       { key: 'K', label: 'coupling K', what: 'How hard each rhythm is nudged toward the others, radians a second. Two rhythms lock once K reaches the difference in their rates', whole: false, min: 0, max: 1, step: 0.005, base: 0.05 },
+    ],
+  },
+  {
+    id: 'ringFlow',
+    label: 'Ring',
+    what: 'A ring of cells, each pushed by its neighbours, driven by F and damped by its own size (the Lorenz-96 rule at any drive). A weak drive lets it rest; the first change is a travelling wave, a loop; a strong drive is chaos.',
+    rule: 'dxᵢ/dt = (xᵢ₊₁ − xᵢ₋₂)·xᵢ₋₁ − xᵢ + F round a ring of N cells (the Lorenz-96 rule): each cell pushed by its neighbours, driven by F, damped by its own size',
+    radius: 34,
+    numbers: [
+      { key: 'N', label: 'cells N', what: 'How many cells in the ring (4 to 8): one direction each', whole: true, min: 4, max: 8, step: 1, base: 5 },
+      { key: 'F', label: 'drive F', what: 'How hard every cell is driven. Weak: it comes to rest. A little stronger: a travelling wave, a loop. Strong (about 8): chaos', whole: false, min: 0, max: 16, step: 0.05, base: 8 },
     ],
   },
 ];
@@ -169,6 +180,7 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
     const name = REGULAR[`${off.length}:${r.corners.length}:${r.edges.length}`];
     return `${head}: ${name ? `a ${name}` : `${r.corners.length} corners, ${r.edges.length} edges`}`;
   }
+  if (f.id === 'ringFlow') return `ring of ${params.N ?? 5} cells, drive F ${params.F ?? 8}`;
   if (f.id === 'coupledRhythms') {
     const rates = rhythmRates(params);
     return `${rates.length} rhythms at ${rates.map((w) => String(Math.round(w * 1000) / 1000)).join(', ')} rad/s, coupling ${params.K ?? 0.05}`;
