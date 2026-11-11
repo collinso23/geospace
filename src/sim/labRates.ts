@@ -1,4 +1,5 @@
 import { CATALOG_P2 } from '../content/catalog';
+import { familyOf, ruleLabel } from './ruleFamilies';
 import type { CatalogEntry } from './sectorGen';
 
 // The force lab's motion rates (dev only): which of a sighting's numbers set its own motion, how far
@@ -78,6 +79,7 @@ const NAMES: Record<string, string> = { polytope24: '24-cell', polytope16cell: '
 
 /** A catalogue object in plain words: "16-cell", "Lorenz-96 (N = 5)", "6-torus, faint", "loop". */
 export function kindLabel(e: { generator: string; params: Record<string, number> }): string {
+  if (familyOf(e.generator)) return ruleLabel(e.generator, e.params);
   if (e.generator === 'lorenz96') return `Lorenz-96 (N = ${e.params.N})`;
   if (e.generator === 'torusFlow') return e.params.faint ? '6-torus, faint' : 'torus';
   return NAMES[e.generator] ?? e.generator;

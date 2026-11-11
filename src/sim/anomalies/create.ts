@@ -1,6 +1,8 @@
 import { ORBIT_REVEAL, PeriodicOrbit, TORUS_REVEAL, TorusFlow } from './flows';
 import { LORENZ96_REVEAL, Lorenz96 } from './lorenz96';
-import { RegularPolytope, polytopeReveal, type PolytopeKind } from './polytope24';
+import { familyOf, mirrorChain, ruleLabel } from '../ruleFamilies';
+import { wythoff } from './mirrors';
+import { RegularPolytope, RigidShape, polytopeReveal, type PolytopeKind } from './polytope24';
 import type { AnomalyDef, AnomalyModel, GeneratorId, GeneratorReveal } from './spec';
 
 const POLYTOPE: Partial<Record<GeneratorId, PolytopeKind>> = {
@@ -47,12 +49,20 @@ function buildModel(def: AnomalyDef): AnomalyModel {
       return new TorusFlow(p.w1 ?? 0.21, p.w2 ?? 0.34, p.faint ?? 0);
     case 'periodicOrbit':
       return new PeriodicOrbit(p.omega ?? (2 * Math.PI) / 40);
+    case 'mirrorShape': {
+      const { angles, off } = mirrorChain(p);
+      const shape = wythoff(angles, off);
+      if ('problem' in shape) throw new Error(`mirrors ${angles.join('·')} make no shape (${shape.problem})`);
+      return new RigidShape(shape.corners, p.omega1 ?? 0.27, p.omega2 ?? 0.19, 0, 0, shape.edges);
+    }
     default:
       throw new Error(`unknown generator ${def.generator}`);
   }
 }
 
 export function revealFor(def: AnomalyDef): GeneratorReveal {
+  const family = familyOf(def.generator);
+  if (family) return { label: ruleLabel(def.generator, def.params), equation: family.rule };
   const kind = POLYTOPE[def.generator];
   if (kind) return polytopeReveal(kind);
   switch (def.generator) {

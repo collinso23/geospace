@@ -65,33 +65,36 @@ export function polytopeEdges(vertices: number[][]): [number, number][] {
 /** @deprecated kept for the original oracle tests */
 export const polytope24Edges = polytopeEdges;
 
-/** A rigid regular 4-polytope under a double rotation: angle θ₁ in the xy-plane, θ₂ in the zw-plane. */
-export class RegularPolytope implements AnomalyModel {
-  readonly n = 4;
+/**
+ * A rigid shape under a double rotation: angle θ₁ in the xy-plane and θ₂ in the zw-plane. A 3D shape
+ * turns in its xy-plane only; any directions past the fourth stay still.
+ */
+export class RigidShape implements AnomalyModel {
+  readonly n: number;
   readonly timeScale = 1;
-  readonly center = [0, 0, 0, 0];
+  readonly center: number[];
   readonly scale: number;
-  private readonly base: number[][];
-  private readonly edges: [number, number][];
   private theta1: number;
   private theta2: number;
   /** Rotational energy: the same at every angle, since each plane's turning keeps its radius. */
   private readonly spin: number;
 
   constructor(
-    readonly kind: PolytopeKind,
+    private readonly base: number[][],
     private readonly omega1: number,
     private readonly omega2: number,
     theta1 = 0,
     theta2 = 0,
+    private readonly edges: [number, number][] = polytopeEdges(base),
   ) {
-    this.base = polytopeVertices(kind);
-    this.edges = polytopeEdges(this.base);
-    this.scale = Math.max(...this.base.map(normN));
+    this.n = base[0].length;
+    this.center = new Array<number>(this.n).fill(0);
+    this.scale = Math.max(...base.map(normN));
     this.theta1 = theta1;
     this.theta2 = theta2;
+    const four = this.n >= 4;
     // A vertex (x, y, z, w) moves at ω₁ in the xy-plane and ω₂ in the zw-plane: |v|² = ω₁²(x²+y²) + ω₂²(z²+w²).
-    const v2 = this.base.map(([x, y, z, w]) => omega1 * omega1 * (x * x + y * y) + omega2 * omega2 * (z * z + w * w));
+    const v2 = base.map((p) => omega1 * omega1 * (p[0] * p[0] + p[1] * p[1]) + (four ? omega2 * omega2 * (p[2] * p[2] + p[3] * p[3]) : 0));
     this.spin = (0.5 * v2.reduce((s, v) => s + v, 0)) / v2.length / (this.scale * this.scale);
   }
 
@@ -100,14 +103,33 @@ export class RegularPolytope implements AnomalyModel {
   }
 
   partVelocities(): number[][] {
-    const w1 = this.omega1, w2 = this.omega2;
-    return this.vertices().map(([x, y, z, w]) => [-w1 * y, w1 * x, -w2 * w, w2 * z]);
+    const w1 = this.omega1, w2 = this.omega2, four = this.n >= 4;
+    return this.vertices().map((v) => {
+      const out = new Array<number>(this.n).fill(0);
+      out[0] = -w1 * v[1];
+      out[1] = w1 * v[0];
+      if (four) {
+        out[2] = -w2 * v[3];
+        out[3] = w2 * v[2];
+      }
+      return out;
+    });
   }
 
   private vertices(): number[][] {
     const c1 = Math.cos(this.theta1), s1 = Math.sin(this.theta1);
     const c2 = Math.cos(this.theta2), s2 = Math.sin(this.theta2);
-    return this.base.map(([x, y, z, w]) => [c1 * x - s1 * y, s1 * x + c1 * y, c2 * z - s2 * w, s2 * z + c2 * w]);
+    const four = this.n >= 4;
+    return this.base.map((p) => {
+      const v = p.slice();
+      v[0] = c1 * p[0] - s1 * p[1];
+      v[1] = s1 * p[0] + c1 * p[1];
+      if (four) {
+        v[2] = c2 * p[2] - s2 * p[3];
+        v[3] = s2 * p[2] + c2 * p[3];
+      }
+      return v;
+    });
   }
 
   advance(gameDt: number): void {
@@ -133,8 +155,9 @@ export class RegularPolytope implements AnomalyModel {
     this.setState(from.state());
   }
 
-  clone(): RegularPolytope {
-    return new RegularPolytope(this.kind, this.omega1, this.omega2, this.theta1, this.theta2);
+  /** The same shape at the same angles (its corners and edges never change, so they are shared). */
+  clone(): this {
+    return Object.assign(Object.create(Object.getPrototypeOf(this)) as this, this);
   }
 
   cloud(): number[][] {
@@ -151,6 +174,19 @@ export class RegularPolytope implements AnomalyModel {
 
   observable(): number[] {
     return this.vertices()[0];
+  }
+}
+
+/** A rigid regular 4-polytope under a double rotation: angle θ₁ in the xy-plane, θ₂ in the zw-plane. */
+export class RegularPolytope extends RigidShape {
+  constructor(
+    readonly kind: PolytopeKind,
+    omega1: number,
+    omega2: number,
+    theta1 = 0,
+    theta2 = 0,
+  ) {
+    super(polytopeVertices(kind), omega1, omega2, theta1, theta2);
   }
 }
 

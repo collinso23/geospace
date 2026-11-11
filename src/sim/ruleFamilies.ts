@@ -1,0 +1,142 @@
+import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
+
+// The force lab's rule families (dev only): anomalies made by a rule and a few numbers, so what
+// appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
+// the host, which refuses numbers a family can't use. The game's own catalogue never draws one.
+
+export type FamilyId = 'mirrorShape';
+
+/** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
+export interface RuleNumber {
+  key: string;
+  label: string;
+  /** What it is, for the tooltip. */
+  what: string;
+  /** A whole number (a count or a choice), or any value in its reach. */
+  whole: boolean;
+  min: number;
+  max: number;
+  step: number;
+  base: number;
+}
+
+export interface RuleFamily {
+  id: FamilyId;
+  label: string;
+  /** What the family is, for the tooltip. */
+  what: string;
+  /** Its rule, as a discovery's reveal shows it. */
+  rule: string;
+  numbers: RuleNumber[];
+  /** How big one appears when placed. */
+  radius: number;
+}
+
+const SPIN: RuleNumber[] = [
+  { key: 'omega1', label: 'spin rate 1', what: 'Its turning in the xy-plane, radians a second', whole: false, min: 0.02, max: 1.2, step: 0.01, base: 0.27 },
+  { key: 'omega2', label: 'spin rate 2', what: 'Its turning in the zw-plane, radians a second (a 3D shape has only the first)', whole: false, min: 0.02, max: 1.2, step: 0.01, base: 0.19 },
+];
+
+const angle = (i: number, base: number): RuleNumber => ({
+  key: `m${i}`,
+  label: `mirrors ${i}–${i + 1}`,
+  what: `Mirrors ${i} and ${i + 1} meet at π/m: 2 is a right angle (they don’t touch each other’s images), 3 is 60°, 4 is 45°, 5 is 36°, 6 is 30°`,
+  whole: true,
+  min: 2,
+  max: 6,
+  step: 1,
+  base,
+});
+
+export const RULE_FAMILIES: readonly RuleFamily[] = [
+  {
+    id: 'mirrorShape',
+    label: 'Mirrors',
+    what: 'Reflect one point in a chain of mirrors; every reflection of a reflection is a corner (Wythoff’s construction). The angles between the mirrors, and which mirrors the point sits off, decide the shape.',
+    rule: 'one point reflected in a chain of mirrors through the centre, each meeting the next at π/m and the rest at right angles; every image is a corner, and each corner joins its images in the mirrors the point sits off (Wythoff’s construction)',
+    radius: 24,
+    numbers: [
+      { key: 'mirrors', label: 'mirrors', what: 'How many mirrors: the shape has as many dimensions (3 to 5)', whole: true, min: 3, max: 5, step: 1, base: 4 },
+      angle(1, 4),
+      angle(2, 3),
+      angle(3, 3),
+      angle(4, 3),
+      { key: 'off', label: 'sits off', what: 'Which mirrors the starting point sits off, one bit each: 1 is mirror 1, 2 is mirror 2, 4 is mirror 3, 8 is mirror 4, 16 is mirror 5', whole: true, min: 1, max: 31, step: 1, base: 1 },
+      ...SPIN,
+    ],
+  },
+];
+
+/** The family a generator belongs to, or null for the game's own catalogue objects. */
+export function familyOf(generator: string): RuleFamily | null {
+  return RULE_FAMILIES.find((f) => f.id === generator) ?? null;
+}
+
+/** A family's default numbers. */
+export function ruleDefaults(id: FamilyId): Record<string, number> {
+  return Object.fromEntries(familyOf(id)!.numbers.map((x) => [x.key, x.base]));
+}
+
+/** The numbers a body of this family uses now (mirrors past its count have no angle). */
+export function numbersInUse(f: RuleFamily, params: Record<string, number>): RuleNumber[] {
+  if (f.id === 'mirrorShape') {
+    const n = params.mirrors ?? 4;
+    return f.numbers.filter((x) => !/^m\d$/.test(x.key) || Number(x.key.slice(1)) < n);
+  }
+  return f.numbers;
+}
+
+/** A Mirrors body's angles, and which mirrors its starting point sits off. */
+export function mirrorChain(params: Record<string, number>): { angles: number[]; off: boolean[] } {
+  const n = params.mirrors ?? 4;
+  const angles = [params.m1, params.m2, params.m3, params.m4].slice(0, n - 1).map((m, i) => m ?? (i === 0 ? 4 : 3));
+  const off = Array.from({ length: n }, (_, i) => ((params.off ?? 1) >> i) % 2 === 1);
+  return { angles, off };
+}
+
+/** Why a family can't use these numbers (out of reach, not whole, no shape), or null if it can. */
+export function ruleProblem(generator: string, params: Record<string, number>): string | null {
+  const f = familyOf(generator);
+  if (!f) return `${generator} is not a rule family`;
+  for (const x of numbersInUse(f, params)) {
+    const v = params[x.key];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return `${x.label} is missing`;
+    if (x.whole && !Number.isInteger(v)) return `${x.label} is a whole number`;
+    if (v < x.min - 1e-9 || v > x.max + 1e-9) return `${x.label} reaches ${x.min} to ${x.max}`;
+  }
+  if (f.id === 'mirrorShape') {
+    const { angles, off } = mirrorChain(params);
+    if (params.off >= 2 ** off.length) return `with ${off.length} mirrors, “sits off” reaches 1 to ${2 ** off.length - 1}`;
+    const r = wythoff(angles, off);
+    if ('problem' in r)
+      return r.problem === 'infinite'
+        ? 'these mirrors make no finite shape: their images tile space forever'
+        : r.problem === 'too many'
+          ? `more than ${MIRROR_CORNER_CAP} corners: too many to draw`
+          : 'the starting point must sit off at least one mirror';
+  }
+  return null;
+}
+
+/** The regular shapes, by dimension, corners and edges: a name only when the shape truly has one. */
+const REGULAR: Record<string, string> = {
+  '3:4:6': 'tetrahedron', '3:8:12': 'cube', '3:6:12': 'octahedron', '3:12:30': 'icosahedron', '3:20:30': 'dodecahedron',
+  '4:5:10': '5-cell', '4:16:32': 'tesseract', '4:8:24': '16-cell', '4:24:96': '24-cell', '4:120:720': '600-cell', '4:600:1200': '120-cell',
+  '5:6:15': '5-simplex', '5:32:80': '5-cube', '5:10:40': '5-orthoplex',
+};
+
+/** A family's body in plain words: "mirrors 4·3·3, off 1: a tesseract". */
+export function ruleLabel(generator: string, params: Record<string, number>): string {
+  const f = familyOf(generator);
+  if (!f) return generator;
+  if (f.id === 'mirrorShape') {
+    const { angles, off } = mirrorChain(params);
+    const which = off.flatMap((o, i) => (o ? [i + 1] : [])).join('+');
+    const head = `mirrors ${angles.join('·')}, off ${which}`;
+    const r = wythoff(angles, off);
+    if ('problem' in r) return `${head}: no shape`;
+    const name = REGULAR[`${off.length}:${r.corners.length}:${r.edges.length}`];
+    return `${head}: ${name ? `a ${name}` : `${r.corners.length} corners, ${r.edges.length} edges`}`;
+  }
+  return f.label;
+}
