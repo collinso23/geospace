@@ -141,6 +141,11 @@ export type LabEdit =
   | { kind: 'motion'; id: string; rates: Record<string, number> }
   /** Turn a sighting into catalogue object `entry` (its index in the catalogue), keeping its place, velocity, name and size. */
   | { kind: 'kind'; id: string; entry: number }
+  /**
+   * Make a sighting a body of a rule family with these numbers (src/sim/ruleFamilies.ts), keeping its
+   * place, velocity, name and size: it is another object, so what was learned about it is cleared.
+   */
+  | { kind: 'rule'; id: string; generator: string; params: Record<string, number> }
   /** Take every sighting and ship out. */
   | { kind: 'clear' }
   /** Sightings come and go as in the game, or no new ones. */

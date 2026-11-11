@@ -12,6 +12,7 @@ import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
 import { kindLabel } from '../../sim/labRates';
+import { RULE_FAMILIES, familyOf, ruleDefaults } from '../../sim/ruleFamilies';
 import { scatter } from './scatter';
 import { SelectedPanel } from './selected';
 import { TOUR } from './tour';
@@ -140,8 +141,9 @@ export function startLab(deps: LabDeps): void {
   into.append(relNote);
 
   const addSec = section('add', 'Add', 'Put new bodies into the world: by hand, at random, or as the game spawns them');
-  const addPick = tip(el('select'), 'Any catalogue object, or any ship');
+  const addPick = tip(el('select'), 'Any catalogue object, any rule family (a rule whose numbers decide the shape), or any ship');
   for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(kindLabel(e), 'a' + i));
+  for (const fam of RULE_FAMILIES) addPick.append(new Option(`rule: ${fam.label}`, 'f' + fam.id));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
@@ -379,10 +381,18 @@ export function startLab(deps: LabDeps): void {
     const t = view.rig.target;
     const v = addPick.value;
     const entry = v.startsWith('a') ? CATALOG_P2[Number(v.slice(1))] : null;
+    const family = v.startsWith('f') ? familyOf(v.slice(1)) : null;
     controls.aimPoint({
       from: [t.x, t.y, t.z],
-      label: `Place ${entry ? kindLabel(entry) : v.slice(1).replace(/_/g, ' ')}`,
+      label: `Place ${entry ? kindLabel(entry) : family ? family.label : v.slice(1).replace(/_/g, ' ')}`,
       onPick: (pos) => {
+        if (family) {
+          const id = freshId('an-l');
+          edit({ kind: 'add', sightings: [{ id, generator: family.id, params: ruleDefaults(family.id), radius: family.radius, pos }] });
+          controls.select([]);
+          controls.selectAnomaly(id);
+          return;
+        }
         if (entry) {
           const id = freshId('an-l');
           edit({ kind: 'add', sightings: [{ id, generator: entry.generator, params: { ...entry.params }, radius: entry.radius, pos }] });

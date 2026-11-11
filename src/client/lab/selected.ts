@@ -8,6 +8,7 @@ import { fmt } from './fmt';
 import { circularOrbit, orbitCentre, orbitLine } from './orbit';
 import { CATALOG_P2 } from '../../content/catalog';
 import { catalogEntryFor, kindLabel, rateSpecs, turnTime } from '../../sim/labRates';
+import { RULE_FAMILIES, familyOf, numbersInUse, ruleDefaults, ruleLabel, ruleProblem, type RuleNumber } from '../../sim/ruleFamilies';
 import { weightFactor } from './weight';
 
 // The force lab's Selected panel (dev only): the selected ship or anomaly, its hidden truth above
@@ -50,7 +51,7 @@ export function factorOf(b: LabBody | null): number | null {
 export function describe(s: LabState, b: LabBody, sphere?: number): string {
   const factor = factorOf(b);
   const lines = [
-    `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its kind at catalogue size)` : ''} · radius ${fmt(b.radius, 1)}`,
+    `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} ${b.generator && familyOf(b.generator) ? 'its family at standard size' : 'its kind at catalogue size'})` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
   ];
   const orbit = orbitLine(b, s.bodies, s.laws.G);
@@ -82,8 +83,10 @@ export class SelectedPanel {
     this.state = state;
     const id = this.deps.selected();
     const b = state.bodies.find((x) => x.id === id) ?? null;
-    // Rebuilt for another body, or the same one turned into another kind (its rates differ).
-    const key = b ? `${b.id} ${b.kind} ${b.generator && b.params ? catalogEntryFor(b.generator, b.params)?.index : ''}` : '';
+    // Rebuilt for another body, the same one turned into another kind (its rates differ), or a rule
+    // family's body given new numbers (its controls follow them).
+    const what = b?.generator && b.params ? (familyOf(b.generator) ? `${b.generator} ${JSON.stringify(b.params)}` : catalogEntryFor(b.generator, b.params)?.index) : '';
+    const key = b ? `${b.id} ${b.kind} ${what}` : '';
     if (key !== this.builtFor) {
       this.builtFor = key;
       this.build(b);
@@ -155,15 +158,19 @@ export class SelectedPanel {
     head.classList.add('lab-sel-head');
     const many = el('div', 'lab-note');
     body.append(many);
-    // ---- what it is: any catalogue object, keeping its place, velocity, name and size
+    // ---- what it is: any catalogue object or rule family, keeping its place, velocity, name and size
     if (anomaly && b.generator && b.params) {
-      const kindPick = tip(el('select'), 'The catalogue object it is: pick another, then Change');
-      for (const [i, e] of CATALOG_P2.entries()) kindPick.append(new Option(kindLabel(e), String(i)));
-      const now = catalogEntryFor(b.generator, b.params);
-      if (now) kindPick.value = String(now.index);
-      const change = button('Change', 'Turn it into the object picked, at its catalogue rates: it keeps its place, speed, name and size, and its weight follows the new kind’s motion. What was learned about it is cleared.');
+      const kindPick = tip(el('select'), 'The catalogue object, or rule family, it is: pick another, then Change');
+      for (const [i, e] of CATALOG_P2.entries()) kindPick.append(new Option(kindLabel(e), 'c' + i));
+      for (const fam of RULE_FAMILIES) kindPick.append(new Option(`rule: ${fam.label}`, 'f' + fam.id));
+      const now = familyOf(b.generator) ? 'f' + b.generator : (() => { const c = catalogEntryFor(b.generator!, b.params!); return c ? 'c' + c.index : ''; })();
+      kindPick.value = now;
+      const change = button('Change', 'Turn it into the object picked (a catalogue object at its catalogue rates, or a rule family at its default numbers): it keeps its place, speed, name and size, and its weight follows its new motion. What was learned about it is cleared.');
       change.onclick = () => {
-        if (kindPick.value !== String(now?.index)) edit({ kind: 'kind', id: b.id, entry: Number(kindPick.value) });
+        const v = kindPick.value;
+        if (v === now) return;
+        if (v.startsWith('f')) edit({ kind: 'rule', id: b.id, generator: v.slice(1), params: ruleDefaults(v.slice(1) as (typeof RULE_FAMILIES)[number]['id']) });
+        else edit({ kind: 'kind', id: b.id, entry: Number(v.slice(1)) });
       };
       row(rowName('Kind', kindPick.dataset.tip ?? ''), kindPick, change);
     }
@@ -229,6 +236,74 @@ export class SelectedPanel {
       orbitFlat.onclick = () => orbit('flat');
       orbitUp.onclick = () => orbit('upright');
 
+      // ---- its rule (a rule family's body): the numbers that decide what it is. Each applies when
+      // you let go and is one Undo step; numbers the family can't use are refused before they are sent.
+      const family = b.generator ? familyOf(b.generator) : null;
+      if (family && b.params) {
+        const params = { ...b.params };
+        section('rule', 'Rule', `${family.what} Changing a number makes it another object: what was learned about it is cleared.`);
+        const apply = (next: Record<string, number>): boolean => {
+          const problem = ruleProblem(family.id, next);
+          if (problem) {
+            toast(`Can’t: ${problem}.`, 'error');
+            return false;
+          }
+          edit({ kind: 'rule', id: b.id, generator: family.id, params: next });
+          return true;
+        };
+        const RATES = new Set(['omega1', 'omega2', 'w1', 'w2', 'w3', 'w4', 'K']);
+        const words = (x: RuleNumber, v: number) =>
+          /^m\d$/.test(x.key) ? `π/${v} · ${Math.round(180 / v)}°` : RATES.has(x.key) ? `${v.toFixed(3)} rad/s` : x.whole ? String(v) : v.toFixed(2);
+        for (const x of numbersInUse(family, params)) {
+          if (family.id === 'mirrorShape' && x.key === 'off') {
+            // One tick a mirror: the starting point sits off the ticked ones.
+            const n = params.mirrors ?? 4;
+            const boxes = Array.from({ length: n }, (_, i) => {
+              const c = tip(el('input'), `Ticked: the starting point sits off mirror ${i + 1}, so each corner joins its image in it`);
+              c.type = 'checkbox';
+              c.checked = ((params.off >> i) & 1) === 1;
+              return c;
+            });
+            for (const c of boxes)
+              c.onchange = () => {
+                const mask = boxes.reduce((m, box, i) => m + (box.checked ? 1 << i : 0), 0);
+                if (!mask || !apply({ ...params, off: mask })) c.checked = !c.checked;
+                if (!mask) toast('The starting point must sit off at least one mirror.', 'error');
+              };
+            row(rowName(x.label, x.what), ...boxes.map((c, i) => boxed(c, String(i + 1))));
+            continue;
+          }
+          if (x.whole) {
+            const pick = tip(el('select'), x.what);
+            for (let v = x.min; v <= x.max; v += x.step) pick.append(new Option(words(x, v), String(v)));
+            pick.value = String(params[x.key] ?? x.base);
+            pick.onchange = () => {
+              const next = { ...params, [x.key]: Number(pick.value) };
+              // Fewer mirrors: the point can only sit off mirrors that are still there.
+              if (x.key === 'mirrors') next.off = (next.off & ((1 << next.mirrors) - 1)) || 1;
+              if (!apply(next)) pick.value = String(params[x.key]);
+            };
+            row(rowName(x.label, x.what), pick);
+            continue;
+          }
+          const input = tip(el('input'), `${x.what}. Applied when you let go.`);
+          input.type = 'range';
+          Object.assign(input, { min: String(x.min), max: String(x.max), step: String(x.step), value: String(params[x.key] ?? x.base) });
+          const show = tip(el('span', 'v'), input.dataset.tip ?? '');
+          show.textContent = words(x, Number(input.value));
+          input.addEventListener('input', () => (show.textContent = words(x, Number(input.value))));
+          input.addEventListener('change', () => {
+            const v = Number((Math.round(Number(input.value) / x.step) * x.step).toFixed(6));
+            if (!apply({ ...params, [x.key]: v })) {
+              input.value = String(params[x.key]);
+              show.textContent = words(x, params[x.key]);
+            }
+          });
+          row(rowName(x.label, input.dataset.tip ?? ''), input, show);
+        }
+        row(tip(el('span', 'lab-note', ruleLabel(family.id, params)), 'What this rule makes with these numbers. Show hidden truth (View) shows what perfect instruments read from it.'));
+      }
+
       // ---- its size: weight = mass scale × size³ × the energy of its motion, so a factor on weight
       // is a cube root on size (its apparent size follows, as the game keeps the two together)
       section('shape', 'Size and motion', 'Its size and its motion’s rates, which its weight follows (weight = mass scale × size³ × the energy of its motion)');
@@ -286,7 +361,7 @@ export class SelectedPanel {
               : b.params?.omega1 !== undefined
                 ? 'Both spin rates doubled, it weighs four times as much: weight follows the energy of its motion.'
                 : '';
-      if (kindNote) row(el('span', 'lab-note', kindNote));
+      if (kindNote && rateRows.length) row(el('span', 'lab-note', kindNote));
       const refreshRates = (a: LabBody) => rateRows.forEach((f) => f(a));
       const sizeLine = (a: LabBody, factor: number) => {
         const size = (a.size ?? a.radius) * Math.cbrt(factor / (factorOf(a) ?? factor));

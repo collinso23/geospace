@@ -82,7 +82,7 @@ The command log, together with the seed, is the save.
 world (`edit`: add, remove, set a position or a velocity, put a sighting on a circular orbit about
 what it orbits (`orbit`, worked out from the world as the edit applies), set a sighting's clock, resize, set
 its motion's rates within the lab's reach (`src/sim/labRates.ts`), turn it into another catalogue
-object (`kind`), clear;
+object (`kind`), make it a body of a rule family with given numbers (`rule`, `src/sim/ruleFamilies.ts`), clear;
 the clock runs on; a body that isn't there or a number that isn't one is refused), give the world as
 it stands as a scenario (`{ kind: 'labScenario', purpose, scenario }`, for Undo and Save as), or
 forget what was learned about a sighting changed in itself (`{ kind: 'labForget', anomalyId }`,

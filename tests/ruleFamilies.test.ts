@@ -1,7 +1,10 @@
 // The force lab's rule families: a rule and a few numbers, and whatever shape the rule makes.
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Scenario } from '../src/shared/lab';
+import type { LabOp, Scenario } from '../src/shared/lab';
+import type { ServerMessage } from '../src/shared/protocol';
 import { createModel } from '../src/sim/anomalies/create';
 import { mirrorNormals, wythoff } from '../src/sim/anomalies/mirrors';
 import { RegularPolytope } from '../src/sim/anomalies/polytope24';
@@ -9,6 +12,7 @@ import type { CoupledRhythms } from '../src/sim/anomalies/rhythms';
 import type { SettlingPoints } from '../src/sim/anomalies/settle';
 import type { AnomalyDef } from '../src/sim/anomalies/spec';
 import { labTruth } from '../src/sim/labTruth';
+import { runLabOp } from '../src/sim/labView';
 import { ruleDefaults, ruleLabel, ruleProblem } from '../src/sim/ruleFamilies';
 import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
@@ -237,5 +241,45 @@ describe('rule families: settling points (the Thomson problem)', () => {
       b.step();
     }
     expect(state(b)).toEqual(state(a));
+  });
+});
+
+describe('rule families in the lab: the rule edit', () => {
+  /** The `rules` scenario behind the lab's own message path, as the dev server runs it. */
+  const lab = () => {
+    const s = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lab/scenarios/rules.json'), 'utf8')) as Scenario;
+    let world = new World(scenarioSector(s));
+    world.step();
+    const sent: ServerMessage[] = [];
+    const host = { world: () => world, setWorld: (w: World) => (world = w), send: (m: ServerMessage) => void sent.push(m), restart: () => {}, snapshot: () => {} };
+    return { get world() { return world; }, sent, op: (op: LabOp) => runLabOp(op, host) };
+  };
+  const refusals = (sent: ServerMessage[]) => sent.flatMap((m) => (m.kind === 'commandResult' && !m.ok ? [m.error] : []));
+
+  it('new numbers rebuild it in place: the same place, name and size, the new shape', () => {
+    const l = lab();
+    const before = l.world.anomaly('an-mirrors')!;
+    const { pos, designation, radius } = { pos: before.pos, designation: before.designation, radius: before.def.radius };
+    l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-mirrors', generator: 'mirrorShape', params: { ...ruleDefaults('mirrorShape'), off: 8 } } });
+    const after = l.world.anomaly('an-mirrors')!;
+    expect(refusals(l.sent)).toEqual([]);
+    expect([after.pos, after.designation, after.def.radius]).toEqual([pos, designation, radius]);
+    expect((after.model.structure() as { vertices: unknown[] }).vertices).toHaveLength(8); // now a 16-cell
+  });
+
+  it('numbers a family can’t use are refused, and the body is left as it was', () => {
+    const l = lab();
+    l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-mirrors', generator: 'mirrorShape', params: { ...ruleDefaults('mirrorShape'), m3: 6, m2: 3, m1: 3 } } });
+    expect(refusals(l.sent).join(' ')).toMatch(/lab: these mirrors make no finite shape/);
+    expect((l.world.anomaly('an-mirrors')!.model.structure() as { vertices: unknown[] }).vertices).toHaveLength(16);
+  });
+
+  it('a catalogue sighting can become a family’s body, and a family’s body a catalogue object', () => {
+    const l = lab();
+    l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-ring', generator: 'coupledRhythms', params: ruleDefaults('coupledRhythms') } });
+    expect(l.world.anomaly('an-ring')!.def.generator).toBe('coupledRhythms');
+    l.op({ type: 'edit', edit: { kind: 'kind', id: 'an-ring', entry: 0 } });
+    expect(l.world.anomaly('an-ring')!.def.generator).toBe('polytope24');
+    expect(refusals(l.sent)).toEqual([]);
   });
 });

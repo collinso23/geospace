@@ -4,7 +4,9 @@ import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../share
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, type Body, type Laws } from './physics';
 import { circularOrbit, orbitCentre } from './labOrbit';
+import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
+import { familyOf, ruleProblem } from './ruleFamilies';
 import { labTruth } from './labTruth';
 import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
 import { UNIT_STATS } from './units';
@@ -133,6 +135,10 @@ function applyEdit(w: World, e: LabEdit): string | null {
         if (taken.has(b.id)) return `${b.id} is already in this world`;
         taken.add(b.id);
       }
+      for (const a of e.sightings ?? []) {
+        const problem = familyOf(a.generator) ? ruleProblem(a.generator, a.params) : null;
+        if (problem) return `${a.id}: ${problem}`;
+      }
       for (const a of e.sightings ?? []) w.labAddSighting(sightingDef(a));
       for (const u of e.ships ?? []) w.labAddShip(shipDef(u));
       return null;
@@ -186,6 +192,14 @@ function applyEdit(w: World, e: LabEdit): string | null {
       if (!an || an.faded) return `${e.id} is not a sighting in this world`;
       if (!entry) return `there is no catalogue object ${e.entry}`;
       w.labChangeKind(e.id, entry.generator, entry.params);
+      return null;
+    }
+    case 'rule': {
+      const an = w.anomaly(e.id);
+      if (!an || an.faded) return `${e.id} is not a sighting in this world`;
+      const problem = ruleProblem(e.generator, e.params);
+      if (problem) return problem;
+      w.labChangeKind(e.id, e.generator as AnomalyDef['generator'], e.params);
       return null;
     }
     case 'clear':

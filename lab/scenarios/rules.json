@@ -1,0 +1,19 @@
+{
+  "name": "rules",
+  "note": "Four rule families, one body each, with gravity off so nothing drifts. Select one and open Selected › Rule; turn on Show hidden truth (View) to see what perfect instruments read as you change its numbers. Mirrors (left): a tesseract; tick mirror 4 instead of 1 and it becomes a 16-cell, or try angles 3·3·5 for the 600-cell. Rhythms: two rates 0.1 apart, coupled at 0.08, so they never fall in step; take the coupling past 0.1 and they lock into one loop, and the scan hears 2 directions instead of 4. Ring: five cells driven at 1.2, a travelling wave; drive below about 0.9 and it comes to rest, at 8 it is chaos. Settling points (right): 12 points find an icosahedron in about a minute; try 8 (a square antiprism, never a cube) or 4D.",
+  "laws": { "G": 0, "massScale": 0.15, "c": null },
+  "anomalies": [
+    { "id": "an-mirrors", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "m4": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [-330, 0, 0] },
+    { "id": "an-rhythms", "generator": "coupledRhythms", "params": { "rhythms": 2, "w1": 0.2, "w2": 0.3, "w3": 0.37, "w4": 0.45, "K": 0.08 }, "radius": 30, "pos": [-110, 0, 0] },
+    { "id": "an-ring", "generator": "ringFlow", "params": { "N": 5, "F": 1.2 }, "radius": 34, "pos": [110, 0, 0] },
+    { "id": "an-points", "generator": "settlingPoints", "params": { "points": 12, "dims": 3, "s": 1, "settle": 3, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [330, 0, 0] }
+  ],
+  "units": [],
+  "ticks": 600,
+  "expect": [
+    { "type": "stays", "body": "an-mirrors", "within": 0.001 },
+    { "type": "stays", "body": "an-rhythms", "within": 0.001 },
+    { "type": "stays", "body": "an-ring", "within": 0.001 },
+    { "type": "stays", "body": "an-points", "within": 0.001 }
+  ]
+}
