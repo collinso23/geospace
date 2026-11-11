@@ -1,6 +1,6 @@
 # Force lab: rule families — let the shapes emerge
 
-> **Status (2026-11-11):** approved, building. Saved as
+> **Status (2026-11-11):** built, no rules change (still v24). Saved as
 > `~/.claude/plans/lab-rule-families.md` and copied to `design/GAME_01_LAB_RULES_PLAN.md`; if the
 > two differ, the newer wins.
 
@@ -234,3 +234,46 @@ one with its default numbers.
 - van Kekem & Sterk (2018), *Physica D*, doi 10.1016/j.physd.2017.11.008: Lorenz-96's first change
   is a travelling wave.
 - Cohn & Kumar (2007), *J. AMS* 20, 99–148: the most even points on spheres.
+
+## Progress (2026-11-11)
+
+All parts built, each through the pre-commit hook (387 tests, golden unchanged at v24). Nothing
+pushed.
+
+| Part | Commit |
+|---|---|
+| 0. The recorded decisions and this plan | 952317a |
+| 1. The family registry, rigid shapes, and Mirrors | b3786b7 |
+| 2. Coupled rhythms | 04199b4 |
+| 3. Ring, and a body at rest | 82655ec |
+| 4. Settling points | b60a0d1 |
+| 5. The lab panels | b5f6a59 |
+| 6. The rule map | 4cd10cb |
+| Fix: a rule change forgets the sighting's hidden truth | a71a3aa |
+
+**Found along the way:**
+- **A body at rest needed no guards:** every instrument read a resting ring cleanly (no
+  directions, no NaN, and no rule fits). `Lorenz96` got only a floor on its scale.
+- **The settling rate's default is 3, not 1:** at 1 some starts took 10 minutes to settle; at 3 all
+  settle within about 3 minutes, and stay stable.
+- **The square antiprism's two kinds of edge settle at two lengths** (1.171 and 1.288), so 8 edges
+  count as equal, not 16; the test checks the two lengths.
+- **Two rhythms lock exactly where the maths says** (coupling = the difference in their rates),
+  both in the tests and in the rule map.
+- **The game's classification names only 4D regular shapes,** so 3D and 5D shapes fit no rule and
+  non-regular 4D shapes stay provisional: the main thing to change before families reach the game.
+- **Found in the browser:** after a rule change, Show hidden truth kept the old readings; a rule
+  edit now sends `labForget` (a71a3aa).
+
+**Checked in the browser** (`game-test`, a tab of my own, closed afterwards; the server stopped; no
+console or server errors):
+- the `rules` scenario loads; each family's body shows its Rule section;
+- Mirrors: ticking mirror 4 and unticking 1 turned the tesseract into 64 corners, then a 16-cell,
+  and the hidden truth's perfect readings named it ("Regular 4-polytope · 16-cell");
+- Rhythms: coupling 0.08 read 4 directions (quasi-periodic flow); 0.2 read 2 (periodic orbit);
+- Ring: drive 1.2 a loop in 4 directions, 0.5 at rest (fits no rule), 8 chaos in 5; Undo put the
+  drive back to 0.5;
+- Settling points: 12 points read 12 corners and 30 edges.
+
+**Not checked in the browser:** Save as with Load (the tests cover it tick for tick for settling
+points; Save as would have written a file into `lab/scenarios/`).

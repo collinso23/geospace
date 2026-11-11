@@ -90,13 +90,16 @@ emergent rules of anomalies before more game work.
 **v24 played** (2026-11-11): no comments.
 
 **Emergent rules, a new direction (2026-11-11):** the operator wants no predefined shapes: anomalies
-come from sets of rules, and players meet whatever the rules make. **Lab first:** four rule families
-(mirrors, coupled rhythms, a ring, settling points) in the force lab, no change to the game; planned
-in [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md).
+come from sets of rules, and players meet whatever the rules make. **Lab first: built** (2026-11-11,
+no rules change, b3786b7 to a71a3aa): four rule families (mirrors, coupled rhythms, a ring, settling
+points) in the force lab, a Rule section to change their numbers, the `rules` scenario and
+`npm run rulemap`. See *Emergent rules: rule families* and
+[GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md) › *Progress*.
 
-**Next:** build the rule families in the lab; the gravity-at-scale design continues (per-body steps
-first, when the operator asks for its plan); readings that go stale (under *Open*) wait for the
-emergent ruleset.
+**Next:** the operator explores the rule families in the lab (the `rules` scenario, the rule maps)
+and decides how the game's catalogue moves to families (questions in *Emergent rules: rule
+families*); the gravity-at-scale design continues (per-body steps first, when the operator asks for
+its plan); readings that go stale (under *Open*) wait for the emergent ruleset.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -166,8 +169,9 @@ emergent ruleset.
     [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md): 343464c, 5dd51ff.
 17. **Gravity at scale** (design first, then build it for real): see *Gravity at scale and the
     long-form world*. It includes the fast-pass energy fix.
-18. **Lab: rule families** (2026-11-11, no rules change), planned in
-    [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md): shapes that emerge from rules.
+18. ~~**Lab: rule families**~~ (2026-11-11, no rules change), planned in
+    [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md). Done: b3786b7, 04199b4, 82655ec, b60a0d1,
+    b5f6a59, 4cd10cb, a71a3aa.
 19. **End-of-Part-2 playtest.** Tabled (2026-11-08).
 20. **Honest-AI playtest.** Tabled (2026-11-08). Claude plays a fresh world through
    `window.geometrica` only, then compares with how a human plays. The sim MCP server (see
@@ -177,7 +181,7 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md), from `lab-rule-families.md`: rule
+- Done: [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md), from `lab-rule-families.md`: rule
   families in the force lab (mirrors, coupled rhythms, a ring, settling points) and the rule map.
 - Done: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
   no manual aiming or Capture, and reading ages.
@@ -208,8 +212,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through reading ages (5dd51ff); no manual aiming (343464c, v24) is
-  the last rules change. Nothing pushed.
+- **Game repo:** committed through the lab's rule families (a71a3aa); no manual aiming (343464c,
+  v24) is the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
@@ -670,6 +674,48 @@ real.** Nothing is built yet.
   like across engines (the sim uses them), so a save could replay differently in another browser,
   and in a chaotic world a last-digit difference grows into a different world. The sim will need
   its own maths functions once saves or worlds move between machines.
+
+## Emergent rules: rule families (2026-11-11)
+
+**The operator's vision:** no predefined shapes. Anomalies come from sets of rules, and what a
+player meets is whatever the rules make: "What ruleset makes a tesseract, torus, chaotic flow,
+Lorenz-96? … derive their rules and see what they create." Players would bring readings to
+Geometricans for appraisal, each interpreting through the rules that made it.
+
+**Lab first, built** (no rules change; see [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md)):
+today's objects are already rules, but each fixed to one outcome. Four families, each real
+mathematics, where a few numbers decide what appears (details in `lab/README.md` › *Rule families*):
+
+| Family | The rule | What it made |
+|---|---|---|
+| Mirrors | Wythoff's construction: one point reflected in a chain of mirrors (Coxeter). | Every regular 4D shape and many that aren't (64 corners from the tesseract's mirrors off both ends); angles that tile space are refused. |
+| Coupled rhythms | Kuramoto: rhythms nudging each other. | Two rhythms 0.1 apart lock exactly at coupling 0.1, and the scan falls from 4 directions to 2; three step 6 → 4 → 2. |
+| Ring | Lorenz-96 at any drive F. | Five cells: rest below 0.9, loops in 4 then 5 directions, chaos from 8 with a window of order near 9. |
+| Settling points | Thomson: points on a sphere pushing apart. | Tetrahedron, octahedron, icosahedron, the 5-cell and the 16-cell, unchosen; 5 points a bipyramid, 8 a square antiprism, never a cube. |
+
+**Found:**
+- **The classification already judges behaviour,** so the flows are named from what they do
+  (periodic orbit, quasi-periodic flow, chaotic attractor, by the dimensions they span).
+- **It names only 4D regular shapes:** every 3D or 5D shape, a cube included, fits no rule; a 4D
+  shape that isn't regular stays provisional. Before families can reach the game, the rules must
+  generalise (shapes in any dimension, regular or not).
+- **Honest limits show:** the 600-cell stays provisional even read perfectly (its shadows are too
+  crowded), and a ring at rest fits no rule (no directions, almost no weight).
+- **A Lorenz-96-style drive makes weight appear from nowhere** (already noted under *Gravity at
+  scale*); rules between anomalies could close that energy book.
+- **Fixed while checking in the browser:** a rule change left the old hidden truth showing.
+
+**Questions for the operator, before the game's catalogue moves to families:**
+1. Which families feel right, and which numbers should a sector draw from (ranges, or the whole
+   reach)?
+2. Names only when an outcome truly has one ("a 24-cell"), plain description otherwise?
+3. The reveal shows the rule and its numbers, as it already shows Lorenz-96's equation?
+4. "The same object" (logbook auto-linking) as the same family and numbers?
+5. Geometricans' appraisals shaped by the family that made each (a mirror-born one reads symmetry,
+   a rhythm-born one hears locking): which rules made the Geometricans is universe material, for the
+   idea home's `GAME_01_UNIVERSE_TIES.md` and canon, not this repo.
+6. Recommended: gravity stays an unbreakable law of our space; anomalies are free inside, and
+   affect each other only through weight, tides and contact in their shared hidden space.
 
 ## Open — must be decided together
 

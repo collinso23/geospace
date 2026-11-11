@@ -61,7 +61,7 @@ fields of pull shown. Then:
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
 - **Add:**
-  - **Place…:** any catalogue object or ship. Aim where it goes as you aim a 3D move (M): the
+  - **Place…:** any catalogue object, any rule family (see *Rule families*), or any ship. Aim where it goes as you aim a 3D move (M): the
     disc follows the cursor at the height the camera looks at. For height, hold Shift and move the
     mouse (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the
     selected anomaly's height. A left click drops it at rest (a left press and drag aims as you
@@ -122,7 +122,14 @@ says how many ("1 of 3"); **Remove** takes them all.
   different kinds in exactly the same setup; its weight follows the new kind's motion (weight =
   mass scale × size³ × the energy of its motion), and its dimension changes with it. What was
   learned about it is cleared (below). Lorenz-96 with N = 5 or N = 6, and a torus with or without
-  its faint direction, are different objects here.
+  its faint direction, are different objects here. The menu also lists the rule families: picking
+  one makes it that family's body at its default numbers.
+- **Rule** (a rule family's body): one control for each of its numbers, a chooser for whole numbers
+  (mirrors' angles show as π/m and degrees), a slider for the rest, and a tick per mirror for which
+  mirrors the starting point sits off. Each applies when you let go and is one Undo step; numbers
+  the family can't use are refused with the reason. The line below says what the rule makes with
+  these numbers. With Show hidden truth on, the Anomaly panel shows what perfect instruments read
+  from it, and what the game's rules make of that: the way to see what a rule creates.
 - **Truth:**
   - its mass (and, for an anomaly, against its kind at catalogue size) and radius;
   - its speed and the pull on it;
@@ -234,6 +241,41 @@ truth, so it exists only in the lab.
   design in the brainstorm. Until then, when testing a rule that trades energy, keep passes slow
   or allow for this.
 
+## Rule families
+
+Bodies made by a rule and a few numbers, so what appears is whatever the rule makes (the
+operator's direction, 2026-11-11: no predefined shapes). Each family is real mathematics. They
+exist only in the lab: the game's catalogue never draws one, so nothing here changes the game.
+Their weight follows the energy of their motion, like every anomaly.
+
+- **Mirrors** (`mirrorShape`): reflect one point in a chain of mirrors through the centre; every
+  reflection of a reflection is a corner (Wythoff's construction). Numbers: how many mirrors (3 to
+  5, the shape's dimensions), the angle between each pair of neighbours (π/2 to π/6), which mirrors
+  the point sits off, and two spin rates. Try 4·3·3 off mirror 1 (a tesseract), then off mirror 4
+  (a 16-cell), off both (64 corners), or 3·3·5 (the 600-cell). Angles whose images tile space
+  forever (3·3·6, 4·4) make no finite shape and are refused; so are shapes past 600 corners.
+- **Coupled rhythms** (`coupledRhythms`): 2 to 4 rhythms, each nudged toward the others (the
+  Kuramoto model). Each turns in a plane of its own. Weakly coupled, the path winds round a torus
+  and never repeats; coupled harder than their difference, they lock into one loop and the scan
+  hears 2 directions instead of 4. Two rhythms at 0.2 and 0.3 lock exactly when the coupling
+  reaches 0.1. Of three, the closest two lock first (6 directions, then 4, then 2).
+- **Ring** (`ringFlow`): a ring of 4 to 8 cells driven by F (the Lorenz-96 rule at any drive).
+  With 5 cells: at rest below F 0.9 (no directions, almost no weight, no rule fits it); a loop in 4
+  directions from about 1, in 5 from about 4.5; chaos from about 8, with a window of order near 9.
+- **Settling points** (`settlingPoints`): 4 to 32 points on a sphere in 3 to 5 dimensions push
+  each other apart (1/rˢ) and slide until the pushing balances (the Thomson problem); the shape
+  settles in front of you, in a minute or two. In 3D, 4 points become a tetrahedron, 6 an
+  octahedron, 12 an icosahedron, while 5 make a bipyramid and 8 a square antiprism, never a cube.
+  In 4D, 5 make the 5-cell and 8 the 16-cell. Fewer points than dimensions make a smaller shape
+  (4 points in 5D span 3 directions). With many points it can stop in an arrangement that isn't
+  the best one: a real property of the rule.
+
+**What the game's rules make of them (so far):** they name only the 4D regular shapes, so every
+3D or 5D shape, a cube included, fits no rule yet, and a 4D shape that isn't regular stays
+provisional. Some shapes stay provisional even read perfectly: the 600-cell's shadows are too
+crowded to read cleanly. The flows are named (periodic orbit, quasi-periodic flow, chaotic
+attractor) by the dimensions they span. See *Rule maps* below.
+
 ## The scenarios
 
 | Scenario | What it shows | Tested |
@@ -259,6 +301,7 @@ truth, so it exists only in the lab.
 | `tilted-orbit` | The two-body orbit stood on its edge, over the top and back under. | period within 2% of Kepler's third law; its plane stays upright within 1° |
 | `scatter` | Twelve random objects (seed `scatter-1`, ×0.5 to ×4) through the whole sector, at rest, under the sector's own laws: they slowly fall together, the heavy flows pulling hardest. Best at 16× or 32×. | runs clean |
 | `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |
+| `rules` | One body of each rule family, gravity off so nothing drifts: a mirror tesseract, two rhythms just too loosely coupled to lock (0.08), a ring driven at 1.2 (a loop), and 12 settling points. The scenario's note says what to try with each. | none moves |
 | `moon` | A heavy 24-cell, a small 5-cell circling it at 1,200, and a tiny 5-cell circling that at 16. The big one pulls on the tiny one about 1.7× harder than its neighbour does, yet it stays with its neighbour, inside its sphere of influence, as the Moon stays with Earth. Select the tiny one: its orbit line is about its neighbour. | the neighbour turns 85°+ about the big one; the tiny one ends within 38 of it (its neighbour's Hill sphere) |
 
 ## Scenarios are tests
@@ -311,6 +354,17 @@ Per run it measures:
 
 Per mass scale it checks every object a world can hold, all nine kinds as they vary, against
 each ship's engines at its working station, and against climbing out from inside.
+
+## Rule maps: what a family makes
+
+`npm run rulemap -- <family>` (`ring`, `rhythms`, `mirrors`, `points` or `all`) steps through a
+rule family's numbers, places each set alone in a lab world (letting rhythms lock and points
+settle first), and records what perfect instruments read: the directions heard, the shadow
+(corners and edges, or a path that repeats or never does), the motion (chaotic or regular, λ,
+rigid or flowing) and the weight, with what the game's rules make of it. It writes
+`lab/rulemaps/<family>.json`, `.csv` and `.html`; open the table on the dev server at
+`http://localhost:5173/lab/rulemaps/<family>.html`. Rows are marked confirmed, provisional, or
+grey when no rule fits. The steps for each family are in `sweep()` in `scripts/rulemap.ts`.
 
 ## The probe: one world, body by body
 
