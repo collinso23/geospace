@@ -87,9 +87,16 @@ emergent rules of anomalies before more game work.
 - The End-of-Part-2 and Honest-AI playtests are tabled. *AI players, hand-off and co-op* stay
   parked. Lifetimes are unchanged.
 
-**Next:** the operator plays v24 on a fresh world; the gravity-at-scale design discussion; the
-emergent ruleset (with readings that go stale, under *Open*) when the operator is ready to
-discuss it.
+**v24 played** (2026-11-11): no comments.
+
+**Emergent rules, a new direction (2026-11-11):** the operator wants no predefined shapes: anomalies
+come from sets of rules, and players meet whatever the rules make. **Lab first:** four rule families
+(mirrors, coupled rhythms, a ring, settling points) in the force lab, no change to the game; planned
+in [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md).
+
+**Next:** build the rule families in the lab; the gravity-at-scale design continues (per-body steps
+first, when the operator asks for its plan); readings that go stale (under *Open*) wait for the
+emergent ruleset.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -159,8 +166,10 @@ discuss it.
     [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md): 343464c, 5dd51ff.
 17. **Gravity at scale** (design first, then build it for real): see *Gravity at scale and the
     long-form world*. It includes the fast-pass energy fix.
-18. **End-of-Part-2 playtest.** Tabled (2026-11-08).
-19. **Honest-AI playtest.** Tabled (2026-11-08). Claude plays a fresh world through
+18. **Lab: rule families** (2026-11-11, no rules change), planned in
+    [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md): shapes that emerge from rules.
+19. **End-of-Part-2 playtest.** Tabled (2026-11-08).
+20. **Honest-AI playtest.** Tabled (2026-11-08). Claude plays a fresh world through
    `window.geometrica` only, then compares with how a human plays. The sim MCP server (see
    *Development tooling*) is built here.
 
@@ -168,6 +177,8 @@ After that: the future items (economy and upgrades as logistics only, a plate ov
 *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md), from `lab-rule-families.md`: rule
+  families in the force lab (mirrors, coupled rhythms, a ring, settling points) and the rule map.
 - Done: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
   no manual aiming or Capture, and reading ages.
 - Done: [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md), from
@@ -610,6 +621,8 @@ real.** Nothing is built yet.
 | A player's section | **Tied to the render distance of the objects they control** (operator). |
 | Game 01 or later | **Build it for real in game 01;** it can be repurposed, improved or expanded later (operator). |
 | Until it is built | The fast-pass error is noted in `lab/README.md` › *Known limits*, so the emergent-rules work knows it is there. |
+| Far chunks as summaries (2026-11-11) | **Agreed in principle:** a fixed grid of chunks grouped into larger cells (an octree), each with its total mass, centre and shape term; cells pull each other as wholes, equal and opposite (Dehnen 2002, so momentum is conserved). Ship-on-ship pulls: Claude first suggested skipping them, then recommended keeping them (today's game has them, and big player builds need them); to confirm. |
+| Detail by distance (2026-11-11) | **Agreed:** full detail round the players (the render distance of what they control), coarser steps elsewhere, never frozen. |
 
 **Concerns to design for** (raised by Claude, acknowledged by the operator):
 1. **Every body pulling every body can't scale.** Real methods with a small, stated error:
