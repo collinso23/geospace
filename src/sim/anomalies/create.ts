@@ -5,6 +5,7 @@ import { familyOf, mirrorChain, rhythmRates, ruleLabel } from '../ruleFamilies';
 import { wythoff } from './mirrors';
 import { RegularPolytope, RigidShape, polytopeReveal, type PolytopeKind } from './polytope24';
 import { CoupledRhythms } from './rhythms';
+import { SettlingPoints } from './settle';
 import type { AnomalyDef, AnomalyModel, GeneratorId, GeneratorReveal } from './spec';
 
 const POLYTOPE: Partial<Record<GeneratorId, PolytopeKind>> = {
@@ -57,6 +58,9 @@ function buildModel(def: AnomalyDef): AnomalyModel {
       if ('problem' in shape) throw new Error(`mirrors ${angles.join('·')} make no shape (${shape.problem})`);
       return new RigidShape(shape.corners, p.omega1 ?? 0.27, p.omega2 ?? 0.19, 0, 0, shape.edges);
     }
+    case 'settlingPoints':
+      // Where each point starts, seeded by the sighting: the same id always settles the same way.
+      return new SettlingPoints(p.points ?? 12, p.dims ?? 3, p.s ?? 1, p.settle ?? 1, p.omega1 ?? 0.27, p.omega2 ?? 0.19, forkRng(def.id, 'settle-start'));
     case 'ringFlow':
       // The Lorenz-96 rule at any drive, from rest to chaos.
       return new Lorenz96(p.N ?? 5, p.F ?? 8, 0.5);

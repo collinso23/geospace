@@ -4,7 +4,7 @@ import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
 // appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
 // the host, which refuses numbers a family can't use. The game's own catalogue never draws one.
 
-export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow';
+export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'settlingPoints';
 
 /** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
 export interface RuleNumber {
@@ -97,6 +97,20 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
       { key: 'F', label: 'drive F', what: 'How hard every cell is driven. Weak: it comes to rest. A little stronger: a travelling wave, a loop. Strong (about 8): chaos', whole: false, min: 0, max: 16, step: 0.05, base: 8 },
     ],
   },
+  {
+    id: 'settlingPoints',
+    label: 'Settling points',
+    what: 'Points on a sphere push each other apart and slide until the pushing balances (the Thomson problem). The shape is not chosen: it settles in front of you, and some counts settle into no regular shape at all.',
+    rule: 'P points on a sphere in d dimensions, each pair pushing apart with 1/rˢ, sliding along the sphere until the pushes balance (the Thomson problem); the settled shape turns rigidly',
+    radius: 24,
+    numbers: [
+      { key: 'points', label: 'points P', what: 'How many points (4 to 32)', whole: true, min: 4, max: 32, step: 1, base: 12 },
+      { key: 'dims', label: 'dimensions d', what: 'The sphere’s dimensions (3 to 5)', whole: true, min: 3, max: 5, step: 1, base: 3 },
+      { key: 's', label: 'push s', what: 'How sharply the push falls with distance, 1/rˢ: 1 is electric charges; higher pushes mostly the nearest', whole: false, min: 0.5, max: 4, step: 0.1, base: 1 },
+      { key: 'settle', label: 'settling rate', what: 'How fast the points slide toward balance (it changes how long settling takes, not where they settle)', whole: false, min: 0.05, max: 3, step: 0.05, base: 3 },
+      ...SPIN,
+    ],
+  },
 ];
 
 /** The family a generator belongs to, or null for the game's own catalogue objects. */
@@ -180,6 +194,7 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
     const name = REGULAR[`${off.length}:${r.corners.length}:${r.edges.length}`];
     return `${head}: ${name ? `a ${name}` : `${r.corners.length} corners, ${r.edges.length} edges`}`;
   }
+  if (f.id === 'settlingPoints') return `${params.points ?? 12} points settling on a sphere in ${params.dims ?? 3}D, push 1/r^${params.s ?? 1}`;
   if (f.id === 'ringFlow') return `ring of ${params.N ?? 5} cells, drive F ${params.F ?? 8}`;
   if (f.id === 'coupledRhythms') {
     const rates = rhythmRates(params);

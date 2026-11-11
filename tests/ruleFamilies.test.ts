@@ -6,10 +6,11 @@ import { createModel } from '../src/sim/anomalies/create';
 import { mirrorNormals, wythoff } from '../src/sim/anomalies/mirrors';
 import { RegularPolytope } from '../src/sim/anomalies/polytope24';
 import type { CoupledRhythms } from '../src/sim/anomalies/rhythms';
+import type { SettlingPoints } from '../src/sim/anomalies/settle';
 import type { AnomalyDef } from '../src/sim/anomalies/spec';
 import { labTruth } from '../src/sim/labTruth';
 import { ruleDefaults, ruleLabel, ruleProblem } from '../src/sim/ruleFamilies';
-import { scenarioSector } from '../src/sim/scenario';
+import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
 /** A body of one family alone in a lab world, run one tick, so `labTruth` can read it. */
@@ -181,5 +182,60 @@ describe('rule families: a ring (the Lorenz-96 rule at any drive)', () => {
     };
     walk(read(0), 'truth');
     expect(bad).toEqual([]);
+  });
+});
+
+describe('rule families: settling points (the Thomson problem)', () => {
+  /** Points of a sphere left to settle for `seconds`: how many edges join its closest pairs. */
+  const settled = (dims: number, points: number, seconds: number) => {
+    const m = createModel(def('settlingPoints', { ...ruleDefaults('settlingPoints'), dims, points })) as SettlingPoints;
+    for (let t = 0; t < seconds * 10; t++) m.advance(0.1);
+    return { corners: (m.structure() as { vertices: number[][] }).vertices.length, edges: (m.structure() as { edges: unknown[] }).edges.length, model: m };
+  };
+
+  it.each([
+    [3, 4, 60, 6, 'a tetrahedron'],
+    [3, 6, 120, 12, 'an octahedron'],
+    [3, 12, 180, 30, 'an icosahedron'],
+    [4, 5, 120, 10, 'the 5-cell'],
+    [4, 8, 180, 24, 'the 16-cell'],
+  ] as const)('%iD, %i points, after %i s: %i equal edges (%s)', (dims, points, seconds, edges, _name) => {
+    expect(settled(dims, points, seconds).edges).toBe(edges);
+  });
+
+  it('some counts settle into no regular shape: 5 points make a bipyramid, 8 a square antiprism, never a cube', () => {
+    expect(settled(3, 5, 180).edges).toBe(6); // its 6 pole-to-waist edges are the shortest; the waist is longer
+    // A square antiprism: its square sides (8) and slanting sides (8) settle at two lengths. A cube would have 12 equal edges.
+    const eight = settled(3, 8, 180);
+    expect(eight.edges).toBe(8);
+    const v = (eight.model.structure() as { vertices: number[][] }).vertices;
+    const d: number[] = [];
+    for (let a = 0; a < v.length; a++) for (let c = a + 1; c < v.length; c++) d.push(Math.hypot(...v[a].map((x, k) => x - v[c][k])));
+    d.sort((x, y) => x - y);
+    expect(d[7] / d[0]).toBeLessThan(1.001);
+    expect(d[15] / d[8]).toBeLessThan(1.001);
+    expect(d[8] / d[7]).toBeGreaterThan(1.05);
+  });
+
+  it('the same sighting always settles the same way', () => {
+    expect(settled(3, 12, 30).model.state()).toEqual(settled(3, 12, 30).model.state());
+  });
+
+  it('a lab world saved while it settles picks up exactly where it was', () => {
+    const s: Scenario = {
+      name: 'settling', laws: { G: 1, massScale: 0.15, c: null }, units: [],
+      anomalies: [{ id: 'an-s', generator: 'settlingPoints', params: ruleDefaults('settlingPoints'), radius: 24, pos: [0, 0, 0] }],
+    };
+    const a = new World(scenarioSector(s));
+    for (let t = 0; t < 200; t++) a.step();
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(scenarioFromWorld(a))) as Scenario));
+    b.labFindAll();
+    const state = (w: World) => w.anomalies.map((x) => ({ pos: x.pos, mass: x.mass, model: x.model.state() }));
+    expect(state(b)).toEqual(state(a));
+    for (let t = 0; t < 100; t++) {
+      a.step();
+      b.step();
+    }
+    expect(state(b)).toEqual(state(a));
   });
 });
