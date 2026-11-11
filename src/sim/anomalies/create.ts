@@ -1,8 +1,10 @@
 import { ORBIT_REVEAL, PeriodicOrbit, TORUS_REVEAL, TorusFlow } from './flows';
 import { LORENZ96_REVEAL, Lorenz96 } from './lorenz96';
-import { familyOf, mirrorChain, ruleLabel } from '../ruleFamilies';
+import { forkRng } from '../rng';
+import { familyOf, mirrorChain, rhythmRates, ruleLabel } from '../ruleFamilies';
 import { wythoff } from './mirrors';
 import { RegularPolytope, RigidShape, polytopeReveal, type PolytopeKind } from './polytope24';
+import { CoupledRhythms } from './rhythms';
 import type { AnomalyDef, AnomalyModel, GeneratorId, GeneratorReveal } from './spec';
 
 const POLYTOPE: Partial<Record<GeneratorId, PolytopeKind>> = {
@@ -54,6 +56,12 @@ function buildModel(def: AnomalyDef): AnomalyModel {
       const shape = wythoff(angles, off);
       if ('problem' in shape) throw new Error(`mirrors ${angles.join('·')} make no shape (${shape.problem})`);
       return new RigidShape(shape.corners, p.omega1 ?? 0.27, p.omega2 ?? 0.19, 0, 0, shape.edges);
+    }
+    case 'coupledRhythms': {
+      // Where each rhythm starts, seeded by the sighting, so it can be watched falling in step.
+      const rates = rhythmRates(p);
+      const rng = forkRng(def.id, 'rhythm-phases');
+      return new CoupledRhythms(rates, p.K ?? 0.05, rates.map(() => rng.range(0, 2 * Math.PI)));
     }
     default:
       throw new Error(`unknown generator ${def.generator}`);

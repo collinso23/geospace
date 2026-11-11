@@ -4,7 +4,7 @@ import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
 // appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
 // the host, which refuses numbers a family can't use. The game's own catalogue never draws one.
 
-export type FamilyId = 'mirrorShape';
+export type FamilyId = 'mirrorShape' | 'coupledRhythms';
 
 /** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
 export interface RuleNumber {
@@ -65,6 +65,27 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
       ...SPIN,
     ],
   },
+  {
+    id: 'coupledRhythms',
+    label: 'Coupled rhythms',
+    what: 'Several rhythms, each nudged toward the others (the Kuramoto model). Weakly coupled they never fall in step and wind round a torus; coupled harder than their difference they lock into one loop. Two rhythms lock exactly when the coupling reaches the difference in their rates.',
+    rule: 'dθᵢ/dt = ωᵢ + (K/k) Σⱼ sin(θⱼ − θᵢ): k rhythms, each nudged toward the others (the Kuramoto model); each turns in a plane of its own',
+    radius: 30,
+    numbers: [
+      { key: 'rhythms', label: 'rhythms', what: 'How many rhythms (2 to 4): each turns in a plane of its own, so twice as many dimensions', whole: true, min: 2, max: 4, step: 1, base: 2 },
+      ...[0.2, 0.3, 0.37, 0.45].map((base, i): RuleNumber => ({
+        key: `w${i + 1}`,
+        label: `rate ${i + 1}`,
+        what: `Rhythm ${i + 1}’s own rate when nothing nudges it, radians a second`,
+        whole: false,
+        min: 0.05,
+        max: 1,
+        step: 0.005,
+        base,
+      })),
+      { key: 'K', label: 'coupling K', what: 'How hard each rhythm is nudged toward the others, radians a second. Two rhythms lock once K reaches the difference in their rates', whole: false, min: 0, max: 1, step: 0.005, base: 0.05 },
+    ],
+  },
 ];
 
 /** The family a generator belongs to, or null for the game's own catalogue objects. */
@@ -83,6 +104,10 @@ export function numbersInUse(f: RuleFamily, params: Record<string, number>): Rul
     const n = params.mirrors ?? 4;
     return f.numbers.filter((x) => !/^m\d$/.test(x.key) || Number(x.key.slice(1)) < n);
   }
+  if (f.id === 'coupledRhythms') {
+    const k = params.rhythms ?? 2;
+    return f.numbers.filter((x) => !/^w\d$/.test(x.key) || Number(x.key.slice(1)) <= k);
+  }
   return f.numbers;
 }
 
@@ -92,6 +117,12 @@ export function mirrorChain(params: Record<string, number>): { angles: number[];
   const angles = [params.m1, params.m2, params.m3, params.m4].slice(0, n - 1).map((m, i) => m ?? (i === 0 ? 4 : 3));
   const off = Array.from({ length: n }, (_, i) => ((params.off ?? 1) >> i) % 2 === 1);
   return { angles, off };
+}
+
+/** A Coupled rhythms body's own rates (as many as it has rhythms). */
+export function rhythmRates(params: Record<string, number>): number[] {
+  const k = params.rhythms ?? 2;
+  return [params.w1, params.w2, params.w3, params.w4].slice(0, k).map((w, i) => w ?? [0.2, 0.3, 0.37, 0.45][i]);
 }
 
 /** Why a family can't use these numbers (out of reach, not whole, no shape), or null if it can. */
@@ -137,6 +168,10 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
     if ('problem' in r) return `${head}: no shape`;
     const name = REGULAR[`${off.length}:${r.corners.length}:${r.edges.length}`];
     return `${head}: ${name ? `a ${name}` : `${r.corners.length} corners, ${r.edges.length} edges`}`;
+  }
+  if (f.id === 'coupledRhythms') {
+    const rates = rhythmRates(params);
+    return `${rates.length} rhythms at ${rates.map((w) => String(Math.round(w * 1000) / 1000)).join(', ')} rad/s, coupling ${params.K ?? 0.05}`;
   }
   return f.label;
 }

@@ -5,6 +5,7 @@ import type { Scenario } from '../src/shared/lab';
 import { createModel } from '../src/sim/anomalies/create';
 import { mirrorNormals, wythoff } from '../src/sim/anomalies/mirrors';
 import { RegularPolytope } from '../src/sim/anomalies/polytope24';
+import type { CoupledRhythms } from '../src/sim/anomalies/rhythms';
 import type { AnomalyDef } from '../src/sim/anomalies/spec';
 import { labTruth } from '../src/sim/labTruth';
 import { ruleDefaults, ruleLabel, ruleProblem } from '../src/sim/ruleFamilies';
@@ -12,7 +13,7 @@ import { scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
 /** A body of one family alone in a lab world, run one tick, so `labTruth` can read it. */
-export function alone(generator: string, params: Record<string, number>, radius = 24): World {
+function alone(generator: string, params: Record<string, number>, radius = 24): World {
   const s: Scenario = { name: 'rule-alone', laws: { G: 1, massScale: 0.15, c: null }, anomalies: [{ id: 'an-r', generator, params, radius, pos: [0, 0, 0] }], units: [] };
   const w = new World(scenarioSector(s));
   w.step();
@@ -101,5 +102,48 @@ describe('rule families: mirrors (Wythoff’s construction)', () => {
     const truth = labTruth(w, 'an-r')!;
     expect(truth.evidence.structure?.reading).toMatchObject({ kind: 'discrete', vertexCount: 12, edgeCount: 30 });
     expect(truth.evidence.dimension?.value).toBe(3);
+  });
+});
+
+describe('rule families: coupled rhythms (the Kuramoto model)', () => {
+  /** How a pair's phase gap moves: over its last minute, and in all, after running `seconds`. */
+  const gap = (params: Record<string, number>, seconds: number, pair: [number, number] = [0, 1]) => {
+    const m = createModel(def('coupledRhythms', params)) as CoupledRhythms;
+    const g: number[] = [];
+    for (let t = 0; t < seconds * 10; t++) {
+      m.advance(0.1);
+      g.push(m.phases()[pair[1]] - m.phases()[pair[0]]);
+    }
+    const last = g.slice(-600);
+    return { lastMinute: Math.max(...last) - Math.min(...last), total: Math.abs(g[g.length - 1] - g[0]) };
+  };
+  const two = { rhythms: 2, w1: 0.2, w2: 0.3 };
+
+  it('two rhythms 0.1 apart lock once the coupling passes 0.1, and drift apart below it', () => {
+    expect(gap({ ...two, K: 0.12 }, 300).lastMinute).toBeLessThan(1e-6);
+    expect(gap({ ...two, K: 0.08 }, 300).total).toBeGreaterThan(4 * Math.PI);
+  });
+
+  it('read with perfect instruments: locked, one loop in 2 directions; free, a torus in 4 that never repeats', () => {
+    const locked = labTruth(alone('coupledRhythms', { ...two, K: 0.2 }, 30), 'an-r')!;
+    expect(locked.evidence.dimension?.value).toBe(2);
+    expect(locked.evidence.structure?.reading).toMatchObject({ kind: 'continuous', nonRepeating: false });
+    const free = labTruth(alone('coupledRhythms', { ...two, K: 0.05 }, 30), 'an-r')!;
+    expect(free.evidence.dimension?.value).toBe(4);
+    expect(free.evidence.structure?.reading).toMatchObject({ kind: 'continuous', nonRepeating: true });
+  });
+
+  it('of three rhythms, the two that are close lock while the third keeps its own: 4 directions, not 6', () => {
+    const three = { rhythms: 3, w1: 0.2, w2: 0.22, w3: 0.5, K: 0.1 };
+    expect(gap(three, 300, [0, 1]).lastMinute).toBeLessThan(0.2);
+    expect(gap(three, 300, [0, 2]).total).toBeGreaterThan(4 * Math.PI);
+    expect(labTruth(alone('coupledRhythms', three, 30), 'an-r')!.evidence.dimension?.value).toBe(4);
+    expect(labTruth(alone('coupledRhythms', { ...three, K: 0 }, 30), 'an-r')!.evidence.dimension?.value).toBe(6);
+  });
+
+  it('only the rates it has are checked, and each is in reach', () => {
+    expect(ruleProblem('coupledRhythms', { ...ruleDefaults('coupledRhythms'), w3: 9 })).toBeNull(); // two rhythms: no third
+    expect(ruleProblem('coupledRhythms', { ...ruleDefaults('coupledRhythms'), rhythms: 3, w3: 9 })).toMatch(/rate 3 reaches/);
+    expect(ruleLabel('coupledRhythms', { ...two, K: 0.12 })).toBe('2 rhythms at 0.2, 0.3 rad/s, coupling 0.12');
   });
 });
