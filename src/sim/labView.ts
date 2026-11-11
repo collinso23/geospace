@@ -76,7 +76,7 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       const refused = applyEdit(w, op.edit);
       if (refused) host.send({ kind: 'commandResult', ok: false, error: `lab: ${refused}` });
       // A sighting changed in itself is no longer what was measured: the client forgets its readings too.
-      else if (op.edit.kind === 'resize' || op.edit.kind === 'motion' || op.edit.kind === 'kind') host.send({ kind: 'labForget', anomalyId: op.edit.id });
+      else if (op.edit.kind === 'resize' || op.edit.kind === 'motion' || op.edit.kind === 'kind' || op.edit.kind === 'rule') host.send({ kind: 'labForget', anomalyId: op.edit.id });
       for (const m of w.drainOutbox()) host.send(m);
       host.snapshot();
       return;

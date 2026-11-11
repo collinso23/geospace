@@ -265,6 +265,8 @@ describe('rule families in the lab: the rule edit', () => {
     expect(refusals(l.sent)).toEqual([]);
     expect([after.pos, after.designation, after.def.radius]).toEqual([pos, designation, radius]);
     expect((after.model.structure() as { vertices: unknown[] }).vertices).toHaveLength(8); // now a 16-cell
+    // It is another object: the client is told to forget what it learned, and its hidden truth.
+    expect(l.sent).toContainEqual({ kind: 'labForget', anomalyId: 'an-mirrors' });
   });
 
   it('numbers a family can’t use are refused, and the body is left as it was', () => {
