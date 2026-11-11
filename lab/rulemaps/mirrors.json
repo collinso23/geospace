@@ -1,0 +1,5221 @@
+{
+ "family": "mirrorShape",
+ "label": "Mirrors",
+ "rule": "one point reflected in a chain of mirrors through the centre, each meeting the next at π/m and the rest at right angles; every image is a corner, and each corner joins its images in the mirrors the point sits off (Wythoff’s construction)",
+ "settleSeconds": 0,
+ "columns": [
+  "mirrors",
+  "m1",
+  "m2",
+  "m3",
+  "off"
+ ],
+ "rows": [
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 2: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 1+2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 1+3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 2+3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2, off 1+2+3: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 1+2: 6 corners, 9 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 53.99,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 1+3: 6 corners, 9 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 53.99,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 2+3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3, off 1+2+3: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 45.35,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 1+2: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 1+3: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 2+3: 8 corners, 8 edges",
+   "dimension": 2,
+   "shadow": "8 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4, off 1+2+3: 16 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "16 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 42.62,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 1+2: 10 corners, 15 edges",
+   "dimension": 3,
+   "shadow": "10 corners · 15 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 47.5,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 1+3: 10 corners, 15 edges",
+   "dimension": 3,
+   "shadow": "10 corners · 15 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 47.5,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 2+3: 10 corners, 10 edges",
+   "dimension": 2,
+   "shadow": "10 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5, off 1+2+3: a dodecahedron",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 41.09,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 1+2: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 45.35,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 1+3: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 45.35,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 2+3: 12 corners, 12 edges",
+   "dimension": 2,
+   "shadow": "12 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 2,
+    "m2": 6,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6, off 1+2+3: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 40.16,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 1: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 1+2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 1+3: 6 corners, 9 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 43.19,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 2+3: 6 corners, 9 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 43.19,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2, off 1+2+3: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 60.47,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 1: a tetrahedron",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 2: a octahedron",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 1+2: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 3: a tetrahedron",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 1+3: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 2+3: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3, off 1+2+3: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 1: a octahedron",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 2: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 1+2: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 3: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 1+3: 24 corners, 48 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 48 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 2+3: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4, off 1+2+3: 48 corners, 72 edges",
+   "dimension": 3,
+   "shadow": "48 corners · 72 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 1: a icosahedron",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 2: 30 corners, 60 edges",
+   "dimension": 3,
+   "shadow": "30 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 1+2: 60 corners, 90 edges",
+   "dimension": 3,
+   "shadow": "60 corners · 90 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 3: a dodecahedron",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 1+3: 60 corners, 120 edges",
+   "dimension": 3,
+   "shadow": "60 corners · 120 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 2+3: 60 corners, 90 edges",
+   "dimension": 3,
+   "shadow": "60 corners · 90 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 3,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5, off 1+2+3: 120 corners, 180 edges",
+   "dimension": 3,
+   "shadow": "120 corners · 180 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 1: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 1+2: 8 corners, 8 edges",
+   "dimension": 2,
+   "shadow": "8 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 1+3: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 2+3: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2, off 1+2+3: 16 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "16 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 65.93,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 1: a cube",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 2: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 1+2: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 3: a octahedron",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 1+3: 24 corners, 48 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 48 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 2+3: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3, off 1+2+3: 48 corners, 72 edges",
+   "dimension": 3,
+   "shadow": "48 corners · 72 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 1: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 1+2: 10 corners, 10 edges",
+   "dimension": 2,
+   "shadow": "10 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 1+3: 10 corners, 15 edges",
+   "dimension": 3,
+   "shadow": "10 corners · 15 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.17,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 2+3: 10 corners, 15 edges",
+   "dimension": 3,
+   "shadow": "10 corners · 15 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.17,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2, off 1+2+3: a dodecahedron",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 68.99,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 1: a dodecahedron",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 2: 30 corners, 60 edges",
+   "dimension": 3,
+   "shadow": "30 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 1+2: 60 corners, 90 edges",
+   "dimension": 3,
+   "shadow": "60 corners · 90 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 3: a icosahedron",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 1+3: 60 corners, 120 edges",
+   "dimension": 3,
+   "shadow": "60 corners · 120 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 2+3: 60 corners, 90 edges",
+   "dimension": 3,
+   "shadow": "60 corners · 90 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3, off 1+2+3: 120 corners, 180 edges",
+   "dimension": 3,
+   "shadow": "120 corners · 180 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 1: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 1+2: 12 corners, 12 edges",
+   "dimension": 2,
+   "shadow": "12 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 5,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 1+3: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 60.47,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 6,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 2+3: 12 corners, 18 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 60.47,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 3,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 7,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2, off 1+2+3: 24 corners, 36 edges",
+   "dimension": 3,
+   "shadow": "24 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 70.84,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·2, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·2, off 2: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·3, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·3, off 2: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·3, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·3, off 4: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·4, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·4, off 2: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·4, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·4, off 4: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·5, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·5, off 2: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·5, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·5, off 4: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·6, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·6, off 2: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·6, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·2·6, off 4: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·2, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·2, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·2, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·3, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·3, off 2: 4 corners, 6 edges",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·3, off 3: 6 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·3, off 4: 4 corners, 6 edges",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·4, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·4, off 2: 6 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·4, off 3: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·4, off 4: 8 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·5, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 5,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·5, off 2: 12 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 5,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·5, off 3: 30 corners, 60 edges",
+   "dimension": 3,
+   "shadow": "30 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 3,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·3·5, off 4: 20 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·2, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·2, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·2, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·3, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·3, off 2: 8 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·3, off 3: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·4·3, off 4: 6 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·2, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·2, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·2, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·3, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·3, off 2: 20 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·3, off 3: 30 corners, 60 edges",
+   "dimension": 3,
+   "shadow": "30 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 5,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·5·3, off 4: 12 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 50.15,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 6,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6·2, off 1: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 6,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6·2, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 6,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6·2, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 2,
+    "m2": 6,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 2·6·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·2, off 1: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·2, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·3, off 1: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·3, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·3, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·3, off 4: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·4, off 1: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·4, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·4, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·4, off 4: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·5, off 1: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·5, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·5, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·5, off 4: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·6, off 1: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·6, off 2: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·6, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·2·6, off 4: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·2, off 1: 4 corners, 6 edges",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·2, off 2: 6 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·2, off 3: 4 corners, 6 edges",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·3, off 1: a 5-cell",
+   "dimension": 4,
+   "shadow": "5 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 5-cell {3,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·3, off 2: 10 corners, 30 edges",
+   "dimension": 4,
+   "shadow": "10 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 10-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·3, off 3: 10 corners, 30 edges",
+   "dimension": 4,
+   "shadow": "10 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 10-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·3, off 4: a 5-cell",
+   "dimension": 4,
+   "shadow": "5 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 5-cell {3,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·4, off 1: a 16-cell",
+   "dimension": 4,
+   "shadow": "8 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 16-cell {3,3,4}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·4, off 2: a 24-cell",
+   "dimension": 4,
+   "shadow": "24 corners · 96 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·4, off 3: 32 corners, 96 edges",
+   "dimension": 4,
+   "shadow": "32 corners · 96 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 32-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·4, off 4: a tesseract",
+   "dimension": 4,
+   "shadow": "16 corners · 32 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · tesseract {4,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·5, off 1: a 600-cell",
+   "dimension": 4,
+   "shadow": "120 corners · 720 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 120-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 3,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·3·5, off 4: a 120-cell",
+   "dimension": 4,
+   "shadow": "600 corners · 1200 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 120-cell {5,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·2, off 1: 6 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·2, off 2: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·2, off 3: 8 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·3, off 1: a 24-cell",
+   "dimension": 4,
+   "shadow": "24 corners · 96 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·3, off 2: 96 corners, 288 edges",
+   "dimension": 4,
+   "shadow": "96 corners · 288 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 96-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·3, off 3: 96 corners, 288 edges",
+   "dimension": 4,
+   "shadow": "96 corners · 288 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 96-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 4,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·4·3, off 4: a 24-cell",
+   "dimension": 4,
+   "shadow": "24 corners · 96 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5·2, off 1: 12 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5·2, off 2: 30 corners, 60 edges",
+   "dimension": 3,
+   "shadow": "30 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5·2, off 3: 20 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 3,
+    "m2": 5,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 3·5·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·2, off 1: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·2, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·3, off 1: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·3, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·3, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·3, off 4: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·4, off 1: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·4, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·4, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·4, off 4: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·5, off 1: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·5, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·5, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·5, off 4: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·6, off 1: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·6, off 2: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·6, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·2·6, off 4: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·2, off 1: 8 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "8 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·2, off 2: 12 corners, 24 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·2, off 3: 6 corners, 12 edges",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·3, off 1: a tesseract",
+   "dimension": 4,
+   "shadow": "16 corners · 32 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · tesseract {4,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·3, off 2: 32 corners, 96 edges",
+   "dimension": 4,
+   "shadow": "32 corners · 96 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 32-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·3, off 3: a 24-cell",
+   "dimension": 4,
+   "shadow": "24 corners · 96 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 4,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 4·3·3, off 4: a 16-cell",
+   "dimension": 4,
+   "shadow": "8 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 16-cell {3,3,4}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·2, off 1: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·2, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·3, off 1: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·3, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·3, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·3, off 4: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·4, off 1: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·4, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·4, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·4, off 4: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·5, off 1: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·5, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·5, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·5, off 4: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·6, off 1: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·6, off 2: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·6, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·2·6, off 4: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3·2, off 1: 20 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "20 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3·2, off 2: 30 corners, 60 edges",
+   "dimension": 3,
+   "shadow": "30 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3·2, off 3: 12 corners, 30 edges",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 62.86,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 3,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3·3, off 1: a 120-cell",
+   "dimension": 4,
+   "shadow": "600 corners · 1200 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 600-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 5,
+    "m2": 3,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 5·3·3, off 4: a 600-cell",
+   "dimension": 4,
+   "shadow": "120 corners · 720 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 120-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·2, off 1: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·2, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·2, off 3: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 2,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·2, off 4: 2 corners, 1 edges",
+   "dimension": 1,
+   "shadow": "2 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·3, off 1: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·3, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·3, off 3: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 3,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·3, off 4: 3 corners, 3 edges",
+   "dimension": 2,
+   "shadow": "3 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·4, off 1: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·4, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·4, off 3: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 4,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·4, off 4: 4 corners, 4 edges",
+   "dimension": 2,
+   "shadow": "4 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·5, off 1: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·5, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·5, off 3: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 5,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·5, off 4: 5 corners, 5 edges",
+   "dimension": 2,
+   "shadow": "5 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 1,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·6, off 1: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 2,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·6, off 2: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 75.58,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 4,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·6, off 3: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "mirrors": 4,
+    "m1": 6,
+    "m2": 2,
+    "m3": 6,
+    "m4": 3,
+    "off": 8,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "mirrors 6·2·6, off 4: 6 corners, 6 edges",
+   "dimension": 2,
+   "shadow": "6 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 37.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  }
+ ]
+}

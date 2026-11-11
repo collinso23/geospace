@@ -1,0 +1,729 @@
+{
+ "family": "coupledRhythms",
+ "label": "Coupled rhythms",
+ "rule": "dθᵢ/dt = ωᵢ + (K/k) Σⱼ sin(θⱼ − θᵢ): k rhythms, each nudged toward the others (the Kuramoto model); each turns in a plane of its own",
+ "settleSeconds": 120,
+ "columns": [
+  "rhythms",
+  "w1",
+  "w2",
+  "w3",
+  "K"
+ ],
+ "rows": [
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 131.62,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.01
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.01",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0366 · rigid",
+   "weight": 130.87,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.02
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.02",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0366 · rigid",
+   "weight": 129.98,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.03
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.03",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0361 · rigid",
+   "weight": 129.08,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.04
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.04",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0341 · rigid",
+   "weight": 128.48,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.05
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.05",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0348 · rigid",
+   "weight": 128.62,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.06
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.06",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0371 · flowing",
+   "weight": 132.11,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.07
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.07",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.036 · rigid",
+   "weight": 135.04,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.08
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.08",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 126.82,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.09
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.09",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0154 · rigid",
+   "weight": 127.11,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.1
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.1",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0368 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.11
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.11",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.12
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.12",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.13
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.13",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.14
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.14",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.15
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.15",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.16
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.16",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.17
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.17",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.18
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.18",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.19
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.19",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 2,
+    "w1": 0.2,
+    "w2": 0.3,
+    "w3": 0.37,
+    "w4": 0.45,
+    "K": 0.2
+   },
+   "rule": "2 rhythms at 0.2, 0.3 rad/s, coupling 0.2",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0372 · rigid",
+   "weight": 126.56,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0364 · rigid",
+   "weight": 139.39,
+   "verdict": "Quasi-periodic flow · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.02
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.02",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0361 · rigid",
+   "weight": 140.25,
+   "verdict": "Quasi-periodic flow · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.04
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.04",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0369 · rigid",
+   "weight": 137.29,
+   "verdict": "Quasi-periodic flow · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.06
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.06",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0373 · rigid",
+   "weight": 138.14,
+   "verdict": "Provisional · a calm flow that never repeats",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.08
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.08",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0378 · flowing",
+   "weight": 138.07,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.1
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.1",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.77,
+   "verdict": "Quasi-periodic flow · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.12
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.12",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.14
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.14",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.16
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.16",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.18
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.18",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.2
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.2",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.22
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.22",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.24
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.24",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.26
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.26",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.28
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.28",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.3
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.3",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.32
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.32",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.34
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.34",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.36
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.36",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.38
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.38",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "rhythms": 3,
+    "w1": 0.2,
+    "w2": 0.24,
+    "w3": 0.33,
+    "w4": 0.45,
+    "K": 0.4
+   },
+   "rule": "3 rhythms at 0.2, 0.24, 0.33 rad/s, coupling 0.4",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0379 · rigid",
+   "weight": 133.4,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  }
+ ]
+}

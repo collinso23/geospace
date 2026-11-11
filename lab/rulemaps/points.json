@@ -1,0 +1,1084 @@
+{
+ "family": "settlingPoints",
+ "label": "Settling points",
+ "rule": "P points on a sphere in d dimensions, each pair pushing apart with 1/rˢ, sliding along the sphere until the pushes balance (the Thomson problem); the settled shape turns rigidly",
+ "settleSeconds": 300,
+ "columns": [
+  "dims",
+  "points",
+  "s"
+ ],
+ "rows": [
+  {
+   "numbers": {
+    "points": 4,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "4 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0408 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 5,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "5 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "5 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0408 · rigid",
+   "weight": 52.68,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 6,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "6 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "6 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 7,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "7 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "7 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 50.09,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 8,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "8 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "8 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0413 · rigid",
+   "weight": 49.83,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 9,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "9 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "9 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 50.34,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 10,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "10 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "10 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 50.74,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 11,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "11 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "11 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 49.59,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 12,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "12 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "12 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 13,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "13 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "13 corners · 2 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 50.18,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 14,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "14 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "14 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.96,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 15,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "15 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "15 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.28,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 16,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "16 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "16 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 17,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "17 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "17 corners · 20 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 50.35,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 18,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "18 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "18 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.36,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 19,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "19 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "19 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 50.26,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 20,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "20 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "20 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.36,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 21,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "21 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "21 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 50.41,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 22,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "22 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "22 corners · 12 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 23,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "23 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "23 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 50.42,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 24,
+    "dims": 3,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "24 points settling on a sphere in 3D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "24 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 50.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 4,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "4 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0405 · rigid",
+   "weight": 55.42,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 5,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "5 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "5 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0406 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 5-cell {3,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "points": 6,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "6 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "6 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 6-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 7,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "7 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "7 corners · 16 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 55.16,
+   "verdict": "Provisional · a rigid 7-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 8,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "8 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "8 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 56.51,
+   "verdict": "Regular 4-polytope · 16-cell {3,3,4}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "points": 9,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "9 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "9 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0412 · rigid",
+   "weight": 55.63,
+   "verdict": "Provisional · a rigid 9-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 10,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "10 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "10 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 10-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 11,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "11 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "11 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 56.48,
+   "verdict": "Provisional · a rigid 11-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 12,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "12 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "12 corners · 24 edges · equal",
+   "motion": "neutral · λ -0.0413 · rigid",
+   "weight": 56.45,
+   "verdict": "Provisional · a rigid 12-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 13,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "13 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "13 corners · 26 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 13-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 14,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "14 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "14 corners · 9 edges · equal",
+   "motion": "neutral · λ -0.0413 · rigid",
+   "weight": 56.44,
+   "verdict": "Provisional · a rigid 14-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 15,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "15 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "15 corners · 36 edges · equal",
+   "motion": "neutral · λ -0.0413 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 15-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 16,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "16 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "16 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 16-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 17,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "17 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "17 corners · 2 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 56.48,
+   "verdict": "Provisional · a rigid 17-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 18,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "18 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "18 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 56.44,
+   "verdict": "Provisional · a rigid 18-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 19,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "19 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "19 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 56.5,
+   "verdict": "Provisional · a rigid 19-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 20,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "20 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "20 corners · 48 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 56.52,
+   "verdict": "Provisional · a rigid 20-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 21,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "21 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "21 corners · 5 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 56.5,
+   "verdict": "Provisional · a rigid 21-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 22,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "22 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "22 corners · 8 edges · equal",
+   "motion": "neutral · λ -0.0416 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 22-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 23,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "23 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "23 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.0417 · rigid",
+   "weight": 56.52,
+   "verdict": "Provisional · a rigid 23-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 24,
+    "dims": 4,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "24 points settling on a sphere in 4D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "24 corners · 18 edges · equal",
+   "motion": "neutral · λ -0.0415 · rigid",
+   "weight": 56.51,
+   "verdict": "Provisional · a rigid 24-point shape",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "points": 4,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "4 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 3,
+   "shadow": "4 corners · 6 edges · equal",
+   "motion": "neutral · λ -0.04 · rigid",
+   "weight": 38.25,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 5,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "5 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 4,
+   "shadow": "5 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0398 · rigid",
+   "weight": 44.9,
+   "verdict": "Regular 4-polytope · 5-cell {3,3,3}",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "points": 6,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "6 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "6 corners · 15 edges · equal",
+   "motion": "neutral · λ -0.0405 · rigid",
+   "weight": 45.2,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 7,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "7 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "7 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.0406 · rigid",
+   "weight": 44.87,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 8,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "8 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "8 corners · 21 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 45.05,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 9,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "9 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "9 corners · 30 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 43.61,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 10,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "10 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "10 corners · 40 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 45.2,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 11,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "11 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "11 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0404 · rigid",
+   "weight": 46.33,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 12,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "12 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "12 corners · 10 edges · equal",
+   "motion": "neutral · λ -0.041 · rigid",
+   "weight": 46.21,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 13,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "13 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "13 corners · 13 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 45.25,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 14,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "14 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "14 corners · 4 edges · equal",
+   "motion": "neutral · λ -0.0411 · rigid",
+   "weight": 44.89,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 15,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "15 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "15 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.041 · rigid",
+   "weight": 45.43,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 16,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "16 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "16 corners · 80 edges · equal",
+   "motion": "neutral · λ -0.041 · rigid",
+   "weight": 45.2,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 17,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "17 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "17 corners · 2 edges · equal",
+   "motion": "neutral · λ -0.0411 · rigid",
+   "weight": 44.97,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 18,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "18 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "18 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0409 · rigid",
+   "weight": 45.13,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 19,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "19 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "19 corners · 7 edges · equal",
+   "motion": "neutral · λ -0.0413 · rigid",
+   "weight": 45.52,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 20,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "20 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "20 corners · 20 edges · equal",
+   "motion": "neutral · λ -0.0413 · rigid",
+   "weight": 45.19,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 21,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "21 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "21 corners · 60 edges · equal",
+   "motion": "neutral · λ -0.0414 · rigid",
+   "weight": 45.2,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 22,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "22 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "22 corners · 2 edges · equal",
+   "motion": "neutral · λ -0.0411 · rigid",
+   "weight": 45.13,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 23,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "23 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "23 corners · 3 edges · equal",
+   "motion": "neutral · λ -0.0412 · rigid",
+   "weight": 45.04,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "points": 24,
+    "dims": 5,
+    "s": 1,
+    "settle": 3,
+    "omega1": 0.27,
+    "omega2": 0.19
+   },
+   "rule": "24 points settling on a sphere in 5D, push 1/r^1",
+   "dimension": 5,
+   "shadow": "24 corners · 1 edges · equal",
+   "motion": "neutral · λ -0.0412 · rigid",
+   "weight": 45.16,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  }
+ ]
+}

@@ -1,0 +1,1637 @@
+{
+ "family": "ringFlow",
+ "label": "Ring",
+ "rule": "dxᵢ/dt = (xᵢ₊₁ − xᵢ₋₂)·xᵢ₋₁ − xᵢ + F round a ring of N cells (the Lorenz-96 rule): each cell pushed by its neighbours, driven by F, damped by its own size",
+ "settleSeconds": 0,
+ "columns": [
+  "N",
+  "F"
+ ],
+ "rows": [
+  {
+   "numbers": {
+    "N": 4,
+    "F": 0
+   },
+   "rule": "ring of 4 cells, drive F 0",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -1.0364 · flowing",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 0.5
+   },
+   "rule": "ring of 4 cells, drive F 0.5",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.5629 · flowing",
+   "weight": 5.3,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 1
+   },
+   "rule": "ring of 4 cells, drive F 1",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0633 · rigid",
+   "weight": 676.48,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 1.5
+   },
+   "rule": "ring of 4 cells, drive F 1.5",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0526 · flowing",
+   "weight": 927.17,
+   "verdict": "Periodic orbit · 3 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 2
+   },
+   "rule": "ring of 4 cells, drive F 2",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.051 · flowing",
+   "weight": 1353.95,
+   "verdict": "Periodic orbit · 3 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 2.5
+   },
+   "rule": "ring of 4 cells, drive F 2.5",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0791 · flowing",
+   "weight": 1771.75,
+   "verdict": "Provisional · a calm path that closes on itself",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 3
+   },
+   "rule": "ring of 4 cells, drive F 3",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0859 · flowing",
+   "weight": 2191.5,
+   "verdict": "Provisional · a calm path that closes on itself",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 3.5
+   },
+   "rule": "ring of 4 cells, drive F 3.5",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.0957 · flowing",
+   "weight": 2828.7,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 4
+   },
+   "rule": "ring of 4 cells, drive F 4",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.1128 · flowing",
+   "weight": 3555.87,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 4.5
+   },
+   "rule": "ring of 4 cells, drive F 4.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0427 · flowing",
+   "weight": 4053.52,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 5
+   },
+   "rule": "ring of 4 cells, drive F 5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0653 · flowing",
+   "weight": 5034.32,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 5.5
+   },
+   "rule": "ring of 4 cells, drive F 5.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.0154 · flowing",
+   "weight": 5514.34,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 6
+   },
+   "rule": "ring of 4 cells, drive F 6",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.016 · flowing",
+   "weight": 6580.29,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 6.5
+   },
+   "rule": "ring of 4 cells, drive F 6.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0339 · flowing",
+   "weight": 7646.55,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 7
+   },
+   "rule": "ring of 4 cells, drive F 7",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.0137 · flowing",
+   "weight": 8315.42,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 7.5
+   },
+   "rule": "ring of 4 cells, drive F 7.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0128 · rigid",
+   "weight": 9630.82,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 8
+   },
+   "rule": "ring of 4 cells, drive F 8",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.0116 · flowing",
+   "weight": 10756.79,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 8.5
+   },
+   "rule": "ring of 4 cells, drive F 8.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0122 · flowing",
+   "weight": 12354.65,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 9
+   },
+   "rule": "ring of 4 cells, drive F 9",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.0042 · flowing",
+   "weight": 13865.02,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 9.5
+   },
+   "rule": "ring of 4 cells, drive F 9.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0225 · flowing",
+   "weight": 14922.17,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 10
+   },
+   "rule": "ring of 4 cells, drive F 10",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0138 · flowing",
+   "weight": 16729.49,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 10.5
+   },
+   "rule": "ring of 4 cells, drive F 10.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0112 · flowing",
+   "weight": 17359.31,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 11
+   },
+   "rule": "ring of 4 cells, drive F 11",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0274 · flowing",
+   "weight": 19045.37,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 11.5
+   },
+   "rule": "ring of 4 cells, drive F 11.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0026 · flowing",
+   "weight": 20181.47,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 4,
+    "F": 12
+   },
+   "rule": "ring of 4 cells, drive F 12",
+   "dimension": 4,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.1504 · flowing",
+   "weight": 19484.35,
+   "verdict": "Chaotic attractor · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 0
+   },
+   "rule": "ring of 5 cells, drive F 0",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -1.0364 · flowing",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 0.5
+   },
+   "rule": "ring of 5 cells, drive F 0.5",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.5029 · flowing",
+   "weight": 0.01,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 1
+   },
+   "rule": "ring of 5 cells, drive F 1",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0786 · rigid",
+   "weight": 1506.6,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 1.5
+   },
+   "rule": "ring of 5 cells, drive F 1.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0875 · rigid",
+   "weight": 2353.5,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 2
+   },
+   "rule": "ring of 5 cells, drive F 2",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.099 · rigid",
+   "weight": 3191.39,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 2.5
+   },
+   "rule": "ring of 5 cells, drive F 2.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0811 · rigid",
+   "weight": 4102.13,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 3
+   },
+   "rule": "ring of 5 cells, drive F 3",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0375 · flowing",
+   "weight": 5121.21,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 3.5
+   },
+   "rule": "ring of 5 cells, drive F 3.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.054 · rigid",
+   "weight": 6114.89,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 4
+   },
+   "rule": "ring of 5 cells, drive F 4",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0333 · flowing",
+   "weight": 6844.23,
+   "verdict": "Periodic orbit · 4 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 4.5
+   },
+   "rule": "ring of 5 cells, drive F 4.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0124 · flowing",
+   "weight": 7556.42,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 5
+   },
+   "rule": "ring of 5 cells, drive F 5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.005 · flowing",
+   "weight": 8580.22,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 5.5
+   },
+   "rule": "ring of 5 cells, drive F 5.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0358 · flowing",
+   "weight": 8626.53,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 6
+   },
+   "rule": "ring of 5 cells, drive F 6",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0715 · flowing",
+   "weight": 9534.84,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 6.5
+   },
+   "rule": "ring of 5 cells, drive F 6.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0042 · flowing",
+   "weight": 9941.38,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 7
+   },
+   "rule": "ring of 5 cells, drive F 7",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.0101 · flowing",
+   "weight": 11530.88,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 7.5
+   },
+   "rule": "ring of 5 cells, drive F 7.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ 0.0055 · flowing",
+   "weight": 12531.93,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 8
+   },
+   "rule": "ring of 5 cells, drive F 8",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.3901 · flowing",
+   "weight": 11379.25,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 8.5
+   },
+   "rule": "ring of 5 cells, drive F 8.5",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.6206 · flowing",
+   "weight": 13853.81,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 9
+   },
+   "rule": "ring of 5 cells, drive F 9",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0475 · flowing",
+   "weight": 13667.26,
+   "verdict": "Quasi-periodic flow · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 9.5
+   },
+   "rule": "ring of 5 cells, drive F 9.5",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.5014 · flowing",
+   "weight": 15329.58,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 10
+   },
+   "rule": "ring of 5 cells, drive F 10",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.7954 · flowing",
+   "weight": 14376.24,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 10.5
+   },
+   "rule": "ring of 5 cells, drive F 10.5",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.8521 · flowing",
+   "weight": 21824.6,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 11
+   },
+   "rule": "ring of 5 cells, drive F 11",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.9641 · flowing",
+   "weight": 22932.33,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 11.5
+   },
+   "rule": "ring of 5 cells, drive F 11.5",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.0595 · flowing",
+   "weight": 17888.71,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 5,
+    "F": 12
+   },
+   "rule": "ring of 5 cells, drive F 12",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.7266 · flowing",
+   "weight": 18300.98,
+   "verdict": "Chaotic attractor · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 0
+   },
+   "rule": "ring of 6 cells, drive F 0",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -1.0364 · flowing",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 0.5
+   },
+   "rule": "ring of 6 cells, drive F 0.5",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.5611 · flowing",
+   "weight": 10.55,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 1
+   },
+   "rule": "ring of 6 cells, drive F 1",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0609 · rigid",
+   "weight": 2087.88,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 1.5
+   },
+   "rule": "ring of 6 cells, drive F 1.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.1308 · rigid",
+   "weight": 3406,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 2
+   },
+   "rule": "ring of 6 cells, drive F 2",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0439 · rigid",
+   "weight": 4935.36,
+   "verdict": "Provisional · a calm path that closes on itself",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 2.5
+   },
+   "rule": "ring of 6 cells, drive F 2.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0367 · rigid",
+   "weight": 6293.21,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 3
+   },
+   "rule": "ring of 6 cells, drive F 3",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.036 · rigid",
+   "weight": 7728.35,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 3.5
+   },
+   "rule": "ring of 6 cells, drive F 3.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.054 · rigid",
+   "weight": 9100.33,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 4
+   },
+   "rule": "ring of 6 cells, drive F 4",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0769 · rigid",
+   "weight": 10325.53,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 4.5
+   },
+   "rule": "ring of 6 cells, drive F 4.5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0731 · rigid",
+   "weight": 11655.73,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 5
+   },
+   "rule": "ring of 6 cells, drive F 5",
+   "dimension": 5,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.067 · rigid",
+   "weight": 13208.53,
+   "verdict": "Periodic orbit · 5 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 5.5
+   },
+   "rule": "ring of 6 cells, drive F 5.5",
+   "dimension": 5,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0304 · flowing",
+   "weight": 13498.86,
+   "verdict": "Provisional · a calm flow that never repeats",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 6
+   },
+   "rule": "ring of 6 cells, drive F 6",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0021 · flowing",
+   "weight": 11811.52,
+   "verdict": "Quasi-periodic flow · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 6.5
+   },
+   "rule": "ring of 6 cells, drive F 6.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.2914 · flowing",
+   "weight": 7258.49,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 7
+   },
+   "rule": "ring of 6 cells, drive F 7",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.6349 · flowing",
+   "weight": 7460.58,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 7.5
+   },
+   "rule": "ring of 6 cells, drive F 7.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.7474 · flowing",
+   "weight": 13081.54,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 8
+   },
+   "rule": "ring of 6 cells, drive F 8",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.9742 · flowing",
+   "weight": 9072.85,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 8.5
+   },
+   "rule": "ring of 6 cells, drive F 8.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.0412 · flowing",
+   "weight": 11990.71,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 9
+   },
+   "rule": "ring of 6 cells, drive F 9",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.9746 · flowing",
+   "weight": 8442,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 9.5
+   },
+   "rule": "ring of 6 cells, drive F 9.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.1943 · flowing",
+   "weight": 17421.19,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 10
+   },
+   "rule": "ring of 6 cells, drive F 10",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.1407 · flowing",
+   "weight": 12912.67,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 10.5
+   },
+   "rule": "ring of 6 cells, drive F 10.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.2564 · flowing",
+   "weight": 11580.82,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 11
+   },
+   "rule": "ring of 6 cells, drive F 11",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.3802 · flowing",
+   "weight": 15149.74,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 11.5
+   },
+   "rule": "ring of 6 cells, drive F 11.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.0839 · flowing",
+   "weight": 16465.11,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 6,
+    "F": 12
+   },
+   "rule": "ring of 6 cells, drive F 12",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.774 · flowing",
+   "weight": 24752.4,
+   "verdict": "Chaotic attractor · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 0
+   },
+   "rule": "ring of 7 cells, drive F 0",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -1.0364 · flowing",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 0.5
+   },
+   "rule": "ring of 7 cells, drive F 0.5",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.6375 · flowing",
+   "weight": 1347.95,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 1
+   },
+   "rule": "ring of 7 cells, drive F 1",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.2145 · flowing",
+   "weight": 0.38,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 1.5
+   },
+   "rule": "ring of 7 cells, drive F 1.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.0907 · rigid",
+   "weight": 4256.79,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 2
+   },
+   "rule": "ring of 7 cells, drive F 2",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0812 · rigid",
+   "weight": 6065.33,
+   "verdict": "Provisional · a calm path that closes on itself",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 2.5
+   },
+   "rule": "ring of 7 cells, drive F 2.5",
+   "dimension": 4,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.1011 · rigid",
+   "weight": 7769.51,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 3
+   },
+   "rule": "ring of 7 cells, drive F 3",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0343 · flowing",
+   "weight": 8053.32,
+   "verdict": "Quasi-periodic flow · 6 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 3.5
+   },
+   "rule": "ring of 7 cells, drive F 3.5",
+   "dimension": 6,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0318 · flowing",
+   "weight": 8446.01,
+   "verdict": "Provisional · a calm flow that never repeats",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 4
+   },
+   "rule": "ring of 7 cells, drive F 4",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "neutral · λ -0.0127 · flowing",
+   "weight": 9161.25,
+   "verdict": "Quasi-periodic flow · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 4.5
+   },
+   "rule": "ring of 7 cells, drive F 4.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.4448 · flowing",
+   "weight": 2604.53,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 5
+   },
+   "rule": "ring of 7 cells, drive F 5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.0218 · flowing",
+   "weight": 3180.42,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 5.5
+   },
+   "rule": "ring of 7 cells, drive F 5.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.8003 · flowing",
+   "weight": 5210.81,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 6
+   },
+   "rule": "ring of 7 cells, drive F 6",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.8299 · flowing",
+   "weight": 7222.71,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 6.5
+   },
+   "rule": "ring of 7 cells, drive F 6.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.6883 · flowing",
+   "weight": 5205.45,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 7
+   },
+   "rule": "ring of 7 cells, drive F 7",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.9004 · flowing",
+   "weight": 4252.74,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 7.5
+   },
+   "rule": "ring of 7 cells, drive F 7.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.2256 · flowing",
+   "weight": 6877.2,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 8
+   },
+   "rule": "ring of 7 cells, drive F 8",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.929 · flowing",
+   "weight": 6789.2,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 8.5
+   },
+   "rule": "ring of 7 cells, drive F 8.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.3206 · flowing",
+   "weight": 7288.69,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 9
+   },
+   "rule": "ring of 7 cells, drive F 9",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.3476 · flowing",
+   "weight": 8410.55,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 9.5
+   },
+   "rule": "ring of 7 cells, drive F 9.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.6789 · flowing",
+   "weight": 15412.17,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 10
+   },
+   "rule": "ring of 7 cells, drive F 10",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.4801 · flowing",
+   "weight": 12379.87,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 10.5
+   },
+   "rule": "ring of 7 cells, drive F 10.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.3574 · flowing",
+   "weight": 18904.97,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 11
+   },
+   "rule": "ring of 7 cells, drive F 11",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.7962 · flowing",
+   "weight": 11179.59,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 11.5
+   },
+   "rule": "ring of 7 cells, drive F 11.5",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.9767 · flowing",
+   "weight": 18414.27,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 7,
+    "F": 12
+   },
+   "rule": "ring of 7 cells, drive F 12",
+   "dimension": 7,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.2089 · flowing",
+   "weight": 16666.59,
+   "verdict": "Chaotic attractor · 7 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 0
+   },
+   "rule": "ring of 8 cells, drive F 0",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -1.0364 · flowing",
+   "weight": 0,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 0.5
+   },
+   "rule": "ring of 8 cells, drive F 0.5",
+   "dimension": 0,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.5697 · flowing",
+   "weight": 24.96,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 1
+   },
+   "rule": "ring of 8 cells, drive F 1",
+   "dimension": 2,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0699 · rigid",
+   "weight": 676.85,
+   "verdict": "Periodic orbit · 2 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 1.5
+   },
+   "rule": "ring of 8 cells, drive F 1.5",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0728 · flowing",
+   "weight": 915.92,
+   "verdict": "Periodic orbit · 3 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 2
+   },
+   "rule": "ring of 8 cells, drive F 2",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0475 · flowing",
+   "weight": 1305.44,
+   "verdict": "Periodic orbit · 3 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 2.5
+   },
+   "rule": "ring of 8 cells, drive F 2.5",
+   "dimension": 3,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0732 · flowing",
+   "weight": 1774.33,
+   "verdict": "Provisional · a calm path that closes on itself",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 3
+   },
+   "rule": "ring of 8 cells, drive F 3",
+   "dimension": 7,
+   "shadow": "a path that repeats",
+   "motion": "neutral · λ -0.0632 · flowing",
+   "weight": 2522.73,
+   "verdict": "Provisional · a calm path that closes on itself",
+   "tier": "provisional"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 3.5
+   },
+   "rule": "ring of 8 cells, drive F 3.5",
+   "dimension": 8,
+   "shadow": "a path that repeats",
+   "motion": "ambiguous · λ -0.0902 · flowing",
+   "weight": 3137.27,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 4
+   },
+   "rule": "ring of 8 cells, drive F 4",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.2428 · flowing",
+   "weight": 3416.02,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 4.5
+   },
+   "rule": "ring of 8 cells, drive F 4.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.4767 · flowing",
+   "weight": 3930.02,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 5
+   },
+   "rule": "ring of 8 cells, drive F 5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.8195 · flowing",
+   "weight": 10131.72,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 5.5
+   },
+   "rule": "ring of 8 cells, drive F 5.5",
+   "dimension": 8,
+   "shadow": "a path that repeats",
+   "motion": "chaotic · λ 0.1477 · flowing",
+   "weight": 14895.06,
+   "verdict": "the perfect readings fit no rule the game knows",
+   "tier": "none"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 6
+   },
+   "rule": "ring of 8 cells, drive F 6",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 0.9175 · flowing",
+   "weight": 5525.03,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 6.5
+   },
+   "rule": "ring of 8 cells, drive F 6.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.0568 · flowing",
+   "weight": 11260.42,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 7
+   },
+   "rule": "ring of 8 cells, drive F 7",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.5378 · flowing",
+   "weight": 18912.81,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 7.5
+   },
+   "rule": "ring of 8 cells, drive F 7.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.7676 · flowing",
+   "weight": 9635.81,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 8
+   },
+   "rule": "ring of 8 cells, drive F 8",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.3562 · flowing",
+   "weight": 13333.24,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 8.5
+   },
+   "rule": "ring of 8 cells, drive F 8.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.821 · flowing",
+   "weight": 12788.59,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 9
+   },
+   "rule": "ring of 8 cells, drive F 9",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.0063 · flowing",
+   "weight": 18207.8,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 9.5
+   },
+   "rule": "ring of 8 cells, drive F 9.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.3364 · flowing",
+   "weight": 17713.75,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 10
+   },
+   "rule": "ring of 8 cells, drive F 10",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 1.8383 · flowing",
+   "weight": 6790,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 10.5
+   },
+   "rule": "ring of 8 cells, drive F 10.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.1925 · flowing",
+   "weight": 11496.2,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 11
+   },
+   "rule": "ring of 8 cells, drive F 11",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.5991 · flowing",
+   "weight": 17696.39,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 11.5
+   },
+   "rule": "ring of 8 cells, drive F 11.5",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.4496 · flowing",
+   "weight": 19419.52,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  },
+  {
+   "numbers": {
+    "N": 8,
+    "F": 12
+   },
+   "rule": "ring of 8 cells, drive F 12",
+   "dimension": 8,
+   "shadow": "a path that never repeats",
+   "motion": "chaotic · λ 2.3483 · flowing",
+   "weight": 15655.21,
+   "verdict": "Chaotic attractor · 8 dimensions",
+   "tier": "confirmed"
+  }
+ ]
+}
