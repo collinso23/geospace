@@ -94,12 +94,24 @@ come from sets of rules, and players meet whatever the rules make. **Lab first: 
 no rules change, b3786b7 to a71a3aa): four rule families (mirrors, coupled rhythms, a ring, settling
 points) in the force lab, a Rule section to change their numbers, the `rules` scenario and
 `npm run rulemap`. See *Emergent rules: rule families* and
-[GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md) › *Progress*.
+[GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md) › *Progress*. **Answered** (2026-11-11): all
+four families feel right, and more come in future updates; the reveal shows the rule and its
+numbers; the Geometricans' appraisal is tabled in the idea home; shapes are described by what is measured,
+regular shapes are named in every dimension, and a shape is confirmed by its evidence, not by a list.
+**Agreed in round two:** "the same object" is the same family and numbers; gravity stays unbroken,
+pending a negative-gravity session; a first confirmation carries its finder's name; travel is smaller
+distances and slingshots inside a map edge, with negative gravity explored for warp; stakes on the
+way home are tabled. **Agreed in round three** (2026-11-12): polynomial flows; a first finder's
+credit per kind; the faceted classification; a top speed below light for everything, so a warp must
+move space itself; the three travel routes tabled as discoverable upgrades with limits; the first
+trip always slow. **Every recommendation agreed** (2026-11-12): shrinking maps, growth's foundations
+first, the spawner's search, regions like biomes, rule numbers on a grid and wilder with distance, a
+parallel layer of negative weight (the operator's Nullspace), a spring wall, a growable edge, and the
+earlier ones still open (ship-on-ship pulls kept, the browser limits). **Build order approved**
+(2026-11-12), with a technical guide: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md).
 
-**Next:** the operator explores the rule families in the lab (the `rules` scenario, the rule maps)
-and decides how the game's catalogue moves to families (questions in *Emergent rules: rule
-families*); the gravity-at-scale design continues (per-body steps first, when the operator asks for
-its plan); readings that go stale (under *Open*) wait for the emergent ruleset.
+**Next:** building step 1 of the build order, the faceted classification (rules v25), planned in
+[GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -167,8 +179,9 @@ its plan); readings that go stale (under *Open*) wait for the emergent ruleset.
     lab work is fine for now; the playtest went well, and quick scans stay.
 16. ~~**Rules v24: no manual aiming, and reading ages.**~~ Done (2026-11-08), planned in
     [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md): 343464c, 5dd51ff.
-17. **Gravity at scale** (design first, then build it for real): see *Gravity at scale and the
-    long-form world*. It includes the fast-pass energy fix.
+17. ~~**Gravity at scale**~~ (design first, then build it for real): designed in *Gravity at scale
+    and the long-form world*; folded into the build order (2026-11-12) as steps 6 (per-body steps,
+    the fast-pass fix) and 10 (the larger world).
 18. ~~**Lab: rule families**~~ (2026-11-11, no rules change), planned in
     [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md). Done: b3786b7, 04199b4, 82655ec, b60a0d1,
     b5f6a59, 4cd10cb, a71a3aa.
@@ -176,11 +189,57 @@ its plan); readings that go stale (under *Open*) wait for the emergent ruleset.
 20. **Honest-AI playtest.** Tabled (2026-11-08). Claude plays a fresh world through
    `window.geometrica` only, then compares with how a human plays. The sim MCP server (see
    *Development tooling*) is built here.
+21. **The build order** (approved 2026-11-12), 12 steps, below in *Build order*, with the technical
+    guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
+    first. Building: step 1, the faceted classification, planned in
+    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
 
+**Build order (approved 2026-11-12; to-do item 21).** The operator agreed every recommendation so
+far; this puts them in order. The technical guide: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). The spine: read the world honestly, fill it with rules, make the physics
+trustworthy, add rules, grow the world, share it, then the technology to discover. Each step gets
+its own plan; physics is checked in the lab first; "rules" marks a rules bump. It replaces item 17
+(gravity at scale became steps 6 and 10).
+1. **The faceted classification** (rules; large). Facets, each earning its own tier; shapes in any
+   dimension, described by what is measured; regular shapes named in every dimension; a shape
+   confirmed when good views agree on it; names as labels; identity as family and numbers; a kind
+   for credit; logbook filters and agent API queries. Checked first in the lab against the rule
+   families. First because everything made by a rule passes through it, and today it can't read a
+   3D or 5D shape.
+2. **The catalogue becomes families** (rules; medium to large). Rule numbers on grids; the sector
+   draws from the four families through one recipe (one region), with a simple check (bounded,
+   moving, readable); today's objects become family settings (the tesseract is mirrors 4·3·3 off
+   mirror 1, Lorenz-96 the ring at N 5, F 8); the reveal shows the rule and its numbers; the logbook
+   keeps who first found each kind. A natural point for the tabled End-of-Part-2 playtest.
+3. **Polynomial flows** (lab, then the recipe; medium): the rule for motion, the search and its
+   rule map, flows chosen near the edge of chaos.
+4. **Shrinking maps** (lab, then the recipe; medium): the rule for shape, and a new reading, the
+   dimension that isn't whole (an instrument change and a facet).
+5. **The map edge** (rules; small): a spring wall at the sector's radius in place of fading what
+   leaves, its radius a world setting. Small, and the parallel layer's pushes need it.
+6. **Per-body steps** (rules; medium): the fast-pass fix.
+7. **Weight from somewhere, and anomalies that change** (rules; large): close the energy book,
+   changes in play, and stale readings' layers 2 to 4. Growth's foundations.
+8. **Relativistic motion** (rules; medium): a top speed below light for everything, each ship
+   class's engines below it, and a chosen c.
+9. **Nullspace** (lab, then the game; medium to large): the parallel layer, the push between the
+   layers, finding it by its effects, and the lab's view of either layer. A playtest after it.
+10. **The larger world** (several plans; very large): the path ahead shown while moving; gravity
+    by a tree of summaries (measured against every pull summed); chunks inside the edge, each made
+    from the seed and its place only; regions like biomes, wilder with distance; detail by distance,
+    with chunks that keep moving; saves as chunk snapshots with upgraders.
+11. **The shared world** (very large): real servers with browsers as clients; first finders' names
+    shared; damage, and limits on player-made mass; waits retuned for shared time.
+12. **Technology to discover** (tabled): the negative-weight drive (after 8 and 9), wormholes, the
+    warp; growth (after 7); the deduction instrument; stakes on the way home.
+
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:
+  build order step 1, the faceted classification (rules v25).
+- Approved, building step by step: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md), from
+  `please-draft-your-last-joyful-lamport.md`: the 12-step build order's technical guide.
 - Done: [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md), from `lab-rule-families.md`: rule
   families in the force lab (mirrors, coupled rhythms, a ring, settling points) and the rule map.
 - Done: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
@@ -625,7 +684,7 @@ real.** Nothing is built yet.
 | A player's section | **Tied to the render distance of the objects they control** (operator). |
 | Game 01 or later | **Build it for real in game 01;** it can be repurposed, improved or expanded later (operator). |
 | Until it is built | The fast-pass error is noted in `lab/README.md` › *Known limits*, so the emergent-rules work knows it is there. |
-| Far chunks as summaries (2026-11-11) | **Agreed in principle:** a fixed grid of chunks grouped into larger cells (an octree), each with its total mass, centre and shape term; cells pull each other as wholes, equal and opposite (Dehnen 2002, so momentum is conserved). Ship-on-ship pulls: Claude first suggested skipping them, then recommended keeping them (today's game has them, and big player builds need them); to confirm. |
+| Far chunks as summaries (2026-11-11) | **Agreed in principle:** a fixed grid of chunks grouped into larger cells (an octree), each with its total mass, centre and shape term; cells pull each other as wholes, equal and opposite (Dehnen 2002, so momentum is conserved). Ship-on-ship pulls: Claude first suggested skipping them, then recommended keeping them (today's game has them, and big player builds need them); **kept** (agreed 2026-11-12). |
 | Detail by distance (2026-11-11) | **Agreed:** full detail round the players (the render distance of what they control), coarser steps elsewhere, never frozen. |
 
 **Concerns to design for** (raised by Claude, acknowledged by the operator):
@@ -654,7 +713,7 @@ real.** Nothing is built yet.
   relative to the nearest chunk.
 - If regions run on several servers, the maths must come out identical on different machines.
 
-**Browser limits** (the operator asked; Claude's recommendation, **not yet agreed**):
+**Browser limits** (the operator asked; Claude's recommendation, **agreed 2026-11-12**):
 - **Single player can stay in the browser.** Its limits: one machine (a worker per core;
   WebAssembly for tight maths); a few gigabytes of memory per tab, so only nearby chunks are held
   in full; storage, since today's autosave sits in localStorage (about 5 MB) and chunk snapshots
@@ -705,17 +764,276 @@ mathematics, where a few numbers decide what appears (details in `lab/README.md`
   scale*); rules between anomalies could close that energy book.
 - **Fixed while checking in the browser:** a rule change left the old hidden truth showing.
 
-**Questions for the operator, before the game's catalogue moves to families:**
-1. Which families feel right, and which numbers should a sector draw from (ranges, or the whole
-   reach)?
-2. Names only when an outcome truly has one ("a 24-cell"), plain description otherwise?
-3. The reveal shows the rule and its numbers, as it already shows Lorenz-96's equation?
-4. "The same object" (logbook auto-linking) as the same family and numbers?
-5. Geometricans' appraisals shaped by the family that made each (a mirror-born one reads symmetry,
-   a rhythm-born one hears locking): which rules made the Geometricans is universe material, for the
-   idea home's `GAME_01_UNIVERSE_TIES.md` and canon, not this repo.
-6. Recommended: gravity stays an unbreakable law of our space; anomalies are free inside, and
-   affect each other only through weight, tides and contact in their shared hidden space.
+**Questions for the operator, before the game's catalogue moves to families** (answers 2026-11-11):
+1. **Families: answered.** All four feel right, and the goal is to add more in future updates
+   (operator). Still open: which numbers a sector draws from (ranges, or the whole reach).
+2. Names only when an outcome truly has one ("a 24-cell"), plain description otherwise? **Agreed**
+   (operator): the recommendation for shapes in *Confirmed, provisional and names*, below.
+3. **The reveal shows the rule and its numbers: agreed** (operator), as it already shows
+   Lorenz-96's equation.
+4. "The same object" (logbook auto-linking) as the same family and numbers? **Agreed** (operator).
+5. **Geometricans' appraisals: tabled in the idea home** (operator), in its
+   `GAME_01_UNIVERSE_TIES.md` › *Tabled*: which rules made the Geometricans is universe material.
+6. Gravity stays an unbreakable law of our space? **Agreed** (operator), pending what a
+   negative-gravity session finds (*If gravity could break*, below).
+
+**Confirmed, provisional and names** (discussed 2026-11-11; the recommendation for shapes agreed by
+the operator):
+- **The evidence decides the tier, not the name.** A verdict is confirmed only when every reading
+  behind it is good. Shapes have a second gate: their counts must match the list of six regular 4D
+  shapes, because a confirmed verdict must never be wrong and the list is all it can check against.
+  A shape whose counts fit nothing is taken to have parts hiding, which is true of today's
+  catalogue but not of families (the 64-corner mirror shape is whole). Flows have no list: good
+  readings alone confirm them.
+- **Names come from two places.** The classification names kinds: any flow gets one of three
+  behaviour names with its dimensions; a shape only a name on the list. The identity ("Lorenz-96
+  (N=5, F=8)", "mirrors 4·3·3, off 1: a tesseract") is the reveal, given with a confirmed verdict.
+- **Recommended for shapes:** describe every shape by what is measured (dimensions, corners,
+  edges, edge lengths, edges at each corner); name the regular shapes in every dimension (the full
+  list is short and proven: 5 in 3D, 6 in 4D and 3 in each dimension above, Schläfli 1852); and
+  confirm by the evidence (good readings, and enough views agreeing on the counts that nothing can
+  be hiding), not by being on a list.
+- **Names above 4D:** in 5D and up only three regular shapes exist in each dimension, and they
+  go on forever: the simplex (n+1 corners), the cross (2n) and the cube (2ⁿ), as "the 6-cube"
+  (also called the hexeract), "the 5-simplex", "the 7-cross". Plain "n-cube" names are clearer
+  than the Greek ones. Famous non-regular shapes have names too (half-cubes; Gosset's shapes in 6,
+  7 and 8D, the last with 240 corners), and every mirror shape has a systematic one (the 64-corner
+  shape is the runcinated tesseract). But readings can't always tell non-regular shapes apart: the
+  truncated tesseract and the 8-8 duoprism both have 64 corners, 128 edges, one edge length and 4
+  edges at each corner. So the classification names only regular shapes; other names can come
+  from the rule, in the reveal. The mirrors family makes only a chain of mirrors: half-cubes and
+  Gosset's shapes need branching mirror diagrams (a later family).
+
+**If gravity could break** (discussed 2026-11-11; agreed: unbroken, pending the negative-gravity
+session):
+- **It already bends a little:** an anomaly's weight follows the energy of its motion, worked out
+  again every tick, so a chaotic flow's weight wanders (up to ×3 in half an hour) with nothing
+  paying for it, and the world's momentum and energy don't quite add up.
+- **Ways it could go further, from real physics:** negative weight (allowed by Newton's equations,
+  never seen: a pair chases itself ever faster, Bondi 1957); a different fall-off (only 1/r² and a
+  spring give orbits that close, Bertrand 1873; anything else makes rosettes, and 1/r³ or steeper
+  has no stable orbits); a one-way pull or a gravity shield (motion or energy from nothing: a free
+  engine).
+- **What leans on it:** the Gravimeter (Kepler's third law), the Anchor's hold, Orbit, the chunk
+  summaries (a centre of mass needs positive weight) and per-body steps. Pillar 2 holds only if
+  the readings say so. Any break beyond Newton's equations is a second invented premise.
+- **At scale:** anything that makes energy from nothing can be farmed by players, and can fling
+  bodies across chunks without limit.
+- **Recommended:** Newton's law stays unbroken; weight changes only when something pays for it
+  (close the energy book). Relativity (pull travelling at a finite speed, clocks slowing), already
+  previewed in the lab, is the real way past Newton. Negative weight could later be a rare,
+  lab-first family, by the operator's choice, as the second invented premise.
+
+**Round two (2026-11-11), Claude's answers, agreed 2026-11-12:**
+- **Chaotic shapes, and a rule for every shape** (the operator: can one ruleset capture every
+  shape, so players uncover what they didn't know, all from observation?). Real rules for chaos:
+  polynomial flows (each direction's speed a sum of simple terms; Sprott 1994 found 19 simple
+  chaotic ones by computer search), which already contain the ring, the rhythms (in their circle
+  coordinates) and rigid spin; shrinking maps (iterated function systems), whose points pile up on a
+  fractal; growth (diffusion-limited aggregation). **For every shape:** any shape can be matched as
+  closely as wanted by the fractal of some shrinking maps (Barnsley's collage theorem, 1986);
+  polynomial flows approximate any smooth motion and can compute anything a computer can (Bournez,
+  Graça and Pouly 2017), as can Life and rule 110 (Cook 2004), so for most rules no shortcut
+  predicts what they do (Wolfram 2002): there is always more to find. **Concerns:** most numbers
+  give something dull or explode (the spawner must search, as the rule map does); if everything is
+  possible nothing is familiar; new readings (a dimension that isn't whole, "every corner alike");
+  cost. **Recommended:** two universal rules underneath (polynomial flows for motion, shrinking
+  maps for shape) with the families as named regions of them; later an instrument that derives a
+  flow's equations from its path (sparse regression, SINDy: Brunton, Proctor and Kutz 2016), so a
+  reveal can be earned by deduction.
+- **How many anomalies could be discovered:** with exact numbers, without end. By what the
+  instruments can tell apart (counted for mirrors): 21,425 settings, 4,740 finite (the rest tile
+  space or pass 600 corners), **288 distinct shapes** (1 in 1D, 7 in 2D, 22 in 3D, 73 in 4D, 185 in
+  5D). Settling points: 87 choices of points and dimensions, a hundred or two shapes; rings and
+  rhythms, a few dozen kinds of behaviour. Four families: about 500 kinds; universal rules: without
+  end. **Recommended:** a first finder's credit per kind (a combination of facets, below), not per
+  exact numbers, or every sighting would be a first.
+- **Filterable entries** (the operator's idea: "all objects in N dimensions", "all chaotic", "all
+  shapes with N points"): a faceted classification (Ranganathan 1933), in place of today's tree.
+  Facets: dimensions heard; form (rigid, flowing, at rest); corners, edges, edge lengths, every
+  corner alike; motion (closes, never repeats, chaotic; λ); weight (steady or wandering); where,
+  when and by whom found; family and numbers once revealed. **Recommended** as the shape of the
+  classification rewrite: each facet earns its own tier ("6 dimensions: confirmed; 64 corners:
+  provisional, crowded shadow"), names are labels on some combinations, credit and filters work at
+  any level (logbook and agent API), and new families add objects, not categories, unless they
+  bring a new facet.
+
+**Round three (2026-11-12).** Agreed (operator): polynomial flows; a first finder's credit per kind;
+the faceted classification. Claude's answers to the operator's questions, all agreed (2026-11-12):
+- **Shrinking maps act inside one anomaly's hidden space,** never on the world or on other
+  anomalies: its points come from applying one of a few shrinking maps at random, over and over,
+  and pile up on a fractal. In play: a new kind of shadow (a cloud with detail at every scale), a
+  new reading (a dimension that isn't whole: 1.58 for a shape made of 3 half-size copies of
+  itself), and closer looks show more detail, down to the instrument's limit. A still fractal has
+  no motion and so no weight: it must turn, like the rigid shapes.
+- **Every shape (the collage theorem, explained):** cover a shape with a few smaller copies of
+  itself, like a collage; the maps that make the copies, repeated, draw a shape close to the
+  original, closer the better the collage covers it. A solid square is exactly 4 half-size copies;
+  Barnsley's fern is 4 maps. The theorem promises a matching set exists; finding it for a given
+  shape is hard, but the game needs only the easy direction (random maps, see what appears).
+- **Growth** (diffusion-limited aggregation, Witten and Sander 1981; plant-like L-systems,
+  Lindenmayer 1968): an object that adds parts while you watch. What it changes: its weight grows,
+  so it must take it from something (gravity stays unbroken); readings go stale mid-life (*Open*,
+  layers 2–4); counts change, so the classification leans on facets that survive growth (its
+  fractal dimension stays put); cost rises with its parts (a cap). **Recommended:** build its
+  foundations first, as they are fundamental and negative weight needs them too: anomalies that
+  change during their life with honest stale readings, and weight that comes from somewhere.
+  Growth itself later, as a family.
+- **Polynomial flows, limits:** the numbers grow with the dimensions (30 in 3D, 105 in 5D, 360 in
+  8D) but stay cheap to run; many fly apart in finite time (rejected when made); they use only
+  adding and multiplying, which every browser does exactly alike, so they replay identically on
+  any machine (unlike sine and cosine). In play: endless different chaotic shapes, the same rule
+  passing through rest, loops and chaos as its numbers change, and later the deduction instrument.
+- **The search, measured** (random quadratic flows in 3D, 30,000 tries each, a throwaway script):
+  with coefficients −1, 0 or 1, 85% fly apart, 13% come to rest, 2% move regularly and **0.15% are
+  chaotic** (about 1 in 700); with Sprott's steps of 0.1, 0.10%. One computer core judges about
+  1,600 a second. **Interesting** means measurable: stays bounded, keeps moving (so it has
+  weight), readable by the instruments, unlike what is near, and ideally near the edge of chaos
+  (Langton 1990). The world generator searches as it makes a chunk, seeded; players meet what
+  passed. Not gameplay at first; a player-facing rule lab could come late.
+- **Regions like biomes:** Minecraft picks biomes from smooth noise fields (temperature, humidity
+  and others). Here, smooth seeded fields over the world (Perlin 1985) would set each place's mix of
+  families and number ranges, with wildness growing with distance from the start. Players learn
+  regions from what they find (never told); borders blend; rare combinations make rare regions.
+- **Whole numbers:** rule numbers can sit on a grid (whole numbers, or whole numbers of a small
+  step) while the simulation keeps real numbers for positions and motion. Gains: exact identities,
+  countable kinds, exact saves. Losses: narrow windows (in the simplest chaotic rule, windows of
+  order lie between any two settings, proved in 1997, so a grid catches only the wider ones) and
+  exact thresholds (rhythms locking at exactly K = Δω). Not lost: chaos itself (Sprott's case B has
+  every coefficient 1 or −1). Discoveries stay countable but vast: coefficients −1, 0 or 1 give
+  3³⁰ ≈ 2×10¹⁴ quadratic flows in 3D, about 3×10¹¹ of them chaotic, some 6 billion once each
+  flow's 48 relabelled copies are set aside (not all of them tellable apart).
+- **The proposal, updated:** two universal rules (polynomial flows and shrinking maps), each inside
+  an anomaly's own space; rule numbers on grids; regions like biomes; the search at generation;
+  growth's foundations before growth; the faceted classification; later the deduction instrument.
+
+## Exploration and the frontier (2026-11-11, under discussion)
+
+**The operator:** game 01 is a world for exploration, and it must be fun to navigate. How do EVE
+Online, Stellaris, No Man's Sky and Star Citizen capture the uncharted frontier? Mechanics only:
+nothing of those games is copied.
+
+**What makes the frontier feel, and where it sits in this game:**
+1. **The unknown is real:** nothing is shown until someone goes there (Stellaris's survey ships,
+   EVE's probe scanning, Elite Dangerous's system scans). Here: pillar 5.
+2. **Progress is knowledge** (Outer Wilds, Return of the Obra Dinn). Here: evidence, verdict and
+   reveal; reading what a rule is doing becomes the player's skill.
+3. **Real variety:** procedural sameness is the classic failure (Kate Compton's "10,000 bowls of
+   oatmeal"). Here: everything derived, and rule families that differ in behaviour.
+4. **Far is different from near** (EVE's safe space, then lawless space, then wormholes; No Man's
+   Sky's journey to the core). Here: tame rule numbers near the start, wilder numbers and new
+   families farther out (an answer to question 1's open part).
+5. **Leaving a mark** (Elite's "first discovered by", naming in No Man's Sky). Here: the first
+   confirmed discovery in a shared world carries its finder's name.
+6. **Stakes on the way home** (Elite loses unsold scans when a ship dies). Here: readings carried to
+   the Geometricans.
+7. **Moving is a skill** (Kerbal Space Program's map view of the path ahead; Elite's supercruise,
+   slowed by gravity wells; Homeworld's 3D movement). Here: real gravity (slingshots, orbits, being
+   flung out), shown as the path ahead with no numbers (pillar 1); the lab already draws free-fall
+   paths.
+8. **Things vanish** (EVE's wormholes collapse). Here: sightings come and go.
+9. **Quiet and scale:** sound, music and emptiness (Homeworld's feel).
+10. **Who was here before** (Stellaris's precursors, Outer Wilds, No Man's Sky). Here: the
+    Geometricans, which is universe material for the idea home.
+
+**Warnings from those games:** Star Citizen, in development since 2012 and unfinished (scope); No
+Man's Sky at launch in 2016 (shallow variety, missing features, rescued by years of updates);
+Starfield in 2023 (travel by menus and loading screens, empty planets); EVE (a frontier made by
+harsh loss, hard on newcomers).
+
+**Concerns for this game (Claude):**
+1. **Real space is empty and real travel is slow.** Ways across: smaller distances than real
+   (Kerbal's planets are about a tenth of real size), slingshots, speed-up (solo only), or
+   faster-than-light travel (invented). The Alcubierre warp (1994) is a real solution of
+   Einstein's equations that needs negative energy: if a second invented premise ever comes,
+   exotic negative weight could be it, and it would power travel. This is where breaking gravity
+   would serve exploration.
+2. **Empty chunks need something worth finding:** rule families and the distance gradient.
+3. **Exploring is claiming:** a player's section is the render distance of what they control, so a
+   fleet spread thin claims a huge area and asks for full detail everywhere: limits needed (with
+   *Player-made mass*).
+4. **No speed-up in shared time:** slow travel and long surveys add up.
+
+**Questions for the operator (Claude's leanings):**
+1. Rule numbers that grow wilder with distance from the start? **Agreed** (2026-11-12).
+2. The first finder's name on a confirmed discovery in a shared world? **Agreed** (operator);
+   letting players name unnamed shapes later, with moderation.
+3. Travel: smaller distances and slingshots now, faster-than-light decided when the world outgrows a
+   few chunks? **Agreed** (operator), with a map edge and negative gravity explored for warp (below).
+4. Readings that travel with the ship until delivered (stakes on the way home)? **Tabled** until the
+   game adds stakes (operator).
+
+**Round two (2026-11-11):**
+- **The operator's aim:** simple and elegant, something to build on for years.
+- **A map edge** (the operator's proposal): a large sphere round the play space whose edge bounces
+  objects back; it saves resources and bounds generation (big Minecraft servers pre-generate inside
+  a world border). Claude (agreed 2026-11-12): it fits (the tree of chunk summaries needs a root box
+  anyway). Bounce elastically: keep the speed, mirror the outward part of the motion (energy kept,
+  like a gas in a container); stopping things would pile them at the edge. Concerns: a sealed
+  sphere of gravitating bodies condenses over months, heavy ones to the middle, light ones flung
+  out (Antonov 1962; Lynden-Bell and Wood 1968, the gravothermal catastrophe), to measure with the
+  sweep, with sightings that come and go helping; a fixed edge caps the frontier (make it big, let
+  it grow with updates); ships are warned and told when they bounce (pillar 2). Wrap-around keeps
+  everything (cosmology simulations use periodic boxes) but needs a cube and heavier pull maths.
+- **Negative gravity for travel** (the operator: explore it; a warp technology to reach and
+  discover). Three real routes, all needing negative energy: a negative-weight drive (a positive and
+  a negative weight accelerate together with no fuel, Bondi 1957, Forward 1990; still under light
+  speed, and the sim needs a real light-speed limit first); wormholes (Morris and Thorne 1988:
+  instant hops between two mouths, each first carried into place); the warp bubble (Alcubierre
+  1994: faster than light, the ship's clock not slowed, but it can't be steered from inside, so
+  routes are laid on a slower first trip, Krasnikov 1995). **The first trip is always slow:**
+  explore, then link. Negative energy is real only in tiny amounts (the Casimir effect between two
+  very close mirrors, measured by Lamoreaux 1997); a scaled-up dose would be the second invented
+  premise. The sim can't model a warp's spacetime: a warp would be a game rule with the real
+  solutions' costs and limits. Concerns: runaway pairs reach any speed; free acceleration can be
+  farmed; a wormhole mouth moved fast makes a time machine. **Recommended next:** a lab session
+  for negative weight (lab only): a runaway pair, a negative body round a heavy one, what the
+  Gravimeter reads, and that motion and energy still add up; then choose drive, wormholes or warp.
+- **Relativity in a shared world** (the operator: a traveller near light speed returns far in the
+  future, and home has moved): right for the traveller (the clock effect was measured on airliners,
+  Hafele and Keating 1971), and things keep moving. But a shared world runs on everyone's clock: no
+  one can jump it ahead; near light speed only the traveller's own clock slows. Light speed is the
+  limit: a trip across a distance takes at least that distance over c of everyone's time, and c is
+  a number this game chooses (the lab already has it).
+
+**Round three (2026-11-12):**
+- **Agreed (operator):** the three travel routes (negative-weight drive, wormholes, warp) are tabled
+  as discoverable upgrades, each with limits that stop exploits but keep its character (the
+  operator's example: a top speed); the first trip is always slow.
+- **Limits from the real physics** (Claude, for later): the drive's push depends on how much
+  negative weight it carries and how close; a wormhole's throat limits what fits, its mouths are
+  carried slowly, and mass carried through moves from one mouth's weight to the other's (Visser
+  1995), so one-way traffic unbalances it; a warp needs a laid route, and the matter it sweeps up is
+  released on arrival as a blast at whatever is ahead (McMonigal, Lewis and O'Byrne 2012).
+- **A top speed below light for everything** (the operator; agreed in principle, no pushback from
+  Claude): nothing with weight reaches light speed anyway (it would take infinite energy). Method
+  recommended: real relativistic motion (momentum grows without limit while speed only nears c),
+  so the limit arrives smoothly and honestly, with each ship class's engines topping out well
+  below; a hard cap would delete energy. To decide later: light's delay in what ships see.
+- **A parallel layer of negative weight** (the operator's idea: a mirror map beside the world map,
+  spawning anomalies whose effects reach the world; the lab could switch between the two; the
+  operator calls it Nullspace, a name whose universe meaning stays in the idea home). Claude: three
+  real things ground it. In linear algebra, the null space of our projection is exactly the hidden
+  directions every shadow loses. Brane-world models (Randall and Sundrum 1999) put our space on a
+  sheet with a second sheet beside it, coupled by gravity; in their first model the second sheet
+  has negative tension. And an unseen layer known only by its pull is how dark matter was found
+  (Zwicky 1933; Rubin and Ford 1970). **Recommended:** within a layer things attract; across the
+  layers they push apart, equal and opposite (motion and energy still add up, no runaways); true
+  negative weight (runaway pairs, the drive) stays a rare discoverable; players find the layer by
+  its effects (a push from an empty place, a weighing that comes out negative); the lab shows
+  either layer or both. The invented premise (the second): the layer exists and its pull on ours is
+  reversed. Concern: pulls across layers add cost (the chunk summaries carry a sign).
+- **A bounce derived from the object** (the operator): yes. A soft wall (a spring) gives each object
+  its own bounce from its mass and speed: heavier ones sink deeper and take longer (contact time
+  π√(m/k)), energy kept. Damage from hitting it belongs with the damage design.
+- **A sphere now, growable later** (the operator: is that wrong?): not wrong; it is the standard
+  path (a Minecraft world border is a setting servers widen). To keep the open world possible: the
+  edge's radius is a world setting; a chunk's first state depends only on the seed and its place,
+  never on when it is made; region fields are defined everywhere; the chunk tree's root can double;
+  positions are kept relative to chunks. An open world trades condensation for slow evaporation
+  (fast bodies leave for good: Ambartsumian 1938, Spitzer 1940); sightings that come and go balance
+  either. The endless-frontier feel comes more from the gradient and the regions than from having
+  no edge.
 
 ## Open — must be decided together
 
