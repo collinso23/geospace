@@ -241,7 +241,7 @@ export class SelectedPanel {
       const family = b.generator ? familyOf(b.generator) : null;
       if (family && b.params) {
         const params = { ...b.params };
-        section('rule', 'Rule', `${family.what} Changing a number makes it another object: what was learned about it is cleared.`);
+        section('rule', 'Rule', `${family.what} A rate keeps its place in its motion; any other number builds it afresh. Either way it is another object: what was learned about it is cleared.`);
         const apply = (next: Record<string, number>): boolean => {
           const problem = ruleProblem(family.id, next);
           if (problem) {
@@ -253,7 +253,17 @@ export class SelectedPanel {
         };
         const RATES = new Set(['omega1', 'omega2', 'w1', 'w2', 'w3', 'w4', 'K']);
         const words = (x: RuleNumber, v: number) =>
-          /^m\d$/.test(x.key) ? `π/${v} · ${Math.round(180 / v)}°` : RATES.has(x.key) ? `${v.toFixed(3)} rad/s` : x.whole ? String(v) : v.toFixed(2);
+          /^m\d$/.test(x.key) ? `π/${v} · ${Math.round(180 / v)}°` : RATES.has(x.key) ? `${v.toFixed(3)} rad/s` : x.key === 'period' ? `${v.toFixed(1)} s` : x.whole ? String(v) : v.toFixed(2);
+        // A rate keeps its place in its motion (the motion edit); the family must still take it.
+        const setRate = (x: RuleNumber, v: number): boolean => {
+          const problem = ruleProblem(family.id, { ...params, [x.key]: v });
+          if (problem) {
+            toast(`Can’t: ${problem}.`, 'error');
+            return false;
+          }
+          edit({ kind: 'motion', id: b.id, rates: { [x.key]: v } });
+          return true;
+        };
         for (const x of numbersInUse(family, params)) {
           if (family.id === 'mirrorShape' && x.key === 'off') {
             // One tick a mirror: the starting point sits off the ticked ones.
@@ -286,7 +296,7 @@ export class SelectedPanel {
             row(rowName(x.label, x.what), pick);
             continue;
           }
-          const input = tip(el('input'), `${x.what}. Applied when you let go.`);
+          const input = tip(el('input'), `${x.what}. Applied when you let go${x.rate ? ', keeping its place in its motion' : ''}.`);
           input.type = 'range';
           Object.assign(input, { min: String(x.min), max: String(x.max), step: String(x.step), value: String(params[x.key] ?? x.base) });
           const show = tip(el('span', 'v'), input.dataset.tip ?? '');
@@ -294,7 +304,7 @@ export class SelectedPanel {
           input.addEventListener('input', () => (show.textContent = words(x, Number(input.value))));
           input.addEventListener('change', () => {
             const v = Number((Math.round(Number(input.value) / x.step) * x.step).toFixed(6));
-            if (!apply({ ...params, [x.key]: v })) {
+            if (!(x.rate ? setRate(x, v) : apply({ ...params, [x.key]: v }))) {
               input.value = String(params[x.key]);
               show.textContent = words(x, params[x.key]);
             }

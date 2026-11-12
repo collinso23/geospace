@@ -64,6 +64,9 @@ function buildModel(def: AnomalyDef): AnomalyModel {
     case 'ringFlow':
       // The Lorenz-96 rule at any drive, from rest to chaos.
       return new Lorenz96(p.N ?? 5, p.F ?? 8, 0.5);
+    case 'phaseFlow':
+      // Steady phases: one closes a knotted loop, two wind round a torus.
+      return (p.paths ?? 2) === 1 ? new PeriodicOrbit((2 * Math.PI) / (p.period ?? 40)) : new TorusFlow(p.w1 ?? 0.21, p.w2 ?? 0.34, p.faint ?? 0);
     case 'coupledRhythms': {
       // Where each rhythm starts, seeded by the sighting, so it can be watched falling in step.
       const rates = rhythmRates(p);

@@ -244,6 +244,31 @@ describe('rule families: settling points (the Thomson problem)', () => {
   });
 });
 
+describe('rule families: winding paths (steady phases on a torus or a knotted loop)', () => {
+  const same = (a: AnomalyDef, b: AnomalyDef) => {
+    const x = createModel(a), y = createModel(b);
+    expect(x.n).toBe(y.n);
+    expect(x.energy()).toBeCloseTo(y.energy(), 12);
+    expect(x.observable()).toEqual(y.observable());
+  };
+
+  it('two phases are today’s torus, with or without its faint direction, exactly', () => {
+    same(def('phaseFlow', { paths: 2, w1: 0.21, w2: 0.34, faint: 0 }), def('torusFlow', { w1: 0.21, w2: 0.34 }));
+    same(def('phaseFlow', { paths: 2, w1: 0.19, w2: 0.31, faint: 0.37 }), def('torusFlow', { w1: 0.19, w2: 0.31, faint: 0.37 }));
+    expect(createModel(def('phaseFlow', { paths: 2, w1: 0.19, w2: 0.31, faint: 0.37 })).n).toBe(6);
+  });
+
+  it('one phase is today’s loop, its period in seconds', () => {
+    same(def('phaseFlow', { paths: 1, period: 40 }), def('periodicOrbit', { omega: (2 * Math.PI) / 40 }));
+  });
+
+  it('only the numbers in use count, and its label says what it is', () => {
+    expect(ruleProblem('phaseFlow', { paths: 1, period: 40, w1: 99 })).toBeNull(); // a loop has no torus rates
+    expect(ruleLabel('phaseFlow', { paths: 1, period: 40 })).toBe('a loop closing every 40 s');
+    expect(ruleLabel('phaseFlow', { paths: 2, w1: 0.19, w2: 0.31, faint: 0.37 })).toBe('a torus winding at 0.19 and 0.31 rad/s, faint direction 0.37');
+  });
+});
+
 describe('rule families in the lab: the rule edit', () => {
   /** The `rules` scenario behind the lab's own message path, as the dev server runs it. */
   const lab = () => {
@@ -274,6 +299,25 @@ describe('rule families in the lab: the rule edit', () => {
     l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-mirrors', generator: 'mirrorShape', params: { ...ruleDefaults('mirrorShape'), m3: 6, m2: 3, m1: 3 } } });
     expect(refusals(l.sent).join(' ')).toMatch(/lab: these mirrors make no finite shape/);
     expect((l.world.anomaly('an-mirrors')!.model.structure() as { vertices: unknown[] }).vertices).toHaveLength(16);
+  });
+
+  it('a rate keeps its place in its motion: a ring driven harder carries on from where it was', () => {
+    const l = lab();
+    const before = l.world.anomaly('an-ring')!.model.state();
+    l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-ring', rates: { F: 9 } } });
+    const after = l.world.anomaly('an-ring')!;
+    expect(refusals(l.sent)).toEqual([]);
+    expect(after.def.params.F).toBe(9);
+    expect(after.model.state()).toEqual(before);
+    expect(l.sent).toContainEqual({ kind: 'labForget', anomalyId: 'an-ring' });
+  });
+
+  it('a number that isn’t a rate can’t be changed as one: it makes another object', () => {
+    const l = lab();
+    l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-ring', rates: { N: 6 } } });
+    expect(refusals(l.sent).join(' ')).toMatch(/cells N is not one of its motion's rates/);
+    l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-ring', rates: { F: 99 } } });
+    expect(refusals(l.sent).join(' ')).toMatch(/drive F reaches 0 to 16/);
   });
 
   it('a catalogue sighting can become a family’s body, and a family’s body a catalogue object', () => {

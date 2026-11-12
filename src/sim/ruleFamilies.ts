@@ -5,7 +5,7 @@ import { nameShape, shapeFacts } from './shapeNames';
 // appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
 // the host, which refuses numbers a family can't use. The game's own catalogue never draws one.
 
-export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'settlingPoints';
+export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'settlingPoints';
 
 /** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
 export interface RuleNumber {
@@ -19,6 +19,11 @@ export interface RuleNumber {
   max: number;
   step: number;
   base: number;
+  /**
+   * It only sets how fast the body moves: changing it keeps the body's place in its motion (the lab's
+   * motion edit). Any other number makes it another object, built afresh.
+   */
+  rate?: boolean;
 }
 
 export interface RuleFamily {
@@ -34,8 +39,8 @@ export interface RuleFamily {
 }
 
 const SPIN: RuleNumber[] = [
-  { key: 'omega1', label: 'spin rate 1', what: 'Its turning in the xy-plane, radians a second', whole: false, min: 0.02, max: 1.2, step: 0.01, base: 0.27 },
-  { key: 'omega2', label: 'spin rate 2', what: 'Its turning in the zw-plane, radians a second (a 3D shape has only the first)', whole: false, min: 0.02, max: 1.2, step: 0.01, base: 0.19 },
+  { key: 'omega1', label: 'spin rate 1', what: 'Its turning in the xy-plane, radians a second', whole: false, min: 0.02, max: 1.2, step: 0.01, base: 0.27, rate: true },
+  { key: 'omega2', label: 'spin rate 2', what: 'Its turning in the zw-plane, radians a second (a 3D shape has only the first)', whole: false, min: 0.02, max: 1.2, step: 0.01, base: 0.19, rate: true },
 ];
 
 const angle = (i: number, base: number): RuleNumber => ({
@@ -83,8 +88,9 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
         max: 1,
         step: 0.005,
         base,
+        rate: true,
       })),
-      { key: 'K', label: 'coupling K', what: 'How hard each rhythm is nudged toward the others, radians a second. Two rhythms lock once K reaches the difference in their rates', whole: false, min: 0, max: 1, step: 0.005, base: 0.05 },
+      { key: 'K', label: 'coupling K', what: 'How hard each rhythm is nudged toward the others, radians a second. Two rhythms lock once K reaches the difference in their rates', whole: false, min: 0, max: 1, step: 0.005, base: 0.05, rate: true },
     ],
   },
   {
@@ -95,7 +101,21 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
     radius: 34,
     numbers: [
       { key: 'N', label: 'cells N', what: 'How many cells in the ring (4 to 8): one direction each', whole: true, min: 4, max: 8, step: 1, base: 5 },
-      { key: 'F', label: 'drive F', what: 'How hard every cell is driven. Weak: it comes to rest. A little stronger: a travelling wave, a loop. Strong (about 8): chaos', whole: false, min: 0, max: 16, step: 0.05, base: 8 },
+      { key: 'F', label: 'drive F', what: 'How hard every cell is driven. Weak: it comes to rest. A little stronger: a travelling wave, a loop. Strong (about 8): chaos', whole: false, min: 0, max: 16, step: 0.05, base: 8, rate: true },
+    ],
+  },
+  {
+    id: 'phaseFlow',
+    label: 'Winding paths',
+    what: 'Phases that turn at steady rates, each on its own: one traces a knotted loop that closes, two wind round a torus and never repeat. The path is lifted into 5 dimensions, or 6 with a faint direction only a careful scan hears.',
+    rule: 'θ̇ᵢ = ωᵢ, steady and uncoupled: one phase traces a (2,3) torus knot, two wind round a torus with rates out of step; the path is lifted into ℝ⁵, or ℝ⁶ with a faint sixth direction',
+    radius: 30,
+    numbers: [
+      { key: 'paths', label: 'phases', what: 'One phase (a loop that closes) or two (a torus that never repeats)', whole: true, min: 1, max: 2, step: 1, base: 2 },
+      { key: 'period', label: 'loop period', what: 'How long the loop takes to close, seconds: longer than the 50 s watch and it may pass for a torus', whole: false, min: 10, max: 120, step: 0.5, base: 40, rate: true },
+      { key: 'w1', label: 'rate 1', what: 'The first winding rate round the torus, radians a second', whole: false, min: 0.05, max: 1, step: 0.005, base: 0.21, rate: true },
+      { key: 'w2', label: 'rate 2', what: 'The second winding rate round the torus, radians a second (in step with the first, the path would close)', whole: false, min: 0.05, max: 1, step: 0.005, base: 0.34, rate: true },
+      { key: 'faint', label: 'faint direction', what: 'How loud a sixth direction is, the one only a careful scan hears; 0 is none (5 dimensions)', whole: false, min: 0, max: 0.5, step: 0.01, base: 0 },
     ],
   },
   {
@@ -133,6 +153,10 @@ export function numbersInUse(f: RuleFamily, params: Record<string, number>): Rul
   if (f.id === 'coupledRhythms') {
     const k = params.rhythms ?? 2;
     return f.numbers.filter((x) => !/^w\d$/.test(x.key) || Number(x.key.slice(1)) <= k);
+  }
+  if (f.id === 'phaseFlow') {
+    const loop = (params.paths ?? 2) === 1;
+    return f.numbers.filter((x) => (loop ? ['paths', 'period'] : ['paths', 'w1', 'w2', 'faint']).includes(x.key));
   }
   return f.numbers;
 }
@@ -190,6 +214,10 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
   }
   if (f.id === 'settlingPoints') return `${params.points ?? 12} points settling on a sphere in ${params.dims ?? 3}D, push 1/r^${params.s ?? 1}`;
   if (f.id === 'ringFlow') return `ring of ${params.N ?? 5} cells, drive F ${params.F ?? 8}`;
+  if (f.id === 'phaseFlow')
+    return (params.paths ?? 2) === 1
+      ? `a loop closing every ${params.period ?? 40} s`
+      : `a torus winding at ${params.w1 ?? 0.21} and ${params.w2 ?? 0.34} rad/s${params.faint ? `, faint direction ${params.faint}` : ''}`;
   if (f.id === 'coupledRhythms') {
     const rates = rhythmRates(params);
     return `${rates.length} rhythms at ${rates.map((w) => String(Math.round(w * 1000) / 1000)).join(', ')} rad/s, coupling ${params.K ?? 0.05}`;

@@ -1,5 +1,5 @@
 import { CATALOG_P2 } from '../content/catalog';
-import { familyOf, ruleLabel } from './ruleFamilies';
+import { familyOf, numbersInUse, ruleLabel, ruleProblem } from './ruleFamilies';
 import type { CatalogEntry } from './sectorGen';
 
 // The force lab's motion rates (dev only): which of a sighting's numbers set its own motion, how far
@@ -66,6 +66,16 @@ export function rateSpecs(generator: string, params: Record<string, number>): Ra
 
 /** Why these new rates can't be set (a key with no slider, or a value out of reach); null if they can. */
 export function rateProblem(generator: string, params: Record<string, number>, rates: Record<string, number>): string | null {
+  // A rule family's body: only its rate numbers keep its place, and the family must take the result.
+  const family = familyOf(generator);
+  if (family) {
+    const inUse = numbersInUse(family, params);
+    for (const key of Object.keys(rates)) {
+      const x = inUse.find((n) => n.key === key);
+      if (!x?.rate) return `${x?.label ?? key} is not one of its motion's rates: changing it makes another object`;
+    }
+    return Object.keys(rates).length ? ruleProblem(generator, { ...params, ...rates }) : 'no rates given';
+  }
   const specs = rateSpecs(generator, params);
   for (const [key, v] of Object.entries(rates)) {
     const s = specs.find((x) => x.key === key);
