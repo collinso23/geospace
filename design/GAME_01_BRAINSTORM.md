@@ -141,11 +141,29 @@ close to call"; a path that closed beside a chaotic probe is chaos, not a contra
 5 is driven at 8.35–8.7 (the operator's choice: below about 7.9 it fell into a periodic window).
 The nine's close calls: 0%.
 
-**Next:** building build order step 3, planned in [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md):
-triad flows, polynomial flows whose quadratic terms only trade energy in threes, so every one stays
-bounded (random coefficients almost never make chaos in 4D or 5D; triad flows do, 17% and 40% of
-draws). Three new objects (the operator's choice): a chaotic flow in 4D, one in 5D and a calm one in
-4D, each half as likely as the nine, each world drawing its own (rules v29).
+**Build order step 3, built** (2026-11-12, rules v29, 92e3fc9; see
+[GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md) › *Progress*):
+- **Triad flows:** polynomial flows whose quadratic terms only trade energy three at a time, so every
+  one stays bounded. Random coefficients almost never make chaos in 4D or 5D.
+- **In the starting sector,** half as likely as the nine:
+  - **two new objects:** a chaotic triad flow in 4D and one in 5D;
+  - **each world draws its own,** keeping the first draw that is chaos at every moment over the next
+    ten minutes, clear from 18–55% of views and no heavier than the ring of 5;
+  - **pace 0.3,** so a flow weighs about what a ring does.
+- **One kind, two objects:** chaos in 5D is now the ring of 5 or the 5D triad flow. Only a confirmed
+  discovery's revealed rule tells them apart, and the logbook now splits by it.
+- **The calm 4D one is left out.**
+  - **Why:** calm triad flows are loops, and on a loop of uneven speed the probe's λ wanders from
+    about −0.08 to +0.12 from moment to moment, so a probe could read a loop as chaos and confirm it
+    (none of about 40 candidates stayed within ±0.03).
+  - **Waiting on:** the operator's call (below).
+
+**Next:**
+1. **The operator's call on calm triad flows.** Recommended: leave them out for now (the sector
+   already has calm flows: the tori and the loop). Later, a probe that watches longer would let them
+   in (over 200 units of model time instead of 40, the wander shrinks to about 0.02). A longer watch
+   could be a technology to discover.
+2. **Build order step 4,** shrinking maps (its plan when asked).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -227,8 +245,9 @@ draws). Three new objects (the operator's choice): a chaotic flow in 4D, one in 
     guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
     first. Step 1 done (2026-11-12, rules v25): the faceted classification, in
     [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Step 2 done (2026-11-12, rules v26–v27): the catalogue became families, in
-    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Building: step 3, polynomial flows as triad
-    flows, in [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md).
+    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Step 3 done (2026-11-12, rules v29):
+    polynomial flows as triad flows, two chaotic ones in the sector and the calm one left out, in
+    [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Next: step 4, shrinking maps.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -272,8 +291,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
-  build order step 3, polynomial flows as triad flows (rules v29).
+- Done: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
+  build order step 3, polynomial flows as triad flows (rules v29; two of the three objects).
 - Done: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
   says when a path is too close to call (rules v28).
 - Done: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
@@ -313,7 +332,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the closing test's fix (2fba72f, v28), the last rules change. Nothing pushed.
+- **Game repo:** committed through build order step 3 (92e3fc9, v29), the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.

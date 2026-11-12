@@ -1,6 +1,6 @@
 # Build order step 3: triad flows, a polynomial-flow family (rules v29)
 
-> **Status (2026-11-12):** approved, building. Saved as
+> **Status (2026-11-12):** built, rules v29: two of the three objects (the calm one left out; see *Progress*). Saved as
 > `~/.claude/plans/step3-triad-flows.md` and copied to `design/GAME_01_TRIAD_FLOWS_PLAN.md` (if the
 > two differ, the newer wins). It refines the build order guide's *Step 3*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements.
@@ -161,3 +161,89 @@ a calm one in 4D. Each is half as likely as the nine, and each world draws its o
     rule and its numbers;
   - in the lab: a triad flow's Rule section and Draw another;
   - no console errors, one screenshot, then close the tab.
+
+## Progress (2026-11-12)
+
+Built in four commits through the pre-commit hook (456 tests, 26 new; golden v29 = 736dffbc). Nothing
+pushed.
+
+| Part | Commit |
+|---|---|
+| This plan | 4186bda |
+| Part 1: the triad-flow family, and Draw another in the lab | 994633e |
+| Part 2: the judge, and the triad rule map | d42e239 |
+| Part 3: two triad flows in Sector 01 (rules v29) | 92e3fc9 |
+
+**Changed from the plan, by measurement:**
+1. **The calm 4D flow is left out.**
+   - **Calm triad flows are genuine loops** (closest self-repeat 0.001–0.01).
+   - **But the probe's λ wanders on them.** Over its 40 units of model time it ranged from about
+     −0.08 to +0.12 from moment to moment. The probe measures how far a nudge along the loop
+     stretches, and that follows the loop's changing speed.
+   - **So a probe could read a loop as chaos,** and "closes beside a chaotic probe" then confirms
+     chaos: a lie.
+   - **The numbers:** none of about 40 calm candidates stayed within ±0.03 at every probe; 1 in 300
+     draws passed in each size. So two entries, not three.
+   - **Ready for later:** the judge and the check at spawn support `want: 'calm'`, so a calm one is
+     one recipe entry once the probe can read a loop of uneven speed (the operator's call: see the
+     brainstorm).
+2. **Pace 0.3, not 0.5, and a weight cap.**
+   - **At 0.5** the kept chaotic flows weighed 2 to 2.6 times the ring of 5 (median).
+   - **At 0.3,** a flow is kept only if its mean energy over the ten-minute look is at most 2.5, which
+     is no heavier than the ring of 5 at standard sizes.
+   - **Result over the sweep's 20 worlds:** the heaviest drawn is 0.82× (4D) and 0.92× (5D) the
+     heaviest ring of 5; the ring of 6 stays the heaviest object (1.21×).
+   - **Why pace:** the plan had the drive range narrowing; pace changes how fast a flow moves, not what
+     it does.
+3. **The judge watches ahead ten minutes,** judging at 11 moments and probing at 6. A flow is kept if:
+   - it is chaos at every probe (λ > 0.25);
+   - every direction is at least 2.5% of the strongest (a deep scan hears 1%);
+   - it has settled (its spread within 0.8–1.25 of its first);
+   - its path comes within 0.1 of repeating at no more than one moment.
+
+   That last is the chief reason chaotic 4D draws are refused: a slow flow barely moves in the closing
+   test's shortest lag (1 s), so it can seem to close.
+4. **Clear share and redraws.**
+   - **Clear share 18–55%:** step 2's band, which the puzzle test uses, instead of 15–60%.
+   - **100 redraws, not 60:** only 4% of 4D draws pass, and with 60 about 7% of worlds fell back to
+     the base.
+5. **The logbook tells one kind apart by the revealed rule.** Chaos in 5D is now the ring of 5 or the
+   5D triad flow. If a player links two such confirmations, they are split (`auto_split` names both
+   rules), since each reveal shows its rule.
+6. **A faster derivative** (flat arrays):
+   - a full judge takes 28 ms in 4D and 35 ms in 5D;
+   - a world draws both flows in about 0.25 s (median of 40 worlds; the slowest 0.8 s).
+7. **The bases** are the rule map's picks:
+   - kept chaos, at most 0.9 of the ring of 5's weight;
+   - clear from 30–45% of 96 views;
+   - passing their entry's own check;
+   - of those, the one farthest into chaos (least λ 1.68 in 4D, 2.24 in 5D).
+
+   The family's default in the lab is the 4D base.
+
+**Checked:**
+- **The rule map** (`lab/rulemaps/triad.*`, 300 draws each):
+  - **4 parts:** at rest 32%, flat 44%, chaotic at first look 16% and kept 7%, calm kept 0.3%;
+  - **5 parts:** at rest 17%, flat 41%, chaotic 35% and kept 23%, calm kept 0.3%;
+  - **readings of every kept flow's shadows:** good and wrong 0; close calls 0% (median).
+- **The clarity survey:** triad flow 4D clear 34%, 5D 28%, close calls 0%, good-wrong 0; the rest
+  unchanged.
+- **The gravity sweep:** at mass scale 0.15 every working station holds. Only the Flow Probe climbing
+  out is overpowered, 18% of the time, as with the rings alone; the worst case is the ring of 6.
+- **New tests:**
+  - Lorenz-96 written as a triad flow;
+  - every flow stays bounded across the whole reach;
+  - the judge on the ring, the loop, a slow loop and the torus;
+  - the bases;
+  - every triad flow a world draws is chaos at every moment and confirmed by perfect readings;
+  - good-wrong 0 for drawn flows;
+  - the drawing speed;
+  - the logbook's shared kind.
+- **Browser** (`game-test`, my own tab):
+  - **Game:** a fresh v29 world runs at 8× with no console errors.
+  - **Lab, the 5D triad flow's Rule section:** 37 numbers, its drives shaded with the sector's reach.
+  - **Lab, hidden truth:** the rule, its numbers, "perfect readings: 5 dimensions · a path · chaotic"
+    and "the rules name it: Chaotic attractor · 5 dimensions".
+  - **Lab, Draw another:** works; that draw came to rest.
+  - **Not checked:** confirming a triad flow in a fresh world through `window.geometrica`, which would
+    be a long playthrough. The tests confirm drawn flows with perfect readings instead.
