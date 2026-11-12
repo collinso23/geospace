@@ -118,9 +118,17 @@ marked first of its kind; the logbook has a filter row, and agents `findDiscover
 shadow are now exact for corners told apart. Found, not fixed: a Witness Frame sent into a
 sighting's centre sat there with its scan stuck in "travel".
 
-**Next:** building step 2 of the build order, the catalogue becomes families (rules v26 and v27),
-planned in [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). The operator chose four new objects for
-the starting sector (2026-11-12): a cube, an icosahedron, a rectified tesseract and two locked rhythms.
+**Build order step 2, built** (2026-11-12, rules v26 and v27; bbeda63, 327e1ea, dc2f9b4; see
+[GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md) › *Progress*): every anomaly is a rule-family body,
+drawn by Sector 01's recipe (`src/content/recipes.ts`) with numbers on a grid; identity is family and
+numbers; the reveal is the rule. A fifth family, Winding paths, holds the tori and the loop. The
+nine look-alikes are kept exactly. Of the operator's four new objects only the **rectified
+tesseract** passed the clear-view check (24%); the **cube and icosahedron** were clear from every
+angle (a 3D shape seen in 3D loses nothing) and the **locked rhythms** were 91% clear with some clear
+views reading the loop wrong, so they are left out, pending the operator.
+
+**Next:** the operator decides whether 3D shapes come in as easy objects; the locked rhythms'
+misreading is looked into; then build order step 3, polynomial flows.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -201,8 +209,8 @@ the starting sector (2026-11-12): a cube, an icosahedron, a rectified tesseract 
 21. **The build order** (approved 2026-11-12), 12 steps, below in *Build order*, with the technical
     guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
     first. Step 1 done (2026-11-12, rules v25): the faceted classification, in
-    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Building: step 2, the catalogue becomes families, planned in
-    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md).
+    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Step 2 done (2026-11-12, rules v26–v27): the catalogue became families, in
+    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Next: step 3, polynomial flows.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -246,7 +254,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
+- Done: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
   build order step 2, the catalogue becomes families (rules v26 and v27).
 - Done: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:
   build order step 1, the faceted classification (rules v25).
@@ -283,8 +291,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 1 (3b1e741); the faceted classification
-  (eee5af8, v25) is the last rules change. Nothing pushed.
+- **Game repo:** committed through build order step 2 (dc2f9b4, v27: a new object, weights and the
+  check at spawn) is the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.

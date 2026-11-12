@@ -1,6 +1,6 @@
 # Build order step 2: the catalogue becomes families (rules v26 and v27)
 
-> **Status (2026-11-12):** approved, building. Saved as
+> **Status (2026-11-12):** built, rules v27. Saved as
 > `~/.claude/plans/step2-catalogue-families.md` and copied to `design/GAME_01_FAMILIES_PLAN.md` (if
 > the two differ, the newer wins). It refines the build order guide's *Step 2*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against the code.
@@ -201,3 +201,44 @@ directions). Settling points wait for step 7, because their shape changes after 
   - in the lab, if opening `?lab` is allowed this time: the Kind menu's recipe entries, Rule
     sliders that keep a ring's place, and the shading;
   - no console errors, one screenshot, then close the tab.
+
+## Progress (2026-11-12)
+
+All parts built, each through the pre-commit hook (427 tests; golden v26 = 4c23ceef, v27 = b2a077e2).
+Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| 0. This plan, recorded | 0a91a69 |
+| 1. The winding-paths family, and rate numbers that keep a body's place | bbeda63 |
+| 2. The recipe replaces the catalogue (rules v26: the same nine objects) | 327e1ea |
+| 3. A new object, weights and the check at spawn (rules v27) | dc2f9b4 |
+
+**Found along the way:**
+- **The migration kept the game.** Every scenario expectation held unchanged (Kepler periods,
+  weighings, holds), and each of the nine kept its share of clear random views
+  (`scripts/clarity-survey.ts`): 24-cell 41%, tesseract 36%, 16-cell 29%, 5-cell 30%, rings of 5 and
+  6 32% and 41%, torus 25%, faint torus 24%, loop 46%; no clear view ever read a path wrong.
+- **Of the four new objects, only the rectified tesseract passed** the agreed check (clear views
+  about as common as today's, 18–55%): 24%, confirmed by description. Left out and reported:
+  - **the cube and the icosahedron: 100% clear.** A 3D shape seen in 3D loses nothing, so every view
+    shows it whole. Not a fault, just no shadow puzzle.
+  - **two locked rhythms: 91% clear, and 7 clear views read the loop wrong.** A finding about the
+    coupled-rhythms family: a clear view of a locked pair can misread whether its path closes. It
+    stays in the lab until that is understood (the game never draws it).
+- **The faint direction is structural now,** not a rate: crossing 0 changes the dimension (5 or 6),
+  so it rebuilds the body; the catalogue's slider kept it above 0.01 instead.
+- **The 3D view check:** the old `kind` edit and catalogue rate sliders are gone; rates live in the
+  Rule section and keep a body's place (the `motion` edit), shaded by the sector's range.
+
+**Checked in the browser** (`game-test`, a tab of my own, closed afterwards; the server stopped; no
+console or server errors):
+- a fresh world (v27) played through `window.geometrica`: the first sighting was the rectified
+  tesseract, confirmed as "Rigid shape · 4D · 32 corners · 96 edges", revealing "mirrors 4·3·3, off 2:
+  32 corners, 96 edges" with the mirror rule; the second a ring of 6, confirmed as a chaotic attractor
+  in 6 dimensions, revealing "ring of 6 cells, drive F 7.8" (F drawn on the grid) with the Lorenz-96
+  rule; both marked first of their kind in the logbook;
+- the lab (`?lab`, sandbox): the Kind menu and Add picker list the ten sector objects and the five
+  families; the ring's F slider is shaded 7.6–8.4 ("what the sector draws for the Lorenz-96 ring of
+  5"); F set to 9 applied with no refusal (the Kind menu then shows "rule: Ring"); Kind → "tesseract ·
+  sector" made it "mirrors 4·3·3, off 1: a tesseract", its spins shaded by the tesseract's range.
