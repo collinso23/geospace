@@ -89,12 +89,14 @@ export function facetsOf(e: Evidence): Facet[] {
   return out;
 }
 
-/** Readings that cannot all be true of one thing, in plain words; null when they can. */
+/**
+ * Readings that cannot all be true of one thing, in plain words; null when they can. A path that
+ * closed within the watch beside a chaotic probe is no contradiction: a chaotic path can come back
+ * near itself for a while. The probe says it is chaotic.
+ */
 function contradiction(e: Evidence): string | null {
-  const s = e.structure!, y = e.dynamics!;
+  const y = e.dynamics!;
   if (y.rigid && y.regime === 'chaotic') return 'the probe found it rigid and chaotic at once, and a rigid turn cannot make nearby paths part';
-  if (s.reading.kind === 'continuous' && !s.reading.nonRepeating && y.regime === 'chaotic' && s.grade === 'good' && y.grade === 'good')
-    return 'a clean shadow closes on itself, but the probe found it chaotic, and a chaotic path never repeats';
   return null;
 }
 

@@ -3,11 +3,12 @@
 // reads each one with the game's own instrument. Run: npx tsx scripts/clarity-survey.ts
 //   clear      share of views at or above the bar (the target is about one in three)
 //   misled     flows only: share of crowded views whose reading is wrong
+//   close      flows only: share of clear views too close to call (graded weak)
 //   good-wrong views that would grade good yet read wrong (must always be 0)
 import { SECTOR_01_RECIPE } from '../src/content/recipes';
 import { settingOf } from '../src/sim/recipe';
 import { createModel } from '../src/sim/anomalies/create';
-import { CLEAR, castShadow, periodicityResidual, readShadow, viewBasis } from '../src/sim/instruments/projection';
+import { CLEAR, REPEAT_LINE, castShadow, periodicityResidual, readShadow, viewBasis } from '../src/sim/instruments/projection';
 import { forkRng } from '../src/sim/rng';
 import { TICK_DT } from '../src/shared/version';
 
@@ -18,12 +19,12 @@ const pct = (k: number, n: number) => `${n ? Math.round((k / n) * 100) : 0}%`.pa
 
 for (const entry of SECTOR_01_RECIPE) {
   const model = createModel({ id: 'x', ...settingOf(entry), pos: [0, 0, 0] });
-  let clear = 0, total = 0, crowded = 0, misled = 0, goodWrong = 0;
+  let clear = 0, total = 0, crowded = 0, misled = 0, close = 0, goodWrong = 0;
   for (let m = 0; m < MOMENTS; m++) {
     for (let t = 0; t < 37; t++) model.advance(TICK_DT);
     const s = model.structure();
     // What a full watch of this path truly shows: does it return?
-    const truth = s.kind === 'continuous' ? periodicityResidual(s.trail, 2 * model.scale) > 0.05 : undefined;
+    const truth = s.kind === 'continuous' ? periodicityResidual(s.trail, 2 * model.scale) > REPEAT_LINE : undefined;
     for (let v = 0; v < VIEWS; v++) {
       const view = { azimuth: (rng.next() * 2 - 1) * Math.PI, elevation: (rng.next() * 2 - 1) * 1.4, roll: rng.next() * 2 * Math.PI };
       const r = readShadow(model, castShadow(model, viewBasis(model.n, view)), 1, rng);
@@ -35,9 +36,10 @@ for (const entry of SECTOR_01_RECIPE) {
       if (!isClear) {
         crowded++;
         if (wrong) misled++;
-      } else if (wrong) goodWrong++;
+      } else if (r.closeCall) close++;
+      else if (wrong) goodWrong++;
     }
   }
   const flows = model.structure().kind === 'continuous';
-  console.log(`${entry.label.padEnd(30)} n=${model.n}  clear ${pct(clear, total)}` + (flows ? `  misled ${pct(misled, crowded)}  good-wrong ${goodWrong}` : ''));
+  console.log(`${entry.label.padEnd(30)} n=${model.n}  clear ${pct(clear, total)}` + (flows ? `  misled ${pct(misled, crowded)}  close ${pct(close, clear)}  good-wrong ${goodWrong}` : ''));
 }

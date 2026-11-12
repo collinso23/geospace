@@ -5,7 +5,8 @@ import type { ProjectionObservation } from '../src/shared/protocol';
 import { TICK_DT } from '../src/shared/version';
 import { createModel } from '../src/sim/anomalies/create';
 import { Polytope24 } from '../src/sim/anomalies/polytope24';
-import { CLEAR, castShadow, periodicityResidual, readShadow, seenShadow, viewBasis } from '../src/sim/instruments/projection';
+import { CLEAR, NOISE_BOUND, REPEAT_LINE, castShadow, periodicityResidual, readShadow, seenShadow, viewBasis } from '../src/sim/instruments/projection';
+import type { AnomalyModel } from '../src/sim/anomalies/spec';
 import { Rng, forkRng } from '../src/sim/rng';
 import { FIELD_GUIDE_LAYOUT, unlockNotes, type GuideContext } from '../src/sim/fieldGuide';
 
@@ -15,16 +16,20 @@ const OBJECTS = SECTOR_01_RECIPE.map((e) => ({ ...settingOf(e), label: e.label }
 /** Random views of one of the sector's objects at several moments, read with the game's own instrument. */
 function survey(index: number, moments = 8, views = 20) {
   const c = OBJECTS[index];
-  const model = createModel({ id: 'x', generator: c.generator, params: c.params, pos: [0, 0, 0], radius: c.radius });
-  const rng = forkRng('puzzle-test', String(index));
+  return surveyOf(createModel({ id: 'x', generator: c.generator, params: c.params, pos: [0, 0, 0], radius: c.radius }), String(index), moments, views);
+}
+
+/** Random views of a model at several moments: how often clear, how often a crowded view misleads, and any good reading that is wrong. */
+function surveyOf(model: AnomalyModel, seed: string, moments = 8, views = 20, quality = 1) {
+  const rng = forkRng('puzzle-test', seed);
   let clear = 0, total = 0, crowded = 0, misled = 0, goodWrong = 0;
   for (let m = 0; m < moments; m++) {
     for (let t = 0; t < 37; t++) model.advance(TICK_DT);
     const s = model.structure();
-    const truth = s.kind === 'continuous' ? periodicityResidual(s.trail, 2 * model.scale) > 0.05 : undefined;
+    const truth = s.kind === 'continuous' ? periodicityResidual(s.trail, 2 * model.scale) > REPEAT_LINE : undefined;
     for (let v = 0; v < views; v++) {
       const view = { azimuth: (rng.next() * 2 - 1) * Math.PI, elevation: (rng.next() * 2 - 1) * 1.4, roll: rng.next() * 2 * Math.PI };
-      const r = readShadow(model, castShadow(model, viewBasis(model.n, view)), 1, rng);
+      const r = readShadow(model, castShadow(model, viewBasis(model.n, view)), quality, rng);
       total++;
       const isClear = r.clarity >= CLEAR && r.merged.length === 0;
       if (isClear) clear++;
@@ -33,7 +38,7 @@ function survey(index: number, moments = 8, views = 20) {
       if (!isClear) {
         crowded++;
         if (wrong) misled++;
-      } else if (wrong) goodWrong++;
+      } else if (wrong && !r.closeCall) goodWrong++; // a close call is graded weak: it may read either way
     }
   }
   return { clear: clear / total, misled: crowded ? misled / crowded : 0, goodWrong };
@@ -43,8 +48,31 @@ const FLOWS = OBJECTS.map((c, i) => [c, i] as const).filter(([c]) => ['ringFlow'
 const label = (i: number) => OBJECTS[i].label;
 
 describe('the shadow puzzle', () => {
-  it.each(FLOWS.map(([, i]) => [label(i), i]))('a clear view never reads a path wrong: %s', (_, i) => {
+  it.each(FLOWS.map(([, i]) => [label(i), i]))('a good reading never reads a path wrong: %s', (_, i) => {
     expect(survey(i as number).goodWrong).toBe(0);
+  });
+
+  it('two rhythms falling into step: near the line their readings are close calls, never good and wrong', () => {
+    // The lab's case that misread (2026-11-12): its trail still held its falling into step.
+    const m = createModel({ id: 'x', generator: 'coupledRhythms', params: { rhythms: 2, w1: 0.2, w2: 0.3, K: 0.215 }, pos: [0, 0, 0], radius: 30 });
+    expect(surveyOf(m, 'rhythms', 20, 30).goodWrong).toBe(0);
+  });
+
+  it('the pair’s error is bounded: a loop never reads as never repeating, at any quality down to a half', () => {
+    for (const quality of [1, 0.75, 0.5]) {
+      const m = createModel({ id: 'x', generator: 'phaseFlow', params: { paths: 1, period: 40 }, pos: [0, 0, 0], radius: 30 });
+      const rng = forkRng('puzzle-test', `loop-${quality}`);
+      for (let k = 0; k < 400; k++) {
+        if (k % 20 === 0) for (let t = 0; t < 37; t++) m.advance(TICK_DT);
+        const s = m.structure();
+        const truth = s.kind === 'continuous' ? periodicityResidual(s.trail, 2 * m.scale) : 0;
+        const view = { azimuth: (rng.next() * 2 - 1) * Math.PI, elevation: (rng.next() * 2 - 1) * 1.4, roll: rng.next() * 2 * Math.PI };
+        const r = readShadow(m, castShadow(m, viewBasis(m.n, view)), quality, rng);
+        if (r.clarity < CLEAR || r.reading.kind !== 'continuous') continue;
+        expect(r.reading.periodicityResidual).toBeLessThanOrEqual(truth + NOISE_BOUND * 0.01 * (2 - quality) + 1e-4);
+        expect(r.reading.nonRepeating && !r.closeCall).toBe(false);
+      }
+    }
   });
 
   it('a crowded view can make a calm flow seem to close', () => {

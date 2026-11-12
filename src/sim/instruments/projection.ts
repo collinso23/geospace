@@ -12,6 +12,10 @@ export const MERGE_EPS = 0.04;
 export const CLEAR = 0.8;
 /** A moving path must be watched this long before it can be trusted to have shown whether it returns. */
 export const WATCH_SECONDS = 50;
+/** A path whose closest self-repeat is over this never repeats; at or under it, it closes. */
+export const REPEAT_LINE = 0.05;
+/** The pair's error on a path's closest self-repeat never exceeds this many σ (σ = 0.01·(2 − quality)). */
+export const NOISE_BOUND = 3;
 /**
  * The raw spacing that reads as 100% on the meter, per family (rigid or flowing — which the
  * shadow itself shows). Tuned with scripts/clarity-survey.ts so that about one random view in
@@ -149,6 +153,11 @@ export interface ShadowReading {
   merged: number[];
   /** For each point, the stack it falls in (discrete only): see `seenShadow`. */
   clusters: number[];
+  /**
+   * A flow whose reading sits within the pair's error above the line: its true closest self-repeat
+   * could be on either side, so whether it returns is too close to call from this reading.
+   */
+  closeCall: boolean;
 }
 
 /** A shadow as the observer sees it. `stacked`: the seen points that hide more than one of the object's. */
@@ -297,6 +306,7 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
       clarity,
       merged,
       clusters,
+      closeCall: false,
     };
   }
   // Only what was watched counts: a loop slower than the watch can't be seen to close.
@@ -311,11 +321,15 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
     for (let i = Math.max(0, s.trail.length - keep); i < s.trail.length; i++) seen.push(point3(shadow.points, i));
     residual = periodicityResidual(seen, 2, strandGap * (1 - clarity / CLEAR));
   }
-  residual += Math.abs(noise * rng.normal());
+  // The pair's error only ever adds to how far the path seems from repeating, and never by more than
+  // NOISE_BOUND σ. So a reading at or under the line is truly under it, one above the band is truly
+  // above it, and one in between is a close call.
+  residual += Math.min(NOISE_BOUND, Math.abs(rng.normal())) * noise;
   return {
-    reading: { kind: 'continuous', periodicityResidual: round(residual, 4), nonRepeating: residual > 0.05 },
+    reading: { kind: 'continuous', periodicityResidual: round(residual, 4), nonRepeating: residual > REPEAT_LINE },
     clarity,
     merged,
     clusters,
+    closeCall: residual > REPEAT_LINE && residual - NOISE_BOUND * noise <= REPEAT_LINE,
   };
 }

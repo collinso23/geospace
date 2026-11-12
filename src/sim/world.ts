@@ -898,7 +898,7 @@ export class World {
     const text = good
       ? `${u.name} + ${partner.name}: survey of ${an.designation} done, a clear view in ${views}.`
       : s.last
-        ? `${u.name} + ${partner.name}: no clear view of ${an.designation} in ${views}; kept the clearest (clarity ${Math.round(s.clearest.clarity * 100)}%).`
+        ? `${u.name} + ${partner.name}: ${s.clearest.clarity >= CLEAR ? 'no good reading' : 'no clear view'} of ${an.designation} in ${views}; kept the clearest (clarity ${Math.round(s.clearest.clarity * 100)}%).`
         : `${u.name} + ${partner.name}: survey of ${an.designation} done after ${views}.`;
     this.emit('order_completed', text, { unitIds: [u.id, partner.id], anomalyId: an.def.id });
   }
@@ -1272,7 +1272,7 @@ export class World {
     }
     an.basis = basis;
     an.projectionObservationId = id;
-    const reasons = captureReasons(reading.kind, seen.stacked.length, sr.clarity, watchedSeconds);
+    const reasons = captureReasons(reading.kind, seen.stacked.length, sr.clarity, watchedSeconds, sr.closeCall);
     if (push.reason) {
       reasons.push(push.reason);
       this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round(Math.max(o.pushedTicks ?? 0, fo?.pushedTicks ?? 0) / TICK_HZ, 1) });

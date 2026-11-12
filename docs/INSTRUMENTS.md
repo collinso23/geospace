@@ -16,7 +16,7 @@ the rule and its numbers. Sector 01's recipe:
 |---|---|---|
 | Mirrors (Wythoff's construction), turning in two planes | 5-cell (5/10), 16-cell (8/24), tesseract (16/32), 24-cell (24/96) | counting points and edges in a **clean** shadow |
 | Mirrors | the rectified tesseract (32/96), no name: confirmed by description; half as likely | its counts, one edge length, every corner alike |
-| Ring (the Lorenz-96 rule), F 7.6–8.4 | rings of 5 cells (λ≈0.5) and 6 (λ≈1.1) | dimension; divergence |
+| Ring (the Lorenz-96 rule) | rings of 5 cells (F 8.35–8.7, λ≈0.7: below about 7.9 the ring of 5 falls into a periodic window) and 6 (F 7.6–8.4, λ≈1.1) | dimension; divergence |
 | Winding paths, two phases | a torus in ℝ⁵, and in ℝ⁶ with a faint sixth direction (~2% of the strongest) | a **deep** scan hears the sixth direction |
 | Winding paths, one phase | a loop (a knot lifted into ℝ⁵), period 36–44 s | watching **longer than 44 s** before capturing |
 
@@ -131,13 +131,18 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 |---|---|---|
 | Dimension | nothing sat at the edge of hearing and the scan could rule out a missed direction (any deep scan; a quick one on station) | "a direction sat at the edge of hearing … a deep scan can tell" / "a scan this noisy can't hear directions fainter than X%, nor rule them out" |
 | Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "some points overlap from this angle" (never how many) / "parts nearly overlap" |
-| Shadow, continuous | clarity ≥ 0.8 **and** watched ≥ 50 s | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" |
+| Shadow, continuous | clarity ≥ 0.8, watched ≥ 50 s, **and** not too close to call | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" / "the path almost closes: too close to call whether it returns" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
 
 A discrete shadow is counted as seen: points that overlap are one corner. Lengths are true for
 corners told apart (the pair's parallax gives depth): the edge lengths, whether every corner has
 the same edges of the same lengths, and every distance between corners (the shape's fingerprint).
 So a good shadow, where nothing overlaps, reads every corner, edge and distance exactly.
+
+A flow's shadow says whether its path **closes** (its closest self-repeat at or under 0.05) or
+**never repeats**. That number carries the pair's error, always upward and never more than 3σ
+(σ = 0.01·(2 − quality)): a reading at or under the line is truly under it, one more than 3σ above
+is truly above it, and one in between is **too close to call** (graded weak).
 
 ## Facets and verdicts (`src/sim/classify.ts`)
 
@@ -175,9 +180,10 @@ A verdict names facets only where a real name exists:
 - **Kind:** a confirmed discovery's `kind` is what the instruments can tell apart, as one string
   (for shapes: dimensions, counts, lengths, alike corners and the distances between corners). The
   first confirmation of a kind in the world is marked `firstOfKind`.
-- **Inconsistent:** readings that cannot all be true of one thing (rigid and chaotic at once; a
-  clean shadow that closes beside a clean chaotic probe). The event says which, and to measure
-  again.
+- **Inconsistent:** readings that cannot all be true of one thing (rigid and chaotic at once). The
+  event says which, and to measure again. A path that closed within the watch beside a chaotic
+  probe is no contradiction: a chaotic path can come back near itself for a while, and the probe
+  says it is chaotic.
 
 ## Sightings and the logbook (`src/sim/logbook.ts`)
 

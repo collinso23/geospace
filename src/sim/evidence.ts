@@ -20,8 +20,8 @@ export function scanReasons(r: { atEdge: boolean; rulesOut: boolean; threshold: 
       : [];
 }
 
-/** Why a captured shadow is weak (none: good): what the view hid, or a path watched too briefly. */
-export function captureReasons(kind: 'discrete' | 'continuous', stacked: number, clarity: number, watchedSeconds: number): string[] {
+/** Why a captured shadow is weak (none: good): what the view hid, a path watched too briefly, or one too close to call. */
+export function captureReasons(kind: 'discrete' | 'continuous', stacked: number, clarity: number, watchedSeconds: number, closeCall = false): string[] {
   const reasons: string[] = [];
   if (kind === 'discrete') {
     if (stacked > 0) reasons.push('some points overlap from this angle — parts may be hidden behind others');
@@ -33,6 +33,7 @@ export function captureReasons(kind: 'discrete' | 'continuous', stacked: number,
       reasons.push(
         `strands crowd from this angle (clarity ${Math.round(clarity * 100)}%) — the scouts may follow the wrong strand, so the path can seem to close; find a cleaner view`,
       );
+    if (closeCall) reasons.push('the path almost closes: too close to call whether it returns from this reading — another moment or view can settle it');
   }
   return reasons;
 }

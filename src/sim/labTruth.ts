@@ -71,7 +71,7 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
     clarity: sr.clarity, stackedSpots: seen.stacked.length, watchedSeconds: WATCH_SECONDS, structure: sr.reading,
     kind: seen.kind, points: seen.points, edges: seen.edges,
   };
-  const shadowReasons = captureReasons(sr.reading.kind, seen.stacked.length, sr.clarity, WATCH_SECONDS);
+  const shadowReasons = captureReasons(sr.reading.kind, seen.stacked.length, sr.clarity, WATCH_SECONDS, sr.closeCall);
 
   // Dynamics: a full probe at full quality, its x₁ traced as the Flow Probe traces it.
   const partsBefore = copy.parts();

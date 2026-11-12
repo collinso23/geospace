@@ -55,13 +55,14 @@ describe('facets: each property with its own tier', () => {
     if (r.status === 'classified') expect(r.facets.find((f) => f.key === 'motion')).toMatchObject({ value: 'too close to call', tier: 'provisional' });
   });
 
-  it('a clean shadow that closes beside a clean chaotic probe is a contradiction', () => {
+  it('a path that closed within the watch beside a clean chaotic probe is chaos, not a contradiction', () => {
+    // A chaotic path can come back near itself for a while: the probe says what it is.
     const r = classify({
       dimension: { value: 5, confidence: 0.9, observationId: 'o1', ...good },
       structure: { reading: { kind: 'continuous', periodicityResidual: 0.01, nonRepeating: false }, confidence: 0.9, observationId: 'o2', ...good },
       dynamics: { regime: 'chaotic', lambda: 0.6, rigid: false, rigidity: 0.4, confidence: 0.9, observationId: 'o3', ...good },
     });
-    expect(r).toMatchObject({ status: 'inconsistent' });
+    expect(r).toMatchObject({ status: 'classified', tier: 'confirmed', ruleId: 'chaotic-flow' });
   });
 });
 

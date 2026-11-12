@@ -140,4 +140,12 @@ describe('natural variation', () => {
       for (const seed of SEEDS.slice(0, 3)) expect(lyapunovBenettin(model(i, seed))).toBeGreaterThan(0.1);
     }
   });
+
+  it('every drive the ring of 5 can draw is chaos, out of its periodic window below about 7.9', () => {
+    const [lo, hi] = CLASSIC.ring5.numbers.F;
+    for (let F = lo; F <= hi + 1e-9; F = Math.round((F + 0.05) * 100) / 100) {
+      const m = createModel({ id: 'an-x', generator: 'ringFlow', params: { N: 5, F }, pos: [0, 0, 0], radius: 34 });
+      expect(lyapunovBenettin(m), `F ${F}`).toBeGreaterThan(0.1);
+    }
+  });
 });
