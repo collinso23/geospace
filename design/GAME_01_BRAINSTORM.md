@@ -127,8 +127,17 @@ tesseract** passed the clear-view check (24%); the **cube and icosahedron** were
 angle (a 3D shape seen in 3D loses nothing) and the **locked rhythms** were 91% clear with some clear
 views reading the loop wrong, so they are left out, pending the operator.
 
-**Next:** the operator decides whether 3D shapes come in as easy objects; the locked rhythms'
-misreading is looked into; then build order step 3, polynomial flows.
+**Decided** (2026-11-12): 3D shapes stay out (anomalies are 4D and up); a Witness Frame trapped inside a
+sighting is expected, like losing a unit, until a way out (orbital escape or an upgrade) is invented.
+**Investigated:** the locked rhythms misread because their trail still held their falling into step,
+putting the closing test on its line, where measurement noise can flip a clear reading; the shadow's
+closing test has no "too close to call" band. Details and the recommended fix in
+[GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md) › *Decided and found after step 2*.
+
+**Next:** building the closing test's fix (rules v28), planned in
+[GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md): a bounded error and a "too close to call" band, no false
+contradiction for a chaotic path that briefly repeats, and the ring of 5's drive moved to 8.35–8.7
+(the operator's choice: below about 7.9 it is a periodic window); then build order step 3.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -254,6 +263,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
+  says when a path is too close to call (rules v28).
 - Done: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
   build order step 2, the catalogue becomes families (rules v26 and v27).
 - Done: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:

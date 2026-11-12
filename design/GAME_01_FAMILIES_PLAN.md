@@ -242,3 +242,32 @@ console or server errors):
   families; the ring's F slider is shaded 7.6–8.4 ("what the sector draws for the Lorenz-96 ring of
   5"); F set to 9 applied with no refusal (the Kind menu then shows "rule: Ring"); Kind → "tesseract ·
   sector" made it "mirrors 4·3·3, off 1: a tesseract", its spins shaded by the tesseract's range.
+
+**Decided and found after step 2 (2026-11-12):**
+- **3D shapes stay out (operator):** anomalies are 4D and up; a 3D shape wouldn't be strange or hard
+  to observe in the known universe. The cube and icosahedron are left out for good.
+- **A Witness Frame trapped inside a sighting is expected (operator):** like losing a unit, it stays
+  trapped until the sighting fades. A way out comes later, through orbital escape or another
+  technology upgrade.
+- **Why two locked rhythms misread (investigated, nothing changed):**
+  - **Reproduced exactly:** all 7 wrong clear views came from one moment, about 71 s into the body's
+    life. The true closest self-repeat was then 0.041, just under the 0.05 line between "closes" and
+    "never repeats"; each clear reading adds a small measurement noise (always upward, σ = 0.01 at
+    full quality), and it read 0.051 to 0.068, "never repeats".
+  - **Why it sat on the line:** a new rhythms body records its first minute from random phases, so its
+    60 s trail holds the seconds it spent falling into step. As that part leaves the trail, the
+    closest self-repeat slides from 0.127 to 0.004 in about 25 s, crossing the line. Before the
+    crossing it reads "never repeats", after it "closes", both right; only near the line can noise
+    flip a clear reading.
+  - **Why today's flows never misread:** they stay far from the line (rings 0.080–0.369, tori
+    0.094–0.107, loop 0.000), and noise only pushes a reading up, so nothing above the line can flip.
+  - **Why it is so clear (91%):** locked, the path is one circle in a flat plane, and every shadow of
+    a circle is an ellipse, which never crosses itself.
+  - **The general gap:** the shadow's closing test has no "too close to call" band (the probe has one:
+    ambiguous between 3σ and 4σ). Any path whose closest self-repeat sits within the noise of 0.05,
+    such as one still settling or changing, can give a good reading that misleads. In theory even the
+    loop could, at low quality (above about 3σ), very rarely.
+  - **Recommended fix, when asked:** grade a closing reading weak when its residual is within 3σ of
+    the line ("the path almost closes: too close to call"), as the probe does; and start a rhythms
+    body's trail after it has fallen into step when the game spawns it (the lab keeps watching it
+    lock).
