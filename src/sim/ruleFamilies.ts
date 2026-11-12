@@ -1,4 +1,5 @@
 import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
+import { nameShape, shapeFacts } from './shapeNames';
 
 // The force lab's rule families (dev only): anomalies made by a rule and a few numbers, so what
 // appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
@@ -174,14 +175,7 @@ export function ruleProblem(generator: string, params: Record<string, number>): 
   return null;
 }
 
-/** The regular shapes, by dimension, corners and edges: a name only when the shape truly has one. */
-const REGULAR: Record<string, string> = {
-  '3:4:6': 'tetrahedron', '3:8:12': 'cube', '3:6:12': 'octahedron', '3:12:30': 'icosahedron', '3:20:30': 'dodecahedron',
-  '4:5:10': '5-cell', '4:16:32': 'tesseract', '4:8:24': '16-cell', '4:24:96': '24-cell', '4:120:720': '600-cell', '4:600:1200': '120-cell',
-  '5:6:15': '5-simplex', '5:32:80': '5-cube', '5:10:40': '5-orthoplex',
-};
-
-/** A family's body in plain words: "mirrors 4·3·3, off 1: a tesseract". */
+/** A family's body in plain words: "mirrors 4·3·3, off 1: a tesseract" (a name only when the shape truly has one). */
 export function ruleLabel(generator: string, params: Record<string, number>): string {
   const f = familyOf(generator);
   if (!f) return generator;
@@ -191,8 +185,8 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
     const head = `mirrors ${angles.join('·')}, off ${which}`;
     const r = wythoff(angles, off);
     if ('problem' in r) return `${head}: no shape`;
-    const name = REGULAR[`${off.length}:${r.corners.length}:${r.edges.length}`];
-    return `${head}: ${name ? `a ${name}` : `${r.corners.length} corners, ${r.edges.length} edges`}`;
+    const named = nameShape(shapeFacts(r.corners, r.edges));
+    return `${head}: ${named ? `a ${named.name}` : `${r.corners.length} corners, ${r.edges.length} edges`}`;
   }
   if (f.id === 'settlingPoints') return `${params.points ?? 12} points settling on a sphere in ${params.dims ?? 3}D, push 1/r^${params.s ?? 1}`;
   if (f.id === 'ringFlow') return `ring of ${params.N ?? 5} cells, drive F ${params.F ?? 8}`;
