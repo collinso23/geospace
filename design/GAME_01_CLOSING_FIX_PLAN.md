@@ -1,6 +1,6 @@
 # Fix: the shadow says when a path is too close to call (rules v28)
 
-> **Status (2026-11-12):** approved, building. Saved as
+> **Status (2026-11-12):** built, rules v28. Saved as
 > `~/.claude/plans/closing-test-fix.md` and copied to `design/GAME_01_CLOSING_FIX_PLAN.md` (if the
 > two differ, the newer wins).
 
@@ -110,3 +110,27 @@ rhythms join a recipe.
 - **The scratch replay of the rhythms** (`rhythmsProbe.ts`): the 7 readings at the settling moment
   are now close calls (weak), and none are good and wrong.
 - **No browser check:** nothing changes on screen but a reason's words, which the tests cover.
+
+## Progress (2026-11-12)
+
+Built in one commit through the pre-commit hook (430 tests; golden v28 = 31473001), after the records
+(eda80f1). Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| The investigation, the decisions after step 2, and this plan | eda80f1 |
+| The fix: bounded error, close calls, no false contradiction, the ring of 5's drive (rules v28) | 2fba72f |
+
+**Checked:**
+- **The replay of the rhythms** (`rhythmsProbe.ts` in the scratchpad): the 7 readings at the
+  settling moment (true 0.041, read 0.051 to 0.068) are now all close calls, graded weak; good and
+  wrong: 0.
+- **The clarity survey:** good-wrong 0 for every recipe entry, and the nine's close calls 0%, so the
+  fix costs today's puzzles nothing. Clear views: 24-cell 41%, tesseract 36%, 16-cell 29%, 5-cell
+  30%, ring of 5 28% (at its new drive), ring of 6 41%, torus 25%, faint torus 24%, loop 46%,
+  rectified tesseract 24%.
+- **New tests:** the locked rhythms never give a good wrong reading; the loop never reads "never
+  repeats" good at any quality down to 0.5, and a reading is never more than 3σ above the truth;
+  every drive the ring of 5 can draw is chaotic (λ > 0.1); a path that closed beside a chaotic probe
+  is a chaotic attractor.
+- **No browser check,** as planned: only a reason's words change on screen.

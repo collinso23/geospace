@@ -134,10 +134,14 @@ putting the closing test on its line, where measurement noise can flip a clear r
 closing test has no "too close to call" band. Details and the recommended fix in
 [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md) › *Decided and found after step 2*.
 
-**Next:** building the closing test's fix (rules v28), planned in
-[GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md): a bounded error and a "too close to call" band, no false
-contradiction for a chaotic path that briefly repeats, and the ring of 5's drive moved to 8.35–8.7
-(the operator's choice: below about 7.9 it is a periodic window); then build order step 3.
+**The closing test's fix, built** (2026-11-12, rules v28, 2fba72f; see
+[GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md) › *Progress*): the pair's error on a path's closest
+self-repeat is bounded (3σ, always upward) and a reading within it above the 0.05 line is weak, "too
+close to call"; a path that closed beside a chaotic probe is chaos, not a contradiction; the ring of
+5 is driven at 8.35–8.7 (the operator's choice: below about 7.9 it fell into a periodic window).
+The nine's close calls: 0%.
+
+**Next:** build order step 3, polynomial flows (its plan when the operator asks).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -263,7 +267,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
+- Done: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
   says when a path is too close to call (rules v28).
 - Done: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
   build order step 2, the catalogue becomes families (rules v26 and v27).
@@ -302,8 +306,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 2 (dc2f9b4, v27: a new object, weights and the
-  check at spawn) is the last rules change. Nothing pushed.
+- **Game repo:** committed through the closing test's fix (2fba72f, v28), the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
