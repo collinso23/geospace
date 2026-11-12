@@ -55,7 +55,7 @@ export function pointInBall(rng: Rng, radius: number): Vec3 {
   return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)];
 }
 
-/** Numbers drawn again at most this many times before an object falls back to its entry's middle. */
+/** Numbers drawn again at most this many times (unless its entry says) before an object falls back to its entry's base. */
 export const REDRAWS = 8;
 
 type Traits = { generator: GeneratorId; params: Record<string, number>; size: number };
@@ -64,7 +64,8 @@ const traitsSeen = new Map<string, Traits>();
 /**
  * One object's own nature in this world (hidden): its family, its numbers (each range drawn once on
  * its grid) and its size. Numbers the game couldn't read (src/sim/spawnCheck.ts) are drawn again, up
- * to REDRAWS times, then the entry's middle is used. Drawn from its own streams, so every sighting of
+ * to REDRAWS times or its entry's own count, then the entry's base is used (its base numbers, or the
+ * middle of each range). Drawn from its own streams, so every sighting of
  * the object shares them, and other draws never shift them.
  */
 export function objectTraits(seed: string, index: number, entry: RecipeEntry): Traits {
@@ -73,10 +74,11 @@ export function objectTraits(seed: string, index: number, entry: RecipeEntry): T
   if (!t) {
     const rng = forkRng(seed, `object/${index}`);
     const check = forkRng(seed, `check/${index}`);
-    const ok = (params: Record<string, number>) => !spawnProblem({ id: `object-${index}`, generator: entry.family, params, radius: entry.radius }, check, entry.hard);
+    const ok = (params: Record<string, number>) => !spawnProblem({ id: `object-${index}`, generator: entry.family, params, radius: entry.radius }, check, entry);
     let params = drawNumbers(entry, rng);
-    for (let k = 0; k < REDRAWS && !ok(params); k++) params = drawNumbers(entry, rng);
-    if (!ok(params)) params = baseNumbers(entry);
+    let passed = ok(params);
+    for (let k = 0; k < (entry.redraws ?? REDRAWS) && !passed; k++) passed = ok((params = drawNumbers(entry, rng)));
+    if (!passed) params = baseNumbers(entry);
     t = { generator: entry.family, params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
     traitsSeen.set(key, t);
   }

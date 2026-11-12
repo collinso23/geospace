@@ -1,4 +1,4 @@
-import type { Recipe, RecipeEntry, TriadReach } from '../sim/recipe';
+import { triadNumbers, type Recipe, type RecipeEntry, type TriadReach } from '../sim/recipe';
 
 // What the sectors draw: rule-family bodies, each with its numbers fixed or in a range on its grid.
 //
@@ -10,6 +10,8 @@ import type { Recipe, RecipeEntry, TriadReach } from '../sim/recipe';
 // Natural variation: each object draws its own numbers within its ranges, as it draws its size, so
 // what it weighs never names its kind. The ring of 5 is driven at 8.35–8.7: below about 7.9 it falls
 // into a periodic window (a loop, not chaos), and near 8 it often nearly repeats (measured 2026-11-12).
+// Then, half as likely, a rectified tesseract (build order step 2) and two triad flows, chaos in 4D and
+// in 5D, whose numbers each world draws for itself (step 3).
 // The loop's period stays within the 50 s watch (36–44 s); the
 // tori keep their rates (varied, the two motions could fall nearly in step and hide the faint
 // direction); the faint direction may only grow louder.
@@ -50,21 +52,55 @@ export const TRIAD_DRAW: TriadReach = { triads: [-2, 2], turning: [-1, 1], drive
 
 /**
  * Each triad flow's fallback when no draw passes the check at spawn: from the rule map
- * (`npm run rulemap -- triad`, 2026-11-12), chaos at every probe (λ above 2), clear from about a
- * third of random views, and no heavier than the ring of 5.
+ * (`npm run rulemap -- triad`, 2026-11-12), chaos at every probe (λ at least 1.7 and 2.2; the ring of
+ * 5's is about 0.7), clear from about a third of random views, at most 0.9 of the ring of 5's weight,
+ * and passing its entry's own check at spawn.
  */
 export const TRIAD_BASES = {
-  chaos4: { dims: 4, pace: 0.3, t123a: 2, t123b: 2, t124a: 2, t124b: 0, t134a: -2, t134b: -2, t234a: -2, t234b: 0, w12: 0, w13: 0, w14: 1, w23: -1, w24: -1, w34: 1, F1: 3, F2: 11, F3: 5.5, F4: 0.5 },
+  chaos4: { dims: 4, pace: 0.3, t123a: 2, t123b: 1, t124a: 1, t124b: -2, t134a: 2, t134b: 1, t234a: 2, t234b: 0, w12: 0, w13: -1, w14: 0, w23: 1, w24: -1, w34: -1, F1: 6.5, F2: 7.5, F3: 11.5, F4: 1.5 },
   chaos5: {
     dims: 5, pace: 0.3,
-    t123a: 1, t123b: 2, t124a: 0, t124b: -2, t125a: -2, t125b: 0, t134a: 1, t134b: -2, t135a: -1, t135b: 0, t145a: 2, t145b: -1, t234a: 1, t234b: 1, t235a: -1, t235b: -1, t245a: -2, t245b: 0, t345a: 0, t345b: -2,
-    w12: 1, w13: 0, w14: -1, w15: -1, w23: 0, w24: 1, w25: 0, w34: 1, w35: 1, w45: 0,
-    F1: 8.5, F2: 7, F3: 12, F4: 11.5, F5: 2.5,
+    t123a: -1, t123b: -1, t124a: -2, t124b: 1, t125a: 2, t125b: -1, t134a: 2, t134b: 1, t135a: 2, t135b: -2, t145a: -2, t145b: 1, t234a: 1, t234b: 1, t235a: -1, t235b: 2, t245a: 1, t245b: 0, t345a: 1, t345b: 2,
+    w12: 1, w13: 1, w14: 1, w15: -1, w23: -1, w24: -1, w25: -1, w34: 0, w35: -1, w45: -1,
+    F1: 6.5, F2: 4.5, F3: 2, F4: 4, F5: 10.5,
   },
 } as const satisfies Record<string, Record<string, number>>;
+
+/** A triad flow's motion may have a mean energy of at most this: at radius 32 it then weighs no more than the ring of 5 (energy about 2.13 at radius 34). */
+const TRIAD_HEAVIEST = 2.5;
+
+/** A triad flow the sector draws: d parts over TRIAD_DRAW, chaos at every moment, falling back to its base. */
+const triad = (label: string, d: number, base: Record<string, number>): RecipeEntry => ({
+  label,
+  family: 'triadFlow',
+  weight: 0.5,
+  radius: 32,
+  numbers: triadNumbers(d, TRIAD_DRAW),
+  want: 'chaotic',
+  base,
+  redraws: 100,
+  clearShare: [0.18, 0.55],
+  energy: [0, TRIAD_HEAVIEST],
+});
+
+/**
+ * New in build order step 3: polynomial flows, as triad flows (the operator's choice, 2026-11-12), half
+ * as likely as the nine. Each world draws its own numbers over TRIAD_DRAW, up to 100 times, keeping the
+ * first that is chaos at every moment it could be watched over the next ten minutes
+ * (src/sim/flowJudge.ts), clear from 18–55% of random views like the rest, and no heavier than the
+ * ring of 5; otherwise its base. About 4% of draws pass with 4 parts and 12% with 5 (the rule map).
+ * The one in 5D is the same kind as the ring of 5: no reading tells them apart, only a confirmed
+ * discovery's revealed rule. A calm one waits: on a loop of uneven speed the probe's estimate wanders
+ * past the calm line, so a probe could read it as chaos.
+ */
+export const TRIADS = {
+  chaos4: triad('triad flow, chaotic, 4D', 4, TRIAD_BASES.chaos4),
+  chaos5: triad('triad flow, chaotic, 5D', 5, TRIAD_BASES.chaos5),
+};
 
 /** Sector 01's recipe. */
 export const SECTOR_01_RECIPE: Recipe = [
   CLASSIC.cell24, CLASSIC.tesseract, CLASSIC.cell16, CLASSIC.cell5, CLASSIC.ring5, CLASSIC.ring6, CLASSIC.torus, CLASSIC.torusFaint, CLASSIC.loop,
   NEWER.rectifiedTesseract,
+  TRIADS.chaos4, TRIADS.chaos5,
 ];

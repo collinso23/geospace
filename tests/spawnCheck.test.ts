@@ -2,9 +2,9 @@
 // always pass. And after the opening, objects are picked by weight.
 
 import { describe, expect, it } from 'vitest';
-import { NEWER, SECTOR_01_RECIPE } from '../src/content/recipes';
+import { NEWER, SECTOR_01_RECIPE, TRIADS, TRIAD_BASES } from '../src/content/recipes';
 import { SightingSource, objectTraits } from '../src/sim/lifecycle';
-import { baseNumbers, settingOf, type RecipeEntry } from '../src/sim/recipe';
+import { baseNumbers, recipeEntryFor, settingOf, type RecipeEntry } from '../src/sim/recipe';
 import { forkRng } from '../src/sim/rng';
 import { spawnProblem } from '../src/sim/spawnCheck';
 
@@ -19,11 +19,21 @@ describe('the check at spawn', () => {
 
   it('refuses the 600-cell, whose shadows are crowded from every side, unless its entry is marked hard', () => {
     expect(spawnProblem(cell600, forkRng('check', '600'))).toMatch(/no clear view/);
-    expect(spawnProblem(cell600, forkRng('check', '600'), true)).toBeNull();
+    expect(spawnProblem(cell600, forkRng('check', '600'), { hard: true })).toBeNull();
   });
 
   it('passes every object the sector draws', () => {
-    for (const e of SECTOR_01_RECIPE) expect(spawnProblem({ id: 'x', ...settingOf(e) }, forkRng('check', e.label)), e.label).toBeNull();
+    for (const e of SECTOR_01_RECIPE) expect(spawnProblem({ id: 'x', ...settingOf(e) }, forkRng('check', e.label), e), e.label).toBeNull();
+  });
+
+  it('asks a triad flow for chaos at every moment, clear views like the rest’s, and no more weight than the ring of 5', () => {
+    const triad = (params: Record<string, number>) => ({ id: 'x', generator: 'triadFlow' as const, params, radius: 32 });
+    expect(spawnProblem(triad(TRIAD_BASES.chaos4), forkRng('check', 't'), TRIADS.chaos4)).toBeNull();
+    // One the rule map drew that lies flat: its faintest direction is under 1% of its strongest.
+    const flat = { dims: 4, pace: 0.3, t123a: -2, t123b: -2, t124a: 2, t124b: 1, t134a: 0, t134b: 1, t234a: 2, t234b: -2, w12: -1, w13: -1, w14: 0, w23: 0, w24: 1, w34: -1, F1: 1, F2: 11.5, F3: 8.5, F4: 1 };
+    expect(spawnProblem(triad(flat), forkRng('check', 't'), TRIADS.chaos4)).toMatch(/flat/);
+    // Twice as fast, four times the energy: heavier than the ring of 5.
+    expect(spawnProblem(triad({ ...TRIAD_BASES.chaos4, pace: 0.6 }), forkRng('check', 't'), TRIADS.chaos4)).toMatch(/weighs more/);
   });
 
   it('an object whose numbers can only rest falls back to its middle numbers, the same in every world', () => {
@@ -37,16 +47,20 @@ describe('the check at spawn', () => {
 describe('picking by weight', () => {
   it('after the opening, a half-weight object turns up about half as often as the rest', () => {
     const src = new SightingSource('weights', SECTOR_01_RECIPE);
-    const count = new Map<string, number>();
     for (let k = 0; k < SECTOR_01_RECIPE.length; k++) src.next(); // the opening: each once
+    const count = new Map<number, number>();
     for (let k = 0; k < 4000; k++) {
-      const g = src.next().identity!.split(':')[1].includes('off=2') ? 'half' : 'full';
-      count.set(g, (count.get(g) ?? 0) + 1);
+      const s = src.next();
+      const i = recipeEntryFor(SECTOR_01_RECIPE, s.generator, s.params)!.index;
+      count.set(i, (count.get(i) ?? 0) + 1);
     }
-    const full = (count.get('full') ?? 0) / (SECTOR_01_RECIPE.length - 1);
-    const half = count.get('half') ?? 0;
-    expect(NEWER.rectifiedTesseract.weight).toBe(0.5);
-    expect(half / full).toBeGreaterThan(0.4);
-    expect(half / full).toBeLessThan(0.6);
+    /** How often an entry of this weight turned up, on average. */
+    const often = (w: number) => {
+      const of = SECTOR_01_RECIPE.flatMap((e, i) => (e.weight === w ? [i] : []));
+      return of.reduce((s, i) => s + (count.get(i) ?? 0), 0) / of.length;
+    };
+    expect([NEWER.rectifiedTesseract.weight, TRIADS.chaos4.weight, TRIADS.chaos5.weight]).toEqual([0.5, 0.5, 0.5]);
+    expect(often(0.5) / often(1)).toBeGreaterThan(0.4);
+    expect(often(0.5) / often(1)).toBeLessThan(0.6);
   });
 });

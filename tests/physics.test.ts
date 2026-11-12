@@ -112,7 +112,7 @@ describe('what anomalies weigh', () => {
     SECTOR_01_RECIPE.forEach((e, i) => {
       const es = series(i);
       const spread = (Math.max(...es) - Math.min(...es)) / Math.max(...es);
-      if (e.family === 'ringFlow') expect(spread).toBeGreaterThan(0.05);
+      if (e.family === 'ringFlow' || e.family === 'triadFlow') expect(spread).toBeGreaterThan(0.05);
       else expect(spread).toBeLessThan(1e-9);
     });
   });

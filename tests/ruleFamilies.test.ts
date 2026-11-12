@@ -338,7 +338,7 @@ describe('rule families: triad flows (energy traded three at a time)', () => {
     const p = ruleDefaults('triadFlow');
     expect(ruleProblem('triadFlow', p)).toBeNull();
     expect(identityOf('triadFlow', p)).toBe(identityOf('triadFlow', { ...p, t125a: 3, F6: 9 }));
-    expect(ruleLabel('triadFlow', p)).toBe('a triad flow in 4D, driven at 3, 11, 5.5, 0.5 (4 triads, 4 turning pairs)');
+    expect(ruleLabel('triadFlow', p)).toBe('a triad flow in 4D, driven at 6.5, 7.5, 11.5, 1.5 (4 triads, 4 turning pairs)');
     // The family's default is the sector's 4D base.
     expect(p).toMatchObject(TRIAD_BASES.chaos4);
   });

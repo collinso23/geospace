@@ -12,7 +12,7 @@
 // /lab/rulemaps/<family>.html).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { TRIAD_DRAW } from '../src/content/recipes';
+import { TRIADS, TRIAD_DRAW } from '../src/content/recipes';
 import type { Scenario } from '../src/shared/lab';
 import { TICK_DT } from '../src/shared/version';
 import { createModel } from '../src/sim/anomalies/create';
@@ -23,6 +23,7 @@ import { CLEAR, REPEAT_LINE, castShadow, periodicityResidual, readShadow, viewBa
 import { identity } from '../src/sim/math/linalg';
 import { drawNumbers, triadNumbers, type RecipeEntry } from '../src/sim/recipe';
 import { forkRng, type Rng } from '../src/sim/rng';
+import { spawnProblem } from '../src/sim/spawnCheck';
 import { labTruth } from '../src/sim/labTruth';
 import { familyOf, ruleDefaults, ruleLabel, ruleProblem, type FamilyId } from '../src/sim/ruleFamilies';
 import { scenarioSector } from '../src/sim/scenario';
@@ -114,14 +115,14 @@ function sweep(family: FamilyId): { sets: Record<string, number>[]; seconds: num
 /** How many triad flows the map draws with each number of parts. */
 const TRIAD_DRAWS = Number(process.env.DRAWS ?? 300);
 
-/** Share of 24 random views that are clear, as the check at spawn tries them. */
-function clearShare(model: AnomalyModel, rng: Rng): number {
+/** Share of random views that are clear (the check at spawn tries 24). */
+function clearShare(model: AnomalyModel, rng: Rng, views = 24): number {
   let clear = 0;
-  for (let k = 0; k < 24; k++) {
+  for (let k = 0; k < views; k++) {
     const view = { azimuth: rng.range(-Math.PI, Math.PI), elevation: rng.range(-1.4, 1.4), roll: rng.range(-Math.PI, Math.PI) };
     if (viewClarityOf(model, identity(model.n), view).clarity >= CLEAR) clear++;
   }
-  return clear / 24;
+  return clear / views;
 }
 
 /** Shadows read at 4 moments, 10 random views each, as the clarity survey reads them: clear views, close calls among them, and good readings that are wrong. */
@@ -206,9 +207,16 @@ function triadMap(): RuleMap {
       `With ${d} parts, of ${n} drawn: at rest ${share('rest')}, flat ${share('flat')}, chaotic at first look ${share('chaotic')} and kept ${share('chaotic kept')}, calm at first look ${share('calm')} and kept ${share('calm kept')}, neither ${share('unclear')}. ` +
         `The kept chaotic flows: clear views ${pc(median(chaos.map((x) => x.clear)))} (median), ${chaos.filter((x) => x.clear >= 0.15 && x.clear <= 0.6).length} with 15–60%; weight ${median(chaos.map((x) => x.weight)).toFixed(2)}× the ring of 5's (median), ${chaos.filter((x) => x.weight <= 1).length} no heavier; close calls ${pc(median(chaos.map((x) => x.close)))} of clear views (median); good and wrong: ${kept.reduce((s, x) => s + x.goodWrong, 0)}.`,
     );
-    // A base setting: the kept chaotic flow, clear 15–60% and no heavier than the ring of 5, whose motion stays farthest into chaos.
-    const best = chaos.filter((x) => x.clear >= 0.15 && x.clear <= 0.6 && x.weight <= 1 && x.goodWrong === 0).sort((a, b) => b.minLambda - a.minLambda)[0];
-    if (best) bases.push(`Base for chaos with ${d} parts (least λ ${best.minLambda.toFixed(2)}, clear ${pc(best.clear)}, weight ${best.weight.toFixed(2)}× the ring of 5's): ${JSON.stringify(best.numbers)}`);
+    // A base setting: of the kept chaotic flows lighter than the ring of 5, clear from 30–45% of 96 views
+    // (well inside the entries' 18–55%, which the check at spawn samples with 24) and passing its entry's
+    // own check, the one whose motion stays farthest into chaos.
+    const entryOf = d === 4 ? TRIADS.chaos4 : TRIADS.chaos5;
+    const best = chaos
+      .filter((x) => x.weight <= 0.9 && x.goodWrong === 0)
+      .map((x) => ({ ...x, clear: clearShare(createModel({ id: 'an-m', generator: 'triadFlow', params: x.numbers, pos: [0, 0, 0], radius: f.radius }), forkRng('pick-views', JSON.stringify(x.numbers)), 96) }))
+      .filter((x) => x.clear >= 0.3 && x.clear <= 0.45 && !spawnProblem({ id: 'x', generator: 'triadFlow', params: x.numbers, radius: f.radius }, forkRng('check', entryOf.label), entryOf))
+      .sort((a, b) => b.minLambda - a.minLambda)[0];
+    if (best) bases.push(`Base for chaos with ${d} parts (least λ ${best.minLambda.toFixed(2)}, clear from ${pc(best.clear)} of 96 views, weight ${best.weight.toFixed(2)}× the ring of 5's): ${JSON.stringify(best.numbers)}`);
   }
   for (const b of bases) console.log(b);
   return {

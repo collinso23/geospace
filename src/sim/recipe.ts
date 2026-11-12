@@ -1,5 +1,6 @@
 import type { GeneratorId } from './anomalies/spec';
 import { driveKey, pairKey, pairsOf, triadKey, triadsOf } from './anomalies/triad';
+import type { FlowWant } from './flowJudge';
 import { familyOf, numbersInUse, type FamilyId } from './ruleFamilies';
 import type { Rng } from './rng';
 
@@ -20,6 +21,16 @@ export interface RecipeEntry {
   numbers: Record<string, number | readonly [number, number]>;
   /** Hard to read even at its best view: the check at spawn lets it be. */
   hard?: boolean;
+  /** A flow that must be this at every moment it could be watched, read cleanly by every instrument (src/sim/flowJudge.ts). */
+  want?: FlowWant;
+  /** Its fallback when no draw passes the check at spawn, and its object as placed by hand (otherwise each range's middle). */
+  base?: Readonly<Record<string, number>>;
+  /** How many times its numbers may be drawn again before it falls back (otherwise 8). */
+  redraws?: number;
+  /** The share of 24 random views that must be clear (otherwise one is enough). */
+  clearShare?: readonly [number, number];
+  /** The reach of its motion's mean energy over the next ten minutes, which what it weighs follows (with `want` only). */
+  energy?: readonly [number, number];
 }
 
 export type Recipe = readonly RecipeEntry[];
@@ -35,8 +46,9 @@ function stepOf(family: FamilyId, key: string): number {
   return familyOf(family)?.numbers.find((x) => x.key === key)?.step ?? 0.001;
 }
 
-/** The entry's own object as placed by hand: each range at its middle, on its grid. */
+/** The entry's own object as placed by hand: its base numbers, or each range at its middle, on its grid. */
 export function baseNumbers(e: RecipeEntry): Record<string, number> {
+  if (e.base) return { ...e.base };
   return Object.fromEntries(Object.entries(e.numbers).map(([k, v]) => [k, typeof v === 'number' ? v : onGrid((v[0] + v[1]) / 2, stepOf(e.family, k))]));
 }
 

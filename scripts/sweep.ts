@@ -49,7 +49,7 @@ function objects(): { generator: string; size: number; energy: number }[] {
       const t = objectTraits(`stations-${s}`, i, e);
       const m = createModel({ id: 'x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
       let sum = 0;
-      const n = e.family === 'ringFlow' ? 60 : 1;
+      const n = e.family === 'ringFlow' || e.family === 'triadFlow' ? 60 : 1;
       for (let k = 0; k < n; k++) {
         if (n > 1) for (let j = 0; j < 5; j++) m.advance(0.1);
         sum += m.energy();

@@ -2,10 +2,14 @@
 // their grid, and every rule still reads it right.
 
 import { describe, expect, it } from 'vitest';
-import { CLASSIC, SECTOR_01_RECIPE } from '../src/content/recipes';
+import { CLASSIC, SECTOR_01_RECIPE, TRIADS } from '../src/content/recipes';
 import { createModel } from '../src/sim/anomalies/create';
 import type { AnomalyModel } from '../src/sim/anomalies/spec';
+import { flowProblem, judgeFlow } from '../src/sim/flowJudge';
 import { lyapunovBenettin } from '../src/sim/instruments/dynamicsProbe';
+import { labTruth } from '../src/sim/labTruth';
+import { scenarioSector } from '../src/sim/scenario';
+import { World } from '../src/sim/world';
 import { WATCH_SECONDS, castShadow, periodicityResidual, readShadow, viewBasis } from '../src/sim/instruments/projection';
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from '../src/sim/instruments/spatialAnalyzer';
 import { SightingSource, objectTraits } from '../src/sim/lifecycle';
@@ -15,6 +19,8 @@ import { Rng } from '../src/sim/rng';
 import { familyOf } from '../src/sim/ruleFamilies';
 
 const SEEDS = Array.from({ length: 10 }, (_, i) => `variation-${i}`);
+/** A triad flow is judged over ten minutes of its motion each time it is drawn: fewer worlds for those. */
+const seedsFor = (e: RecipeEntry) => (e.want ? SEEDS.slice(0, 4) : SEEDS);
 const index = (e: RecipeEntry) => SECTOR_01_RECIPE.indexOf(e);
 const model = (i: number, seed: string): AnomalyModel => {
   const t = objectTraits(seed, i, SECTOR_01_RECIPE[i]);
@@ -30,7 +36,7 @@ describe('natural variation', () => {
   it('stays inside each range, on its grid, and differs between worlds', () => {
     SECTOR_01_RECIPE.forEach((e, i) => {
       const seen = new Set<string>();
-      for (const seed of SEEDS) {
+      for (const seed of seedsFor(e)) {
         const t = objectTraits(seed, i, e);
         expect(t.generator).toBe(e.family);
         for (const [k, v] of Object.entries(e.numbers)) {
@@ -47,7 +53,7 @@ describe('natural variation', () => {
         expect(t.size).toBeLessThanOrEqual(e.radius * 1.1 + 0.01);
         seen.add(JSON.stringify(t));
       }
-      expect(seen.size).toBe(SEEDS.length);
+      expect(seen.size).toBe(seedsFor(e).length);
     });
   });
 
@@ -106,7 +112,7 @@ describe('natural variation', () => {
     const heard: Record<string, number> = {};
     SECTOR_01_RECIPE.forEach((e, i) => {
       const t = objectTraits(SEEDS[i % SEEDS.length], i, e);
-      const phases = e.family === 'ringFlow' ? [0, 40, 80] : e.family === 'phaseFlow' && t.params.paths === 2 ? Array.from({ length: 24 }, (_, k) => k * 5) : [0, 50, 100];
+      const phases = e.family === 'ringFlow' || e.family === 'triadFlow' ? [0, 40, 80] : e.family === 'phaseFlow' && t.params.paths === 2 ? Array.from({ length: 24 }, (_, k) => k * 5) : [0, 50, 100];
       for (const phase of phases)
         for (const s of [4, 9]) {
           const m = createModel({ id: 'an-x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size, phase });
@@ -134,8 +140,27 @@ describe('natural variation', () => {
     }
   });
 
+  it('every triad flow a world draws is chaos at every moment, and perfect readings confirm it in all its parts', () => {
+    for (const e of [TRIADS.chaos4, TRIADS.chaos5]) {
+      const i = index(e);
+      for (const seed of seedsFor(e)) {
+        const t = objectTraits(seed, i, e);
+        expect(flowProblem(judgeFlow(model(i, seed), 'chaotic'), 'chaotic'), `${e.label} in ${seed}`).toBeNull();
+        const w = new World(scenarioSector({ name: 'v', laws: { G: 1, massScale: 0.15, c: null }, units: [], anomalies: [{ id: 'an-v', generator: t.generator, params: t.params, radius: t.size, pos: [0, 0, 0] }] }));
+        w.step();
+        expect(labTruth(w, 'an-v')!.discovery, `${e.label} in ${seed}`).toMatchObject({ tier: 'confirmed', ruleId: 'chaotic-flow', kind: `flow/chaotic/${t.params.dims}D` });
+      }
+    }
+  });
+
+  it('a world draws both its triad flows in well under 2 s', () => {
+    const started = performance.now();
+    for (const e of [TRIADS.chaos4, TRIADS.chaos5]) objectTraits('variation-speed', index(e), e);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it('the chaotic flows stay chaotic', () => {
-    for (const e of [CLASSIC.ring5, CLASSIC.ring6]) {
+    for (const e of [CLASSIC.ring5, CLASSIC.ring6, TRIADS.chaos4, TRIADS.chaos5]) {
       const i = index(e);
       for (const seed of SEEDS.slice(0, 3)) expect(lyapunovBenettin(model(i, seed))).toBeGreaterThan(0.1);
     }

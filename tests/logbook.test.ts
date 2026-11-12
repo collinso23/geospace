@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { CLASSIC, SECTOR_01_RECIPE, TRIADS, TRIAD_BASES } from '../src/content/recipes';
 import { settingOf } from '../src/sim/recipe';
 import { createModel } from '../src/sim/anomalies/create';
 import { FIXTURE_03, SECTOR_01, START_FLEET } from '../src/content/sector01';
@@ -7,13 +7,14 @@ import type { Command, ServerMessage } from '../src/shared/protocol';
 import { generateSector } from '../src/sim/sectorGen';
 import { replay } from '../src/sim/session';
 import { buildSnapshot } from '../src/sim/visibility';
-import { World } from '../src/sim/world';
+import { World, type SectorDef } from '../src/sim/world';
 
-/** Plays fixture-03 (one tesseract sighted twice, and a 16-cell) through the masked view only. */
+/** Plays fixture-03 (one tesseract sighted twice, and a 16-cell), or another sector, through the masked view only. */
 class Player {
-  readonly world = new World(FIXTURE_03);
+  readonly world: World;
   readonly outbound: ServerMessage[] = [];
-  constructor() {
+  constructor(def: SectorDef = FIXTURE_03) {
+    this.world = new World(def);
     this.run(5); // everything here resolves at once
   }
   order(command: Command): void {
@@ -69,6 +70,16 @@ class Player {
     return this.outbound.flatMap((m) => (m.kind === 'event' && m.event.type === type ? [m.event] : []));
   }
 }
+
+/** A ring of 5 and the triad flow in 5D: one kind (chaos in 5D), two objects. */
+const SHARED_KIND: SectorDef = {
+  ...FIXTURE_03,
+  id: 'fixture-shared-kind',
+  anomalies: [
+    { id: 'an-x', identity: 'ring-5', generator: 'ringFlow', params: { N: 5, F: 8.5 }, pos: [260, 60, 0], radius: 34 },
+    { id: 'an-y', identity: 'triad-5', generator: 'triadFlow', params: { ...TRIAD_BASES.chaos5 }, pos: [-260, -60, 0], radius: 32 },
+  ],
+};
 
 describe('sightings', () => {
   it('a sector repeats some objects, with ids that say nothing about order or identity', () => {
@@ -149,15 +160,29 @@ describe('the logbook', () => {
 });
 
 describe('auto-linking', () => {
-  it('in the sector, a confirmed verdict names exactly one object, so filing by it reveals nothing more', () => {
+  it('in the sector, a confirmed verdict names one object, except chaos in 5D: the ring of 5 or the triad flow in 5D', () => {
     const verdicts = SECTOR_01_RECIPE.map((e) => {
       const c = settingOf(e);
       const m = createModel({ id: 'x', ...c, pos: [0, 0, 0] });
       const s = m.structure();
-      const flow = e.family === 'ringFlow' ? 'chaotic' : c.params.paths === 1 ? 'periodic' : 'quasi-periodic';
+      const flow = e.family === 'ringFlow' || e.want === 'chaotic' ? 'chaotic' : c.params.paths === 1 ? 'periodic' : 'quasi-periodic';
       return s.kind === 'discrete' ? `polytope with ${s.vertices.length} points` : `${flow} in ${m.n} dimensions`;
     });
-    expect(new Set(verdicts).size).toBe(SECTOR_01_RECIPE.length);
+    expect(verdicts.filter((v, i) => verdicts.indexOf(v) !== i)).toEqual(['chaotic in 5 dimensions']);
+    expect(SECTOR_01_RECIPE.filter((_, i) => verdicts[i] === 'chaotic in 5 dimensions')).toEqual([CLASSIC.ring5, TRIADS.chaos5]);
+  });
+
+  it('two confirmations of one kind whose revealed rules differ are two things: the ring of 5 and the triad flow in 5D', () => {
+    const p = new Player(SHARED_KIND);
+    p.order({ type: 'link', anomalyId: 'an-y', entryId: p.entryOf('an-x').id }); // a guess: one thing
+    p.confirm('an-x');
+    p.confirm('an-y');
+    const disc = (id: string) => p.world.discoveries.find((d) => d.anomalyId === id)!;
+    expect([disc('an-x').kind, disc('an-y').kind]).toEqual(['flow/chaotic/5D', 'flow/chaotic/5D']);
+    expect([disc('an-x').firstOfKind, disc('an-y').firstOfKind]).toEqual([true, false]); // credit is per kind
+    expect(p.entryOf('an-y').anomalyIds).toEqual(['an-y']);
+    expect(p.events('auto_split')).toHaveLength(1);
+    expect(p.events('auto_split')[0].text).toMatch(/triad flow in 5D.*ring of 5 cells/);
   });
 
   it('two confirmations of one object file themselves as one entry, with no command and no leak', () => {

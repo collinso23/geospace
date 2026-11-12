@@ -1415,9 +1415,17 @@ export class World {
     return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && !!a.def.identity && a.def.identity === b.def.identity;
   }
 
-  /** Both confirmed, as different kinds: no reading could take them for one thing. */
+  /**
+   * Both confirmed as different things: different kinds, or one kind whose revealed rules differ (no
+   * reading tells chaos in 5D apart, but a confirmed discovery reveals the rule that made it).
+   */
   private knownDifferent(a: AnomalyRuntime, b: AnomalyRuntime): boolean {
-    return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && a.discovery.kind !== b.discovery.kind;
+    return (
+      a !== b &&
+      a.discovery?.tier === 'confirmed' &&
+      b.discovery?.tier === 'confirmed' &&
+      (a.discovery.kind !== b.discovery.kind || a.discovery.reveal?.label !== b.discovery.reveal?.label)
+    );
   }
 
   /** A confirmed sighting can't leave an entry that holds another confirmation of the same object. */
@@ -1462,9 +1470,12 @@ export class World {
     if (!other) return;
     const entry = this.logbook.unlink(an.def.id);
     this.log.push({ tick: this.tick, type: 'auto_split', data: { anomalyId: an.def.id, entryId: entry.id } });
+    // One kind told apart by the rules their discoveries revealed: name the rules.
+    const sameTitle = an.discovery!.title === other.discovery!.title;
+    const named = (x: AnomalyRuntime) => (sameTitle ? `${x.discovery!.title} (${x.discovery!.reveal?.label})` : x.discovery!.title);
     this.emit(
       'auto_split',
-      `Logbook: ${an.designation} is confirmed as ${an.discovery!.title}, ${other.designation} as ${other.discovery!.title} — not one thing, so ${an.designation} has an entry of its own again.`,
+      `Logbook: ${an.designation} is confirmed as ${named(an)}, ${other.designation} as ${named(other)} — not one thing, so ${an.designation} has an entry of its own again.`,
       { anomalyId: an.def.id, entryId: entry.id },
     );
   }

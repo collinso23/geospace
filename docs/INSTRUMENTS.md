@@ -19,11 +19,16 @@ the rule and its numbers. Sector 01's recipe:
 | Ring (the Lorenz-96 rule) | rings of 5 cells (F 8.35–8.7, λ≈0.7: below about 7.9 the ring of 5 falls into a periodic window) and 6 (F 7.6–8.4, λ≈1.1) | dimension; divergence |
 | Winding paths, two phases | a torus in ℝ⁵, and in ℝ⁶ with a faint sixth direction (~2% of the strongest) | a **deep** scan hears the sixth direction |
 | Winding paths, one phase | a loop (a knot lifted into ℝ⁵), period 36–44 s | watching **longer than 44 s** before capturing |
+| Triad flows (energy traded three at a time) | chaos with 4 parts and with 5, each world drawing its own numbers; half as likely | dimension; divergence (chaos in 5D is also the ring of 5: only a confirmed discovery's revealed rule tells them apart) |
 
 **The check at spawn** (`src/sim/spawnCheck.ts`): an object's numbers are drawn again (up to 8
 times, then its entry's middle numbers) unless it holds together, moves (so it has weight), spans no
-more than 8 directions, and shows a clear view from one of 24 angles. After every object has
-appeared once, objects are picked by their entry's weight.
+more than 8 directions, and shows a clear view from one of 24 angles. A triad flow is asked more
+(`src/sim/flowJudge.ts`), drawn up to 100 times, then its entry's base: chaos at every probe over the
+next 10 minutes (λ above 0.25; the probe's line is 0.12), every direction at least 2.5% of the
+strongest (a deep scan hears 1%), settled, a path that comes near itself at no more than one of 11
+moments, clear from 18–55% of 24 angles like the rest, and no heavier than the ring of 5. After every
+object has appeared once, objects are picked by their entry's weight.
 
 ## Instruments
 
@@ -196,9 +201,10 @@ A verdict names facets only where a real name exists:
   object, the second one's entry merges into the first one's (event `auto_linked`), bringing
   the player's own guesses along. A sighting confirmed as something else than an entry-mate
   gets an entry of its own (`auto_split`). Links that a confirmation already rules out are
-  refused. Not a command: replays re-derive it. "Something else" means a different kind: two
-  confirmations of one kind can't be told apart by any reading. In Sector 01 each kind is exactly
-  one object, so this reveals nothing the two confirmations didn't.
+  refused. Not a command: replays re-derive it. "Something else" means a different kind, or one
+  kind whose revealed rules differ: no reading tells two objects of one kind apart, but a confirmed
+  discovery reveals the rule that made it. In Sector 01 each kind is one object except chaos in 5D
+  (the ring of 5, or the triad flow in 5D), so this reveals nothing the two confirmations didn't.
 - **Pooling:** an entry shows the best reading per slot across its sightings, and a
   plain-words verdict from them that is always provisional. A **confirmed** verdict still
   needs one sighting's own evidence, so a wrong link can never produce a wrong confirmation.

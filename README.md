@@ -28,7 +28,7 @@ npm run build
 
 ## What's in it
 
-- **A seeded 3D sector.** Nine hidden objects in a 1,400-unit ball, plus distant landmarks for
+- **A seeded 3D sector.** Twelve hidden objects in a 1,400-unit ball, plus distant landmarks for
   orientation. Sightings come and go: three to five at a time, each lasting about eight minutes
   unwatched and drifting slowly; ships at work on one slow its clock, and when it runs out it
   fades (the logbook keeps it). A ring round each shows the time it has left, coloured by how
@@ -59,7 +59,9 @@ npm run build
   - Lorenz-96 rings of 5 and 6 cells, chaotic;
   - a calm torus in 5D and in 6D with a faint direction;
   - a loop that passes for "never repeats" if you don't watch long enough;
-  - and, less often, a rectified tesseract: a 4D shape with no name, confirmed by description.
+  - and, less often, a rectified tesseract (a 4D shape with no name, confirmed by description) and
+    two triad flows, chaos in 4D and in 5D, whose numbers each world draws for itself (the one in 5D
+    reads exactly like the ring of 5 until a confirmed discovery reveals its rule).
 - **Three instruments, each a different sense:**
   - **Witness Frame / Spatial Analyzer:** how many directions the object spans. A *quick*
     scan can't hear faint directions; a *deep* one can. It also senses bearing-only signals.

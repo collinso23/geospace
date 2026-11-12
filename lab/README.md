@@ -235,8 +235,8 @@ truth, so it exists only in the lab.
 
 Bodies made by a rule and a few numbers, so what appears is whatever the rule makes (the
 operator's direction, 2026-11-11: no predefined shapes). Each family is real mathematics. They
-are what the game is made of: the sector's recipe (`src/content/recipes.ts`) draws mirrors, rings and
-winding paths; the lab can make any family with any numbers.
+are what the game is made of: the sector's recipe (`src/content/recipes.ts`) draws mirrors, rings,
+winding paths and triad flows; the lab can make any family with any numbers.
 Their weight follows the energy of their motion, like every anomaly.
 
 - **Mirrors** (`mirrorShape`): reflect one point in a chain of mirrors through the centre; every

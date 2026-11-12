@@ -62,9 +62,9 @@ const angle = (i: number, base: number): RuleNumber => ({
  * part start at 0.
  */
 const TRIAD_BASE: Record<string, number> = {
-  t123a: 2, t123b: 2, t124a: 2, t124b: 0, t134a: -2, t134b: -2, t234a: -2, t234b: 0,
-  w12: 0, w13: 0, w14: 1, w23: -1, w24: -1, w34: 1,
-  F1: 3, F2: 11, F3: 5.5, F4: 0.5,
+  t123a: 2, t123b: 1, t124a: 1, t124b: -2, t134a: 2, t134b: 1, t234a: 2, t234b: 0,
+  w12: 0, w13: -1, w14: 0, w23: 1, w24: -1, w34: -1,
+  F1: 6.5, F2: 7.5, F3: 11.5, F4: 1.5,
 };
 
 const TRIAD_NUMBERS: RuleNumber[] = [

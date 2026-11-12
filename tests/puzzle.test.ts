@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { SECTOR_01_RECIPE, TRIADS } from '../src/content/recipes';
 import { settingOf } from '../src/sim/recipe';
 import type { ProjectionObservation } from '../src/shared/protocol';
 import { TICK_DT } from '../src/shared/version';
@@ -9,6 +9,7 @@ import { CLEAR, NOISE_BOUND, REPEAT_LINE, castShadow, periodicityResidual, readS
 import type { AnomalyModel } from '../src/sim/anomalies/spec';
 import { Rng, forkRng } from '../src/sim/rng';
 import { FIELD_GUIDE_LAYOUT, unlockNotes, type GuideContext } from '../src/sim/fieldGuide';
+import { objectTraits } from '../src/sim/lifecycle';
 
 /** The sector's objects, each as placed by hand (the middle of its ranges). */
 const OBJECTS = SECTOR_01_RECIPE.map((e) => ({ ...settingOf(e), label: e.label }));
@@ -44,7 +45,7 @@ function surveyOf(model: AnomalyModel, seed: string, moments = 8, views = 20, qu
   return { clear: clear / total, misled: crowded ? misled / crowded : 0, goodWrong };
 }
 
-const FLOWS = OBJECTS.map((c, i) => [c, i] as const).filter(([c]) => ['ringFlow', 'phaseFlow'].includes(c.generator));
+const FLOWS = OBJECTS.map((c, i) => [c, i] as const).filter(([c]) => ['ringFlow', 'phaseFlow', 'triadFlow'].includes(c.generator));
 const label = (i: number) => OBJECTS[i].label;
 
 describe('the shadow puzzle', () => {
@@ -73,6 +74,15 @@ describe('the shadow puzzle', () => {
         expect(r.reading.nonRepeating && !r.closeCall).toBe(false);
       }
     }
+  });
+
+  it('a good reading never reads a path wrong, for the triad flows two worlds drew', () => {
+    for (const e of [TRIADS.chaos4, TRIADS.chaos5])
+      for (const seed of ['puzzle-0', 'puzzle-1']) {
+        const t = objectTraits(seed, SECTOR_01_RECIPE.indexOf(e), e);
+        const m = createModel({ id: 'x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
+        expect(surveyOf(m, `${e.label}-${seed}`).goodWrong, `${e.label} in ${seed}`).toBe(0);
+      }
   });
 
   it('a crowded view can make a calm flow seem to close', () => {
