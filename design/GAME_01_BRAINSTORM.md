@@ -141,7 +141,11 @@ close to call"; a path that closed beside a chaotic probe is chaos, not a contra
 5 is driven at 8.35–8.7 (the operator's choice: below about 7.9 it fell into a periodic window).
 The nine's close calls: 0%.
 
-**Next:** build order step 3, polynomial flows (its plan when the operator asks).
+**Next:** building build order step 3, planned in [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md):
+triad flows, polynomial flows whose quadratic terms only trade energy in threes, so every one stays
+bounded (random coefficients almost never make chaos in 4D or 5D; triad flows do, 17% and 40% of
+draws). Three new objects (the operator's choice): a chaotic flow in 4D, one in 5D and a calm one in
+4D, each half as likely as the nine, each world drawing its own (rules v29).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -223,7 +227,8 @@ The nine's close calls: 0%.
     guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
     first. Step 1 done (2026-11-12, rules v25): the faceted classification, in
     [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Step 2 done (2026-11-12, rules v26–v27): the catalogue became families, in
-    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Next: step 3, polynomial flows.
+    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Building: step 3, polynomial flows as triad
+    flows, in [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -267,6 +272,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
+  build order step 3, polynomial flows as triad flows (rules v29).
 - Done: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
   says when a path is too close to call (rules v28).
 - Done: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
