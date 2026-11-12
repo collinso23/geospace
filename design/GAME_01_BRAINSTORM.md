@@ -118,7 +118,9 @@ marked first of its kind; the logbook has a filter row, and agents `findDiscover
 shadow are now exact for corners told apart. Found, not fixed: a Witness Frame sent into a
 sighting's centre sat there with its scan stuck in "travel".
 
-**Next:** build order step 2, the catalogue becomes families (its plan when the operator asks).
+**Next:** building step 2 of the build order, the catalogue becomes families (rules v26 and v27),
+planned in [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). The operator chose four new objects for
+the starting sector (2026-11-12): a cube, an icosahedron, a rectified tesseract and two locked rhythms.
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -199,7 +201,8 @@ sighting's centre sat there with its scan stuck in "travel".
 21. **The build order** (approved 2026-11-12), 12 steps, below in *Build order*, with the technical
     guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
     first. Step 1 done (2026-11-12, rules v25): the faceted classification, in
-    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Next: step 2, the catalogue becomes families.
+    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Building: step 2, the catalogue becomes families, planned in
+    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -243,6 +246,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
+  build order step 2, the catalogue becomes families (rules v26 and v27).
 - Done: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:
   build order step 1, the faceted classification (rules v25).
 - Approved, building step by step: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md), from
