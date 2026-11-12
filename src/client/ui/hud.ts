@@ -534,6 +534,7 @@ export class Hud {
       p.dataset.id = a.id;
       p.innerHTML = `
         <div class="identity"></div>
+        <div class="facets"></div>
         <div class="lab-truth" hidden></div>
         <div class="ev" data-k="dimension"><div class="ev-label">Dimension<span class="ev-age" data-tip="${AGE_TIP}"></span></div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
         <div class="ev" data-k="structure"><div class="ev-label">Shadow<span class="ev-age" data-tip="${AGE_TIP}"></span></div><div class="ev-value"><span class="ev-text"></span><span class="redact"><i></i></span></div><div class="conf"><i></i></div><div class="ev-status"></div><div class="ev-entry"></div><div class="ev-why"></div></div>
@@ -592,6 +593,30 @@ export class Hud {
         ? `${d.title} — ${d.reveal?.label ?? ''}`
         : `Provisionally ${d.plainName} — some evidence could mislead`;
     p.querySelector('.identity')!.textContent = a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
+    // What was measured, property by property: a confirmed facet is true; a provisional one says why it could mislead.
+    const facetBox = p.querySelector<HTMLElement>('.facets')!;
+    const facets = d?.facets ?? [];
+    const facetKey = facets.map((f) => `${f.text}:${f.tier}`).join('|') + (d?.firstOfKind ? '|first' : '');
+    if (facetBox.dataset.key !== facetKey) {
+      facetBox.dataset.key = facetKey;
+      const chip = (cls: string, text: string, why: string) => {
+        const el = document.createElement('span');
+        el.className = `facet ${cls}`;
+        el.textContent = text;
+        el.dataset.tip = why;
+        return el;
+      };
+      facetBox.replaceChildren(
+        ...facets.map((f) =>
+          chip(
+            f.tier,
+            f.text,
+            f.tier === 'confirmed' ? 'Confirmed: every reading behind this is good, so it is true.' : `Provisional: it could mislead — ${f.reasons.join('; ') || 'not every reading behind it is good yet'}.`,
+          ),
+        ),
+        ...(d?.firstOfKind ? [chip('first', 'first of its kind', 'The first confirmation of its kind in this sector: nothing any reading can tell apart from it was found before.')] : []),
+      );
+    }
     const truthBox = p.querySelector<HTMLElement>('.lab-truth')!;
     truthBox.hidden = !this.labTruth;
     if (this.labTruth) {

@@ -36,7 +36,7 @@ export function slotText(e: Evidence, k: Slot): string | null {
     const r = e.structure?.reading;
     if (!r) return null;
     return r.kind === 'discrete'
-      ? `${r.vertexCount} points · ${r.edgeCount} edges${r.regular ? ' · equal' : ''}`
+      ? `${r.vertexCount} points · ${r.edgeCount} edges · ${r.lengths.length === 1 ? 'one length' : `${r.lengths.length} lengths`}${r.sameCorners && r.vertexCount > 0 ? ' · corners alike' : ''}`
       : `continuous path · ${r.nonRepeating ? 'never repeats' : 'closes on itself'}`;
   }
   const d = e.dynamics;

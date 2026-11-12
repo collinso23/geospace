@@ -255,13 +255,18 @@ function identityPanel(x: number, y: number, w: number, h: number, input: PlateI
   return out;
 }
 
+/** A name short enough for the plate's headings: a described shape goes by the head of its title. */
+function shortName(d: Discovery): string {
+  return d.name.length <= 24 ? d.name : d.title.split(' · ').slice(0, 2).join(' · ');
+}
+
 function invariantStrip(y: number, input: PlateInput, s?: SpatialObservation, p?: ProjectionObservation, d?: DynamicsObservation): string {
   const cells: [string, string][] = [
     ['Dimension', s ? String(s.dimension) : '—'],
-    ['Shadow', p ? (p.structure.kind === 'discrete' ? `${p.structure.vertexCount} V · ${p.structure.edgeCount} E` : 'continuous') : '—'],
+    ['Shadow', p ? (p.structure.kind === 'discrete' ? `${p.structure.vertexCount} V · ${p.structure.edgeCount} E · ${p.structure.lengths.length} len` : 'continuous') : '—'],
     ['Divergence', d ? `λ ${d.lambda.toFixed(2)}` : '—'],
     ['Rigidity', d ? (d.rigid ? 'rigid' : 'flowing') : '—'],
-    ['Class', input.discovery ? input.discovery.name : 'unresolved'],
+    ['Class', input.discovery ? shortName(input.discovery) : 'unresolved'],
   ];
   const cw = 900 / cells.length;
   let out = text(W / 2, y - 14, 'INVARIANTS', 13, { anchor: 'middle', spacing: 5, fill: SOFT });
@@ -290,7 +295,7 @@ export function buildPlateSvg(input: PlateInput): string {
   const p = pick<ProjectionObservation>(input.observations, 'projection', ev?.structure?.observationId);
   const d = pick<DynamicsObservation>(input.observations, 'dynamics_probe', ev?.dynamics?.observationId);
   const disc = input.discovery;
-  const title = disc ? (disc.tier === 'confirmed' ? disc.name.toUpperCase() : 'PROVISIONAL') : 'UNCLASSIFIED';
+  const title = disc ? (disc.tier === 'confirmed' ? shortName(disc).toUpperCase() : 'PROVISIONAL') : 'UNCLASSIFIED';
   const evidenceCount = [s, p, d].filter(Boolean).length;
 
   const body: string[] = [];

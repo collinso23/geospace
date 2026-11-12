@@ -176,6 +176,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .state.projected { color: var(--cyan); }
 .state.classified { color: var(--gold); }
 .identity { font-family: var(--serif); font-style: italic; color: var(--muted); margin-bottom: 10px; }
+.facets { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 10px; }
+.facets:empty { display: none; }
+.facet { font-size: 10.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--panel-edge); color: var(--ink); white-space: nowrap; }
+.facet.confirmed { border-color: var(--gold); color: var(--gold); }
+.facet.provisional { border-style: dashed; border-color: #ffb37a; color: #ffb37a; }
+.facet.first { border-color: var(--cyan); color: var(--cyan); }
 .lab-truth { white-space: pre-line; font-size: 11px; line-height: 1.45; color: var(--ink); border: 1px dashed #a5552a; border-radius: 4px; padding: 6px 8px; margin-bottom: 10px; background: rgba(165, 85, 42, 0.12); }
 .lab-truth:first-line { color: #e58a5a; letter-spacing: 0.06em; }
 .ev { display: grid; grid-template-columns: 74px 1fr; gap: 2px 8px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.05); }

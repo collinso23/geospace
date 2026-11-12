@@ -138,6 +138,7 @@ export class Companion {
         if (d.revisedFrom) this.say(LINES.revised(d.designation, d.revisedFrom), [d.id], 'revised:' + d.anomalyId);
         this.say(LINES.classified(d.designation, d.title), [d.id], 'classified:' + d.anomalyId);
         if (d.reveal) this.say(LINES.reveal(d.reveal.label), [d.id], 'reveal:' + d.anomalyId);
+        if (d.firstOfKind) this.say(LINES.firstOfKind(d.title), [d.id], 'first:' + d.anomalyId);
         const known = s.latest?.anomalies.length ?? 0;
         const confirmed = [...s.discoveries.values()].filter((x) => x.tier === 'confirmed').length;
         if (confirmed >= 2 && confirmed >= known) this.say(LINES.allClassified, [], 'all-classified');

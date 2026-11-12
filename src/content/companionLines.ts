@@ -45,7 +45,8 @@ export const LINES = {
     `The better evidence overturned the first reading: ${designation} only looked like ${earlier}. That is what provisional means.`,
   reveal: (label: string) =>
     `Its identity: ${label}. The plate is in the logbook ({key:logbook}) — drawn from your measurements, not from a picture.`,
-  inconsistent: 'These readings disagree with every rule I know. Measure again before deciding anything.',
+  inconsistent: 'These readings contradict each other: they cannot all be true of one thing. Measure again before deciding anything.',
+  firstOfKind: (title: string) => `${title}: the first of its kind confirmed in this sector. Nothing any reading can tell apart from it was found before.`,
   allClassified:
     'Every contact you have found is classified. That loop is the whole game in miniature: perceive, measure, let the rules decide.',
   linked:
