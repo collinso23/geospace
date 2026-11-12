@@ -50,7 +50,7 @@ function read(family: FamilyId, numbers: Record<string, number>, seconds: number
   for (let t = 0; t <= seconds * 10; t++) w.step();
   const t = labTruth(w, 'an-m')!;
   const r = t.evidence.structure?.reading;
-  const shadow = !r ? '—' : r.kind === 'discrete' ? `${r.vertexCount} corners · ${r.edgeCount} edges${r.regular ? ' · equal' : ''}` : r.nonRepeating ? 'a path that never repeats' : 'a path that repeats';
+  const shadow = !r ? '—' : r.kind === 'discrete' ? `${r.vertexCount} corners · ${r.edgeCount} edges · ${r.lengths.length === 1 ? 'one length' : `${r.lengths.length} lengths`}${r.sameCorners ? ' · corners alike' : ''}` : r.nonRepeating ? 'a path that never repeats' : 'a path that repeats';
   const d = t.evidence.dynamics;
   return {
     numbers,

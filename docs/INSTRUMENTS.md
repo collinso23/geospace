@@ -122,21 +122,50 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 | Shadow, continuous | clarity ≥ 0.8 **and** watched ≥ 50 s | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
 
-## Verdicts (`src/sim/classify.ts`)
+A discrete shadow is counted as seen: points that overlap are one corner. Lengths are true for
+corners told apart (the pair's parallax gives depth): the edge lengths, whether every corner has
+the same edges of the same lengths, and every distance between corners (the shape's fingerprint).
+So a good shadow, where nothing overlaps, reads every corner, edge and distance exactly.
 
-| Rule | Evidence pattern |
+## Facets and verdicts (`src/sim/classify.ts`)
+
+Every measured property is a **facet** with its own tier: confirmed when every reading it rests on
+is good, provisional otherwise (with the reasons).
+
+| Facet | Value | From |
+|---|---|---|
+| dimensions | 0–8 | dimension |
+| form | rigid shape · shifting shape (corners that move against each other) · flow | shadow, motion |
+| corners, edges | counts as seen | shadow (discrete) |
+| edgeLengths | how many different edge lengths | shadow (discrete) |
+| sameCorners | every corner has the same edges, of the same lengths | shadow (discrete) |
+| distances | how many different distances between corners | shadow (discrete) |
+| motion | turns rigidly · closes on itself · never repeats · chaotic · corners shift · too close to call | motion, and the shadow for flows |
+| divergence | λ | motion |
+
+A verdict names facets only where a real name exists:
+
+| Rule | When |
 |---|---|
-| regular-4-polytope | 4 directions, discrete, equal edges, rigid, neutral, and the counts match a regular 4-polytope |
-| chaotic-flow | continuous, never repeats, chaotic, not rigid |
-| quasi-periodic-flow | continuous, never repeats, neutral |
-| periodic-orbit | continuous, closes on itself, neutral |
+| regular-polytope | a rigid shape whose counts, single edge length, alike corners and distances all match a regular shape in that dimension (`src/sim/shapeNames.ts`: polygons, the Platonic solids, the six 4D shapes, and the simplex, cube and orthoplex in 5D and up) |
+| described-shape | any other rigid shape, described by what was measured ("a rigid 4D shape: 64 corners, 192 edges, one edge length, every corner alike") |
+| shifting-shape | corners that move against each other |
+| chaotic-flow · quasi-periodic-flow · periodic-orbit | a flow that is chaotic · calm and never repeats · calm and closes on itself |
+| described-flow | a flow whose motion was too close to call |
+| at-rest | no directions heard |
 
-- **Provisional:** a rule fits but some slot is weak, or a polytope's counts fit no regular
-  solid. The verdict is plain words only ("a rigid 16-point shape"), comes with facts as
-  seen and the reasons it could mislead, has no reveal, and **can be wrong**.
-- **Confirmed:** every slot is good. The verdict gives the real name, the reveal and the
-  verse. With good evidence every reading is true, so **a confirmed verdict is never wrong**.
-  If it overturns an earlier provisional reading, the discovery records `revisedFrom`.
+- **Provisional:** some slot is weak. The verdict is plain words only ("a rigid 16-point shape"),
+  comes with facts as seen and the reasons it could mislead, has no reveal, and **can be wrong**.
+- **Confirmed:** the dimension, shadow and motion readings are all good. The verdict gives the
+  real name (or the full description), the reveal and the verse. With good evidence every
+  reading is true, so **a confirmed verdict is never wrong**. If it overturns an earlier
+  provisional reading, the discovery records `revisedFrom`.
+- **Kind:** a confirmed discovery's `kind` is what the instruments can tell apart, as one string
+  (for shapes: dimensions, counts, lengths, alike corners and the distances between corners). The
+  first confirmation of a kind in the world is marked `firstOfKind`.
+- **Inconsistent:** readings that cannot all be true of one thing (rigid and chaotic at once; a
+  clean shadow that closes beside a clean chaotic probe). The event says which, and to measure
+  again.
 
 ## Sightings and the logbook (`src/sim/logbook.ts`)
 
@@ -149,13 +178,18 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
   object, the second one's entry merges into the first one's (event `auto_linked`), bringing
   the player's own guesses along. A sighting confirmed as something else than an entry-mate
   gets an entry of its own (`auto_split`). Links that a confirmation already rules out are
-  refused. Not a command: replays re-derive it. In this catalogue each confirmed verdict
-  names exactly one object, so this reveals nothing the two confirmations didn't.
+  refused. Not a command: replays re-derive it. "Something else" means a different kind: two
+  confirmations of one kind can't be told apart by any reading. In this catalogue each confirmed
+  verdict names exactly one object, so this reveals nothing the two confirmations didn't.
 - **Pooling:** an entry shows the best reading per slot across its sightings, and a
   plain-words verdict from them that is always provisional. A **confirmed** verdict still
   needs one sighting's own evidence, so a wrong link can never produce a wrong confirmation.
-- **Contradictions:** two good readings in one entry that disagree (directions, shadow counts
-  or kind, motion) are flagged. Good readings are never wrong, so the link is.
+- **Contradictions:** two good readings in one entry that disagree (directions, shadow counts,
+  edge lengths or alike corners, kind of shadow, motion) are flagged. Good readings are never
+  wrong, so the link is.
+- **Filters:** the Entries tab's filter row (dimensions, form, motion, corners, confirmed only,
+  first of its kind) and `geometrica.findDiscoveries` use one rule (`src/shared/facets.ts`). An
+  entry matches through its confirmed discoveries, or else through its pooled facets.
 - **Counts:** seen = entries, completed = entries with a confirmed sighting.
 
 ## Field guide (`src/sim/fieldGuide.ts`)

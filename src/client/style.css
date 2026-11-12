@@ -269,6 +269,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 .help code { color: var(--cyan); }
 /* logbook */
 .lb-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.lb-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; font-size: 11px; color: var(--muted); }
+.lb-filters select, .lb-filters input[type='number'] { margin-left: 4px; background: rgba(20, 28, 48, 0.75); color: var(--ink); border: 1px solid var(--panel-edge); border-radius: 4px; font-size: 11px; padding: 1px 4px; }
+.lb-filters input[type='number'] { width: 52px; }
+.lb-filters .lb-box { display: inline-flex; align-items: center; gap: 4px; }
+.lb-filters button { background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
 .lb-tabs button, .lb-chip button, .lb-link { background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .lb-tabs button.on { border-color: var(--gold); color: var(--gold); }
 .lb-ship { border: 1px solid var(--panel-edge); border-radius: 6px; padding: 8px 12px; margin: 10px 0; }

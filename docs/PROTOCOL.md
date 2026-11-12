@@ -70,6 +70,13 @@ The command log, together with the seed, is the save.
   how many sightings or objects exist.
 - **Logbook events:** `linked` / `unlinked` (the player's guesses), `link_contradicted`, and
   `auto_linked` / `auto_split` when a confirmation files a sighting by itself.
+- **Discoveries carry facets** (`Discovery.facets`): each measured property (dimensions, form,
+  corners, edges, edge lengths, whether every corner is alike, distances between corners, motion,
+  divergence) with its own tier, confirmed when every reading behind it is good. A confirmed
+  discovery also has `kind` (what no reading can tell apart, as one string; confirmations of
+  different kinds file apart) and `firstOfKind`, plus `foundAt`. A logbook entry carries
+  `facets` from its pooled readings, always provisional. A discrete shadow reading carries
+  `lengths`, `sameCorners` and `spectrum` (every distance between the corners seen).
 - **As things happen:** `event`, `observation`, `discovery` and `fieldNote` messages. The
   `welcome` says how many notes each field-guide page has; note text arrives only as notes
   unlock. Locked notes never leave the server.
@@ -98,7 +105,11 @@ contains none of it. See `lab/README.md`.
 ## `window.geometrica` (AI players)
 
 `help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
-`discoveries()`, `plate(id)`, `logbook()`, `fieldGuide()`.
+`discoveries()`, `findDiscoveries(filter)`, `plate(id)`, `logbook()`, `fieldGuide()`.
+
+`findDiscoveries({dimensions?, form?, motion?, corners?, edges?, edgeLengths?, sameCorners?,
+confirmed?, firstOfKind?})` returns the discoveries holding every field given: the same rule as the
+logbook's filter row (`src/shared/facets.ts`).
 
 It's the same protocol and the same masked view as the HUD. Every observation carries its `tick`:
 (`getView().tick` − `tick`) ÷ 10 is its age in game seconds, the age the HUD shows beside each

@@ -18,8 +18,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -1.0364 · flowing",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -31,8 +31,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.5629 · flowing",
    "weight": 5.3,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -109,8 +109,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.0957 · flowing",
    "weight": 2828.7,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -122,8 +122,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.1128 · flowing",
    "weight": 3555.87,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -343,8 +343,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -1.0364 · flowing",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -356,8 +356,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.5029 · flowing",
    "weight": 0.01,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -395,8 +395,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.099 · rigid",
    "weight": 3191.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -668,8 +668,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -1.0364 · flowing",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -681,8 +681,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.5611 · flowing",
    "weight": 10.55,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -707,8 +707,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.1308 · rigid",
    "weight": 3406,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -993,8 +993,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -1.0364 · flowing",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1006,8 +1006,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.6375 · flowing",
    "weight": 1347.95,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1019,8 +1019,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.2145 · flowing",
    "weight": 0.38,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1032,8 +1032,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.0907 · rigid",
    "weight": 4256.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1058,8 +1058,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.1011 · rigid",
    "weight": 7769.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1318,8 +1318,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -1.0364 · flowing",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1331,8 +1331,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.5697 · flowing",
    "weight": 24.96,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · something that barely moves",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1409,8 +1409,8 @@
    "shadow": "a path that repeats",
    "motion": "ambiguous · λ -0.0902 · flowing",
    "weight": 3137.27,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a path that seems to close",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1461,7 +1461,7 @@
    "shadow": "a path that repeats",
    "motion": "chaotic · λ 0.1477 · flowing",
    "weight": 14895.06,
-   "verdict": "the perfect readings fit no rule the game knows",
+   "verdict": "the perfect readings contradict each other: a clean shadow closes on itself, but the probe found it chaotic, and a chaotic path never repeats",
    "tier": "none"
   },
   {

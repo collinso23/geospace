@@ -1,13 +1,13 @@
 N,F,rule,dimension,shadow,motion,weight,verdict,tier
-4,0,"ring of 4 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,the perfect readings fit no rule the game knows,none
-4,0.5,"ring of 4 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5629 · flowing,5.3,the perfect readings fit no rule the game knows,none
+4,0,"ring of 4 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,Provisional · something that barely moves,provisional
+4,0.5,"ring of 4 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5629 · flowing,5.3,Provisional · something that barely moves,provisional
 4,1,"ring of 4 cells, drive F 1",2,a path that repeats,neutral · λ -0.0633 · rigid,676.48,Periodic orbit · 2 dimensions,confirmed
 4,1.5,"ring of 4 cells, drive F 1.5",3,a path that repeats,neutral · λ -0.0526 · flowing,927.17,Periodic orbit · 3 dimensions,confirmed
 4,2,"ring of 4 cells, drive F 2",3,a path that repeats,neutral · λ -0.051 · flowing,1353.95,Periodic orbit · 3 dimensions,confirmed
 4,2.5,"ring of 4 cells, drive F 2.5",3,a path that repeats,neutral · λ -0.0791 · flowing,1771.75,Provisional · a calm path that closes on itself,provisional
 4,3,"ring of 4 cells, drive F 3",3,a path that repeats,neutral · λ -0.0859 · flowing,2191.5,Provisional · a calm path that closes on itself,provisional
-4,3.5,"ring of 4 cells, drive F 3.5",3,a path that repeats,ambiguous · λ -0.0957 · flowing,2828.7,the perfect readings fit no rule the game knows,none
-4,4,"ring of 4 cells, drive F 4",4,a path that repeats,ambiguous · λ -0.1128 · flowing,3555.87,the perfect readings fit no rule the game knows,none
+4,3.5,"ring of 4 cells, drive F 3.5",3,a path that repeats,ambiguous · λ -0.0957 · flowing,2828.7,Provisional · a path that seems to close,provisional
+4,4,"ring of 4 cells, drive F 4",4,a path that repeats,ambiguous · λ -0.1128 · flowing,3555.87,Provisional · a path that seems to close,provisional
 4,4.5,"ring of 4 cells, drive F 4.5",4,a path that repeats,neutral · λ -0.0427 · flowing,4053.52,Periodic orbit · 4 dimensions,confirmed
 4,5,"ring of 4 cells, drive F 5",4,a path that repeats,neutral · λ -0.0653 · flowing,5034.32,Periodic orbit · 4 dimensions,confirmed
 4,5.5,"ring of 4 cells, drive F 5.5",4,a path that repeats,neutral · λ 0.0154 · flowing,5514.34,Periodic orbit · 4 dimensions,confirmed
@@ -24,11 +24,11 @@ N,F,rule,dimension,shadow,motion,weight,verdict,tier
 4,11,"ring of 4 cells, drive F 11",4,a path that repeats,neutral · λ -0.0274 · flowing,19045.37,Periodic orbit · 4 dimensions,confirmed
 4,11.5,"ring of 4 cells, drive F 11.5",4,a path that repeats,neutral · λ -0.0026 · flowing,20181.47,Periodic orbit · 4 dimensions,confirmed
 4,12,"ring of 4 cells, drive F 12",4,a path that never repeats,chaotic · λ 0.1504 · flowing,19484.35,Chaotic attractor · 4 dimensions,confirmed
-5,0,"ring of 5 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,the perfect readings fit no rule the game knows,none
-5,0.5,"ring of 5 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5029 · flowing,0.01,the perfect readings fit no rule the game knows,none
+5,0,"ring of 5 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,Provisional · something that barely moves,provisional
+5,0.5,"ring of 5 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5029 · flowing,0.01,Provisional · something that barely moves,provisional
 5,1,"ring of 5 cells, drive F 1",4,a path that repeats,neutral · λ -0.0786 · rigid,1506.6,Periodic orbit · 4 dimensions,confirmed
 5,1.5,"ring of 5 cells, drive F 1.5",4,a path that repeats,neutral · λ -0.0875 · rigid,2353.5,Periodic orbit · 4 dimensions,confirmed
-5,2,"ring of 5 cells, drive F 2",4,a path that repeats,ambiguous · λ -0.099 · rigid,3191.39,the perfect readings fit no rule the game knows,none
+5,2,"ring of 5 cells, drive F 2",4,a path that repeats,ambiguous · λ -0.099 · rigid,3191.39,Provisional · a path that seems to close,provisional
 5,2.5,"ring of 5 cells, drive F 2.5",4,a path that repeats,neutral · λ -0.0811 · rigid,4102.13,Periodic orbit · 4 dimensions,confirmed
 5,3,"ring of 5 cells, drive F 3",4,a path that repeats,neutral · λ -0.0375 · flowing,5121.21,Periodic orbit · 4 dimensions,confirmed
 5,3.5,"ring of 5 cells, drive F 3.5",4,a path that repeats,neutral · λ -0.054 · rigid,6114.89,Periodic orbit · 4 dimensions,confirmed
@@ -49,10 +49,10 @@ N,F,rule,dimension,shadow,motion,weight,verdict,tier
 5,11,"ring of 5 cells, drive F 11",5,a path that never repeats,chaotic · λ 0.9641 · flowing,22932.33,Chaotic attractor · 5 dimensions,confirmed
 5,11.5,"ring of 5 cells, drive F 11.5",5,a path that never repeats,chaotic · λ 1.0595 · flowing,17888.71,Chaotic attractor · 5 dimensions,confirmed
 5,12,"ring of 5 cells, drive F 12",5,a path that never repeats,chaotic · λ 1.7266 · flowing,18300.98,Chaotic attractor · 5 dimensions,confirmed
-6,0,"ring of 6 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,the perfect readings fit no rule the game knows,none
-6,0.5,"ring of 6 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5611 · flowing,10.55,the perfect readings fit no rule the game knows,none
+6,0,"ring of 6 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,Provisional · something that barely moves,provisional
+6,0.5,"ring of 6 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5611 · flowing,10.55,Provisional · something that barely moves,provisional
 6,1,"ring of 6 cells, drive F 1",2,a path that repeats,neutral · λ -0.0609 · rigid,2087.88,Periodic orbit · 2 dimensions,confirmed
-6,1.5,"ring of 6 cells, drive F 1.5",4,a path that repeats,ambiguous · λ -0.1308 · rigid,3406,the perfect readings fit no rule the game knows,none
+6,1.5,"ring of 6 cells, drive F 1.5",4,a path that repeats,ambiguous · λ -0.1308 · rigid,3406,Provisional · a path that seems to close,provisional
 6,2,"ring of 6 cells, drive F 2",4,a path that repeats,neutral · λ -0.0439 · rigid,4935.36,Provisional · a calm path that closes on itself,provisional
 6,2.5,"ring of 6 cells, drive F 2.5",5,a path that repeats,neutral · λ -0.0367 · rigid,6293.21,Periodic orbit · 5 dimensions,confirmed
 6,3,"ring of 6 cells, drive F 3",5,a path that repeats,neutral · λ -0.036 · rigid,7728.35,Periodic orbit · 5 dimensions,confirmed
@@ -74,12 +74,12 @@ N,F,rule,dimension,shadow,motion,weight,verdict,tier
 6,11,"ring of 6 cells, drive F 11",6,a path that never repeats,chaotic · λ 1.3802 · flowing,15149.74,Chaotic attractor · 6 dimensions,confirmed
 6,11.5,"ring of 6 cells, drive F 11.5",6,a path that never repeats,chaotic · λ 1.0839 · flowing,16465.11,Chaotic attractor · 6 dimensions,confirmed
 6,12,"ring of 6 cells, drive F 12",6,a path that never repeats,chaotic · λ 1.774 · flowing,24752.4,Chaotic attractor · 6 dimensions,confirmed
-7,0,"ring of 7 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,the perfect readings fit no rule the game knows,none
-7,0.5,"ring of 7 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.6375 · flowing,1347.95,the perfect readings fit no rule the game knows,none
-7,1,"ring of 7 cells, drive F 1",0,a path that repeats,ambiguous · λ -0.2145 · flowing,0.38,the perfect readings fit no rule the game knows,none
-7,1.5,"ring of 7 cells, drive F 1.5",4,a path that repeats,ambiguous · λ -0.0907 · rigid,4256.79,the perfect readings fit no rule the game knows,none
+7,0,"ring of 7 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,Provisional · something that barely moves,provisional
+7,0.5,"ring of 7 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.6375 · flowing,1347.95,Provisional · something that barely moves,provisional
+7,1,"ring of 7 cells, drive F 1",0,a path that repeats,ambiguous · λ -0.2145 · flowing,0.38,Provisional · something that barely moves,provisional
+7,1.5,"ring of 7 cells, drive F 1.5",4,a path that repeats,ambiguous · λ -0.0907 · rigid,4256.79,Provisional · a path that seems to close,provisional
 7,2,"ring of 7 cells, drive F 2",4,a path that repeats,neutral · λ -0.0812 · rigid,6065.33,Provisional · a calm path that closes on itself,provisional
-7,2.5,"ring of 7 cells, drive F 2.5",4,a path that repeats,ambiguous · λ -0.1011 · rigid,7769.51,the perfect readings fit no rule the game knows,none
+7,2.5,"ring of 7 cells, drive F 2.5",4,a path that repeats,ambiguous · λ -0.1011 · rigid,7769.51,Provisional · a path that seems to close,provisional
 7,3,"ring of 7 cells, drive F 3",6,a path that never repeats,neutral · λ -0.0343 · flowing,8053.32,Quasi-periodic flow · 6 dimensions,confirmed
 7,3.5,"ring of 7 cells, drive F 3.5",6,a path that never repeats,neutral · λ -0.0318 · flowing,8446.01,Provisional · a calm flow that never repeats,provisional
 7,4,"ring of 7 cells, drive F 4",7,a path that never repeats,neutral · λ -0.0127 · flowing,9161.25,Quasi-periodic flow · 7 dimensions,confirmed
@@ -99,18 +99,18 @@ N,F,rule,dimension,shadow,motion,weight,verdict,tier
 7,11,"ring of 7 cells, drive F 11",7,a path that never repeats,chaotic · λ 1.7962 · flowing,11179.59,Chaotic attractor · 7 dimensions,confirmed
 7,11.5,"ring of 7 cells, drive F 11.5",7,a path that never repeats,chaotic · λ 1.9767 · flowing,18414.27,Chaotic attractor · 7 dimensions,confirmed
 7,12,"ring of 7 cells, drive F 12",7,a path that never repeats,chaotic · λ 2.2089 · flowing,16666.59,Chaotic attractor · 7 dimensions,confirmed
-8,0,"ring of 8 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,the perfect readings fit no rule the game knows,none
-8,0.5,"ring of 8 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5697 · flowing,24.96,the perfect readings fit no rule the game knows,none
+8,0,"ring of 8 cells, drive F 0",0,a path that repeats,ambiguous · λ -1.0364 · flowing,0,Provisional · something that barely moves,provisional
+8,0.5,"ring of 8 cells, drive F 0.5",0,a path that repeats,ambiguous · λ -0.5697 · flowing,24.96,Provisional · something that barely moves,provisional
 8,1,"ring of 8 cells, drive F 1",2,a path that repeats,neutral · λ -0.0699 · rigid,676.85,Periodic orbit · 2 dimensions,confirmed
 8,1.5,"ring of 8 cells, drive F 1.5",3,a path that repeats,neutral · λ -0.0728 · flowing,915.92,Periodic orbit · 3 dimensions,confirmed
 8,2,"ring of 8 cells, drive F 2",3,a path that repeats,neutral · λ -0.0475 · flowing,1305.44,Periodic orbit · 3 dimensions,confirmed
 8,2.5,"ring of 8 cells, drive F 2.5",3,a path that repeats,neutral · λ -0.0732 · flowing,1774.33,Provisional · a calm path that closes on itself,provisional
 8,3,"ring of 8 cells, drive F 3",7,a path that repeats,neutral · λ -0.0632 · flowing,2522.73,Provisional · a calm path that closes on itself,provisional
-8,3.5,"ring of 8 cells, drive F 3.5",8,a path that repeats,ambiguous · λ -0.0902 · flowing,3137.27,the perfect readings fit no rule the game knows,none
+8,3.5,"ring of 8 cells, drive F 3.5",8,a path that repeats,ambiguous · λ -0.0902 · flowing,3137.27,Provisional · a path that seems to close,provisional
 8,4,"ring of 8 cells, drive F 4",8,a path that never repeats,chaotic · λ 0.2428 · flowing,3416.02,Chaotic attractor · 8 dimensions,confirmed
 8,4.5,"ring of 8 cells, drive F 4.5",8,a path that never repeats,chaotic · λ 0.4767 · flowing,3930.02,Chaotic attractor · 8 dimensions,confirmed
 8,5,"ring of 8 cells, drive F 5",8,a path that never repeats,chaotic · λ 0.8195 · flowing,10131.72,Chaotic attractor · 8 dimensions,confirmed
-8,5.5,"ring of 8 cells, drive F 5.5",8,a path that repeats,chaotic · λ 0.1477 · flowing,14895.06,the perfect readings fit no rule the game knows,none
+8,5.5,"ring of 8 cells, drive F 5.5",8,a path that repeats,chaotic · λ 0.1477 · flowing,14895.06,"the perfect readings contradict each other: a clean shadow closes on itself, but the probe found it chaotic, and a chaotic path never repeats",none
 8,6,"ring of 8 cells, drive F 6",8,a path that never repeats,chaotic · λ 0.9175 · flowing,5525.03,Chaotic attractor · 8 dimensions,confirmed
 8,6.5,"ring of 8 cells, drive F 6.5",8,a path that never repeats,chaotic · λ 1.0568 · flowing,11260.42,Chaotic attractor · 8 dimensions,confirmed
 8,7,"ring of 8 cells, drive F 7",8,a path that never repeats,chaotic · λ 1.5378 · flowing,18912.81,Chaotic attractor · 8 dimensions,confirmed

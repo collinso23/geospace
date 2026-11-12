@@ -24,11 +24,11 @@
    },
    "rule": "mirrors 2·2, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -43,11 +43,11 @@
    },
    "rule": "mirrors 2·2, off 2: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -60,13 +60,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2, off 1+2: 4 corners, 4 edges",
+   "rule": "mirrors 2·2, off 1+2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -81,11 +81,11 @@
    },
    "rule": "mirrors 2·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -98,13 +98,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2, off 1+3: 4 corners, 4 edges",
+   "rule": "mirrors 2·2, off 1+3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -117,13 +117,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2, off 2+3: 4 corners, 4 edges",
+   "rule": "mirrors 2·2, off 2+3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -138,11 +138,11 @@
    },
    "rule": "mirrors 2·2, off 1+2+3: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -157,11 +157,11 @@
    },
    "rule": "mirrors 2·3, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -174,13 +174,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 2·3, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -195,11 +195,11 @@
    },
    "rule": "mirrors 2·3, off 1+2: 6 corners, 9 edges",
    "dimension": 3,
-   "shadow": "6 corners · 9 edges · equal",
+   "shadow": "6 corners · 9 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 53.99,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 6 corners · 9 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -212,13 +212,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 2·3, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -233,11 +233,11 @@
    },
    "rule": "mirrors 2·3, off 1+3: 6 corners, 9 edges",
    "dimension": 3,
-   "shadow": "6 corners · 9 edges · equal",
+   "shadow": "6 corners · 9 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 53.99,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 6 corners · 9 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -250,13 +250,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3, off 2+3: 6 corners, 6 edges",
+   "rule": "mirrors 2·3, off 2+3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -271,11 +271,11 @@
    },
    "rule": "mirrors 2·3, off 1+2+3: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 45.35,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -290,11 +290,11 @@
    },
    "rule": "mirrors 2·4, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -307,13 +307,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 2·4, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -328,11 +328,11 @@
    },
    "rule": "mirrors 2·4, off 1+2: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -345,13 +345,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 2·4, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -366,11 +366,11 @@
    },
    "rule": "mirrors 2·4, off 1+3: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -383,13 +383,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4, off 2+3: 8 corners, 8 edges",
+   "rule": "mirrors 2·4, off 2+3: a octagon",
    "dimension": 2,
-   "shadow": "8 corners · 8 edges · equal",
+   "shadow": "8 corners · 8 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a rigid 8-point shape",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -404,11 +404,11 @@
    },
    "rule": "mirrors 2·4, off 1+2+3: 16 corners, 24 edges",
    "dimension": 3,
-   "shadow": "16 corners · 24 edges · equal",
+   "shadow": "16 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 42.62,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 16 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -423,11 +423,11 @@
    },
    "rule": "mirrors 2·5, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -440,13 +440,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 2·5, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -461,11 +461,11 @@
    },
    "rule": "mirrors 2·5, off 1+2: 10 corners, 15 edges",
    "dimension": 3,
-   "shadow": "10 corners · 15 edges · equal",
+   "shadow": "10 corners · 15 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 47.5,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 10 corners · 15 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -478,13 +478,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 2·5, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -499,11 +499,11 @@
    },
    "rule": "mirrors 2·5, off 1+3: 10 corners, 15 edges",
    "dimension": 3,
-   "shadow": "10 corners · 15 edges · equal",
+   "shadow": "10 corners · 15 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 47.5,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 10 corners · 15 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -516,13 +516,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5, off 2+3: 10 corners, 10 edges",
+   "rule": "mirrors 2·5, off 2+3: a decagon",
    "dimension": 2,
-   "shadow": "10 corners · 10 edges · equal",
+   "shadow": "10 corners · 10 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a rigid 10-point shape",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -535,13 +535,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5, off 1+2+3: a dodecahedron",
+   "rule": "mirrors 2·5, off 1+2+3: 20 corners, 30 edges",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 41.09,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 20 corners · 30 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -556,11 +556,11 @@
    },
    "rule": "mirrors 2·6, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -573,13 +573,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·6, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 2·6, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -594,11 +594,11 @@
    },
    "rule": "mirrors 2·6, off 1+2: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 45.35,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -611,13 +611,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·6, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 2·6, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -632,11 +632,11 @@
    },
    "rule": "mirrors 2·6, off 1+3: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 45.35,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -649,13 +649,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·6, off 2+3: 12 corners, 12 edges",
+   "rule": "mirrors 2·6, off 2+3: a dodecagon",
    "dimension": 2,
-   "shadow": "12 corners · 12 edges · equal",
+   "shadow": "12 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.79,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a rigid 12-point shape",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -670,11 +670,11 @@
    },
    "rule": "mirrors 2·6, off 1+2+3: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 40.16,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -687,13 +687,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2, off 1: 3 corners, 3 edges",
+   "rule": "mirrors 3·2, off 1: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -706,13 +706,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 3·2, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -725,13 +725,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2, off 1+2: 6 corners, 6 edges",
+   "rule": "mirrors 3·2, off 1+2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -746,11 +746,11 @@
    },
    "rule": "mirrors 3·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -765,11 +765,11 @@
    },
    "rule": "mirrors 3·2, off 1+3: 6 corners, 9 edges",
    "dimension": 3,
-   "shadow": "6 corners · 9 edges · equal",
+   "shadow": "6 corners · 9 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 43.19,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 6 corners · 9 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -784,11 +784,11 @@
    },
    "rule": "mirrors 3·2, off 2+3: 6 corners, 9 edges",
    "dimension": 3,
-   "shadow": "6 corners · 9 edges · equal",
+   "shadow": "6 corners · 9 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 43.19,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 6 corners · 9 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -803,11 +803,11 @@
    },
    "rule": "mirrors 3·2, off 1+2+3: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 60.47,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -822,11 +822,11 @@
    },
    "rule": "mirrors 3·3, off 1: a tetrahedron",
    "dimension": 3,
-   "shadow": "4 corners · 6 edges · equal",
+   "shadow": "4 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · tetrahedron {3,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -841,11 +841,11 @@
    },
    "rule": "mirrors 3·3, off 2: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -860,11 +860,11 @@
    },
    "rule": "mirrors 3·3, off 1+2: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -879,11 +879,11 @@
    },
    "rule": "mirrors 3·3, off 3: a tetrahedron",
    "dimension": 3,
-   "shadow": "4 corners · 6 edges · equal",
+   "shadow": "4 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · tetrahedron {3,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -898,11 +898,11 @@
    },
    "rule": "mirrors 3·3, off 1+3: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -917,11 +917,11 @@
    },
    "rule": "mirrors 3·3, off 2+3: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -936,11 +936,11 @@
    },
    "rule": "mirrors 3·3, off 1+2+3: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -955,11 +955,11 @@
    },
    "rule": "mirrors 3·4, off 1: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -974,11 +974,11 @@
    },
    "rule": "mirrors 3·4, off 2: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -993,11 +993,11 @@
    },
    "rule": "mirrors 3·4, off 1+2: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1012,11 +1012,11 @@
    },
    "rule": "mirrors 3·4, off 3: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1031,11 +1031,11 @@
    },
    "rule": "mirrors 3·4, off 1+3: 24 corners, 48 edges",
    "dimension": 3,
-   "shadow": "24 corners · 48 edges · equal",
+   "shadow": "24 corners · 48 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 48 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1050,11 +1050,11 @@
    },
    "rule": "mirrors 3·4, off 2+3: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1069,11 +1069,11 @@
    },
    "rule": "mirrors 3·4, off 1+2+3: 48 corners, 72 edges",
    "dimension": 3,
-   "shadow": "48 corners · 72 edges · equal",
+   "shadow": "48 corners · 72 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 48 corners · 72 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1088,11 +1088,11 @@
    },
    "rule": "mirrors 3·5, off 1: a icosahedron",
    "dimension": 3,
-   "shadow": "12 corners · 30 edges · equal",
+   "shadow": "12 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · icosahedron {3,5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1107,11 +1107,11 @@
    },
    "rule": "mirrors 3·5, off 2: 30 corners, 60 edges",
    "dimension": 3,
-   "shadow": "30 corners · 60 edges · equal",
+   "shadow": "30 corners · 60 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 30 corners · 60 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1126,11 +1126,11 @@
    },
    "rule": "mirrors 3·5, off 1+2: 60 corners, 90 edges",
    "dimension": 3,
-   "shadow": "60 corners · 90 edges · equal",
+   "shadow": "60 corners · 90 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 60 corners · 90 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1145,11 +1145,11 @@
    },
    "rule": "mirrors 3·5, off 3: a dodecahedron",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · dodecahedron {5,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1164,11 +1164,11 @@
    },
    "rule": "mirrors 3·5, off 1+3: 60 corners, 120 edges",
    "dimension": 3,
-   "shadow": "60 corners · 120 edges · equal",
+   "shadow": "60 corners · 120 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 60 corners · 120 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1183,11 +1183,11 @@
    },
    "rule": "mirrors 3·5, off 2+3: 60 corners, 90 edges",
    "dimension": 3,
-   "shadow": "60 corners · 90 edges · equal",
+   "shadow": "60 corners · 90 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 60 corners · 90 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1202,11 +1202,11 @@
    },
    "rule": "mirrors 3·5, off 1+2+3: 120 corners, 180 edges",
    "dimension": 3,
-   "shadow": "120 corners · 180 edges · equal",
+   "shadow": "120 corners · 180 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 120 corners · 180 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1219,13 +1219,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2, off 1: 4 corners, 4 edges",
+   "rule": "mirrors 4·2, off 1: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1238,13 +1238,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 4·2, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1257,13 +1257,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2, off 1+2: 8 corners, 8 edges",
+   "rule": "mirrors 4·2, off 1+2: a octagon",
    "dimension": 2,
-   "shadow": "8 corners · 8 edges · equal",
+   "shadow": "8 corners · 8 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a rigid 8-point shape",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1278,11 +1278,11 @@
    },
    "rule": "mirrors 4·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1297,11 +1297,11 @@
    },
    "rule": "mirrors 4·2, off 1+3: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1316,11 +1316,11 @@
    },
    "rule": "mirrors 4·2, off 2+3: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1335,11 +1335,11 @@
    },
    "rule": "mirrors 4·2, off 1+2+3: 16 corners, 24 edges",
    "dimension": 3,
-   "shadow": "16 corners · 24 edges · equal",
+   "shadow": "16 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 65.93,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 16 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1354,11 +1354,11 @@
    },
    "rule": "mirrors 4·3, off 1: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1373,11 +1373,11 @@
    },
    "rule": "mirrors 4·3, off 2: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1392,11 +1392,11 @@
    },
    "rule": "mirrors 4·3, off 1+2: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1411,11 +1411,11 @@
    },
    "rule": "mirrors 4·3, off 3: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1430,11 +1430,11 @@
    },
    "rule": "mirrors 4·3, off 1+3: 24 corners, 48 edges",
    "dimension": 3,
-   "shadow": "24 corners · 48 edges · equal",
+   "shadow": "24 corners · 48 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 48 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1449,11 +1449,11 @@
    },
    "rule": "mirrors 4·3, off 2+3: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1468,11 +1468,11 @@
    },
    "rule": "mirrors 4·3, off 1+2+3: 48 corners, 72 edges",
    "dimension": 3,
-   "shadow": "48 corners · 72 edges · equal",
+   "shadow": "48 corners · 72 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 48 corners · 72 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1485,13 +1485,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2, off 1: 5 corners, 5 edges",
+   "rule": "mirrors 5·2, off 1: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1504,13 +1504,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 5·2, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1523,13 +1523,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2, off 1+2: 10 corners, 10 edges",
+   "rule": "mirrors 5·2, off 1+2: a decagon",
    "dimension": 2,
-   "shadow": "10 corners · 10 edges · equal",
+   "shadow": "10 corners · 10 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a rigid 10-point shape",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1544,11 +1544,11 @@
    },
    "rule": "mirrors 5·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1563,11 +1563,11 @@
    },
    "rule": "mirrors 5·2, off 1+3: 10 corners, 15 edges",
    "dimension": 3,
-   "shadow": "10 corners · 15 edges · equal",
+   "shadow": "10 corners · 15 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.17,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 10 corners · 15 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1582,11 +1582,11 @@
    },
    "rule": "mirrors 5·2, off 2+3: 10 corners, 15 edges",
    "dimension": 3,
-   "shadow": "10 corners · 15 edges · equal",
+   "shadow": "10 corners · 15 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.17,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 10 corners · 15 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1599,13 +1599,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2, off 1+2+3: a dodecahedron",
+   "rule": "mirrors 5·2, off 1+2+3: 20 corners, 30 edges",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 68.99,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 20 corners · 30 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1620,11 +1620,11 @@
    },
    "rule": "mirrors 5·3, off 1: a dodecahedron",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · dodecahedron {5,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1639,11 +1639,11 @@
    },
    "rule": "mirrors 5·3, off 2: 30 corners, 60 edges",
    "dimension": 3,
-   "shadow": "30 corners · 60 edges · equal",
+   "shadow": "30 corners · 60 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 30 corners · 60 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1658,11 +1658,11 @@
    },
    "rule": "mirrors 5·3, off 1+2: 60 corners, 90 edges",
    "dimension": 3,
-   "shadow": "60 corners · 90 edges · equal",
+   "shadow": "60 corners · 90 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 60 corners · 90 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1677,11 +1677,11 @@
    },
    "rule": "mirrors 5·3, off 3: a icosahedron",
    "dimension": 3,
-   "shadow": "12 corners · 30 edges · equal",
+   "shadow": "12 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · icosahedron {3,5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1696,11 +1696,11 @@
    },
    "rule": "mirrors 5·3, off 1+3: 60 corners, 120 edges",
    "dimension": 3,
-   "shadow": "60 corners · 120 edges · equal",
+   "shadow": "60 corners · 120 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 60 corners · 120 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1715,11 +1715,11 @@
    },
    "rule": "mirrors 5·3, off 2+3: 60 corners, 90 edges",
    "dimension": 3,
-   "shadow": "60 corners · 90 edges · equal",
+   "shadow": "60 corners · 90 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 60 corners · 90 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1734,11 +1734,11 @@
    },
    "rule": "mirrors 5·3, off 1+2+3: 120 corners, 180 edges",
    "dimension": 3,
-   "shadow": "120 corners · 180 edges · equal",
+   "shadow": "120 corners · 180 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.39,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 120 corners · 180 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1751,13 +1751,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2, off 1: 6 corners, 6 edges",
+   "rule": "mirrors 6·2, off 1: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1770,13 +1770,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 6·2, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1789,13 +1789,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2, off 1+2: 12 corners, 12 edges",
+   "rule": "mirrors 6·2, off 1+2: a dodecagon",
    "dimension": 2,
-   "shadow": "12 corners · 12 edges · equal",
+   "shadow": "12 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Provisional · a rigid 12-point shape",
+   "tier": "provisional"
   },
   {
    "numbers": {
@@ -1810,11 +1810,11 @@
    },
    "rule": "mirrors 6·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 0,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1829,11 +1829,11 @@
    },
    "rule": "mirrors 6·2, off 1+3: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 60.47,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1848,11 +1848,11 @@
    },
    "rule": "mirrors 6·2, off 2+3: 12 corners, 18 edges",
    "dimension": 3,
-   "shadow": "12 corners · 18 edges · equal",
+   "shadow": "12 corners · 18 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 60.47,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 18 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1867,11 +1867,11 @@
    },
    "rule": "mirrors 6·2, off 1+2+3: 24 corners, 36 edges",
    "dimension": 3,
-   "shadow": "24 corners · 36 edges · equal",
+   "shadow": "24 corners · 36 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 70.84,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 24 corners · 36 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1886,11 +1886,11 @@
    },
    "rule": "mirrors 2·2·2, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1905,11 +1905,11 @@
    },
    "rule": "mirrors 2·2·2, off 2: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1924,11 +1924,11 @@
    },
    "rule": "mirrors 2·2·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1943,11 +1943,11 @@
    },
    "rule": "mirrors 2·2·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1962,11 +1962,11 @@
    },
    "rule": "mirrors 2·2·3, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1981,11 +1981,11 @@
    },
    "rule": "mirrors 2·2·3, off 2: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -1998,13 +1998,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·3, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 2·2·3, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2017,13 +2017,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·3, off 4: 3 corners, 3 edges",
+   "rule": "mirrors 2·2·3, off 4: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2038,11 +2038,11 @@
    },
    "rule": "mirrors 2·2·4, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2057,11 +2057,11 @@
    },
    "rule": "mirrors 2·2·4, off 2: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2074,13 +2074,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·4, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 2·2·4, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2093,13 +2093,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·4, off 4: 4 corners, 4 edges",
+   "rule": "mirrors 2·2·4, off 4: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2114,11 +2114,11 @@
    },
    "rule": "mirrors 2·2·5, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2133,11 +2133,11 @@
    },
    "rule": "mirrors 2·2·5, off 2: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2150,13 +2150,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·5, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 2·2·5, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2169,13 +2169,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·5, off 4: 5 corners, 5 edges",
+   "rule": "mirrors 2·2·5, off 4: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2190,11 +2190,11 @@
    },
    "rule": "mirrors 2·2·6, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2209,11 +2209,11 @@
    },
    "rule": "mirrors 2·2·6, off 2: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2226,13 +2226,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·6, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 2·2·6, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2245,13 +2245,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·2·6, off 4: 6 corners, 6 edges",
+   "rule": "mirrors 2·2·6, off 4: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2266,11 +2266,11 @@
    },
    "rule": "mirrors 2·3·2, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2283,13 +2283,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·2, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 2·3·2, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2302,13 +2302,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·2, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 2·3·2, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2323,11 +2323,11 @@
    },
    "rule": "mirrors 2·3·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2342,11 +2342,11 @@
    },
    "rule": "mirrors 2·3·3, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2359,13 +2359,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·3, off 2: 4 corners, 6 edges",
+   "rule": "mirrors 2·3·3, off 2: a tetrahedron",
    "dimension": 3,
-   "shadow": "4 corners · 6 edges · equal",
+   "shadow": "4 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · tetrahedron {3,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2378,13 +2378,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·3, off 3: 6 corners, 12 edges",
+   "rule": "mirrors 2·3·3, off 3: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2397,13 +2397,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·3, off 4: 4 corners, 6 edges",
+   "rule": "mirrors 2·3·3, off 4: a tetrahedron",
    "dimension": 3,
-   "shadow": "4 corners · 6 edges · equal",
+   "shadow": "4 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · tetrahedron {3,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2418,11 +2418,11 @@
    },
    "rule": "mirrors 2·3·4, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2435,13 +2435,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·4, off 2: 6 corners, 12 edges",
+   "rule": "mirrors 2·3·4, off 2: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2456,11 +2456,11 @@
    },
    "rule": "mirrors 2·3·4, off 3: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2473,13 +2473,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·4, off 4: 8 corners, 12 edges",
+   "rule": "mirrors 2·3·4, off 4: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2494,11 +2494,11 @@
    },
    "rule": "mirrors 2·3·5, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2511,13 +2511,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·5, off 2: 12 corners, 30 edges",
+   "rule": "mirrors 2·3·5, off 2: a icosahedron",
    "dimension": 3,
-   "shadow": "12 corners · 30 edges · equal",
+   "shadow": "12 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · icosahedron {3,5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2532,11 +2532,11 @@
    },
    "rule": "mirrors 2·3·5, off 3: 30 corners, 60 edges",
    "dimension": 3,
-   "shadow": "30 corners · 60 edges · equal",
+   "shadow": "30 corners · 60 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 30 corners · 60 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2549,13 +2549,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·3·5, off 4: 20 corners, 30 edges",
+   "rule": "mirrors 2·3·5, off 4: a dodecahedron",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · dodecahedron {5,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2570,11 +2570,11 @@
    },
    "rule": "mirrors 2·4·2, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2587,13 +2587,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4·2, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 2·4·2, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2606,13 +2606,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4·2, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 2·4·2, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2627,11 +2627,11 @@
    },
    "rule": "mirrors 2·4·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2646,11 +2646,11 @@
    },
    "rule": "mirrors 2·4·3, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2663,13 +2663,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4·3, off 2: 8 corners, 12 edges",
+   "rule": "mirrors 2·4·3, off 2: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2684,11 +2684,11 @@
    },
    "rule": "mirrors 2·4·3, off 3: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2701,13 +2701,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·4·3, off 4: 6 corners, 12 edges",
+   "rule": "mirrors 2·4·3, off 4: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2722,11 +2722,11 @@
    },
    "rule": "mirrors 2·5·2, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2739,13 +2739,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5·2, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 2·5·2, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2758,13 +2758,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5·2, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 2·5·2, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2779,11 +2779,11 @@
    },
    "rule": "mirrors 2·5·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2798,11 +2798,11 @@
    },
    "rule": "mirrors 2·5·3, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2815,13 +2815,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5·3, off 2: 20 corners, 30 edges",
+   "rule": "mirrors 2·5·3, off 2: a dodecahedron",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · dodecahedron {5,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2836,11 +2836,11 @@
    },
    "rule": "mirrors 2·5·3, off 3: 30 corners, 60 edges",
    "dimension": 3,
-   "shadow": "30 corners · 60 edges · equal",
+   "shadow": "30 corners · 60 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 30 corners · 60 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2853,13 +2853,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·5·3, off 4: 12 corners, 30 edges",
+   "rule": "mirrors 2·5·3, off 4: a icosahedron",
    "dimension": 3,
-   "shadow": "12 corners · 30 edges · equal",
+   "shadow": "12 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 50.15,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · icosahedron {3,5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2874,11 +2874,11 @@
    },
    "rule": "mirrors 2·6·2, off 1: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2891,13 +2891,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·6·2, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 2·6·2, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2910,13 +2910,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 2·6·2, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 2·6·2, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2931,11 +2931,11 @@
    },
    "rule": "mirrors 2·6·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2948,13 +2948,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·2, off 1: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·2, off 1: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2967,13 +2967,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·2, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·2, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -2988,11 +2988,11 @@
    },
    "rule": "mirrors 3·2·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3007,11 +3007,11 @@
    },
    "rule": "mirrors 3·2·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3024,13 +3024,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·3, off 1: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·3, off 1: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3043,13 +3043,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·3, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·3, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3062,13 +3062,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·3, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·3, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3081,13 +3081,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·3, off 4: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·3, off 4: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3100,13 +3100,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·4, off 1: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·4, off 1: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3119,13 +3119,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·4, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·4, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3138,13 +3138,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·4, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 3·2·4, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3157,13 +3157,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·4, off 4: 4 corners, 4 edges",
+   "rule": "mirrors 3·2·4, off 4: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3176,13 +3176,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·5, off 1: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·5, off 1: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3195,13 +3195,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·5, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·5, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3214,13 +3214,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·5, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 3·2·5, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3233,13 +3233,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·5, off 4: 5 corners, 5 edges",
+   "rule": "mirrors 3·2·5, off 4: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3252,13 +3252,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·6, off 1: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·6, off 1: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3271,13 +3271,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·6, off 2: 3 corners, 3 edges",
+   "rule": "mirrors 3·2·6, off 2: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3290,13 +3290,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·6, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 3·2·6, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3309,13 +3309,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·2·6, off 4: 6 corners, 6 edges",
+   "rule": "mirrors 3·2·6, off 4: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3328,13 +3328,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·3·2, off 1: 4 corners, 6 edges",
+   "rule": "mirrors 3·3·2, off 1: a tetrahedron",
    "dimension": 3,
-   "shadow": "4 corners · 6 edges · equal",
+   "shadow": "4 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · tetrahedron {3,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3347,13 +3347,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·3·2, off 2: 6 corners, 12 edges",
+   "rule": "mirrors 3·3·2, off 2: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3366,13 +3366,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·3·2, off 3: 4 corners, 6 edges",
+   "rule": "mirrors 3·3·2, off 3: a tetrahedron",
    "dimension": 3,
-   "shadow": "4 corners · 6 edges · equal",
+   "shadow": "4 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · tetrahedron {3,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3387,11 +3387,11 @@
    },
    "rule": "mirrors 3·3·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3406,7 +3406,7 @@
    },
    "rule": "mirrors 3·3·3, off 1: a 5-cell",
    "dimension": 4,
-   "shadow": "5 corners · 10 edges · equal",
+   "shadow": "5 corners · 10 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 5-cell {3,3,3}",
@@ -3425,11 +3425,11 @@
    },
    "rule": "mirrors 3·3·3, off 2: 10 corners, 30 edges",
    "dimension": 4,
-   "shadow": "10 corners · 30 edges · equal",
+   "shadow": "10 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "Provisional · a rigid 10-point shape",
-   "tier": "provisional"
+   "verdict": "Rigid shape · 4D · 10 corners · 30 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3444,11 +3444,11 @@
    },
    "rule": "mirrors 3·3·3, off 3: 10 corners, 30 edges",
    "dimension": 4,
-   "shadow": "10 corners · 30 edges · equal",
+   "shadow": "10 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "Provisional · a rigid 10-point shape",
-   "tier": "provisional"
+   "verdict": "Rigid shape · 4D · 10 corners · 30 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3463,7 +3463,7 @@
    },
    "rule": "mirrors 3·3·3, off 4: a 5-cell",
    "dimension": 4,
-   "shadow": "5 corners · 10 edges · equal",
+   "shadow": "5 corners · 10 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 5-cell {3,3,3}",
@@ -3482,7 +3482,7 @@
    },
    "rule": "mirrors 3·3·4, off 1: a 16-cell",
    "dimension": 4,
-   "shadow": "8 corners · 24 edges · equal",
+   "shadow": "8 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 16-cell {3,3,4}",
@@ -3501,7 +3501,7 @@
    },
    "rule": "mirrors 3·3·4, off 2: a 24-cell",
    "dimension": 4,
-   "shadow": "24 corners · 96 edges · equal",
+   "shadow": "24 corners · 96 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
@@ -3520,11 +3520,11 @@
    },
    "rule": "mirrors 3·3·4, off 3: 32 corners, 96 edges",
    "dimension": 4,
-   "shadow": "32 corners · 96 edges · equal",
+   "shadow": "32 corners · 96 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "Provisional · a rigid 32-point shape",
-   "tier": "provisional"
+   "verdict": "Rigid shape · 4D · 32 corners · 96 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3539,7 +3539,7 @@
    },
    "rule": "mirrors 3·3·4, off 4: a tesseract",
    "dimension": 4,
-   "shadow": "16 corners · 32 edges · equal",
+   "shadow": "16 corners · 32 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · tesseract {4,3,3}",
@@ -3558,7 +3558,7 @@
    },
    "rule": "mirrors 3·3·5, off 1: a 600-cell",
    "dimension": 4,
-   "shadow": "120 corners · 720 edges · equal",
+   "shadow": "120 corners · 720 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Provisional · a rigid 120-point shape",
@@ -3577,7 +3577,7 @@
    },
    "rule": "mirrors 3·3·5, off 4: a 120-cell",
    "dimension": 4,
-   "shadow": "600 corners · 1200 edges · equal",
+   "shadow": "600 corners · 1200 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 120-cell {5,3,3}",
@@ -3594,13 +3594,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·4·2, off 1: 6 corners, 12 edges",
+   "rule": "mirrors 3·4·2, off 1: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3615,11 +3615,11 @@
    },
    "rule": "mirrors 3·4·2, off 2: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3632,13 +3632,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·4·2, off 3: 8 corners, 12 edges",
+   "rule": "mirrors 3·4·2, off 3: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3653,11 +3653,11 @@
    },
    "rule": "mirrors 3·4·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3672,7 +3672,7 @@
    },
    "rule": "mirrors 3·4·3, off 1: a 24-cell",
    "dimension": 4,
-   "shadow": "24 corners · 96 edges · equal",
+   "shadow": "24 corners · 96 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
@@ -3691,11 +3691,11 @@
    },
    "rule": "mirrors 3·4·3, off 2: 96 corners, 288 edges",
    "dimension": 4,
-   "shadow": "96 corners · 288 edges · equal",
+   "shadow": "96 corners · 288 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "Provisional · a rigid 96-point shape",
-   "tier": "provisional"
+   "verdict": "Rigid shape · 4D · 96 corners · 288 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3710,11 +3710,11 @@
    },
    "rule": "mirrors 3·4·3, off 3: 96 corners, 288 edges",
    "dimension": 4,
-   "shadow": "96 corners · 288 edges · equal",
+   "shadow": "96 corners · 288 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "Provisional · a rigid 96-point shape",
-   "tier": "provisional"
+   "verdict": "Rigid shape · 4D · 96 corners · 288 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3729,7 +3729,7 @@
    },
    "rule": "mirrors 3·4·3, off 4: a 24-cell",
    "dimension": 4,
-   "shadow": "24 corners · 96 edges · equal",
+   "shadow": "24 corners · 96 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
@@ -3746,13 +3746,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·5·2, off 1: 12 corners, 30 edges",
+   "rule": "mirrors 3·5·2, off 1: a icosahedron",
    "dimension": 3,
-   "shadow": "12 corners · 30 edges · equal",
+   "shadow": "12 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · icosahedron {3,5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3767,11 +3767,11 @@
    },
    "rule": "mirrors 3·5·2, off 2: 30 corners, 60 edges",
    "dimension": 3,
-   "shadow": "30 corners · 60 edges · equal",
+   "shadow": "30 corners · 60 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 30 corners · 60 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3784,13 +3784,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 3·5·2, off 3: 20 corners, 30 edges",
+   "rule": "mirrors 3·5·2, off 3: a dodecahedron",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · dodecahedron {5,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3805,11 +3805,11 @@
    },
    "rule": "mirrors 3·5·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3822,13 +3822,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·2, off 1: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·2, off 1: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3841,13 +3841,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·2, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·2, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3862,11 +3862,11 @@
    },
    "rule": "mirrors 4·2·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3881,11 +3881,11 @@
    },
    "rule": "mirrors 4·2·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3898,13 +3898,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·3, off 1: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·3, off 1: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3917,13 +3917,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·3, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·3, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3936,13 +3936,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·3, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 4·2·3, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3955,13 +3955,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·3, off 4: 3 corners, 3 edges",
+   "rule": "mirrors 4·2·3, off 4: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3974,13 +3974,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·4, off 1: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·4, off 1: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -3993,13 +3993,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·4, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·4, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4012,13 +4012,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·4, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·4, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4031,13 +4031,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·4, off 4: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·4, off 4: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4050,13 +4050,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·5, off 1: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·5, off 1: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4069,13 +4069,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·5, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·5, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4088,13 +4088,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·5, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 4·2·5, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4107,13 +4107,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·5, off 4: 5 corners, 5 edges",
+   "rule": "mirrors 4·2·5, off 4: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4126,13 +4126,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·6, off 1: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·6, off 1: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4145,13 +4145,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·6, off 2: 4 corners, 4 edges",
+   "rule": "mirrors 4·2·6, off 2: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4164,13 +4164,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·6, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 4·2·6, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4183,13 +4183,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·2·6, off 4: 6 corners, 6 edges",
+   "rule": "mirrors 4·2·6, off 4: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4202,13 +4202,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·3·2, off 1: 8 corners, 12 edges",
+   "rule": "mirrors 4·3·2, off 1: a cube",
    "dimension": 3,
-   "shadow": "8 corners · 12 edges · equal",
+   "shadow": "8 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · cube {4,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4223,11 +4223,11 @@
    },
    "rule": "mirrors 4·3·2, off 2: 12 corners, 24 edges",
    "dimension": 3,
-   "shadow": "12 corners · 24 edges · equal",
+   "shadow": "12 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 12 corners · 24 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4240,13 +4240,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 4·3·2, off 3: 6 corners, 12 edges",
+   "rule": "mirrors 4·3·2, off 3: a octahedron",
    "dimension": 3,
-   "shadow": "6 corners · 12 edges · equal",
+   "shadow": "6 corners · 12 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · octahedron {3,4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4261,11 +4261,11 @@
    },
    "rule": "mirrors 4·3·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4280,7 +4280,7 @@
    },
    "rule": "mirrors 4·3·3, off 1: a tesseract",
    "dimension": 4,
-   "shadow": "16 corners · 32 edges · equal",
+   "shadow": "16 corners · 32 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · tesseract {4,3,3}",
@@ -4299,11 +4299,11 @@
    },
    "rule": "mirrors 4·3·3, off 2: 32 corners, 96 edges",
    "dimension": 4,
-   "shadow": "32 corners · 96 edges · equal",
+   "shadow": "32 corners · 96 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
-   "verdict": "Provisional · a rigid 32-point shape",
-   "tier": "provisional"
+   "verdict": "Rigid shape · 4D · 32 corners · 96 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4318,7 +4318,7 @@
    },
    "rule": "mirrors 4·3·3, off 3: a 24-cell",
    "dimension": 4,
-   "shadow": "24 corners · 96 edges · equal",
+   "shadow": "24 corners · 96 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 24-cell {3,4,3}",
@@ -4337,7 +4337,7 @@
    },
    "rule": "mirrors 4·3·3, off 4: a 16-cell",
    "dimension": 4,
-   "shadow": "8 corners · 24 edges · equal",
+   "shadow": "8 corners · 24 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Regular 4-polytope · 16-cell {3,3,4}",
@@ -4354,13 +4354,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·2, off 1: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·2, off 1: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4373,13 +4373,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·2, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·2, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4394,11 +4394,11 @@
    },
    "rule": "mirrors 5·2·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4413,11 +4413,11 @@
    },
    "rule": "mirrors 5·2·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4430,13 +4430,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·3, off 1: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·3, off 1: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4449,13 +4449,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·3, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·3, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4468,13 +4468,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·3, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 5·2·3, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4487,13 +4487,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·3, off 4: 3 corners, 3 edges",
+   "rule": "mirrors 5·2·3, off 4: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4506,13 +4506,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·4, off 1: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·4, off 1: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4525,13 +4525,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·4, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·4, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4544,13 +4544,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·4, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 5·2·4, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4563,13 +4563,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·4, off 4: 4 corners, 4 edges",
+   "rule": "mirrors 5·2·4, off 4: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4582,13 +4582,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·5, off 1: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·5, off 1: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4601,13 +4601,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·5, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·5, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4620,13 +4620,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·5, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·5, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4639,13 +4639,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·5, off 4: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·5, off 4: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4658,13 +4658,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·6, off 1: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·6, off 1: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4677,13 +4677,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·6, off 2: 5 corners, 5 edges",
+   "rule": "mirrors 5·2·6, off 2: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4696,13 +4696,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·6, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 5·2·6, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4715,13 +4715,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·2·6, off 4: 6 corners, 6 edges",
+   "rule": "mirrors 5·2·6, off 4: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4734,13 +4734,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·3·2, off 1: 20 corners, 30 edges",
+   "rule": "mirrors 5·3·2, off 1: a dodecahedron",
    "dimension": 3,
-   "shadow": "20 corners · 30 edges · equal",
+   "shadow": "20 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · dodecahedron {5,3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4755,11 +4755,11 @@
    },
    "rule": "mirrors 5·3·2, off 2: 30 corners, 60 edges",
    "dimension": 3,
-   "shadow": "30 corners · 60 edges · equal",
+   "shadow": "30 corners · 60 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 3D · 30 corners · 60 edges",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4772,13 +4772,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 5·3·2, off 3: 12 corners, 30 edges",
+   "rule": "mirrors 5·3·2, off 3: a icosahedron",
    "dimension": 3,
-   "shadow": "12 corners · 30 edges · equal",
+   "shadow": "12 corners · 30 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 62.86,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polyhedron · icosahedron {3,5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4793,11 +4793,11 @@
    },
    "rule": "mirrors 5·3·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4812,7 +4812,7 @@
    },
    "rule": "mirrors 5·3·3, off 1: a 120-cell",
    "dimension": 4,
-   "shadow": "600 corners · 1200 edges · equal",
+   "shadow": "600 corners · 1200 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Provisional · a rigid 600-point shape",
@@ -4831,7 +4831,7 @@
    },
    "rule": "mirrors 5·3·3, off 4: a 600-cell",
    "dimension": 4,
-   "shadow": "120 corners · 720 edges · equal",
+   "shadow": "120 corners · 720 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 56.51,
    "verdict": "Provisional · a rigid 120-point shape",
@@ -4848,13 +4848,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·2, off 1: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·2, off 1: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4867,13 +4867,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·2, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·2, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4888,11 +4888,11 @@
    },
    "rule": "mirrors 6·2·2, off 3: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4907,11 +4907,11 @@
    },
    "rule": "mirrors 6·2·2, off 4: 2 corners, 1 edges",
    "dimension": 1,
-   "shadow": "2 corners · 1 edges · equal",
+   "shadow": "2 corners · 1 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Rigid shape · 1D · 2 corners · 1 edge",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4924,13 +4924,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·3, off 1: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·3, off 1: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4943,13 +4943,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·3, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·3, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4962,13 +4962,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·3, off 3: 3 corners, 3 edges",
+   "rule": "mirrors 6·2·3, off 3: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -4981,13 +4981,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·3, off 4: 3 corners, 3 edges",
+   "rule": "mirrors 6·2·3, off 4: a triangle",
    "dimension": 2,
-   "shadow": "3 corners · 3 edges · equal",
+   "shadow": "3 corners · 3 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · triangle {3}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5000,13 +5000,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·4, off 1: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·4, off 1: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5019,13 +5019,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·4, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·4, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5038,13 +5038,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·4, off 3: 4 corners, 4 edges",
+   "rule": "mirrors 6·2·4, off 3: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5057,13 +5057,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·4, off 4: 4 corners, 4 edges",
+   "rule": "mirrors 6·2·4, off 4: a square",
    "dimension": 2,
-   "shadow": "4 corners · 4 edges · equal",
+   "shadow": "4 corners · 4 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · square {4}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5076,13 +5076,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·5, off 1: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·5, off 1: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5095,13 +5095,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·5, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·5, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5114,13 +5114,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·5, off 3: 5 corners, 5 edges",
+   "rule": "mirrors 6·2·5, off 3: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5133,13 +5133,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·5, off 4: 5 corners, 5 edges",
+   "rule": "mirrors 6·2·5, off 4: a pentagon",
    "dimension": 2,
-   "shadow": "5 corners · 5 edges · equal",
+   "shadow": "5 corners · 5 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · pentagon {5}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5152,13 +5152,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·6, off 1: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·6, off 1: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5171,13 +5171,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·6, off 2: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·6, off 2: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 75.58,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5190,13 +5190,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·6, off 3: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·6, off 3: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   },
   {
    "numbers": {
@@ -5209,13 +5209,13 @@
     "omega1": 0.27,
     "omega2": 0.19
    },
-   "rule": "mirrors 6·2·6, off 4: 6 corners, 6 edges",
+   "rule": "mirrors 6·2·6, off 4: a hexagon",
    "dimension": 2,
-   "shadow": "6 corners · 6 edges · equal",
+   "shadow": "6 corners · 6 edges · one length · corners alike",
    "motion": "neutral · λ -0.0364 · rigid",
    "weight": 37.43,
-   "verdict": "the perfect readings fit no rule the game knows",
-   "tier": "none"
+   "verdict": "Regular polygon · hexagon {6}",
+   "tier": "confirmed"
   }
  ]
 }

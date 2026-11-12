@@ -1,4 +1,5 @@
 import type { ClientMessage, Command } from '../shared/protocol';
+import { matchDiscovery, type FacetFilter } from '../shared/facets';
 import { UNIT_STATS } from '../sim/units';
 import { shipPages } from './ui/shipGuide';
 import type { ClientStore } from './store';
@@ -18,7 +19,9 @@ Read:
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows beside each reading
-  discoveries()        → classified anomalies with revealed identity
+  discoveries()        → classified anomalies: facets, kind, firstOfKind; a confirmed one
+                         reveals its identity
+  findDiscoveries(filter) → discoveries holding every facet asked for (see Facets below)
   plate(anomalyId)     → the anomaly's plate as an SVG string
   logbook()            → your logbook: entries (sightings you filed as one thing) with pooled
                          evidence, contradictions, state; counts seen / completed
@@ -135,6 +138,17 @@ a short watch can't see a slow loop close). Verdicts from weak evidence are 'pro
 verdict with the real name; confirmed verdicts are never wrong. Measuring again keeps the
 stronger reading: a new observation was kept if its id is now that slot's observationId.
 
+Facets: a discovery lists what was measured, property by property, each with its own tier
+(confirmed when every reading behind it is good): dimensions, form ('rigid shape' | 'shifting
+shape' | 'flow'), corners, edges, edgeLengths, sameCorners, distances, motion ('turns rigidly' |
+'closes on itself' | 'never repeats' | 'chaotic' | 'corners shift' | 'too close to call'),
+divergence. Names are given only to regular shapes (in any dimension) and the kinds of flow;
+anything else is described. A confirmed discovery has a kind (what no reading can tell apart)
+and firstOfKind (the first confirmation of that kind in this world).
+  findDiscoveries({dimensions?, form?, motion?, corners?, edges?, edgeLengths?, sameCorners?,
+                   confirmed?, firstOfKind?})   discoveries that hold every field given — the
+                   same rule as the logbook's filter row
+
 Recurrences: one object can be sighted more than once, each time with a new id, place, size
 and phase. Nothing in the view says which sightings are one thing. Before confirmation that is
 your call (link). Once two sightings are both confirmed as the same thing, the logbook files
@@ -191,7 +205,10 @@ export function installAgentApi(deps: AgentDeps): void {
             entryId: a.entryId,
             evidence: a.evidence,
             discovery: d
-              ? { tier: d.tier, name: d.name, title: d.title, family: d.family, identity: d.reveal?.label ?? null, whyProvisional: d.weakReasons }
+              ? {
+                  tier: d.tier, name: d.name, title: d.title, family: d.family, identity: d.reveal?.label ?? null, whyProvisional: d.weakReasons,
+                  facets: d.facets.map((f) => ({ key: f.key, value: f.value, tier: f.tier })), kind: d.kind ?? null, firstOfKind: !!d.firstOfKind,
+                }
               : null,
             pair: a.pair ?? null,
             // Only an earned shadow: the force lab's hidden truth is never passed off as one.
@@ -222,6 +239,7 @@ export function installAgentApi(deps: AgentDeps): void {
     observations: (anomalyId?: string) =>
       anomalyId ? store.observationsFor(anomalyId) : [...store.observations.values()],
     discoveries: () => [...store.discoveries.values()],
+    findDiscoveries: (filter: FacetFilter = {}) => [...store.discoveries.values()].filter((d) => matchDiscovery(d, filter)),
     logbook: () => store.latest?.logbook ?? null,
     fieldGuide: () => ({ pages: store.fieldGuide?.pages ?? [], notes: [...store.fieldNotes.values()] }),
     plate: (anomalyId: string) => deps.plate(anomalyId),

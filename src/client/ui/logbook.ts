@@ -1,4 +1,5 @@
-import type { Command, EntryView, Evidence, ProjectionObservation } from '../../shared/protocol';
+import { emptyFilter, matchDiscovery, matchFacets, type FacetFilter } from '../../shared/facets';
+import type { Command, Discovery, EntryView, Evidence, FacetForm, FacetMotion, ProjectionObservation } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
 import { AGE_TIP, ageWords } from './readingNotes';
 import { shipPages } from './shipGuide';
@@ -78,7 +79,7 @@ function sightingVerdict(store: ClientStore, anomalyId: string): string {
 /** What an entry has been shown to be: a confirmed title, the pooled plain words, or how far it got. */
 function entryVerdict(store: ClientStore, e: EntryView): string {
   const confirmed = e.confirmed.map((id) => store.discoveries.get(id)).filter((d) => !!d);
-  if (confirmed.length) return [...new Set(confirmed.map((d) => d!.title))].join(' · ');
+  if (confirmed.length) return [...new Set(confirmed.map((d) => d!.title))].join(' · ') + (confirmed.some((d) => d!.firstOfKind) ? ' · first of its kind' : '');
   if (e.pooled) return `Provisionally ${e.pooled}${e.anomalyIds.length > 1 ? ', from the linked sightings together' : ''}`;
   return e.state === 'trace' ? 'Found; nothing measured yet.' : 'Some readings; not enough for a verdict.';
 }
@@ -187,14 +188,85 @@ function shipsTab(deps: LogbookDeps): HTMLElement {
   return wrap;
 }
 
+/** What the Entries tab shows: kept here, so it outlives the window's redraws. */
+let filter: FacetFilter = {};
+
+const FORMS: FacetForm[] = ['rigid shape', 'shifting shape', 'flow'];
+const MOTIONS: FacetMotion[] = ['turns rigidly', 'closes on itself', 'never repeats', 'chaotic', 'corners shift', 'too close to call'];
+
+/** An entry matches through its confirmed discoveries, or else through what its pooled readings show (never confirmed). */
+function entryMatches(store: ClientStore, e: EntryView, f: FacetFilter): boolean {
+  if (emptyFilter(f)) return true;
+  const confirmed = e.confirmed.map((id) => store.discoveries.get(id)).filter((d): d is Discovery => !!d);
+  return confirmed.length ? confirmed.some((d) => matchDiscovery(d, f)) : matchFacets(e.facets ?? [], f);
+}
+
+/** The filter row: look for entries by what was measured. */
+function filterRow(deps: LogbookDeps, shown: number, total: number): HTMLElement {
+  const row = h('div', 'lb-filters');
+  const set = (next: FacetFilter) => {
+    filter = next;
+    deps.refresh();
+  };
+  const choose = (label: string, what: string, options: [string, string][], current: string | number | undefined, apply: (v: string) => FacetFilter) => {
+    const sel = h('select');
+    for (const [value, text] of options) {
+      const o = h('option', '', text);
+      o.value = value;
+      o.selected = String(current ?? '') === value;
+      sel.append(o);
+    }
+    sel.onchange = () => set(apply(sel.value));
+    const wrap = tip(h('label', '', label), what);
+    wrap.append(sel);
+    return wrap;
+  };
+  row.append(
+    choose('Dimensions', 'Only entries in this many dimensions', [['', 'any'], ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k): [string, string] => [String(k), String(k)])], filter.dimensions, (v) => ({ ...filter, dimensions: v === '' ? undefined : Number(v) })),
+    choose('Form', 'Rigid shapes, shapes whose corners shift, or flows', [['', 'any'], ...FORMS.map((f): [string, string] => [f, f])], filter.form, (v) => ({ ...filter, form: (v || undefined) as FacetForm | undefined })),
+    choose('Motion', 'How it moves, from the probe and the shadow', [['', 'any'], ...MOTIONS.map((m): [string, string] => [m, m])], filter.motion, (v) => ({ ...filter, motion: (v || undefined) as FacetMotion | undefined })),
+  );
+  const corners = h('input');
+  corners.type = 'number';
+  corners.min = '1';
+  corners.placeholder = 'any';
+  if (filter.corners !== undefined) corners.value = String(filter.corners);
+  corners.onchange = () => set({ ...filter, corners: corners.value === '' ? undefined : Math.max(1, Math.round(Number(corners.value))) });
+  const cornersLabel = tip(h('label', '', 'Corners'), 'Only shapes with exactly this many corners');
+  cornersLabel.append(corners);
+  const box = (label: string, what: string, on: boolean, apply: (on: boolean) => FacetFilter) => {
+    const input = h('input');
+    input.type = 'checkbox';
+    input.checked = on;
+    input.onchange = () => set(apply(input.checked));
+    const wrap = tip(h('label', 'lb-box'), what);
+    wrap.append(input, document.createTextNode(label));
+    return wrap;
+  };
+  row.append(
+    cornersLabel,
+    box('confirmed only', 'Only entries with a confirmed sighting', !!filter.confirmed, (on) => ({ ...filter, confirmed: on || undefined })),
+    box('first of its kind', 'Only entries holding the first confirmation of a kind', !!filter.firstOfKind, (on) => ({ ...filter, firstOfKind: on || undefined })),
+  );
+  if (!emptyFilter(filter)) {
+    const clear = button('', 'Clear', 'Show every entry again');
+    clear.onclick = () => set({});
+    row.append(clear, h('span', 'muted', `showing ${shown} of ${total}`));
+  }
+  return row;
+}
+
 function entriesTab(deps: LogbookDeps): HTMLElement {
   const { store } = deps;
   const wrap = h('div');
-  const entries = store.latest?.logbook.entries ?? [];
+  const all = store.latest?.logbook.entries ?? [];
+  const entries = all.filter((e) => entryMatches(store, e, filter));
   wrap.append(
     h('p', 'muted', 'Completed of seen: an entry is complete once one of its sightings is confirmed. Sightings confirmed as the same thing file themselves together. Before that, a link is your guess that two sightings are one thing; the readings pool, but a verdict is still earned on one sighting.'),
   );
-  if (entries.length === 0) wrap.append(h('p', 'muted', 'Nothing found yet. Follow the Witness Frame’s bearing.'));
+  if (all.length) wrap.append(filterRow(deps, entries.length, all.length));
+  if (all.length === 0) wrap.append(h('p', 'muted', 'Nothing found yet. Follow the Witness Frame’s bearing.'));
+  else if (entries.length === 0) wrap.append(h('p', 'muted', 'No entry matches these filters.'));
   for (const e of entries) {
     const row = h('div', `list-row lb-entry ${e.state}`);
     const head = h('div', 'lb-head');

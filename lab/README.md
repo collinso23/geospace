@@ -270,11 +270,13 @@ Their weight follows the energy of their motion, like every anomaly.
   (4 points in 5D span 3 directions). With many points it can stop in an arrangement that isn't
   the best one: a real property of the rule.
 
-**What the game's rules make of them (so far):** they name only the 4D regular shapes, so every
-3D or 5D shape, a cube included, fits no rule yet, and a 4D shape that isn't regular stays
-provisional. Some shapes stay provisional even read perfectly: the 600-cell's shadows are too
-crowded to read cleanly. The flows are named (periodic orbit, quasi-periodic flow, chaotic
-attractor) by the dimensions they span. See *Rule maps* below.
+**What the game's rules make of them (rules v25):** every shape is read by facets. A regular shape
+is named in any dimension (a cube, the 5-cube, a 24-cell), and any other readable shape is
+confirmed by description (the tesseract's mirrors off both ends: "a rigid 4D shape: 64 corners,
+192 edges, one edge length, every corner alike"). Some shapes stay provisional even read
+perfectly: the 600-cell's shadows are too crowded to read cleanly. The flows are named (periodic
+orbit, quasi-periodic flow, chaotic attractor) by the dimensions they span, and a ring at rest
+reads as at rest. See *Rule maps* below.
 
 ## The scenarios
 

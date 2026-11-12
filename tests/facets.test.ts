@@ -2,6 +2,7 @@
 // regular shapes and the kinds of flow, everything else described by what was measured.
 
 import { describe, expect, it } from 'vitest';
+import { emptyFilter, matchFacets } from '../src/shared/facets';
 import type { Scenario } from '../src/shared/lab';
 import type { Evidence } from '../src/shared/protocol';
 import { classify, facetsOf } from '../src/sim/classify';
@@ -61,6 +62,29 @@ describe('facets: each property with its own tier', () => {
       dynamics: { regime: 'chaotic', lambda: 0.6, rigid: false, rigidity: 0.4, confidence: 0.9, observationId: 'o3', ...good },
     });
     expect(r).toMatchObject({ status: 'inconsistent' });
+  });
+});
+
+describe('filtering by facets (the logbook’s filter row and findDiscoveries)', () => {
+  const facets = facetsOf({
+    dimension: { value: 4, confidence: 0.9, observationId: 'o1', ...good },
+    structure: { reading: { kind: 'discrete', vertexCount: 16, edgeCount: 32, edgeCV: 0, regular: true, lengths: [1], sameCorners: true, spectrum: [1, 1.414, 1.732, 2] }, confidence: 0.9, observationId: 'o2', ...good },
+    dynamics: { regime: 'neutral', lambda: 0, rigid: true, rigidity: 0, confidence: 0.9, observationId: 'o3', ...good },
+  });
+
+  it('every field asked for must hold; fields left out match anything', () => {
+    expect(matchFacets(facets, {})).toBe(true);
+    expect(emptyFilter({})).toBe(true);
+    expect(matchFacets(facets, { dimensions: 4, form: 'rigid shape', corners: 16 })).toBe(true);
+    expect(matchFacets(facets, { dimensions: 4, corners: 24 })).toBe(false);
+    expect(matchFacets(facets, { motion: 'chaotic' })).toBe(false);
+    expect(matchFacets(facets, { sameCorners: true, edgeLengths: 1 })).toBe(true);
+  });
+
+  it('confirmed only and first of its kind ask about the verdict, not a facet', () => {
+    expect(matchFacets(facets, { confirmed: true })).toBe(false);
+    expect(matchFacets(facets, { confirmed: true }, { tier: 'confirmed' })).toBe(true);
+    expect(matchFacets(facets, { firstOfKind: true }, { tier: 'confirmed', firstOfKind: false })).toBe(false);
   });
 });
 

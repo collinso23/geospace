@@ -71,7 +71,12 @@ npm run build
   plain-language reason. The Anomaly panel and the logbook show how long ago each reading was
   taken, in game time.
 - **Rules decide, the companion narrates.**
-  - Classification is a pure function of the evidence (`src/sim/classify.ts`).
+  - Classification is a pure function of the evidence (`src/sim/classify.ts`). Every measured
+    property is a facet with its own tier (dimensions, form, corners, edges, edge lengths, alike
+    corners, distances, motion). Regular shapes are named in any dimension and the kinds of flow
+    by what they do; anything else is confirmed by description. The logbook's filter row (and
+    `geometrica.findDiscoveries`) looks for entries by facet, and the first confirmation of a
+    kind is marked.
   - The companion ("Lens") only speaks about data the player has earned, and cites it.
 - **Plates are procedural.** Each is an SVG built from observations plus the revealed discovery (`src/client/plates/`).
 - **Humans and AI play the same game.** Agents use `window.geometrica` and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
