@@ -11,10 +11,15 @@ import { RegularPolytope } from '../src/sim/anomalies/polytope24';
 import type { CoupledRhythms } from '../src/sim/anomalies/rhythms';
 import type { SettlingPoints } from '../src/sim/anomalies/settle';
 import { PeriodicOrbit, TorusFlow } from '../src/sim/anomalies/flows';
+import { lorenz96Deriv } from '../src/sim/anomalies/lorenz96';
+import { driveKey, pairKey, pairsOf, triadDeriv, triadKey, triadRule, triadsOf } from '../src/sim/anomalies/triad';
+import { lyapunovBenettin } from '../src/sim/instruments/dynamicsProbe';
+import { identityOf } from '../src/sim/recipe';
+import { Rng } from '../src/sim/rng';
 import type { AnomalyDef, AnomalyModel } from '../src/sim/anomalies/spec';
 import { labTruth } from '../src/sim/labTruth';
 import { runLabOp } from '../src/sim/labView';
-import { ruleDefaults, ruleLabel, ruleProblem } from '../src/sim/ruleFamilies';
+import { familyOf, numbersInUse, ruleDefaults, ruleLabel, ruleProblem } from '../src/sim/ruleFamilies';
 import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
@@ -270,6 +275,97 @@ describe('rule families: winding paths (steady phases on a torus or a knotted lo
   });
 });
 
+describe('rule families: triad flows (energy traded three at a time)', () => {
+  /** Lorenz-96 round a ring of N cells, written as a triad flow: every cyclic triad (p, p+1, p+2) with numbers 0, 1, −1. */
+  const ring96 = (N: number, F: number) => {
+    const p: Record<string, number> = { dims: N, pace: 0.5 };
+    for (const t of triadsOf(N)) p[triadKey(t, 'a')] = p[triadKey(t, 'b')] = 0;
+    for (const q of pairsOf(N)) p[pairKey(q)] = 0;
+    for (let i = 1; i <= N; i++) p[driveKey(i)] = F;
+    for (let q = 0; q < N; q++) {
+      const roles = [q, q + 1, q + 2].map((i) => (i % N) + 1);
+      const coef = new Map([[roles[0], 0], [roles[1], 1], [roles[2], -1]]);
+      const t = [...roles].sort((a, b) => a - b);
+      p[triadKey(t, 'a')] = coef.get(t[0])!;
+      p[triadKey(t, 'b')] = coef.get(t[1])!;
+    }
+    return p;
+  };
+
+  it('Lorenz-96 is one: every cyclic triad with numbers 0, 1, −1 makes the ring’s own rule, and its chaos', () => {
+    const p = ring96(5, 8.5);
+    const f = triadDeriv(triadRule(p));
+    const g = lorenz96Deriv(8.5);
+    const rng = new Rng(7);
+    for (let k = 0; k < 20; k++) {
+      const x = Array.from({ length: 5 }, () => rng.range(-10, 10));
+      const want = g(x);
+      f(x).forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
+    }
+    expect(ruleProblem('triadFlow', p)).toBeNull();
+    expect(lyapunovBenettin(createModel(def('triadFlow', p)))).toBeGreaterThan(0.25);
+  });
+
+  it('every one stays bounded: drawn across the whole reach in 4 and 5 parts, none leaves its energy bound in ten minutes', () => {
+    // d½|x|²/dt = −|x|² + F·x, so once inside the ball |x| ≤ |F| a flow never leaves it.
+    const f = familyOf('triadFlow')!;
+    const rng = new Rng(11);
+    for (const d of [4, 5])
+      for (let k = 0; k < 12; k++) {
+        const p: Record<string, number> = { dims: d, pace: 0.5 };
+        for (const x of numbersInUse(f, p)) if (x.key !== 'dims' && x.key !== 'pace') p[x.key] = x.min + x.step * Math.floor(rng.next() * (Math.round((x.max - x.min) / x.step) + 1));
+        const m = createModel(def('triadFlow', p));
+        for (let t = 0; t < 6000; t++) m.advance(0.1);
+        expect(m.state().every(Number.isFinite)).toBe(true);
+        expect(Math.hypot(...m.state())).toBeLessThanOrEqual(Math.hypot(...triadRule(p).drive) + 1e-6);
+      }
+  });
+
+  it('the same numbers always make the same flow', () => {
+    const run = () => {
+      const m = createModel(def('triadFlow', ruleDefaults('triadFlow')));
+      for (let t = 0; t < 50; t++) m.advance(0.1);
+      return [m.state(), m.energy()];
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it('only the numbers of the parts it has count, and its label says what it is', () => {
+    const f = familyOf('triadFlow')!;
+    expect(numbersInUse(f, { dims: 4 })).toHaveLength(20);
+    expect(numbersInUse(f, { dims: 5 })).toHaveLength(37);
+    const p = ruleDefaults('triadFlow');
+    expect(ruleProblem('triadFlow', p)).toBeNull();
+    expect(identityOf('triadFlow', p)).toBe(identityOf('triadFlow', { ...p, t125a: 3, F6: 9 }));
+    expect(ruleLabel('triadFlow', p)).toBe('a triad flow in 4D, driven at 0, 7.5, 6, 7.5 (4 triads, 4 turning pairs)');
+  });
+
+  it('its default numbers, read with perfect instruments: chaos in 4 directions', () => {
+    const t = labTruth(alone('triadFlow', ruleDefaults('triadFlow'), 32), 'an-r')!;
+    expect(t.evidence.dimension?.value).toBe(4);
+    expect(t.evidence.dynamics?.regime).toBe('chaotic');
+    expect(t.discovery).toMatchObject({ ruleId: 'chaotic-flow', kind: 'flow/chaotic/4D' });
+  });
+
+  it('a lab world saved mid-flow picks up exactly where it was', () => {
+    const s: Scenario = {
+      name: 'triad', laws: { G: 1, massScale: 0.15, c: null }, units: [],
+      anomalies: [{ id: 'an-t', generator: 'triadFlow', params: ruleDefaults('triadFlow'), radius: 32, pos: [0, 0, 0] }],
+    };
+    const a = new World(scenarioSector(s));
+    for (let t = 0; t < 200; t++) a.step();
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(scenarioFromWorld(a))) as Scenario));
+    b.labFindAll();
+    const state = (w: World) => w.anomalies.map((x) => ({ pos: x.pos, mass: x.mass, model: x.model.state() }));
+    expect(state(b)).toEqual(state(a));
+    for (let t = 0; t < 100; t++) {
+      a.step();
+      b.step();
+    }
+    expect(state(b)).toEqual(state(a));
+  });
+});
+
 describe('rule families in the lab: the rule edit', () => {
   /** The `rules` scenario behind the lab's own message path, as the dev server runs it. */
   const lab = () => {
@@ -319,6 +415,17 @@ describe('rule families in the lab: the rule edit', () => {
     expect(refusals(l.sent).join(' ')).toMatch(/cells N is not one of its motion's rates/);
     l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-ring', rates: { F: 99 } } });
     expect(refusals(l.sent).join(' ')).toMatch(/drive F reaches 0 to 16/);
+  });
+
+  it('a triad flow’s drives and pace are rates: changing one keeps its place in its motion', () => {
+    const l = lab();
+    l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-ring', generator: 'triadFlow', params: ruleDefaults('triadFlow') } });
+    const before = l.world.anomaly('an-ring')!.model.state();
+    l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-ring', rates: { F2: 9, pace: 0.6 } } });
+    expect(refusals(l.sent)).toEqual([]);
+    expect(l.world.anomaly('an-ring')!.model.state()).toEqual(before);
+    l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-ring', rates: { t123a: 2 } } });
+    expect(refusals(l.sent).join(' ')).toMatch(/triad 1·2·3 a is not one of its motion's rates/);
   });
 
   it('a body of one family can become another family’s, and back', () => {

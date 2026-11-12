@@ -1,4 +1,4 @@
-import type { Recipe, RecipeEntry } from '../sim/recipe';
+import type { Recipe, RecipeEntry, TriadReach } from '../sim/recipe';
 
 // What the sectors draw: rule-family bodies, each with its numbers fixed or in a range on its grid.
 //
@@ -39,6 +39,14 @@ export const CLASSIC = {
 export const NEWER = {
   rectifiedTesseract: { label: 'rectified tesseract', family: 'mirrorShape', weight: 0.5, radius: 24, numbers: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 2, ...spins([0.25, 0.31], [0.17, 0.21]) } },
 } as const satisfies Record<string, RecipeEntry>;
+
+/**
+ * The reach a triad flow is drawn over (the lab's Draw another): each triad's two numbers −2 to 2,
+ * each turning pair −1 to 1, each drive 0 to 12, at pace 0.5. Measured 2026-11-12: none flies apart;
+ * in 4 parts about 17% are chaos and 11% calm, in 5 parts 40% and 6%; the rest come to rest or lie
+ * flat (span fewer directions than they have parts).
+ */
+export const TRIAD_DRAW: TriadReach = { triads: [-2, 2], turning: [-1, 1], drive: [0, 12], pace: 0.5 };
 
 /** Sector 01's recipe. */
 export const SECTOR_01_RECIPE: Recipe = [

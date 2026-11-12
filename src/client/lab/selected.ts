@@ -6,9 +6,10 @@ import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import { fmt } from './fmt';
 import { circularOrbit, orbitCentre, orbitLine } from './orbit';
-import { SECTOR_01_RECIPE } from '../../content/recipes';
+import { SECTOR_01_RECIPE, TRIAD_DRAW } from '../../content/recipes';
 import { kindLabel, turnTime } from '../../sim/labRates';
-import { baseNumbers, recipeEntryFor } from '../../sim/recipe';
+import { baseNumbers, drawNumbers, recipeEntryFor, triadNumbers } from '../../sim/recipe';
+import { forkRng } from '../../sim/rng';
 import { RULE_FAMILIES, familyOf, numbersInUse, ruleDefaults, ruleLabel, ruleProblem, type RuleNumber } from '../../sim/ruleFamilies';
 import { weightFactor } from './weight';
 
@@ -35,6 +36,9 @@ export interface SelectedDeps {
 }
 
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
+
+/** How many triad flows Draw another has drawn: each draw is seeded by it, so a session's draws repeat. */
+let labDraws = 0;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -297,6 +301,8 @@ export class SelectedPanel {
               const next = { ...params, [x.key]: Number(pick.value) };
               // Fewer mirrors: the point can only sit off mirrors that are still there.
               if (x.key === 'mirrors') next.off = (next.off & ((1 << next.mirrors) - 1)) || 1;
+              // More parts or rhythms: the numbers it didn't use before start at their defaults.
+              for (const y of numbersInUse(family, next)) if (next[y.key] === undefined) next[y.key] = y.base;
               if (!apply(next)) pick.value = String(params[x.key]);
             };
             row(rowName(x.label, x.what), pick);
@@ -331,6 +337,16 @@ export class SelectedPanel {
             }
           });
           row(rowName(x.label, input.dataset.tip ?? ''), slider, show);
+        }
+        if (family.id === 'triadFlow') {
+          const d = params.dims ?? 4;
+          const again = button(
+            'Draw another',
+            `A new triad flow with ${d} parts, drawn as the lab draws them: each triad’s numbers −2 to 2, each turning pair −1 to 1, each drive 0 to 12 (its pace kept). Most come to rest, lie flat or settle into a loop or a torus; Show hidden truth (View) shows what it makes. One Undo step.`,
+          );
+          again.onclick = () =>
+            apply(drawNumbers({ label: 'drawn in the lab', family: 'triadFlow', weight: 0, radius: family.radius, numbers: triadNumbers(d, { ...TRIAD_DRAW, pace: params.pace ?? TRIAD_DRAW.pace }) }, forkRng('lab-draw', String(++labDraws))));
+          row(again);
         }
         row(tip(el('span', 'lab-note', ruleLabel(family.id, params)), 'What this rule makes with these numbers. Show hidden truth (View) shows what perfect instruments read from it.'));
       }

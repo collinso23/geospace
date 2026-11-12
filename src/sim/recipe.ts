@@ -1,4 +1,5 @@
 import type { GeneratorId } from './anomalies/spec';
+import { driveKey, pairKey, pairsOf, triadKey, triadsOf } from './anomalies/triad';
 import { familyOf, numbersInUse, type FamilyId } from './ruleFamilies';
 import type { Rng } from './rng';
 
@@ -51,6 +52,29 @@ export function drawNumbers(e: RecipeEntry, rng: Rng): Record<string, number> {
     const count = Math.round((v[1] - v[0]) / step) + 1;
     out[k] = onGrid(v[0] + step * Math.floor(rng.next() * count), step);
   }
+  return out;
+}
+
+/** The reach a triad flow's numbers are drawn over. */
+export interface TriadReach {
+  /** Each triad's two numbers. */
+  triads: readonly [number, number];
+  /** Each turning pair's number. */
+  turning: readonly [number, number];
+  /** Each part's drive. */
+  drive: readonly [number, number];
+  pace: number;
+}
+
+/** A triad flow's many numbers for d parts, each drawn over its reach: every triad's, every turning pair's and every drive. */
+export function triadNumbers(d: number, r: TriadReach): Record<string, number | readonly [number, number]> {
+  const out: Record<string, number | readonly [number, number]> = { dims: d, pace: r.pace };
+  for (const t of triadsOf(d)) {
+    out[triadKey(t, 'a')] = r.triads;
+    out[triadKey(t, 'b')] = r.triads;
+  }
+  for (const p of pairsOf(d)) out[pairKey(p)] = r.turning;
+  for (let i = 1; i <= d; i++) out[driveKey(i)] = r.drive;
   return out;
 }
 

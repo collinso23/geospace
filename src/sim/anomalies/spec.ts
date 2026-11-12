@@ -5,7 +5,7 @@ import type { Vec3 } from '../../shared/protocol';
 // rule classifies the anomaly.
 
 /** Every anomaly is a body of a rule family (src/sim/ruleFamilies.ts). */
-export type GeneratorId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'settlingPoints';
+export type GeneratorId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'triadFlow' | 'settlingPoints';
 
 export interface AnomalyDef {
   /** A sighting's id: fresh and non-sequential, so nothing ties two sightings of one thing together. */

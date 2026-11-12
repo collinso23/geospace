@@ -1,4 +1,5 @@
 import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
+import { driveKey, pairKey, pairsOf, triadKey, triadRule, triadsOf } from './anomalies/triad';
 import { nameShape, shapeFacts } from './shapeNames';
 
 // The rule families: every anomaly is made by a rule and a few numbers, so what appears is whatever
@@ -6,7 +7,7 @@ import { nameShape, shapeFacts } from './shapeNames';
 // (src/content/recipes.ts); the force lab changes their numbers, and the host refuses numbers a
 // family can't use.
 
-export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'settlingPoints';
+export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'triadFlow' | 'settlingPoints';
 
 /** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
 export interface RuleNumber {
@@ -54,6 +55,27 @@ const angle = (i: number, base: number): RuleNumber => ({
   step: 1,
   base,
 });
+
+/**
+ * A triad flow's default numbers: a chaotic flow in 4 directions (λ about 0.8), one of the first
+ * found drawing over the sector's reach (2026-11-12). Numbers for a fifth or sixth part start at 0.
+ */
+const TRIAD_BASE: Record<string, number> = {
+  t123a: 1, t123b: -2, t124a: 2, t124b: 2, t134a: 1, t134b: 1, t234a: -1, t234b: 2,
+  w12: 1, w13: 0, w14: 0, w23: 1, w24: -1, w34: 1,
+  F1: 0, F2: 7.5, F3: 6, F4: 7.5,
+};
+
+const TRIAD_NUMBERS: RuleNumber[] = [
+  { key: 'dims', label: 'parts d', what: 'How many parts (3 to 6): one direction each', whole: true, min: 3, max: 6, step: 1, base: 4 },
+  { key: 'pace', label: 'pace', what: 'How fast it runs, its own time a game second: it changes how fast it moves, not what it does', whole: false, min: 0.1, max: 2, step: 0.05, base: 0.5, rate: true },
+  ...triadsOf(6).flatMap(([i, j, k]): RuleNumber[] => [
+    { key: triadKey([i, j, k], 'a'), label: `triad ${i}·${j}·${k} a`, what: `Triad ${i}·${j}·${k}: parts ${j} and ${k} together push part ${i} by a·x${j}x${k}. Part ${k}’s number is −a−b, so the three only trade energy`, whole: true, min: -3, max: 3, step: 1, base: TRIAD_BASE[triadKey([i, j, k], 'a')] ?? 0 },
+    { key: triadKey([i, j, k], 'b'), label: `triad ${i}·${j}·${k} b`, what: `Triad ${i}·${j}·${k}: parts ${i} and ${k} together push part ${j} by b·x${i}x${k}. Part ${k}’s number is −a−b, so the three only trade energy`, whole: true, min: -3, max: 3, step: 1, base: TRIAD_BASE[triadKey([i, j, k], 'b')] ?? 0 },
+  ]),
+  ...pairsOf(6).map(([i, j]): RuleNumber => ({ key: pairKey([i, j]), label: `turning ${i}–${j}`, what: `Parts ${i} and ${j} turn into each other: part ${i} gains w·x${j} and part ${j} loses w·x${i}, a rotation that only trades energy`, whole: true, min: -2, max: 2, step: 1, base: TRIAD_BASE[pairKey([i, j])] ?? 0 })),
+  ...[1, 2, 3, 4, 5, 6].map((i): RuleNumber => ({ key: driveKey(i), label: `drive ${i}`, what: `How hard part ${i} is driven (every part is also damped by its own size)`, whole: false, min: 0, max: 16, step: 0.5, base: TRIAD_BASE[driveKey(i)] ?? 0, rate: true })),
+];
 
 export const RULE_FAMILIES: readonly RuleFamily[] = [
   {
@@ -120,6 +142,14 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
     ],
   },
   {
+    id: 'triadFlow',
+    label: 'Triad flows',
+    what: 'Parts that trade energy three at a time, each driven and each damped by its own size: the shape of the fluid and weather models, a polynomial flow that always stays bounded, because trading only moves energy around. Drawn at random, most come to rest, lie flat or settle into a loop or a torus; many, in 4 or 5 parts, are chaos. Lorenz-96 is one.',
+    rule: 'dxᵢ/dt = Fᵢ − xᵢ + Σ triads + Σ turnings: each triad i<j<k gives part i a·xⱼxₖ, part j b·xᵢxₖ and part k c·xᵢxⱼ with a + b + c = 0, so it only trades energy; each turning pair gives part i w·xⱼ and takes w·xᵢ from part j, a rotation. So d½|x|²/dt = −|x|² + F·x, and it stays bounded (Lorenz-96 is one: every cyclic triad with numbers 0, 1, −1)',
+    radius: 32,
+    numbers: TRIAD_NUMBERS,
+  },
+  {
     id: 'settlingPoints',
     label: 'Settling points',
     what: 'Points on a sphere push each other apart and slide until the pushing balances (the Thomson problem). The shape is not chosen: it settles in front of you, and some counts settle into no regular shape at all.',
@@ -158,6 +188,14 @@ export function numbersInUse(f: RuleFamily, params: Record<string, number>): Rul
   if (f.id === 'phaseFlow') {
     const loop = (params.paths ?? 2) === 1;
     return f.numbers.filter((x) => (loop ? ['paths', 'period'] : ['paths', 'w1', 'w2', 'faint']).includes(x.key));
+  }
+  if (f.id === 'triadFlow') {
+    // Only the triads, turning pairs and drives of the parts it has.
+    const d = params.dims ?? 4;
+    return f.numbers.filter((x) => {
+      const m = /^(?:t(\d{3})[ab]|w(\d{2})|F(\d))$/.exec(x.key);
+      return !m || [...(m[1] ?? m[2] ?? m[3])].every((c) => Number(c) <= d);
+    });
   }
   return f.numbers;
 }
@@ -219,6 +257,11 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
     return (params.paths ?? 2) === 1
       ? `a loop closing every ${params.period ?? 40} s`
       : `a torus winding at ${params.w1 ?? 0.21} and ${params.w2 ?? 0.34} rad/s${params.faint ? `, faint direction ${params.faint}` : ''}`;
+  if (f.id === 'triadFlow') {
+    const r = triadRule(params);
+    const count = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`;
+    return `a triad flow in ${r.d}D, driven at ${r.drive.join(', ')} (${count(r.triads.length, 'triad')}, ${count(r.turning.length, 'turning pair')})`;
+  }
   if (f.id === 'coupledRhythms') {
     const rates = rhythmRates(params);
     return `${rates.length} rhythms at ${rates.map((w) => String(Math.round(w * 1000) / 1000)).join(', ')} rad/s, coupling ${params.K ?? 0.05}`;

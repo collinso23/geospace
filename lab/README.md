@@ -128,7 +128,8 @@ says how many ("1 of 3"); **Remove** takes them all.
   the starting point sits off. Each applies when you let go and is one Undo step; numbers the
   family can't use are refused with the reason. **Rates** (spins, winding rates, coupling, drive,
   a loop's period) carry on from where the body is in its motion; Undo and Save as replay every
-  change exactly where it happened. Any other number builds it afresh. Rates in radians a second
+  change exactly where it happened. Any other number builds it afresh. A triad flow has **Draw
+  another**, which draws a new one with as many parts. Rates in radians a second
   show one turn's time beside them. When the body is one of the sector's objects, the shaded band
   under a slider is the range the sector draws for it. The line below says what the rule makes with
   these numbers. With Show hidden truth on, the Anomaly panel shows what perfect instruments read
@@ -256,6 +257,18 @@ Their weight follows the energy of their motion, like every anomaly.
   lifted into 5 dimensions (its period in seconds: longer than the 50 s watch and it may pass for a
   torus); two wind round a torus in 5 dimensions, or 6 with a faint direction only a careful scan
   hears. The game's torus, faint torus and loop are this family.
+- **Triad flows** (`triadFlow`): 3 to 6 parts that trade energy three at a time, each driven and
+  damped by its own size: dxᵢ/dt = Fᵢ − xᵢ + its triads' terms + its turnings'. A triad i·j·k gives
+  part i a·xⱼxₖ, part j b·xᵢxₖ and part k c·xᵢxⱼ with c = −a − b, so it only moves energy around;
+  a turning pair is a rotation, which only moves it too. So every one stays bounded, whatever its
+  numbers: the energy can't grow past what the drives feed in. It is the shape of the fluid and
+  weather models (a polynomial flow, build order step 3), and Lorenz-96 is one: every cyclic triad
+  with numbers 0, 1, −1. Numbers: the parts (one direction each), a pace, two numbers per triad (−3
+  to 3), one per turning pair (−2 to 2) and a drive per part (0 to 16; drives and pace are rates).
+  Drawn at random (−2 to 2, −1 to 1, 0 to 12), most come to rest, lie flat (span fewer directions
+  than they have parts) or settle into a loop or a torus; about 17% with 4 parts and 40% with 5 are
+  chaos (measured 2026-11-12). **Draw another** in Rule draws a new one; its default is chaos in 4
+  directions.
 - **Settling points** (`settlingPoints`): 4 to 32 points on a sphere in 3 to 5 dimensions push
   each other apart (1/rˢ) and slide until the pushing balances (the Thomson problem); the shape
   settles in front of you, in a minute or two. In 3D, 4 points become a tetrahedron, 6 an
