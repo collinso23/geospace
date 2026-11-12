@@ -42,11 +42,26 @@ export const NEWER = {
 
 /**
  * The reach a triad flow is drawn over (the lab's Draw another): each triad's two numbers −2 to 2,
- * each turning pair −1 to 1, each drive 0 to 12, at pace 0.5. Measured 2026-11-12: none flies apart;
- * in 4 parts about 17% are chaos and 11% calm, in 5 parts 40% and 6%; the rest come to rest or lie
- * flat (span fewer directions than they have parts).
+ * each turning pair −1 to 1, each drive 0 to 12. None flies apart. Pace 0.3, so the chaotic ones weigh
+ * about what the ring of 5 does (at 0.5 they weighed 2 to 2.6 times as much, median; measured
+ * 2026-11-12). See `npm run rulemap -- triad` for what they make.
  */
-export const TRIAD_DRAW: TriadReach = { triads: [-2, 2], turning: [-1, 1], drive: [0, 12], pace: 0.5 };
+export const TRIAD_DRAW: TriadReach = { triads: [-2, 2], turning: [-1, 1], drive: [0, 12], pace: 0.3 };
+
+/**
+ * Each triad flow's fallback when no draw passes the check at spawn: from the rule map
+ * (`npm run rulemap -- triad`, 2026-11-12), chaos at every probe (λ above 2), clear from about a
+ * third of random views, and no heavier than the ring of 5.
+ */
+export const TRIAD_BASES = {
+  chaos4: { dims: 4, pace: 0.3, t123a: 2, t123b: 2, t124a: 2, t124b: 0, t134a: -2, t134b: -2, t234a: -2, t234b: 0, w12: 0, w13: 0, w14: 1, w23: -1, w24: -1, w34: 1, F1: 3, F2: 11, F3: 5.5, F4: 0.5 },
+  chaos5: {
+    dims: 5, pace: 0.3,
+    t123a: 1, t123b: 2, t124a: 0, t124b: -2, t125a: -2, t125b: 0, t134a: 1, t134b: -2, t135a: -1, t135b: 0, t145a: 2, t145b: -1, t234a: 1, t234b: 1, t235a: -1, t235b: -1, t245a: -2, t245b: 0, t345a: 0, t345b: -2,
+    w12: 1, w13: 0, w14: -1, w15: -1, w23: 0, w24: 1, w25: 0, w34: 1, w35: 1, w45: 0,
+    F1: 8.5, F2: 7, F3: 12, F4: 11.5, F5: 2.5,
+  },
+} as const satisfies Record<string, Record<string, number>>;
 
 /** Sector 01's recipe. */
 export const SECTOR_01_RECIPE: Recipe = [

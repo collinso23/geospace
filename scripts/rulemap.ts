@@ -5,13 +5,24 @@
 //   npm run rulemap -- rhythms     two and three rhythms, coupling across where they lock
 //   npm run rulemap -- mirrors     every finite chain of 3 mirrors, and of 4 off one mirror
 //   npm run rulemap -- points      settling points, 3 to 5 dimensions, 4 to 24 points
+//   npm run rulemap -- triad       triad flows: 300 drawn with 4 parts and 300 with 5 over the lab's
+//                                  reach, each judged as the check at spawn judges it (src/sim/flowJudge.ts)
 //   npm run rulemap -- all
 // Writes lab/rulemaps/<family>.json, .csv and .html (a table; open it on the dev server at
 // /lab/rulemaps/<family>.html).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { TRIAD_DRAW } from '../src/content/recipes';
 import type { Scenario } from '../src/shared/lab';
+import { TICK_DT } from '../src/shared/version';
+import { createModel } from '../src/sim/anomalies/create';
 import { mirrorNormals } from '../src/sim/anomalies/mirrors';
+import type { AnomalyModel } from '../src/sim/anomalies/spec';
+import { flowProblem, judgeFlow } from '../src/sim/flowJudge';
+import { CLEAR, REPEAT_LINE, castShadow, periodicityResidual, readShadow, viewBasis, viewClarityOf } from '../src/sim/instruments/projection';
+import { identity } from '../src/sim/math/linalg';
+import { drawNumbers, triadNumbers, type RecipeEntry } from '../src/sim/recipe';
+import { forkRng, type Rng } from '../src/sim/rng';
 import { labTruth } from '../src/sim/labTruth';
 import { familyOf, ruleDefaults, ruleLabel, ruleProblem, type FamilyId } from '../src/sim/ruleFamilies';
 import { scenarioSector } from '../src/sim/scenario';
@@ -30,6 +41,8 @@ interface Row {
   /** What the game's rules make of the perfect readings. */
   verdict: string;
   tier: 'confirmed' | 'provisional' | 'none';
+  /** Columns of a family's own (the triad flows' judgement), after the rest. */
+  extra?: Record<string, string | number>;
 }
 
 interface RuleMap {
@@ -39,6 +52,9 @@ interface RuleMap {
   /** Seconds each body ran before it was read (time to settle or lock). */
   settleSeconds: number;
   columns: string[];
+  extraColumns?: string[];
+  /** What the map found, in a few lines above the table. */
+  summary?: string[];
   rows: Row[];
 }
 
@@ -95,12 +111,125 @@ function sweep(family: FamilyId): { sets: Record<string, number>[]; seconds: num
   return { sets, seconds: 300, columns: ['dims', 'points', 's'] };
 }
 
+/** How many triad flows the map draws with each number of parts. */
+const TRIAD_DRAWS = Number(process.env.DRAWS ?? 300);
+
+/** Share of 24 random views that are clear, as the check at spawn tries them. */
+function clearShare(model: AnomalyModel, rng: Rng): number {
+  let clear = 0;
+  for (let k = 0; k < 24; k++) {
+    const view = { azimuth: rng.range(-Math.PI, Math.PI), elevation: rng.range(-1.4, 1.4), roll: rng.range(-Math.PI, Math.PI) };
+    if (viewClarityOf(model, identity(model.n), view).clarity >= CLEAR) clear++;
+  }
+  return clear / 24;
+}
+
+/** Shadows read at 4 moments, 10 random views each, as the clarity survey reads them: clear views, close calls among them, and good readings that are wrong. */
+function shadowSurvey(model: AnomalyModel, rng: Rng): { clear: number; close: number; goodWrong: number } {
+  const m = model.clone();
+  let clear = 0, close = 0, goodWrong = 0;
+  for (let k = 0; k < 4; k++) {
+    for (let t = 0; t < 600; t++) m.advance(TICK_DT); // a fresh trail each time
+    const s = m.structure();
+    const truth = s.kind === 'continuous' ? periodicityResidual(s.trail, 2 * model.scale) > REPEAT_LINE : undefined;
+    for (let v = 0; v < 10; v++) {
+      const view = { azimuth: (rng.next() * 2 - 1) * Math.PI, elevation: (rng.next() * 2 - 1) * 1.4, roll: rng.next() * 2 * Math.PI };
+      const r = readShadow(m, castShadow(m, viewBasis(m.n, view)), 1, rng);
+      if (!(r.clarity >= CLEAR && r.merged.length === 0) || r.reading.kind !== 'continuous') continue;
+      clear++;
+      if (r.closeCall) close++;
+      else if (r.reading.nonRepeating !== truth) goodWrong++;
+    }
+  }
+  return { clear, close, goodWrong };
+}
+
+const pc = (x: number) => `${Math.round(x * 100)}%`;
+const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)] : NaN);
+
+/**
+ * Triad flows have too many numbers to step through: draw them over the lab's reach (TRIAD_DRAW),
+ * judge each as the check at spawn does, survey its shadows, and read it with perfect instruments.
+ * What each weighs is against the ring of 5 at standard sizes (radius 32 against 34).
+ */
+function triadMap(): RuleMap {
+  const f = familyOf('triadFlow')!;
+  const ring = createModel({ id: 'an-m', generator: 'ringFlow', params: { N: 5, F: 8.5 }, pos: [0, 0, 0], radius: 34 });
+  let ringEnergy = 0;
+  for (let k = 0; k < 60; k++) {
+    for (let t = 0; t < 5; t++) ring.advance(TICK_DT);
+    ringEnergy += ring.energy() / 60;
+  }
+  const weightRatio = (energy: number) => (f.radius ** 3 * energy) / (34 ** 3 * ringEnergy);
+  const rows: Row[] = [];
+  const summary: string[] = [];
+  const bases: string[] = [];
+  for (const d of [4, 5]) {
+    const started = Date.now();
+    const rng = forkRng('rulemap-triad', String(d));
+    const views = forkRng('rulemap-triad-views', String(d));
+    const entry: RecipeEntry = { label: 'drawn', family: 'triadFlow', weight: 1, radius: f.radius, numbers: triadNumbers(d, TRIAD_DRAW) };
+    const tally: Record<string, number> = {};
+    const kept: { want: 'chaotic' | 'calm'; numbers: Record<string, number>; minLambda: number; clear: number; weight: number; goodWrong: number; close: number }[] = [];
+    for (let k = 0; k < TRIAD_DRAWS; k++) {
+      const numbers = drawNumbers(entry, rng);
+      const model = createModel({ id: 'an-m', generator: 'triadFlow', params: numbers, pos: [0, 0, 0], radius: f.radius });
+      const j = judgeFlow(model);
+      const want = j.regime === 'chaotic' || j.regime === 'calm' ? j.regime : null;
+      const problem = want ? flowProblem(j, want) : null;
+      tally[j.regime] = (tally[j.regime] ?? 0) + 1;
+      const clear = clearShare(model, views);
+      const energy = j.energies.reduce((s, e) => s + e, 0) / Math.max(1, j.energies.length);
+      const survey = want && !problem ? shadowSurvey(model, views) : null;
+      if (want && !problem) {
+        tally[`${want} kept`] = (tally[`${want} kept`] ?? 0) + 1;
+        kept.push({ want, numbers, minLambda: Math.min(...j.lambdas.map(Math.abs)) * (want === 'calm' ? -1 : 1), clear, weight: weightRatio(energy), goodWrong: survey!.goodWrong, close: survey!.clear ? survey!.close / survey!.clear : 0 });
+      }
+      const row = read('triadFlow', numbers, 0);
+      row.numbers = { dims: d, draw: k + 1 };
+      row.extra = {
+        judge: want ? (problem ? `${want}: ${problem}` : `${want}: kept`) : j.regime,
+        'λ at each probe': j.lambdas.length ? j.lambdas.map((l) => l.toFixed(2)).join(' ') : '—',
+        faintest: pc(j.faintest),
+        'closest repeat': j.residuals.length ? `${Math.min(...j.residuals).toFixed(3)}–${Math.max(...j.residuals).toFixed(3)}` : '—',
+        clear: pc(clear),
+        'close calls': survey ? `${survey.close}/${survey.clear}${survey.goodWrong ? ` · ${survey.goodWrong} good and wrong` : ''}` : '—',
+        'weight ÷ ring of 5': weightRatio(energy).toFixed(2),
+      };
+      rows.push(row);
+      if ((k + 1) % 25 === 0) console.log(`Triad flows, ${d} parts: ${k + 1}/${TRIAD_DRAWS} · ${Math.round((Date.now() - started) / 1000)} s`);
+    }
+    const n = TRIAD_DRAWS;
+    const share = (key: string) => `${tally[key] ?? 0} (${pc((tally[key] ?? 0) / n)})`;
+    const chaos = kept.filter((x) => x.want === 'chaotic');
+    summary.push(
+      `With ${d} parts, of ${n} drawn: at rest ${share('rest')}, flat ${share('flat')}, chaotic at first look ${share('chaotic')} and kept ${share('chaotic kept')}, calm at first look ${share('calm')} and kept ${share('calm kept')}, neither ${share('unclear')}. ` +
+        `The kept chaotic flows: clear views ${pc(median(chaos.map((x) => x.clear)))} (median), ${chaos.filter((x) => x.clear >= 0.15 && x.clear <= 0.6).length} with 15–60%; weight ${median(chaos.map((x) => x.weight)).toFixed(2)}× the ring of 5's (median), ${chaos.filter((x) => x.weight <= 1).length} no heavier; close calls ${pc(median(chaos.map((x) => x.close)))} of clear views (median); good and wrong: ${kept.reduce((s, x) => s + x.goodWrong, 0)}.`,
+    );
+    // A base setting: the kept chaotic flow, clear 15–60% and no heavier than the ring of 5, whose motion stays farthest into chaos.
+    const best = chaos.filter((x) => x.clear >= 0.15 && x.clear <= 0.6 && x.weight <= 1 && x.goodWrong === 0).sort((a, b) => b.minLambda - a.minLambda)[0];
+    if (best) bases.push(`Base for chaos with ${d} parts (least λ ${best.minLambda.toFixed(2)}, clear ${pc(best.clear)}, weight ${best.weight.toFixed(2)}× the ring of 5's): ${JSON.stringify(best.numbers)}`);
+  }
+  for (const b of bases) console.log(b);
+  return {
+    family: 'triadFlow',
+    label: f.label,
+    rule: f.rule,
+    settleSeconds: 0,
+    columns: ['dims', 'draw'],
+    extraColumns: ['judge', 'λ at each probe', 'faintest', 'closest repeat', 'clear', 'close calls', 'weight ÷ ring of 5'],
+    summary: [...summary, ...bases],
+    rows,
+  };
+}
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 function report(m: RuleMap): string {
-  const head = [...m.columns, 'what the rule makes', 'directions', 'shadow', 'motion', 'weight', 'the rules say'];
+  const extras = m.extraColumns ?? [];
+  const head = [...m.columns, 'what the rule makes', 'directions', 'shadow', 'motion', 'weight', 'the rules say', ...extras];
   const rows = m.rows
-    .map((r) => `<tr class="${r.tier}">${m.columns.map((c) => `<td>${r.numbers[c] ?? ''}</td>`).join('')}<td class="l">${esc(r.rule)}</td><td>${r.dimension ?? '—'}</td><td class="l">${esc(r.shadow)}</td><td class="l">${esc(r.motion)}</td><td>${r.weight}</td><td class="l">${esc(r.verdict)}</td></tr>`)
+    .map((r) => `<tr class="${r.tier}">${m.columns.map((c) => `<td>${r.numbers[c] ?? ''}</td>`).join('')}<td class="l">${esc(r.rule)}</td><td>${r.dimension ?? '—'}</td><td class="l">${esc(r.shadow)}</td><td class="l">${esc(r.motion)}</td><td>${r.weight}</td><td class="l">${esc(r.verdict)}</td>${extras.map((c) => `<td class="l">${esc(String(r.extra?.[c] ?? ''))}</td>`).join('')}</tr>`)
     .join('\n');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -126,6 +255,7 @@ tr.none td { color: var(--ink-2); }
 <body><main>
 <h1>Rule map: ${esc(m.label)}</h1>
 <p>${esc(m.rule)}.</p>
+${(m.summary ?? []).map((s) => `<p>${esc(s)}</p>`).join('\n')}
 <p>Each row is one set of numbers, placed alone in a lab world${m.settleSeconds ? `, run ${m.settleSeconds} s to settle` : ''}, then read by perfect instruments: the lab's hidden truth, never a reading a player could take. The last column is what the game's own rules make of those readings.</p>
 <div class="legend"><span><i style="background: var(--ok)"></i>confirmed</span><span><i style="background: var(--maybe)"></i>provisional</span><span>grey: no rule fits, or not enough to classify</span></div>
 <div class="scroll"><table>
@@ -137,7 +267,7 @@ ${rows}
 `;
 }
 
-const ALIASES: Record<string, FamilyId> = { ring: 'ringFlow', rhythms: 'coupledRhythms', mirrors: 'mirrorShape', points: 'settlingPoints' };
+const ALIASES: Record<string, FamilyId> = { ring: 'ringFlow', rhythms: 'coupledRhythms', mirrors: 'mirrorShape', points: 'settlingPoints', triad: 'triadFlow' };
 const arg = process.argv[2] ?? 'all';
 const families: FamilyId[] = arg === 'all' ? Object.values(ALIASES) : [ALIASES[arg] ?? (arg as FamilyId)];
 if (families.some((f) => !familyOf(f))) {
@@ -148,17 +278,22 @@ mkdirSync('lab/rulemaps', { recursive: true });
 for (const family of families) {
   const started = Date.now();
   const f = familyOf(family)!;
-  const { sets, seconds, columns } = sweep(family);
-  const map: RuleMap = { family, label: f.label, rule: f.rule, settleSeconds: seconds, columns, rows: [] };
-  for (const [i, numbers] of sets.entries()) {
-    map.rows.push(read(family, numbers, seconds));
-    if ((i + 1) % 10 === 0 || i + 1 === sets.length) console.log(`${f.label}: ${i + 1}/${sets.length} · ${Math.round((Date.now() - started) / 1000)} s`);
+  let map: RuleMap;
+  if (family === 'triadFlow') map = triadMap();
+  else {
+    const { sets, seconds, columns } = sweep(family);
+    map = { family, label: f.label, rule: f.rule, settleSeconds: seconds, columns, rows: [] };
+    for (const [i, numbers] of sets.entries()) {
+      map.rows.push(read(family, numbers, seconds));
+      if ((i + 1) % 10 === 0 || i + 1 === sets.length) console.log(`${f.label}: ${i + 1}/${sets.length} · ${Math.round((Date.now() - started) / 1000)} s`);
+    }
   }
+  const columns = map.columns;
   const name = Object.keys(ALIASES).find((k) => ALIASES[k] === family)!;
   writeFileSync(`lab/rulemaps/${name}.json`, JSON.stringify(map, null, 1) + '\n');
-  const cols = [...columns, 'rule', 'dimension', 'shadow', 'motion', 'weight', 'verdict', 'tier'];
+  const cols = [...columns, 'rule', 'dimension', 'shadow', 'motion', 'weight', 'verdict', 'tier', ...(map.extraColumns ?? [])];
   const cell = (r: Row, c: string) => {
-    const v = c in r.numbers && columns.includes(c) ? r.numbers[c] : (r as unknown as Record<string, unknown>)[c];
+    const v = c in r.numbers && columns.includes(c) ? r.numbers[c] : r.extra && c in r.extra ? r.extra[c] : (r as unknown as Record<string, unknown>)[c];
     return typeof v === 'string' && /[,"]/.test(v) ? `"${v.replace(/"/g, '""')}"` : String(v ?? '');
   };
   writeFileSync(`lab/rulemaps/${name}.csv`, [cols.join(','), ...map.rows.map((r) => cols.map((c) => cell(r, c)).join(','))].join('\n') + '\n');

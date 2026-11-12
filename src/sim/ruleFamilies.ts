@@ -57,18 +57,19 @@ const angle = (i: number, base: number): RuleNumber => ({
 });
 
 /**
- * A triad flow's default numbers: a chaotic flow in 4 directions (λ about 0.8), one of the first
- * found drawing over the sector's reach (2026-11-12). Numbers for a fifth or sixth part start at 0.
+ * A triad flow's default numbers: chaos in 4 directions at pace 0.3, the 4D triad flow's base
+ * setting from the rule map (TRIAD_BASES in src/content/recipes.ts). Numbers for a fifth or sixth
+ * part start at 0.
  */
 const TRIAD_BASE: Record<string, number> = {
-  t123a: 1, t123b: -2, t124a: 2, t124b: 2, t134a: 1, t134b: 1, t234a: -1, t234b: 2,
-  w12: 1, w13: 0, w14: 0, w23: 1, w24: -1, w34: 1,
-  F1: 0, F2: 7.5, F3: 6, F4: 7.5,
+  t123a: 2, t123b: 2, t124a: 2, t124b: 0, t134a: -2, t134b: -2, t234a: -2, t234b: 0,
+  w12: 0, w13: 0, w14: 1, w23: -1, w24: -1, w34: 1,
+  F1: 3, F2: 11, F3: 5.5, F4: 0.5,
 };
 
 const TRIAD_NUMBERS: RuleNumber[] = [
   { key: 'dims', label: 'parts d', what: 'How many parts (3 to 6): one direction each', whole: true, min: 3, max: 6, step: 1, base: 4 },
-  { key: 'pace', label: 'pace', what: 'How fast it runs, its own time a game second: it changes how fast it moves, not what it does', whole: false, min: 0.1, max: 2, step: 0.05, base: 0.5, rate: true },
+  { key: 'pace', label: 'pace', what: 'How fast it runs, its own time a game second: it changes how fast it moves, not what it does', whole: false, min: 0.1, max: 2, step: 0.05, base: 0.3, rate: true },
   ...triadsOf(6).flatMap(([i, j, k]): RuleNumber[] => [
     { key: triadKey([i, j, k], 'a'), label: `triad ${i}·${j}·${k} a`, what: `Triad ${i}·${j}·${k}: parts ${j} and ${k} together push part ${i} by a·x${j}x${k}. Part ${k}’s number is −a−b, so the three only trade energy`, whole: true, min: -3, max: 3, step: 1, base: TRIAD_BASE[triadKey([i, j, k], 'a')] ?? 0 },
     { key: triadKey([i, j, k], 'b'), label: `triad ${i}·${j}·${k} b`, what: `Triad ${i}·${j}·${k}: parts ${i} and ${k} together push part ${j} by b·x${i}x${k}. Part ${k}’s number is −a−b, so the three only trade energy`, whole: true, min: -3, max: 3, step: 1, base: TRIAD_BASE[triadKey([i, j, k], 'b')] ?? 0 },

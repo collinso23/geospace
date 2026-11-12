@@ -267,8 +267,8 @@ Their weight follows the energy of their motion, like every anomaly.
   to 3), one per turning pair (−2 to 2) and a drive per part (0 to 16; drives and pace are rates).
   Drawn at random (−2 to 2, −1 to 1, 0 to 12), most come to rest, lie flat (span fewer directions
   than they have parts) or settle into a loop or a torus; about 17% with 4 parts and 40% with 5 are
-  chaos (measured 2026-11-12). **Draw another** in Rule draws a new one; its default is chaos in 4
-  directions.
+  chaos (measured 2026-11-12). **Draw another** in Rule draws a new one, at pace 0.3 (so a chaotic
+  one weighs about what the ring of 5 does); its default is chaos in 4 directions.
 - **Settling points** (`settlingPoints`): 4 to 32 points on a sphere in 3 to 5 dimensions push
   each other apart (1/rˢ) and slide until the pushing balances (the Thomson problem); the shape
   settles in front of you, in a minute or two. In 3D, 4 points become a tetrahedron, 6 an
@@ -366,7 +366,7 @@ each ship's engines at its working station, and against climbing out from inside
 
 ## Rule maps: what a family makes
 
-`npm run rulemap -- <family>` (`ring`, `rhythms`, `mirrors`, `points` or `all`) steps through a
+`npm run rulemap -- <family>` (`ring`, `rhythms`, `mirrors`, `points`, `triad` or `all`) steps through a
 rule family's numbers, places each set alone in a lab world (letting rhythms lock and points
 settle first), and records what perfect instruments read: the directions heard, the shadow
 (corners and edges, or a path that repeats or never does), the motion (chaotic or regular, λ,
@@ -374,6 +374,14 @@ rigid or flowing) and the weight, with what the game's rules make of it. It writ
 `lab/rulemaps/<family>.json`, `.csv` and `.html`; open the table on the dev server at
 `http://localhost:5173/lab/rulemaps/<family>.html`. Rows are marked confirmed, provisional, or
 grey when no rule fits. The steps for each family are in `sweep()` in `scripts/rulemap.ts`.
+
+Triad flows have too many numbers to step through: `triad` draws 300 with 4 parts and 300 with 5
+over the lab's reach and judges each as the check at spawn does (`src/sim/flowJudge.ts`: chaos or
+calm at every probe over the next 10 minutes, every direction loud enough for a deep scan, settled,
+and a path that never nearly closes). For each it adds the judgement, the probe's λ at each moment,
+the faintest direction, the closest self-repeat, the share of clear views, the close calls among
+them (and any good reading that is wrong), and what it weighs against the ring of 5. The summary
+above the table gives the shares and the base settings it picked.
 
 ## The probe: one world, body by body
 

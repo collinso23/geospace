@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { TRIAD_BASES } from '../src/content/recipes';
 import type { LabOp, Scenario } from '../src/shared/lab';
 import type { ServerMessage } from '../src/shared/protocol';
 import { createModel } from '../src/sim/anomalies/create';
@@ -337,7 +338,9 @@ describe('rule families: triad flows (energy traded three at a time)', () => {
     const p = ruleDefaults('triadFlow');
     expect(ruleProblem('triadFlow', p)).toBeNull();
     expect(identityOf('triadFlow', p)).toBe(identityOf('triadFlow', { ...p, t125a: 3, F6: 9 }));
-    expect(ruleLabel('triadFlow', p)).toBe('a triad flow in 4D, driven at 0, 7.5, 6, 7.5 (4 triads, 4 turning pairs)');
+    expect(ruleLabel('triadFlow', p)).toBe('a triad flow in 4D, driven at 3, 11, 5.5, 0.5 (4 triads, 4 turning pairs)');
+    // The family's default is the sector's 4D base.
+    expect(p).toMatchObject(TRIAD_BASES.chaos4);
   });
 
   it('its default numbers, read with perfect instruments: chaos in 4 directions', () => {

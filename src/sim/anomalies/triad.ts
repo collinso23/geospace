@@ -67,18 +67,34 @@ export function triadRule(params: Record<string, number>): TriadRule {
 /** dxᵢ/dt = Fᵢ − xᵢ + its triads' terms + its turning terms. */
 export function triadDeriv(r: TriadRule): Deriv {
   const n = r.d;
-  const T = r.triads.map((t) => [...t.parts, ...t.coef]);
-  const W = r.turning.map((p) => [...p.parts, p.w]);
-  const F = r.drive.slice();
+  // Flat arrays and plain loops: it runs millions of times when a world draws its flows.
+  const nt = r.triads.length;
+  const nw = r.turning.length;
+  const TI = new Int32Array(nt * 3);
+  const TC = new Float64Array(nt * 3);
+  r.triads.forEach((t, q) => {
+    TI.set(t.parts, q * 3);
+    TC.set(t.coef, q * 3);
+  });
+  const WI = new Int32Array(nw * 2);
+  const WC = new Float64Array(nw);
+  r.turning.forEach((p, q) => {
+    WI.set(p.parts, q * 2);
+    WC[q] = p.w;
+  });
+  const F = Float64Array.from(r.drive);
   return (x: number[]): number[] => {
     const out = new Array<number>(n);
     for (let i = 0; i < n; i++) out[i] = F[i] - x[i];
-    for (const [i, j, k, a, b, c] of T) {
-      out[i] += a * x[j] * x[k];
-      out[j] += b * x[i] * x[k];
-      out[k] += c * x[i] * x[j];
+    for (let o = 0; o < nt * 3; o += 3) {
+      const i = TI[o], j = TI[o + 1], k = TI[o + 2];
+      const xi = x[i], xj = x[j], xk = x[k];
+      out[i] += TC[o] * xj * xk;
+      out[j] += TC[o + 1] * xi * xk;
+      out[k] += TC[o + 2] * xi * xj;
     }
-    for (const [i, j, w] of W) {
+    for (let q = 0; q < nw; q++) {
+      const i = WI[2 * q], j = WI[2 * q + 1], w = WC[q];
       out[i] += w * x[j];
       out[j] -= w * x[i];
     }
