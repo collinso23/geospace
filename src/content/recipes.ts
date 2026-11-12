@@ -27,5 +27,19 @@ export const CLASSIC = {
   loop: { label: 'loop', family: 'phaseFlow', weight: 1, radius: 30, numbers: { paths: 1, period: [36, 44] } },
 } as const satisfies Record<string, RecipeEntry>;
 
+/**
+ * New in build order step 2: what the faceted classification can now read, half as likely as the
+ * nine once each has appeared. Of the operator's four (2026-11-12), only those whose clear views are
+ * about as common as today's (18–55% of random views, scripts/clarity-survey.ts) are in. Left out: the
+ * cube and the icosahedron (a 3D shape seen in 3D loses nothing, so every view is clear: 100%), and
+ * two locked rhythms (91% clear, and some clear views read the loop wrong).
+ */
+export const NEWER = {
+  rectifiedTesseract: { label: 'rectified tesseract', family: 'mirrorShape', weight: 0.5, radius: 24, numbers: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 2, ...spins([0.25, 0.31], [0.17, 0.21]) } },
+} as const satisfies Record<string, RecipeEntry>;
+
 /** Sector 01's recipe. */
-export const SECTOR_01_RECIPE: Recipe = [CLASSIC.cell24, CLASSIC.tesseract, CLASSIC.cell16, CLASSIC.cell5, CLASSIC.ring5, CLASSIC.ring6, CLASSIC.torus, CLASSIC.torusFaint, CLASSIC.loop];
+export const SECTOR_01_RECIPE: Recipe = [
+  CLASSIC.cell24, CLASSIC.tesseract, CLASSIC.cell16, CLASSIC.cell5, CLASSIC.ring5, CLASSIC.ring6, CLASSIC.torus, CLASSIC.torusFaint, CLASSIC.loop,
+  NEWER.rectifiedTesseract,
+];

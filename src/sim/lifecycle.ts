@@ -2,7 +2,8 @@ import type { Vec3 } from '../shared/protocol';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import { dist3, len3, round, scale3 } from './math/vec';
 import { forkRng, type Rng } from './rng';
-import { drawNumbers, identityOf, type Recipe, type RecipeEntry } from './recipe';
+import { baseNumbers, drawNumbers, identityOf, type Recipe, type RecipeEntry } from './recipe';
+import { spawnProblem } from './spawnCheck';
 
 /**
  * Sightings that come and go. A sector with a `life` spawns sightings on a seeded schedule;
@@ -54,20 +55,38 @@ export function pointInBall(rng: Rng, radius: number): Vec3 {
   return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)];
 }
 
+/** Numbers drawn again at most this many times before an object falls back to its entry's middle. */
+export const REDRAWS = 8;
+
+type Traits = { generator: GeneratorId; params: Record<string, number>; size: number };
+const traitsSeen = new Map<string, Traits>();
+
 /**
  * One object's own nature in this world (hidden): its family, its numbers (each range drawn once on
- * its grid) and its size. Drawn from its own stream, so every sighting of the object shares them,
- * and other draws never shift them.
+ * its grid) and its size. Numbers the game couldn't read (src/sim/spawnCheck.ts) are drawn again, up
+ * to REDRAWS times, then the entry's middle is used. Drawn from its own streams, so every sighting of
+ * the object shares them, and other draws never shift them.
  */
-export function objectTraits(seed: string, index: number, entry: RecipeEntry): { generator: GeneratorId; params: Record<string, number>; size: number } {
-  const rng = forkRng(seed, `object/${index}`);
-  const params = drawNumbers(entry, rng);
-  return { generator: entry.family, params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
+export function objectTraits(seed: string, index: number, entry: RecipeEntry): Traits {
+  const key = `${seed}|${index}|${entry.label}|${JSON.stringify(entry.numbers)}`;
+  let t = traitsSeen.get(key);
+  if (!t) {
+    const rng = forkRng(seed, `object/${index}`);
+    const check = forkRng(seed, `check/${index}`);
+    const ok = (params: Record<string, number>) => !spawnProblem({ id: `object-${index}`, generator: entry.family, params, radius: entry.radius }, check, entry.hard);
+    let params = drawNumbers(entry, rng);
+    for (let k = 0; k < REDRAWS && !ok(params); k++) params = drawNumbers(entry, rng);
+    if (!ok(params)) params = baseNumbers(entry);
+    t = { generator: entry.family, params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
+    traitsSeen.set(key, t);
+  }
+  return { ...t, params: { ...t.params } };
 }
 
 /**
  * The endless, seeded sequence of sightings: which object each one is (hidden), how big it
- * appears and its starting phase, and a fresh id. The recipe comes first in a shuffled order,
+ * appears and its starting phase, and a fresh id. The recipe comes first in a shuffled order, every
+ * object once; after that the seed picks, by each entry's weight,
  * so every object appears early; after that the seed picks. Nothing about a sighting's timing,
  * place, lifetime or drift is drawn from this stream, so none of it says what the sighting is.
  */
@@ -87,8 +106,19 @@ export class SightingSource {
     }
   }
 
+  /** An entry picked by weight: one draw from the stream, whatever the weights. */
+  private byWeight(): number {
+    const total = this.recipe.reduce((s, e) => s + e.weight, 0);
+    let x = this.rng.next() * total;
+    for (let i = 0; i < this.recipe.length; i++) {
+      x -= this.recipe[i].weight;
+      if (x < 0) return i;
+    }
+    return this.recipe.length - 1;
+  }
+
   next(): Omit<AnomalyDef, 'pos'> {
-    const ci = this.opening.length ? this.opening.shift()! : Math.floor(this.rng.next() * this.recipe.length);
+    const ci = this.opening.length ? this.opening.shift()! : this.byWeight();
     const entry = this.recipe[ci];
     let id = '';
     do id = `an-${Math.floor(this.idRng.next() * 0x10000).toString(16).padStart(4, '0')}`;

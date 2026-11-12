@@ -52,11 +52,14 @@ npm run build
   the key bindings plus interface scale, Lens speed, camera and mouse feel, drawn from one
   registry (`src/client/ui/framework/`). Every control, ship and anomaly has a tooltip; its
   delay, or turning them off, is under Settings → Interface.
-- **Look-alikes** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)):
-  - four regular 4-polytopes, told apart by counting a clean shadow;
-  - Lorenz-96 chaos at N=5 and N=6;
-  - a calm torus flow in 5D and in 6D with a faint direction;
-  - a periodic loop that passes for "never repeats" if you don't watch long enough.
+- **Objects made by rules** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)): every anomaly
+  is a body of a rule family, drawn by the sector's recipe (`src/content/recipes.ts`) with its
+  numbers varied on a grid; a confirmed discovery reveals the rule and its numbers. The look-alikes:
+  - four regular 4-polytopes made by mirrors, told apart by counting a clean shadow;
+  - Lorenz-96 rings of 5 and 6 cells, chaotic;
+  - a calm torus in 5D and in 6D with a faint direction;
+  - a loop that passes for "never repeats" if you don't watch long enough;
+  - and, less often, a rectified tesseract: a 4D shape with no name, confirmed by description.
 - **Three instruments, each a different sense:**
   - **Witness Frame / Spatial Analyzer:** how many directions the object spans. A *quick*
     scan can't hear faint directions; a *deep* one can. It also senses bearing-only signals.
@@ -80,7 +83,7 @@ npm run build
   - The companion ("Lens") only speaks about data the player has earned, and cites it.
 - **Plates are procedural.** Each is an SVG built from observations plus the revealed discovery (`src/client/plates/`).
 - **Humans and AI play the same game.** Agents use `window.geometrica` and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
-- **Recurrences and the logbook:** nine objects, fourteen sightings. Some things are met more
+- **Recurrences and the logbook:** ten kinds of object, each met more than once in a long game. Some things are met more
   than once, each time with a new id, place, size and phase; nothing says which. Link sightings
   you believe are one thing (L, or Link to… in the logbook). Their readings pool, good
   readings that disagree are flagged, and a confirmed verdict is still earned on one sighting.

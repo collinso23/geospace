@@ -61,14 +61,14 @@ fields of pull shown. Then:
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
 - **Add:**
-  - **Place…:** any catalogue object, any rule family (see *Rule families*), or any ship. Aim where it goes as you aim a 3D move (M): the
+  - **Place…:** any object the sector draws (at the middle of its ranges), any rule family (see *Rule families*), or any ship. Aim where it goes as you aim a 3D move (M): the
     disc follows the cursor at the height the camera looks at. For height, hold Shift and move the
     mouse (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the
     selected anomaly's height. A left click drops it at rest (a left press and drag aims as you
     drag and drops it where you let go), a right drag turns the camera, and a right click or Esc
     cancels. The new body is selected.
-  - **Scatter** (folded at first) adds random catalogue objects through the whole ball of the
-    sector (not just a flat disc): how many, a weight range against each one's kind at catalogue
+  - **Scatter** (folded at first) adds random objects from the sector's recipe through the whole ball of the
+    sector (not just a flat disc): how many, a weight range against each one's standard
     size (spread evenly on a log scale), a seed, and whether they drift slowly (0.5–1 u/s, as
     sightings arrive in the game) or start at rest. They keep clear of the ships, of what is there
     and of each other. The same seed always gives the same scatter, and asking for more keeps the
@@ -117,21 +117,24 @@ The ship or anomaly you have selected (click it in the view, or its row in Bodie
 kind, and **Focus** to bring the camera to it. With several ships selected it shows the first and
 says how many ("1 of 3"); **Remove** takes them all.
 
-- **Kind** (anomalies): any catalogue object, then **Change**. It turns the sighting into that
-  object at its catalogue rates, keeping its place, velocity, name and size, so you can run
-  different kinds in exactly the same setup; its weight follows the new kind's motion (weight =
-  mass scale × size³ × the energy of its motion), and its dimension changes with it. What was
-  learned about it is cleared (below). Lorenz-96 with N = 5 or N = 6, and a torus with or without
-  its faint direction, are different objects here. The menu also lists the rule families: picking
-  one makes it that family's body at its default numbers.
-- **Rule** (a rule family's body): one control for each of its numbers, a chooser for whole numbers
-  (mirrors' angles show as π/m and degrees), a slider for the rest, and a tick per mirror for which
-  mirrors the starting point sits off. Each applies when you let go and is one Undo step; numbers
-  the family can't use are refused with the reason. The line below says what the rule makes with
+- **Kind** (anomalies): any object the sector draws ("tesseract · sector", at the middle of its
+  ranges) or any rule family (at its default numbers), then **Change**. It makes the sighting that
+  object, keeping its place, velocity, name and size, so you can run different kinds in exactly
+  the same setup; its weight follows the new kind's motion (weight = mass scale × size³ × the
+  energy of its motion), and its dimension changes with it. What was learned about it is cleared
+  (below).
+- **Rule:** one control for each of its family's numbers, a chooser for whole numbers (mirrors'
+  angles show as π/m and degrees), a slider for the rest, and a tick per mirror for which mirrors
+  the starting point sits off. Each applies when you let go and is one Undo step; numbers the
+  family can't use are refused with the reason. **Rates** (spins, winding rates, coupling, drive,
+  a loop's period) carry on from where the body is in its motion; Undo and Save as replay every
+  change exactly where it happened. Any other number builds it afresh. Rates in radians a second
+  show one turn's time beside them. When the body is one of the sector's objects, the shaded band
+  under a slider is the range the sector draws for it. The line below says what the rule makes with
   these numbers. With Show hidden truth on, the Anomaly panel shows what perfect instruments read
   from it, and what the game's rules make of that: the way to see what a rule creates.
 - **Truth:**
-  - its mass (and, for an anomaly, against its kind at catalogue size) and radius;
+  - its mass (and, for an anomaly, against its standard size: the recipe's, or its family's) and radius;
   - its speed and the pull on it;
   - its orbit about what it orbits (see *What a body orbits* below), as if only those two existed
     (Kepler's two-body answer, so an estimate): held or escaping, how long one turn takes, its
@@ -157,29 +160,15 @@ says how many ("1 of 3"); **Remove** takes them all.
     From straight above or below only upright works. The circle is worked out the moment the edit
     reaches the world, not from the panel's numbers (a moment old), so it is exact while the world
     runs, at any speed, even about a body that is itself moving.
-- **Size and motion** (anomalies):
-  - **Size** sets its hidden size, from weight ×0.1 to ×10 against its kind at catalogue size.
-    The game's rule is weight = mass scale × size³ × the energy of its own motion, so the weight
-    follows the size (and its apparent size follows too, as the game keeps the two together): a
-    heavier object is a wider ball. Beside it, its size (and against catalogue size) and what that
-    makes it weigh. While you drag it shows what it will be; it applies when you let go, and can be
-    undone.
-  - **Its motion's rates,** one slider each, carrying on from where it is in its motion. The
-    weight follows the energy of its motion, so faster motion weighs more (both spin rates of a
-    4D shape doubled, four times as much). Rates in radians a second show one turn's time beside
-    them (one full turn is 2π, about 6.28, radians). The shaded band under each slider is the
-    catalogue's natural range; the sliders reach ×0.2 to ×4 of the catalogue's value, so you can go
-    well outside it. Applied when you let go, each one an Undo step; Undo and Save as replay every
-    change exactly where it happened.
-
-    | Kind | Its rates |
-    |---|---|
-    | 4D shapes (24-cell, 16-cell, tesseract, 5-cell) | **spin rate 1** and **spin rate 2**: a 4D shape turns in two planes at right angles at once (the xy- and zw-planes), each at its own rate |
-    | Lorenz-96 | **forcing F**: how hard the flow is driven (its dimension N is another catalogue object: use Kind) |
-    | torus | **rate 1** and **rate 2**, its two winding rates |
-    | 6-torus | the same, and its **faint direction** (0.01 to 1: at 0 it would be a 5-torus); below the band a deep scan may stop hearing it |
-    | loop | **loop rate**; a turn longer than 50 s outlasts the 50 s watch, and the loop may pass for a torus |
-  - **Changing its size, rates or kind makes it another object,** so what was learned about it is
+- **Size** (anomalies):
+  - **Size** sets its hidden size, from weight ×0.1 to ×10 against its standard size (the sector
+    recipe's for one of its objects, else its family's). The game's rule is weight = mass scale ×
+    size³ × the energy of its own motion, so the weight follows the size (and its apparent size
+    follows too, as the game keeps the two together): a heavier object is a wider ball. Beside it,
+    its size (and against its standard size) and what that makes it weigh. While you drag it shows
+    what it will be; it applies when you let go, and can be undone. Faster motion weighs more too
+    (a 4D shape's two spin rates doubled in Rule: four times as much).
+  - **Changing its size, its rule's numbers or its kind makes it another object,** so what was learned about it is
     cleared: its readings, its discovery and its logbook entry (it gets a fresh one, keeping its
     name). It is no longer the same object as its repeats, so it never links with them on its own,
     and ships working it are released, so no reading mixes the old object with the new.
@@ -245,7 +234,8 @@ truth, so it exists only in the lab.
 
 Bodies made by a rule and a few numbers, so what appears is whatever the rule makes (the
 operator's direction, 2026-11-11: no predefined shapes). Each family is real mathematics. They
-exist only in the lab: the game's catalogue never draws one, so nothing here changes the game.
+are what the game is made of: the sector's recipe (`src/content/recipes.ts`) draws mirrors, rings and
+winding paths; the lab can make any family with any numbers.
 Their weight follows the energy of their motion, like every anomaly.
 
 - **Mirrors** (`mirrorShape`): reflect one point in a chain of mirrors through the centre; every
@@ -260,8 +250,12 @@ Their weight follows the energy of their motion, like every anomaly.
   hears 2 directions instead of 4. Two rhythms at 0.2 and 0.3 lock exactly when the coupling
   reaches 0.1. Of three, the closest two lock first (6 directions, then 4, then 2).
 - **Ring** (`ringFlow`): a ring of 4 to 8 cells driven by F (the Lorenz-96 rule at any drive).
-  With 5 cells: at rest below F 0.9 (no directions, almost no weight, no rule fits it); a loop in 4
+  With 5 cells: at rest below F 0.9 (no directions, almost no weight: read as at rest); a loop in 4
   directions from about 1, in 5 from about 4.5; chaos from about 8, with a window of order near 9.
+- **Winding paths** (`phaseFlow`): steady phases, each on its own. One phase traces a knotted loop
+  lifted into 5 dimensions (its period in seconds: longer than the 50 s watch and it may pass for a
+  torus); two wind round a torus in 5 dimensions, or 6 with a faint direction only a careful scan
+  hears. The game's torus, faint torus and loop are this family.
 - **Settling points** (`settlingPoints`): 4 to 32 points on a sphere in 3 to 5 dimensions push
   each other apart (1/rˢ) and slide until the pushing balances (the Thomson problem); the shape
   settles in front of you, in a minute or two. In 3D, 4 points become a tetrahedron, 6 an
@@ -354,7 +348,7 @@ Per run it measures:
 - typical, fast (95th percentile) and fastest sighting speeds;
 - close passes between sightings, per hour.
 
-Per mass scale it checks every object a world can hold, all nine kinds as they vary, against
+Per mass scale it checks every object a world can hold, every recipe entry as it varies, against
 each ship's engines at its working station, and against climbing out from inside.
 
 ## Rule maps: what a family makes

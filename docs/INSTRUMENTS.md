@@ -4,14 +4,26 @@ Every reading is computed from the hidden object's real mathematics. Noise is se
 Every way a reading can mislead has a cause the player can learn, and the evidence
 reports it in plain words.
 
-## Hidden objects (catalogue: `src/content/catalog.ts`)
+## Hidden objects (the recipe: `src/content/recipes.ts`)
 
-| Family | Objects | Told apart by |
+Every object is a body of a rule family (`src/sim/ruleFamilies.ts`): a rule and a few numbers. A
+sector draws them through its **recipe**: each entry is a family with each number fixed or in a
+range on its grid, drawn once per object (natural variation, so what it weighs never names its
+kind). An object's hidden identity is its family and its numbers; a confirmed discovery reveals
+the rule and its numbers. Sector 01's recipe:
+
+| Family (rule) | Objects | Told apart by |
 |---|---|---|
-| Rigid regular 4-polytopes (double rotation) | 5-cell (5/10), 16-cell (8/24), tesseract (16/32), 24-cell (24/96) | counting points and edges in a **clean** shadow |
-| Chaotic flows | Lorenz-96 N=5 (λ≈0.5), N=6 (λ≈1.1), F=8 | dimension; divergence |
-| Calm, never repeating | quasi-periodic torus flow in ℝ⁵, and in ℝ⁶ with a faint sixth direction (~2% of the strongest) | a **deep** scan hears the sixth direction |
-| Calm, closed | periodic orbit (a knot lifted into ℝ⁵), period 40 s | watching **longer than 40 s** before capturing |
+| Mirrors (Wythoff's construction), turning in two planes | 5-cell (5/10), 16-cell (8/24), tesseract (16/32), 24-cell (24/96) | counting points and edges in a **clean** shadow |
+| Mirrors | the rectified tesseract (32/96), no name: confirmed by description; half as likely | its counts, one edge length, every corner alike |
+| Ring (the Lorenz-96 rule), F 7.6–8.4 | rings of 5 cells (λ≈0.5) and 6 (λ≈1.1) | dimension; divergence |
+| Winding paths, two phases | a torus in ℝ⁵, and in ℝ⁶ with a faint sixth direction (~2% of the strongest) | a **deep** scan hears the sixth direction |
+| Winding paths, one phase | a loop (a knot lifted into ℝ⁵), period 36–44 s | watching **longer than 44 s** before capturing |
+
+**The check at spawn** (`src/sim/spawnCheck.ts`): an object's numbers are drawn again (up to 8
+times, then its entry's middle numbers) unless it holds together, moves (so it has weight), spans no
+more than 8 directions, and shows a clear view from one of 24 angles. After every object has
+appeared once, objects are picked by their entry's weight.
 
 ## Instruments
 
@@ -169,7 +181,7 @@ A verdict names facets only where a real name exists:
 
 ## Sightings and the logbook (`src/sim/logbook.ts`)
 
-- **Sightings:** a sector holds objects from the catalogue, some sighted more than once. Each
+- **Sightings:** a sector holds objects from its recipe, some sighted more than once. Each
   sighting has a fresh non-sequential id, its own place, size (±15%) and phase. Its hidden
   identity never leaves the server, and sightings are named in the order they are found.
 - **Entries:** each sighting starts in an entry of its own. `link` files it under another
@@ -179,8 +191,8 @@ A verdict names facets only where a real name exists:
   the player's own guesses along. A sighting confirmed as something else than an entry-mate
   gets an entry of its own (`auto_split`). Links that a confirmation already rules out are
   refused. Not a command: replays re-derive it. "Something else" means a different kind: two
-  confirmations of one kind can't be told apart by any reading. In this catalogue each confirmed
-  verdict names exactly one object, so this reveals nothing the two confirmations didn't.
+  confirmations of one kind can't be told apart by any reading. In Sector 01 each kind is exactly
+  one object, so this reveals nothing the two confirmations didn't.
 - **Pooling:** an entry shows the best reading per slot across its sightings, and a
   plain-words verdict from them that is always provisional. A **confirmed** verdict still
   needs one sighting's own evidence, so a wrong link can never produce a wrong confirmation.

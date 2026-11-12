@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildPlateSvg } from '../src/client/plates/plate';
-import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { NEWER, SECTOR_01_RECIPE } from '../src/content/recipes';
 import { settingOf, type RecipeEntry } from '../src/sim/recipe';
 import type { LabOp, Scenario } from '../src/shared/lab';
 import type { ServerMessage } from '../src/shared/protocol';
@@ -101,5 +101,15 @@ describe('lab truth holograms', () => {
     expect(one.w.anomalies.map((x) => x.pos)).toEqual(two.w.anomalies.map((x) => x.pos));
     one.op({ type: 'truthShadows', on: false });
     expect(buildSnapshot(one.w, 1).anomalies.some((a) => a.labTruth || a.projection)).toBe(false);
+  });
+});
+
+describe('lab truth of the new object', () => {
+  it('the rectified tesseract has no name: perfect readings confirm it by description', () => {
+    const w = new World(scenarioSector(alone(NEWER.rectifiedTesseract, 99)));
+    w.step();
+    const t = labTruth(w, 'an-x')!;
+    expect(t.discovery).toMatchObject({ tier: 'confirmed', ruleId: 'described-shape', name: 'a rigid 4D shape: 32 corners, 96 edges, one edge length, every corner alike' });
+    expect(t.label).toBe('mirrors 4·3·3, off 2: 32 corners, 96 edges');
   });
 });
