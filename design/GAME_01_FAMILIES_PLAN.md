@@ -228,7 +228,7 @@ Nothing pushed.
     stays in the lab until that is understood (the game never draws it).
 - **The faint direction is structural now,** not a rate: crossing 0 changes the dimension (5 or 6),
   so it rebuilds the body; the catalogue's slider kept it above 0.01 instead.
-- **The 3D view check:** the old `kind` edit and catalogue rate sliders are gone; rates live in the
+- **The lab:** the old `kind` edit and catalogue rate sliders are gone; rates live in the
   Rule section and keep a body's place (the `motion` edit), shaded by the sector's range.
 
 **Checked in the browser** (`game-test`, a tab of my own, closed afterwards; the server stopped; no
