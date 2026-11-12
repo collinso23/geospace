@@ -98,12 +98,13 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
     },
   };
   const verdict = classify(evidence);
-  const discovery = verdict.status === 'classified' ? { ...discoveryOf({ def: an.def, designation: an.designation, n: an.model.n }, verdict, evidence, tick), id: id('discovery') } : null;
+  const discovery =
+    verdict.status === 'classified' ? { ...discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos }, verdict, evidence, tick), id: id('discovery') } : null;
   const shortfall =
     verdict.status === 'classified'
       ? verdict.weakReasons
       : verdict.status === 'inconsistent'
-        ? ['the perfect readings fit no rule the game knows']
+        ? [`the perfect readings contradict each other: ${verdict.why}`]
         : ['the perfect readings were not enough to classify it'];
   const reveal = revealFor(an.def);
   return {

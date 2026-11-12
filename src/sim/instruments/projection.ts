@@ -4,6 +4,7 @@ import { add3, cross3, dot3, len3, norm3, round, scale3 } from '../math/vec';
 import { distN } from '../math/vec';
 import type { AnomalyModel } from '../anomalies/spec';
 import type { Rng } from '../rng';
+import { shapeFacts } from '../shapeNames';
 
 /** Projected points closer than this (unit-radius shadow) are indistinguishable. */
 export const MERGE_EPS = 0.04;
@@ -250,29 +251,49 @@ export function shadowClarity(
 
 /**
  * What the pair can honestly report from this view. Discrete objects are counted *as seen*:
- * points that overlap in the shadow are one point to the instrument. Lengths are true
- * (the pair's parallax gives depth) but only edges whose ends are told apart are measured.
+ * points that overlap in the shadow are one point to the instrument, standing where the first of
+ * them stands. Lengths are true (the pair's parallax gives depth), but only between corners told
+ * apart: the edges' lengths, whether every corner has the same edges, and every distance between
+ * corners. Doubt lives in what the view hides (overlap, crowding), which the grade says.
  */
 export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number, rng: Rng, windowSamples = Infinity): ShadowReading {
   const s = model.structure();
   const { clarity, merged, clusters, strandGap } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale);
   const noise = 0.01 * (2 - quality);
   if (s.kind === 'discrete') {
+    const index = new Map<number, number>();
+    const corners: number[][] = [];
+    clusters.forEach((c, i) => {
+      if (index.has(c)) return;
+      index.set(c, corners.length);
+      corners.push(s.vertices[i]);
+    });
     const seen = new Set<string>();
+    const edges: [number, number][] = [];
     const lengths: number[] = [];
     for (const [a, b] of s.edges) {
-      const ca = clusters[a], cb = clusters[b];
+      const ca = index.get(clusters[a])!, cb = index.get(clusters[b])!;
       if (ca === cb) continue;
       const key = ca < cb ? `${ca}:${cb}` : `${cb}:${ca}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      lengths.push(distN(s.vertices[a], s.vertices[b]) * (1 + noise * rng.normal()));
+      edges.push([ca, cb]);
+      lengths.push(distN(s.vertices[a], s.vertices[b]));
     }
     const mean = lengths.reduce((t, x) => t + x, 0) / Math.max(1, lengths.length);
     const sd = Math.sqrt(lengths.reduce((t, x) => t + (x - mean) ** 2, 0) / Math.max(1, lengths.length));
-    const edgeCV = round(sd / Math.max(mean, 1e-9), 4);
+    const facts = shapeFacts(corners, edges);
     return {
-      reading: { kind: 'discrete', vertexCount: new Set(clusters).size, edgeCount: seen.size, edgeCV, regular: edgeCV < 0.05 },
+      reading: {
+        kind: 'discrete',
+        vertexCount: corners.length,
+        edgeCount: edges.length,
+        edgeCV: round(sd / Math.max(mean, 1e-9), 4),
+        regular: facts.lengths.length === 1,
+        lengths: facts.lengths,
+        sameCorners: facts.sameCorners,
+        spectrum: facts.spectrum,
+      },
       clarity,
       merged,
       clusters,

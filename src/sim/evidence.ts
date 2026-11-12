@@ -1,4 +1,5 @@
-import type { Discovery, DynamicsRegime, Evidence } from '../shared/protocol';
+import type { Discovery, DynamicsRegime, Evidence, Vec3 } from '../shared/protocol';
+import { round } from './math/vec';
 import { RULES_VERSION } from '../shared/version';
 import { revealFor } from './anomalies/create';
 import type { AnomalyDef } from './anomalies/spec';
@@ -43,7 +44,7 @@ export function probeReasons(regime: DynamicsRegime): string[] {
 
 /** The discovery a verdict makes; a confirmed one reveals the hidden object. */
 export function discoveryOf(
-  an: { def: AnomalyDef; designation: string; n: number },
+  an: { def: AnomalyDef; designation: string; n: number; pos: Vec3 },
   r: Extract<ClassifyResult, { status: 'classified' }>,
   e: Evidence,
   tick: number,
@@ -64,8 +65,11 @@ export function discoveryOf(
     facts: r.facts,
     weakReasons: r.weakReasons,
     evidence: { dimension: e.dimension!.observationId, structure: e.structure!.observationId, dynamics: e.dynamics!.observationId },
+    facets: r.facets,
+    foundAt: an.pos.map((x) => round(x, 1)) as Vec3,
     rulesVersion: RULES_VERSION,
   };
+  if (r.kind) discovery.kind = r.kind;
   if (revisedFrom) discovery.revisedFrom = revisedFrom;
   if (r.tier === 'confirmed') {
     const reveal = revealFor(an.def);

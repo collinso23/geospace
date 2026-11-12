@@ -156,7 +156,20 @@ export interface LivePair {
 }
 
 export type StructureReading =
-  | { kind: 'discrete'; vertexCount: number; edgeCount: number; edgeCV: number; regular: boolean }
+  | {
+      kind: 'discrete';
+      vertexCount: number;
+      edgeCount: number;
+      edgeCV: number;
+      /** Every edge seen has one length. */
+      regular: boolean;
+      /** The distinct edge lengths seen, over the shortest (one entry when every edge is equal). */
+      lengths: number[];
+      /** Every corner seen has the same number of edges, of the same lengths. */
+      sameCorners: boolean;
+      /** Every distinct distance between the corners seen, over the shortest edge: the shape's fingerprint. */
+      spectrum: number[];
+    }
   | { kind: 'continuous'; periodicityResidual: number; nonRepeating: boolean };
 
 export type DynamicsRegime = 'chaotic' | 'neutral' | 'ambiguous';
@@ -185,6 +198,24 @@ export interface Evidence {
   };
   /** What it weighs (the Gravimeter). Evidence to read and compare; the rules don't use it. */
   mass?: Slot & { value: number; sigma: number; steady: boolean | null; orbits: number };
+}
+
+/** The measured properties the rules read (`src/sim/classify.ts`), each one a facet you can filter by. */
+export type FacetKey = 'dimensions' | 'form' | 'corners' | 'edges' | 'edgeLengths' | 'sameCorners' | 'distances' | 'motion' | 'divergence';
+export type FacetForm = 'rigid shape' | 'shifting shape' | 'flow';
+export type FacetMotion = 'turns rigidly' | 'closes on itself' | 'never repeats' | 'chaotic' | 'corners shift' | 'too close to call';
+
+/** One measured property, with its own tier: confirmed when every reading it rests on is good. */
+export interface Facet {
+  key: FacetKey;
+  value: number | string | boolean;
+  /** The value in plain words. */
+  text: string;
+  tier: 'provisional' | 'confirmed';
+  /** The evidence slots it rests on. */
+  from: ('dimension' | 'structure' | 'dynamics')[];
+  /** Why it could mislead (empty once confirmed). */
+  reasons: string[];
 }
 
 export interface AnomalyView {
@@ -336,6 +367,17 @@ export interface Discovery {
   /** Only a confirmed discovery reveals the hidden object. */
   reveal?: { generator: string; label: string; dimension: number; params: Record<string, number>; equation: string };
   evidence: { dimension: string; structure: string; dynamics: string };
+  /** What was measured, property by property, each with its own tier. */
+  facets: Facet[];
+  /**
+   * Once confirmed: what the instruments can tell apart, as one string. Two confirmations of one
+   * kind can't be told apart by any reading; two of different kinds are different things.
+   */
+  kind?: string;
+  /** Once confirmed: the first confirmation of its kind in this world. */
+  firstOfKind?: boolean;
+  /** Where it was when the verdict was reached. */
+  foundAt: Vec3;
   /** Set when a confirmation overturned an earlier provisional reading. */
   revisedFrom?: string;
   rulesVersion: number;
@@ -362,6 +404,8 @@ export interface EntryView {
   evidence: Evidence;
   /** Plain words from the pooled readings. Never a real name: confirmation needs one sighting's own evidence. */
   pooled?: string;
+  /** The facets the pooled readings show, all provisional: a link is a guess, so pooling confirms nothing. */
+  facets?: Facet[];
   /** Confirmed discoveries among the entry's sightings. */
   confirmed: string[];
   contradictions: Contradiction[];

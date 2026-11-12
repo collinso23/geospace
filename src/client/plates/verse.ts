@@ -14,16 +14,17 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** A short verse templated from the discovery's measured facts — never free-written. */
 export function verseFor(d: Discovery): string[] {
-  if (d.ruleId === 'regular-4-polytope') {
+  if (d.ruleId === 'regular-polytope') {
     const V = Number(d.facts['Vertices']);
     const epv = Number(d.facts['Edges per vertex']);
+    const k = Number(d.facts['Dimension']);
     return [
       `${cap(numberWord(V))} vertices, each with ${numberWord(epv)} neighbours.`,
-      'It turns through four directions and loses nothing —',
+      `It turns through ${numberWord(k)} directions and loses nothing —`,
       'every shadow differs; every distance holds.',
     ];
   }
-  if (d.ruleId === 'chaotic-attractor') {
+  if (d.ruleId === 'chaotic-flow') {
     const k = Number(d.facts['Ambient dimension']);
     const l = Number(d.facts['Largest Lyapunov exponent']);
     return [

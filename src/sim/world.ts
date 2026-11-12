@@ -5,6 +5,7 @@ import type {
   DynamicsObservation,
   GravimeterObservation,
   Evidence,
+  Facet,
   FieldNote,
   GameEvent,
   GameEventType,
@@ -202,6 +203,8 @@ export class World {
   private obsCounter = 0;
   private eventCounter = 0;
   private foundCount = 0;
+  /** Every kind confirmed so far in this world: the next confirmation of one is not the first. */
+  private firstKinds = new Set<string>();
   private reportedContradictions = new Set<string>();
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
@@ -1332,16 +1335,22 @@ export class World {
     const r = classify(an.evidence);
     if (r.status === 'inconsistent' && !an.inconsistentReported) {
       an.inconsistentReported = true;
-      this.emit('evidence_inconsistent', `${an.designation}: the evidence does not fit any known rule. Measure again.`, {
+      this.emit('evidence_inconsistent', `${an.designation}: the readings contradict each other — ${r.why}. Measure again.`, {
         anomalyId: an.def.id,
       });
     }
     if (r.status !== 'classified') return;
     const prev = an.discovery;
-    if (prev && prev.tier === r.tier && prev.ruleId === r.ruleId && prev.name === r.name && prev.title === r.title) return;
+    const tiers = (facets: Facet[]) => facets.map((f) => `${f.key}:${f.tier}`).join('|');
+    if (prev && prev.tier === r.tier && prev.ruleId === r.ruleId && prev.name === r.name && prev.title === r.title && tiers(prev.facets) === tiers(r.facets)) return;
     const e = an.evidence;
     const revisedFrom = prev && (prev.ruleId !== r.ruleId || prev.plainName !== r.plainName) ? prev.plainName : undefined;
-    const discovery = discoveryOf({ def: an.def, designation: an.designation, n: an.model.n }, r, e, this.tick, revisedFrom);
+    const discovery = discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos }, r, e, this.tick, revisedFrom);
+    // The first confirmation of its kind in this world: the finder's credit.
+    if (discovery.kind) {
+      discovery.firstOfKind = !this.firstKinds.has(discovery.kind);
+      this.firstKinds.add(discovery.kind);
+    }
     an.discovery = discovery;
     const i = this.discoveries.findIndex((d) => d.id === discovery.id);
     if (i >= 0) this.discoveries[i] = discovery;
@@ -1406,9 +1415,9 @@ export class World {
     return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && !!a.def.identity && a.def.identity === b.def.identity;
   }
 
-  /** Both confirmed, as different things. */
+  /** Both confirmed, as different kinds: no reading could take them for one thing. */
   private knownDifferent(a: AnomalyRuntime, b: AnomalyRuntime): boolean {
-    return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && a.discovery.title !== b.discovery.title;
+    return a !== b && a.discovery?.tier === 'confirmed' && b.discovery?.tier === 'confirmed' && a.discovery.kind !== b.discovery.kind;
   }
 
   /** A confirmed sighting can't leave an entry that holds another confirmation of the same object. */

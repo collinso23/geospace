@@ -1,5 +1,5 @@
-import type { Contradiction, EvidenceGrade, Evidence, EntryState } from '../shared/protocol';
-import { classify } from './classify';
+import type { Contradiction, EvidenceGrade, Evidence, EntryState, Facet } from '../shared/protocol';
+import { classify, facetsOf } from './classify';
 
 /**
  * The player's logbook: which sightings they believe are one thing. Linking is a
@@ -107,7 +107,9 @@ export function contradictions(members: Member[]): Contradiction[] {
           r.kind === 'discrete' ? `${r.vertexCount} points and ${r.edgeCount} edges` : r.nonRepeating ? 'a path that never repeats' : 'a path that closes';
         const differ =
           ra.kind !== rb.kind ||
-          (ra.kind === 'discrete' && rb.kind === 'discrete' && (ra.vertexCount !== rb.vertexCount || ra.edgeCount !== rb.edgeCount)) ||
+          (ra.kind === 'discrete' &&
+            rb.kind === 'discrete' &&
+            (ra.vertexCount !== rb.vertexCount || ra.edgeCount !== rb.edgeCount || ra.lengths.length !== rb.lengths.length || ra.sameCorners !== rb.sameCorners)) ||
           (ra.kind === 'continuous' && rb.kind === 'continuous' && ra.nonRepeating !== rb.nonRepeating);
         if (differ) out.push({ slot: 'structure', text: `shadow: ${at(describe(ra), describe(rb))}`, observationIds: [sa.observationId, sb.observationId] });
       }
@@ -124,6 +126,11 @@ export function contradictions(members: Member[]): Contradiction[] {
 export function pooledVerdict(pooled: Evidence): string | undefined {
   const r = classify(pooled);
   return r.status === 'classified' ? r.plainName : undefined;
+}
+
+/** The facets pooled readings show, all provisional: a link is a guess, so pooling confirms nothing. */
+export function pooledFacets(pooled: Evidence): Facet[] {
+  return facetsOf(pooled).map((f) => ({ ...f, tier: 'provisional' }));
 }
 
 export function entryState(pooled: Evidence, hasConfirmed: boolean, hasVerdict: boolean): EntryState {

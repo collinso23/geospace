@@ -90,7 +90,7 @@ function entryVerdict(store: ClientStore, e: EntryView): string {
 export function keptTogether(store: ClientStore, e: EntryView | undefined, anomalyId: string): string | null {
   const own = store.discoveryFor(anomalyId);
   if (!e || own?.tier !== 'confirmed') return null;
-  const twin = e.anomalyIds.map((id) => store.discoveryFor(id)).find((d) => d && d.anomalyId !== anomalyId && d.tier === 'confirmed' && d.title === own.title);
+  const twin = e.anomalyIds.map((id) => store.discoveryFor(id)).find((d) => d && d.anomalyId !== anomalyId && d.tier === 'confirmed' && d.kind === own.kind);
   return twin ? `${own.designation} and ${twin.designation} are both confirmed as ${own.title}; they stay together` : null;
 }
 
@@ -294,7 +294,7 @@ export function buildLinkChooser(deps: LogbookDeps, anomalyId: string, done: () 
     // Confirmed is never wrong: two different confirmed things can't be one.
     const apart =
       own?.tier === 'confirmed' &&
-      e.confirmed.map((id) => store.discoveries.get(id)).find((d) => d && d.title !== own.title);
+      e.confirmed.map((id) => store.discoveries.get(id)).find((d) => d && d.kind !== own.kind);
     if (apart) {
       link.disabled = true;
       tip(link, `${own!.designation} is confirmed as ${own!.title}, ${apart.designation} as ${apart.title}: not one thing`);

@@ -22,7 +22,7 @@ describe('demo session (rushed: quick scans, quick surveys)', () => {
 
   it('quick evidence settles a clean rigid shape; a flow, watched only briefly, stays provisional', () => {
     expect(run.world.discoveries.map((d) => [d.anomalyId, d.ruleId, d.tier])).toEqual([
-      ['an-a', 'regular-4-polytope', 'confirmed'],
+      ['an-a', 'regular-polytope', 'confirmed'],
       ['an-b', 'chaotic-flow', 'provisional'],
     ]);
     const flow = run.world.discoveries[1];
@@ -189,8 +189,10 @@ describe('classification rules', () => {
   const weak = (why: string) => ({ grade: 'weak' as const, reasons: [why] });
   const dim = (value: number) => ({ value, confidence: 0.9, observationId: 'o1', ...good });
   const rigidCalm = { regime: 'neutral' as const, lambda: 0, rigid: true, rigidity: 0, confidence: 0.9, observationId: 'o3', ...good };
-  const shape = (V: number, E: number, g: { grade: 'good' | 'weak'; reasons: string[] } = good): Evidence['structure'] => ({
-    reading: { kind: 'discrete', vertexCount: V, edgeCount: E, edgeCV: 0.01, regular: true },
+  /** A tesseract's corners are 1, √2, √3 and 2 edges apart. */
+  const TESSERACT = [1, 1.414, 1.732, 2];
+  const shape = (V: number, E: number, g: { grade: 'good' | 'weak'; reasons: string[] } = good, spectrum = TESSERACT): Evidence['structure'] => ({
+    reading: { kind: 'discrete', vertexCount: V, edgeCount: E, edgeCV: 0, regular: true, lengths: [1], sameCorners: true, spectrum },
     confidence: 0.9,
     observationId: 'o2',
     ...g,
@@ -200,20 +202,23 @@ describe('classification rules', () => {
     expect(classify({ dimension: dim(4) })).toEqual({ status: 'incomplete', have: 1 });
   });
 
-  it('flags evidence that fits no rule', () => {
+  it('flags readings that contradict each other: rigid and chaotic at once', () => {
     const r = classify({
       dimension: dim(4),
       structure: shape(16, 32),
-      dynamics: { regime: 'chaotic', lambda: 0.6, rigid: false, rigidity: 0.4, confidence: 0.9, observationId: 'o3', ...good },
+      dynamics: { regime: 'chaotic', lambda: 0.6, rigid: true, rigidity: 0.01, confidence: 0.9, observationId: 'o3', ...good },
     });
-    expect(r.status).toBe('inconsistent');
+    expect(r).toMatchObject({ status: 'inconsistent' });
+    if (r.status === 'inconsistent') expect(r.why).toMatch(/rigid and chaotic/);
   });
 
-  it('confirms a regular polytope from clean counts and gives its real name', () => {
+  it('confirms a regular polytope from clean readings and gives its real name', () => {
     expect(classify({ dimension: dim(4), structure: shape(16, 32), dynamics: rigidCalm })).toMatchObject({
       status: 'classified',
       tier: 'confirmed',
+      ruleId: 'regular-polytope',
       name: 'tesseract',
+      title: 'Regular 4-polytope · tesseract {4,3,3}',
     });
   });
 
@@ -222,9 +227,19 @@ describe('classification rules', () => {
     expect(r).toMatchObject({ status: 'classified', tier: 'provisional', name: 'a rigid 16-point shape' });
   });
 
-  it('counts that fit no regular solid can never be confirmed, even from good slots', () => {
-    const r = classify({ dimension: dim(4), structure: shape(8, 12), dynamics: rigidCalm });
-    expect(r).toMatchObject({ status: 'classified', tier: 'provisional' });
-    if (r.status === 'classified') expect(r.weakReasons.join(' ')).toMatch(/fit no regular shape/);
+  it('counts that match no regular shape are described, and confirmed when every reading is good', () => {
+    const r = classify({ dimension: dim(4), structure: shape(8, 12, good, [1, 1.5]), dynamics: rigidCalm });
+    expect(r).toMatchObject({ status: 'classified', tier: 'confirmed', ruleId: 'described-shape' });
+    if (r.status === 'classified') expect(r.name).toMatch(/^a rigid 4D shape: 8 corners, 12 edges, one edge length/);
+  });
+
+  it('matching counts are not enough for a name: the distances between corners must match too', () => {
+    const r = classify({ dimension: dim(4), structure: shape(16, 32, good, [1, 1.5, 2]), dynamics: rigidCalm });
+    expect(r).toMatchObject({ status: 'classified', tier: 'confirmed', ruleId: 'described-shape' });
+  });
+
+  it('corners that move against each other make a shifting shape, described, not named', () => {
+    const shifting = { ...rigidCalm, rigid: false, rigidity: 0.3 };
+    expect(classify({ dimension: dim(3), structure: shape(8, 12), dynamics: shifting })).toMatchObject({ status: 'classified', ruleId: 'shifting-shape' });
   });
 });

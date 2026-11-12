@@ -156,12 +156,12 @@ describe('rule families: coupled rhythms (the Kuramoto model)', () => {
 describe('rule families: a ring (the Lorenz-96 rule at any drive)', () => {
   const read = (F: number) => labTruth(alone('ringFlow', { N: 5, F }, 34), 'an-r')!;
 
-  it('a weak drive lets it come to rest: no directions, almost no weight, and no rule fits', () => {
+  it('a weak drive lets it come to rest: no directions, almost no weight, read as at rest', () => {
     const t = read(0.5);
     expect(t.evidence.dimension?.value).toBe(0);
     expect(t.mass).toBeLessThan(0.1);
-    expect(t.discovery).toBeNull();
-    expect(t.shortfall.join(' ')).toMatch(/fit no rule/);
+    expect(t.discovery).toMatchObject({ ruleId: 'at-rest' });
+    expect(t.discovery?.facets.find((f) => f.key === 'dimensions')?.value).toBe(0);
   });
 
   it('a little stronger, the first change is a travelling wave: a path that repeats', () => {

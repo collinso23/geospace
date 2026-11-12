@@ -3,7 +3,7 @@ import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
 import { SURVEY } from './instruments/survey';
 import { FADING_BELOW } from './lifecycle';
-import { entryState, pooledEvidence, pooledVerdict } from './logbook';
+import { entryState, pooledEvidence, pooledFacets, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, type Unit } from './units';
 import type { AnomalyRuntime, World } from './world';
@@ -162,6 +162,8 @@ function logbookView(world: World): LogbookView {
       contradictions,
     };
     if (pooled) view.pooled = pooled;
+    const facets = contradictions.length ? [] : pooledFacets(evidence);
+    if (facets.length) view.facets = facets;
     return view;
   });
   return { seen: entries.length, completed: entries.filter((x) => x.state === 'confirmed').length, entries };

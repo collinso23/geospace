@@ -165,6 +165,10 @@ describe('auto-linking', () => {
     expect(p.entryOf('an-x').anomalyIds).toEqual(['an-x', 'an-y']);
     expect(p.view().logbook).toMatchObject({ seen: 2, completed: 1 });
     expect(p.events('auto_linked')).toHaveLength(1);
+    // One kind, so only the first confirmation is the first of its kind.
+    const disc = (id: string) => p.world.discoveries.find((d) => d.anomalyId === id)!;
+    expect(disc('an-x').kind).toBe(disc('an-y').kind);
+    expect([disc('an-x').firstOfKind, disc('an-y').firstOfKind]).toEqual([true, false]);
     expect(p.world.commandLog.some((c) => c.command.type === 'link')).toBe(false);
     expect(p.world.links).toEqual([]);
     expect(p.world.fieldNotes.map((n) => n.id)).not.toContain('link-1'); // "a guess" is about the player's guesses
