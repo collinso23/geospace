@@ -1,6 +1,6 @@
 # Build order step 1: the faceted classification (rules v25)
 
-> **Status (2026-11-12):** approved, building. Saved as
+> **Status (2026-11-12):** built, rules v25. Saved as
 > `~/.claude/plans/step1-faceted-classification.md` and copied to `design/GAME_01_CLASSIFY_PLAN.md`
 > (if the two differ, the newer wins). It refines the build order guide's *Step 1*
 > ([GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md)) against the code.
@@ -301,3 +301,46 @@ It is used for first-finder credit and for "confirmed as different things".
   - no console errors;
   - one screenshot;
   - close my tab and bring the operator's tab back to the front.
+
+## Progress (2026-11-12)
+
+All parts built, each through the pre-commit hook (414 tests, golden v25 = 780101f0). Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| 0. The design records and this plan | 5df3334 |
+| 1. Shape names in every dimension | 5528088 |
+| 2. Richer readings and classification by facets (rules v25) | eee5af8 |
+| 3. Facets in the Anomaly panel, plates and companion | 3b82378 |
+| 4. Logbook filters, findDiscoveries, docs, rule maps | 3b1e741 |
+
+**Found along the way:**
+- **Shapes with no name now confirm by description**, read perfectly: the tesseract's mirrors off both
+  ends (64 corners, 192 edges), the truncated tesseract (64/128), the rectified tesseract (32/96),
+  the cuboctahedron (12/24), the truncated icosahedron (60/90). Each has its own kind.
+- **The mirror rule map** (274 rows, 2D to 4D): 265 confirmed and 9 provisional. Named: the
+  triangle, square, pentagon and hexagon, all five Platonic solids, and the 5-cell, 16-cell,
+  24-cell, tesseract and 120-cell. Provisional, all from crowded shadows (clarity just under 0.8 at
+  the best of 96 views): the 600-cell from both its mirror settings, the 120-cell from one, and
+  polygons of 8, 10 and 12 sides.
+- **A ring at rest** (no directions heard) now reads as "at rest" instead of fitting no rule.
+- **An ambiguous probe** now leaves the motion "too close to call" (provisional) instead of fitting
+  no rule; "inconsistent" now means readings that contradict each other.
+- **The census** of all 288 mirror shapes timed out (15 minutes) and wasn't needed: the rule map
+  and the tests cover naming and kinds.
+
+**Checked in the browser** (`game-test`, a tab of my own, closed afterwards; the server stopped; no
+console or server errors): a sighting played to confirmation through the agent API read
+"Quasi-periodic flow · 5 dimensions", first of its kind (kind `flow/never-repeats/5D`), with four
+confirmed facets; `findDiscoveries` matched by form, dimensions, confirmed and first of its kind;
+the logbook's filter row narrowed five entries to one (confirmed only), then to none (rigid shape,
+"No entry matches these filters"), and the Anomaly panel showed the facet chips.
+
+**Not checked in the browser:** the lab (opening `?lab` in the test tab was refused by the
+permission check). The tests read the same shapes with perfect instruments (`tests/facets.test.ts`,
+`tests/shapeNames.test.ts`).
+
+**Found, not fixed (not from this step):** sent with the fleet to a bearing that ended 6 units from
+a sighting's centre, the Witness Frame sat inside the sighting with no speed, its deep scan stuck in
+"travel", for about 8 game minutes, until the sighting faded. Steering and units were not touched
+in this step.

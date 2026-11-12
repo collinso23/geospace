@@ -110,8 +110,15 @@ parallel layer of negative weight (the operator's Nullspace), a spring wall, a g
 earlier ones still open (ship-on-ship pulls kept, the browser limits). **Build order approved**
 (2026-11-12), with a technical guide: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md).
 
-**Next:** building step 1 of the build order, the faceted classification (rules v25), planned in
-[GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md).
+**Build order step 1, built** (2026-11-12, rules v25; 5528088, eee5af8, 3b82378, 3b1e741; see
+[GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md) › *Progress*): the faceted classification.
+Every measured property is a facet with its own tier; regular shapes are named in every dimension;
+any other readable shape is confirmed by description; a confirmed discovery has a kind and is
+marked first of its kind; the logbook has a filter row, and agents `findDiscoveries`. Lengths in a
+shadow are now exact for corners told apart. Found, not fixed: a Witness Frame sent into a
+sighting's centre sat there with its scan stuck in "travel".
+
+**Next:** build order step 2, the catalogue becomes families (its plan when the operator asks).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -191,8 +198,8 @@ earlier ones still open (ship-on-ship pulls kept, the browser limits). **Build o
    *Development tooling*) is built here.
 21. **The build order** (approved 2026-11-12), 12 steps, below in *Build order*, with the technical
     guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
-    first. Building: step 1, the faceted classification, planned in
-    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md).
+    first. Step 1 done (2026-11-12, rules v25): the faceted classification, in
+    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Next: step 2, the catalogue becomes families.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -236,7 +243,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:
+- Done: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:
   build order step 1, the faceted classification (rules v25).
 - Approved, building step by step: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md), from
   `please-draft-your-last-joyful-lamport.md`: the 12-step build order's technical guide.
@@ -271,8 +278,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through the lab's rule families (a71a3aa); no manual aiming (343464c,
-  v24) is the last rules change. Nothing pushed.
+- **Game repo:** committed through build order step 1 (3b1e741); the faceted classification
+  (eee5af8, v25) is the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
