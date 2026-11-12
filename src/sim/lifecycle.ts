@@ -1,8 +1,8 @@
 import type { Vec3 } from '../shared/protocol';
-import type { AnomalyDef } from './anomalies/spec';
+import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import { dist3, len3, round, scale3 } from './math/vec';
 import { forkRng, type Rng } from './rng';
-import type { CatalogEntry } from './sectorGen';
+import { drawNumbers, identityOf, type Recipe, type RecipeEntry } from './recipe';
 
 /**
  * Sightings that come and go. A sector with a `life` spawns sightings on a seeded schedule;
@@ -12,8 +12,8 @@ import type { CatalogEntry } from './sectorGen';
  * (the test fixtures) keep every sighting in place for good.
  */
 export interface SectorLife {
-  /** What can be sighted. Every object appears once early on, then they recur. */
-  catalog: CatalogEntry[];
+  /** What can be sighted (src/content/recipes.ts). Every object appears once early on, then they recur. */
+  recipe: Recipe;
   /** Seconds of its own clock a sighting lasts unwatched (each one varies by ±15%). */
   lifetime: number;
   /** Sightings alive when the world begins. */
@@ -55,20 +55,19 @@ export function pointInBall(rng: Rng, radius: number): Vec3 {
 }
 
 /**
- * One object's own nature in this world (hidden): its params, each varied once within the
- * catalogue's range, and its size. Drawn from its own stream, so every sighting of the object
- * shares them, and other draws never shift them.
+ * One object's own nature in this world (hidden): its family, its numbers (each range drawn once on
+ * its grid) and its size. Drawn from its own stream, so every sighting of the object shares them,
+ * and other draws never shift them.
  */
-export function objectTraits(seed: string, index: number, entry: CatalogEntry): { params: Record<string, number>; size: number } {
+export function objectTraits(seed: string, index: number, entry: RecipeEntry): { generator: GeneratorId; params: Record<string, number>; size: number } {
   const rng = forkRng(seed, `object/${index}`);
-  const params = { ...entry.params };
-  for (const [key, [lo, hi]] of Object.entries(entry.vary ?? {})) params[key] = round(params[key] * rng.range(lo, hi), 5);
-  return { params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
+  const params = drawNumbers(entry, rng);
+  return { generator: entry.family, params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
 }
 
 /**
  * The endless, seeded sequence of sightings: which object each one is (hidden), how big it
- * appears and its starting phase, and a fresh id. The catalogue comes first in a shuffled order,
+ * appears and its starting phase, and a fresh id. The recipe comes first in a shuffled order,
  * so every object appears early; after that the seed picks. Nothing about a sighting's timing,
  * place, lifetime or drift is drawn from this stream, so none of it says what the sighting is.
  */
@@ -78,10 +77,10 @@ export class SightingSource {
   private readonly used = new Set<string>();
   private readonly opening: number[];
 
-  constructor(private readonly seed: string, private readonly catalog: readonly CatalogEntry[]) {
+  constructor(private readonly seed: string, private readonly recipe: Recipe) {
     this.rng = forkRng(seed, 'sightings');
     this.idRng = forkRng(seed, 'sighting-ids');
-    this.opening = catalog.map((_, i) => i);
+    this.opening = recipe.map((_, i) => i);
     for (let i = this.opening.length - 1; i > 0; i--) {
       const j = Math.floor(this.rng.next() * (i + 1));
       [this.opening[i], this.opening[j]] = [this.opening[j], this.opening[i]];
@@ -89,17 +88,17 @@ export class SightingSource {
   }
 
   next(): Omit<AnomalyDef, 'pos'> {
-    const ci = this.opening.length ? this.opening.shift()! : Math.floor(this.rng.next() * this.catalog.length);
-    const entry = this.catalog[ci];
+    const ci = this.opening.length ? this.opening.shift()! : Math.floor(this.rng.next() * this.recipe.length);
+    const entry = this.recipe[ci];
     let id = '';
     do id = `an-${Math.floor(this.idRng.next() * 0x10000).toString(16).padStart(4, '0')}`;
     while (this.used.has(id));
     this.used.add(id);
-    const { params, size } = objectTraits(this.seed, ci, entry);
+    const { generator, params, size } = objectTraits(this.seed, ci, entry);
     return {
       id,
-      identity: `object-${ci}`,
-      generator: entry.generator,
+      identity: identityOf(generator, params),
+      generator,
       params,
       size,
       // How big it appears and its starting phase vary per sighting: the same thing seen twice need not look identical.

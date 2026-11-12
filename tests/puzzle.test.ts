@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { settingOf } from '../src/sim/recipe';
 import type { ProjectionObservation } from '../src/shared/protocol';
 import { TICK_DT } from '../src/shared/version';
 import { createModel } from '../src/sim/anomalies/create';
@@ -8,9 +9,12 @@ import { CLEAR, castShadow, periodicityResidual, readShadow, seenShadow, viewBas
 import { Rng, forkRng } from '../src/sim/rng';
 import { FIELD_GUIDE_LAYOUT, unlockNotes, type GuideContext } from '../src/sim/fieldGuide';
 
-/** Random views of one catalogue object at several moments, read with the game's own instrument. */
+/** The sector's objects, each as placed by hand (the middle of its ranges). */
+const OBJECTS = SECTOR_01_RECIPE.map((e) => ({ ...settingOf(e), label: e.label }));
+
+/** Random views of one of the sector's objects at several moments, read with the game's own instrument. */
 function survey(index: number, moments = 8, views = 20) {
-  const c = CATALOG_P2[index];
+  const c = OBJECTS[index];
   const model = createModel({ id: 'x', generator: c.generator, params: c.params, pos: [0, 0, 0], radius: c.radius });
   const rng = forkRng('puzzle-test', String(index));
   let clear = 0, total = 0, crowded = 0, misled = 0, goodWrong = 0;
@@ -35,8 +39,8 @@ function survey(index: number, moments = 8, views = 20) {
   return { clear: clear / total, misled: crowded ? misled / crowded : 0, goodWrong };
 }
 
-const FLOWS = CATALOG_P2.map((c, i) => [c, i] as const).filter(([c]) => ['lorenz96', 'torusFlow', 'periodicOrbit'].includes(c.generator));
-const label = (i: number) => `${CATALOG_P2[i].generator}${CATALOG_P2[i].params.N ? ` N=${CATALOG_P2[i].params.N}` : ''}${CATALOG_P2[i].params.faint ? ' faint' : ''}`;
+const FLOWS = OBJECTS.map((c, i) => [c, i] as const).filter(([c]) => ['ringFlow', 'phaseFlow'].includes(c.generator));
+const label = (i: number) => OBJECTS[i].label;
 
 describe('the shadow puzzle', () => {
   it.each(FLOWS.map(([, i]) => [label(i), i]))('a clear view never reads a path wrong: %s', (_, i) => {
@@ -44,10 +48,10 @@ describe('the shadow puzzle', () => {
   });
 
   it('a crowded view can make a calm flow seem to close', () => {
-    for (const [c, i] of FLOWS) if (c.generator === 'torusFlow') expect(survey(i).misled).toBeGreaterThan(0.15);
+    for (const [c, i] of FLOWS) if (c.generator === 'phaseFlow' && c.params.paths === 2) expect(survey(i).misled).toBeGreaterThan(0.15);
   });
 
-  it.each(CATALOG_P2.map((_, i) => [label(i), i]))('about one random view in three is clear: %s', (_, i) => {
+  it.each(OBJECTS.map((_, i) => [label(i), i]))('about one random view in three is clear: %s', (_, i) => {
     const { clear } = survey(i as number);
     expect(clear).toBeGreaterThan(0.18);
     expect(clear).toBeLessThan(0.55);

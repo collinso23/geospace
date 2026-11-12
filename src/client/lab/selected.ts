@@ -6,8 +6,9 @@ import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import { fmt } from './fmt';
 import { circularOrbit, orbitCentre, orbitLine } from './orbit';
-import { CATALOG_P2 } from '../../content/catalog';
-import { catalogEntryFor, kindLabel, rateSpecs, turnTime } from '../../sim/labRates';
+import { SECTOR_01_RECIPE } from '../../content/recipes';
+import { kindLabel, turnTime } from '../../sim/labRates';
+import { baseNumbers, recipeEntryFor } from '../../sim/recipe';
 import { RULE_FAMILIES, familyOf, numbersInUse, ruleDefaults, ruleLabel, ruleProblem, type RuleNumber } from '../../sim/ruleFamilies';
 import { weightFactor } from './weight';
 
@@ -42,7 +43,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 }
 
-/** What a sighting weighs against its kind at catalogue size (weight goes as size³). */
+/** What a sighting weighs against its standard size (weight goes as size³). */
 export function factorOf(b: LabBody | null): number | null {
   return b?.generator && b.params ? weightFactor({ generator: b.generator, params: b.params, radius: b.radius, size: b.size }) : null;
 }
@@ -51,7 +52,7 @@ export function factorOf(b: LabBody | null): number | null {
 export function describe(s: LabState, b: LabBody, sphere?: number): string {
   const factor = factorOf(b);
   const lines = [
-    `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} ${b.generator && familyOf(b.generator) ? 'its family at standard size' : 'its kind at catalogue size'})` : ''} · radius ${fmt(b.radius, 1)}`,
+    `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its standard size)` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
   ];
   const orbit = orbitLine(b, s.bodies, s.laws.G);
@@ -83,9 +84,8 @@ export class SelectedPanel {
     this.state = state;
     const id = this.deps.selected();
     const b = state.bodies.find((x) => x.id === id) ?? null;
-    // Rebuilt for another body, the same one turned into another kind (its rates differ), or a rule
-    // family's body given new numbers (its controls follow them).
-    const what = b?.generator && b.params ? (familyOf(b.generator) ? `${b.generator} ${JSON.stringify(b.params)}` : catalogEntryFor(b.generator, b.params)?.index) : '';
+    // Rebuilt for another body, or the same one given new numbers (its controls follow them).
+    const what = b?.generator && b.params ? `${b.generator} ${JSON.stringify(b.params)}` : '';
     const key = b ? `${b.id} ${b.kind} ${what}` : '';
     if (key !== this.builtFor) {
       this.builtFor = key;
@@ -158,19 +158,23 @@ export class SelectedPanel {
     head.classList.add('lab-sel-head');
     const many = el('div', 'lab-note');
     body.append(many);
-    // ---- what it is: any catalogue object or rule family, keeping its place, velocity, name and size
+    // ---- what it is: any object the sector draws, or any rule family, keeping its place, velocity, name and size
     if (anomaly && b.generator && b.params) {
-      const kindPick = tip(el('select'), 'The catalogue object, or rule family, it is: pick another, then Change');
-      for (const [i, e] of CATALOG_P2.entries()) kindPick.append(new Option(kindLabel(e), 'c' + i));
+      const kindPick = tip(el('select'), 'What it is: one of the objects the sector draws, or a rule family; pick another, then Change');
+      for (const [i, e] of SECTOR_01_RECIPE.entries()) kindPick.append(new Option(`${e.label} · sector`, 'r' + i));
       for (const fam of RULE_FAMILIES) kindPick.append(new Option(`rule: ${fam.label}`, 'f' + fam.id));
-      const now = familyOf(b.generator) ? 'f' + b.generator : (() => { const c = catalogEntryFor(b.generator!, b.params!); return c ? 'c' + c.index : ''; })();
+      const found = recipeEntryFor(SECTOR_01_RECIPE, b.generator, b.params);
+      const now = found ? 'r' + found.index : 'f' + b.generator;
       kindPick.value = now;
-      const change = button('Change', 'Turn it into the object picked (a catalogue object at its catalogue rates, or a rule family at its default numbers): it keeps its place, speed, name and size, and its weight follows its new motion. What was learned about it is cleared.');
+      const change = button('Change', 'Make it the object picked (one the sector draws, at the middle of its ranges, or a rule family at its default numbers): it keeps its place, speed, name and size, and its weight follows its new motion. What was learned about it is cleared.');
       change.onclick = () => {
         const v = kindPick.value;
         if (v === now) return;
         if (v.startsWith('f')) edit({ kind: 'rule', id: b.id, generator: v.slice(1), params: ruleDefaults(v.slice(1) as (typeof RULE_FAMILIES)[number]['id']) });
-        else edit({ kind: 'kind', id: b.id, entry: Number(v.slice(1)) });
+        else {
+          const entry = SECTOR_01_RECIPE[Number(v.slice(1))];
+          edit({ kind: 'rule', id: b.id, generator: entry.family, params: baseNumbers(entry) });
+        }
       };
       row(rowName('Kind', kindPick.dataset.tip ?? ''), kindPick, change);
     }
@@ -253,7 +257,9 @@ export class SelectedPanel {
         };
         const RATES = new Set(['omega1', 'omega2', 'w1', 'w2', 'w3', 'w4', 'K']);
         const words = (x: RuleNumber, v: number) =>
-          /^m\d$/.test(x.key) ? `π/${v} · ${Math.round(180 / v)}°` : RATES.has(x.key) ? `${v.toFixed(3)} rad/s` : x.key === 'period' ? `${v.toFixed(1)} s` : x.whole ? String(v) : v.toFixed(2);
+          /^m\d$/.test(x.key) ? `π/${v} · ${Math.round(180 / v)}°` : RATES.has(x.key) ? `${v.toFixed(3)} rad/s · a turn every ${turnTime(v)}` : x.key === 'period' ? `${v.toFixed(1)} s` : x.whole ? String(v) : v.toFixed(2);
+        // The sector's own object this body is: its ranges are shaded under the sliders.
+        const sectorEntry = recipeEntryFor(SECTOR_01_RECIPE, family.id, params)?.entry;
         // A rate keeps its place in its motion (the motion edit); the family must still take it.
         const setRate = (x: RuleNumber, v: number): boolean => {
           const problem = ruleProblem(family.id, { ...params, [x.key]: v });
@@ -296,9 +302,24 @@ export class SelectedPanel {
             row(rowName(x.label, x.what), pick);
             continue;
           }
-          const input = tip(el('input'), `${x.what}. Applied when you let go${x.rate ? ', keeping its place in its motion' : ''}.`);
+          const range = sectorEntry?.numbers[x.key];
+          const drawn = Array.isArray(range) ? (range as readonly [number, number]) : null;
+          const input = tip(
+            el('input'),
+            `${x.what}. Applied when you let go${x.rate ? ', keeping its place in its motion' : ''}.${drawn ? ` Shaded: what the sector draws for the ${sectorEntry!.label} (${drawn[0]} to ${drawn[1]}).` : ''}`,
+          );
           input.type = 'range';
           Object.assign(input, { min: String(x.min), max: String(x.max), step: String(x.step), value: String(params[x.key] ?? x.base) });
+          let slider: HTMLElement = input;
+          if (drawn) {
+            const track = el('span', 'lab-rate');
+            const band = el('span', 'lab-rate-band');
+            const pc = (v: number) => (100 * (v - x.min)) / (x.max - x.min);
+            band.style.left = `${pc(drawn[0])}%`;
+            band.style.width = `${Math.max(0.6, pc(drawn[1]) - pc(drawn[0]))}%`;
+            track.append(input, band);
+            slider = track;
+          }
           const show = tip(el('span', 'v'), input.dataset.tip ?? '');
           show.textContent = words(x, Number(input.value));
           input.addEventListener('input', () => (show.textContent = words(x, Number(input.value))));
@@ -309,16 +330,16 @@ export class SelectedPanel {
               show.textContent = words(x, params[x.key]);
             }
           });
-          row(rowName(x.label, input.dataset.tip ?? ''), input, show);
+          row(rowName(x.label, input.dataset.tip ?? ''), slider, show);
         }
         row(tip(el('span', 'lab-note', ruleLabel(family.id, params)), 'What this rule makes with these numbers. Show hidden truth (View) shows what perfect instruments read from it.'));
       }
 
       // ---- its size: weight = mass scale × size³ × the energy of its motion, so a factor on weight
       // is a cube root on size (its apparent size follows, as the game keeps the two together)
-      section('shape', 'Size and motion', 'Its size and its motion’s rates, which its weight follows (weight = mass scale × size³ × the energy of its motion)');
-      row(el('span', 'lab-note', 'Changing these makes it another object: what was learned about it is cleared, and ships working it are released.'));
-      const sIn = tip(el('input'), 'Its hidden size, against its kind at catalogue size (weight ×0.1 to ×10, since weight goes as size³); its apparent size follows. Applied when you let go.');
+      section('shape', 'Size', 'Its size, which its weight follows (weight = mass scale × size³ × the energy of its motion; its rates are in Rule)');
+      row(el('span', 'lab-note', 'Changing it makes it another object: what was learned about it is cleared, and ships working it are released.'));
+      const sIn = tip(el('input'), 'Its hidden size, against its standard size (weight ×0.1 to ×10, since weight goes as size³); its apparent size follows. Applied when you let go.');
       sIn.type = 'range';
       Object.assign(sIn, { min: '-1', max: '1', step: '0.01', value: '0' });
       const sShow = tip(el('span', 'v lab-sel-size'), sIn.dataset.tip ?? '');
@@ -326,56 +347,9 @@ export class SelectedPanel {
       sizeIn = sIn;
       sizeShow = sShow;
 
-      // ---- its motion's rates: radians a second (with one turn's time beside) or plain numbers, the
-      // catalogue's natural range shaded under each; applied when you let go, each one an Undo step
-      const num = (v: number) => (Math.abs(v) < 10 ? v.toFixed(3) : v.toFixed(2));
-      const rateRows = (b.generator && b.params ? rateSpecs(b.generator, b.params) : []).map((r) => {
-        const what = `${r.what}. Shaded: the catalogue’s natural range (${num(r.natural[0])} to ${num(r.natural[1])}). Applied when you let go.`;
-        const input = tip(el('input'), what);
-        input.type = 'range';
-        Object.assign(input, { min: String(r.min), max: String(r.max), step: String((r.max - r.min) / 500) });
-        const track = el('span', 'lab-rate');
-        const band = el('span', 'lab-rate-band');
-        const pc = (x: number) => (100 * (x - r.min)) / (r.max - r.min);
-        band.style.left = `${pc(r.natural[0])}%`;
-        band.style.width = `${Math.max(0.6, pc(r.natural[1]) - pc(r.natural[0]))}%`;
-        track.append(input, band);
-        row(rowName(r.label, what), track);
-        const show = tip(el('div', 'lab-rate-v'), what);
-        into.append(show);
-        const words = (v: number) => (r.unit ? `${num(v)} rad/s · one turn every ${turnTime(v)}` : num(v));
-        let dragging = false;
-        input.addEventListener('input', () => {
-          dragging = true;
-          show.textContent = words(Number(input.value));
-        });
-        input.addEventListener('change', () => {
-          dragging = false;
-          const v = Math.min(r.max, Math.max(r.min, Number(Number(input.value).toPrecision(4))));
-          edit({ kind: 'motion', id: b.id, rates: { [r.key]: v } });
-        });
-        return (a: LabBody) => {
-          const v = a.params?.[r.key];
-          if (dragging || v === undefined) return;
-          input.value = String(v);
-          show.textContent = words(v);
-        };
-      });
-      const kindNote =
-        b.generator === 'lorenz96'
-          ? 'Its dimension (N = 5 or 6) is another catalogue object, not a rate: use Kind.'
-          : b.generator === 'torusFlow' && b.params?.faint
-            ? 'Below the shaded band, a deep scan may stop hearing the sixth direction.'
-            : b.generator === 'periodicOrbit'
-              ? 'A turn longer than 50 s outlasts the 50 s watch: the loop may pass for a torus.'
-              : b.params?.omega1 !== undefined
-                ? 'Both spin rates doubled, it weighs four times as much: weight follows the energy of its motion.'
-                : '';
-      if (kindNote && rateRows.length) row(el('span', 'lab-note', kindNote));
-      const refreshRates = (a: LabBody) => rateRows.forEach((f) => f(a));
       const sizeLine = (a: LabBody, factor: number) => {
         const size = (a.size ?? a.radius) * Math.cbrt(factor / (factorOf(a) ?? factor));
-        return `${fmt(size, 1)} (×${fmt(Math.cbrt(factor), 2)} catalogue) · weighs ${fmt((a.mass * factor) / (factorOf(a) ?? factor))}`;
+        return `${fmt(size, 1)} (×${fmt(Math.cbrt(factor), 2)} standard) · weighs ${fmt((a.mass * factor) / (factorOf(a) ?? factor))}`;
       };
       sIn.addEventListener('input', () => {
         const a = this.now(b.id);
@@ -421,12 +395,11 @@ export class SelectedPanel {
         showVel?.(a.vel);
         showAbout(s, a);
         refreshSize(a);
-        refreshRates(a);
         showClock?.(a);
         footer(a);
       };
     } else {
-      row(el('span', 'lab-note', 'Kind, velocity, Push, Stop, Orbit, size, rates and the clock are for anomalies: a ship with no orders uses its engines to hold still.'));
+      row(el('span', 'lab-note', 'Kind, rule, velocity, Push, Stop, Orbit, size and the clock are for anomalies: a ship with no orders uses its engines to hold still.'));
       into = body;
       this.refresh = (s, a, sphere) => {
         readout.textContent = describe(s, a, sphere);

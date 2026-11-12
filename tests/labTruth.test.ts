@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildPlateSvg } from '../src/client/plates/plate';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { settingOf, type RecipeEntry } from '../src/sim/recipe';
 import type { LabOp, Scenario } from '../src/shared/lab';
 import type { ServerMessage } from '../src/shared/protocol';
 import { revealFor } from '../src/sim/anomalies/create';
@@ -16,21 +17,21 @@ import { buildSnapshot } from '../src/sim/visibility';
 import { scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
-const alone = (e: (typeof CATALOG_P2)[number], i: number): Scenario => ({
+const alone = (e: RecipeEntry, i: number): Scenario => ({
   name: `truth-${i}`, laws: { G: 1, massScale: 0.15, c: null },
-  anomalies: [{ id: 'an-x', generator: e.generator, params: { ...e.params }, radius: e.radius, pos: [0, 0, 0] }],
+  anomalies: [{ id: 'an-x', ...settingOf(e), pos: [0, 0, 0] }],
   units: [],
 });
 
 describe('lab truth', () => {
-  for (const [i, e] of CATALOG_P2.entries()) {
-    it(`perfect readings confirm ${e.generator} ${JSON.stringify(e.params)} under its real label`, () => {
+  for (const [i, e] of SECTOR_01_RECIPE.entries()) {
+    it(`perfect readings confirm the ${e.label} under its rule's label`, () => {
       const w = new World(scenarioSector(alone(e, i)));
       w.step();
       const t = labTruth(w, 'an-x')!;
       expect(t.shortfall, t.shortfall.join(' · ')).toEqual([]);
       expect(t.discovery?.tier).toBe('confirmed');
-      const def: AnomalyDef = { id: 'an-x', generator: e.generator as AnomalyDef['generator'], params: e.params, pos: [0, 0, 0], radius: e.radius };
+      const def: AnomalyDef = { id: 'an-x', ...settingOf(e), pos: [0, 0, 0] };
       expect(t.discovery?.reveal?.label).toBe(revealFor(def).label);
       expect(t.label).toBe(revealFor(def).label);
       expect(t.observations).toHaveLength(3);

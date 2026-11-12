@@ -137,10 +137,8 @@ export type LabEdit =
   | { kind: 'clock'; id: string; seconds: number | null }
   /** A sighting's hidden size and apparent radius (what it weighs follows). */
   | { kind: 'resize'; id: string; size: number; radius: number }
-  /** New rates for a sighting's own motion (only those that change; within the lab's reach, src/sim/labRates.ts). */
+  /** New values for a body's rate numbers (src/sim/ruleFamilies.ts, rate: true): it keeps its place in its motion. */
   | { kind: 'motion'; id: string; rates: Record<string, number> }
-  /** Turn a sighting into catalogue object `entry` (its index in the catalogue), keeping its place, velocity, name and size. */
-  | { kind: 'kind'; id: string; entry: number }
   /**
    * Make a sighting a body of a rule family with these numbers (src/sim/ruleFamilies.ts), keeping its
    * place, velocity, name and size: it is another object, so what was learned about it is cleared.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
 import { START_FLEET } from '../src/content/sector01';
 import { RATE_FLOOR, clockRate, type SectorLife } from '../src/sim/lifecycle';
 import { add3, dist3 } from '../src/sim/math/vec';
@@ -7,7 +7,7 @@ import { buildSnapshot } from '../src/sim/visibility';
 import { World, type AnomalyRuntime, type SectorDef } from '../src/sim/world';
 
 // The live sector's rules at test speed: half-minute lives, a new sighting every ten seconds.
-const life: SectorLife = { catalog: CATALOG_P2, lifetime: 30, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 10, arrival: [2, 4], clearOfShips: 500, separation: 300 };
+const life: SectorLife = { recipe: SECTOR_01_RECIPE, lifetime: 30, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 10, arrival: [2, 4], clearOfShips: 500, separation: 300 };
 const sector = (seed = 'life-test'): SectorDef => ({ id: 'life-test', name: 'Life test', seed, radius: 1400, units: START_FLEET, anomalies: [], landmarks: [], life });
 const alive = (w: World) => w.anomalies.filter((a) => !a.faded).length;
 const run = (w: World, ticks: number) => {
@@ -33,8 +33,8 @@ describe('sightings that come and go', () => {
     expect(most).toBeLessThanOrEqual(5);
     expect(w.anomalies.length).toBeGreaterThan(12); // they kept coming
     // Every object in the catalogue appears once before any repeats.
-    const opening = w.anomalies.slice(0, CATALOG_P2.length).map((a) => a.def.identity);
-    expect(new Set(opening).size).toBe(CATALOG_P2.length);
+    const opening = w.anomalies.slice(0, SECTOR_01_RECIPE.length).map((a) => a.def.identity);
+    expect(new Set(opening).size).toBe(SECTOR_01_RECIPE.length);
     // The ships never moved, so every sighting appeared clear of them.
     for (const a of w.anomalies) for (const u of START_FLEET) expect(dist3(a.def.pos, u.pos)).toBeGreaterThanOrEqual(life.clearOfShips - 1e-6);
   });

@@ -6,7 +6,7 @@
 // and ships, so G stays 1 and the mass scale is swept.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
 import { LAWS_01, SECTOR_01 } from '../src/content/sector01';
 import { createModel } from '../src/sim/anomalies/create';
 import { objectTraits } from '../src/sim/lifecycle';
@@ -45,16 +45,16 @@ function quantile(xs: number[], q: number): number {
 function objects(): { generator: string; size: number; energy: number }[] {
   const out: { generator: string; size: number; energy: number }[] = [];
   for (let s = 0; s < 20; s++)
-    CATALOG_P2.forEach((e, i) => {
+    SECTOR_01_RECIPE.forEach((e, i) => {
       const t = objectTraits(`stations-${s}`, i, e);
-      const m = createModel({ id: 'x', generator: e.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
+      const m = createModel({ id: 'x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
       let sum = 0;
-      const n = e.generator === 'lorenz96' ? 60 : 1;
+      const n = e.family === 'ringFlow' ? 60 : 1;
       for (let k = 0; k < n; k++) {
         if (n > 1) for (let j = 0; j < 5; j++) m.advance(0.1);
         sum += m.energy();
       }
-      out.push({ generator: e.generator, size: t.size, energy: sum / n });
+      out.push({ generator: e.label, size: t.size, energy: sum / n });
     });
   return out;
 }

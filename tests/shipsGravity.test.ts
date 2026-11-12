@@ -55,7 +55,7 @@ describe('tides', () => {
 
 describe('work under gravity', () => {
   const heavy: Laws = { G: 1, massScale: 0.5, c: Infinity };
-  const def: AnomalyDef = { id: 'an-a', generator: 'lorenz96', params: { N: 5, F: 8, timeScale: 0.5 }, pos: [0, 0, 120], radius: 34 };
+  const def: AnomalyDef = { id: 'an-a', generator: 'ringFlow', params: { N: 5, F: 8 }, pos: [0, 0, 120], radius: 34 };
   const sector = (laws?: Laws): SectorDef => ({
     id: 'g', name: 'Gravity', seed: 'g', radius: 1400, anomalies: [def], landmarks: [],
     units: [{ id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 0, 0] }],

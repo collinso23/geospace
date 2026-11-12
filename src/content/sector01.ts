@@ -2,7 +2,8 @@ import type { UnitKind, Vec3 } from '../shared/protocol';
 import type { Laws } from '../sim/physics';
 import { generateSector } from '../sim/sectorGen';
 import type { SectorDef } from '../sim/world';
-import { CATALOG_P2 } from './catalog';
+import { CLASSIC, SECTOR_01_RECIPE } from './recipes';
+import { settingOf } from '../sim/recipe';
 
 // AUTHORITATIVE CONTENT — contains hidden anomaly specs. Import only from src/sim or
 // src/server, never from src/client (the client learns about anomalies through
@@ -35,7 +36,7 @@ export const SECTOR_01: SectorDef = generateSector({
   seed: 'geometrica-p2',
   radius: 1400,
   units: START_FLEET,
-  catalog: CATALOG_P2,
+  recipe: SECTOR_01_RECIPE,
   clearZone: 420,
   separation: 420,
   // Sightings come and go: about 8 minutes each unwatched, 3 to 5 alive, a new one about every
@@ -43,7 +44,7 @@ export const SECTOR_01: SectorDef = generateSector({
   // out of the sector before their clocks ran out). Tuning numbers, to be adjusted after playtesting.
   laws: LAWS_01,
   life: {
-    catalog: CATALOG_P2,
+    recipe: SECTOR_01_RECIPE,
     lifetime: 480,
     startAlive: 3,
     minAlive: 3,
@@ -55,6 +56,12 @@ export const SECTOR_01: SectorDef = generateSector({
   },
 });
 
+/** A recipe entry's own object, placed by hand: its family and numbers (the middle of its ranges). */
+const placed = (e: (typeof CLASSIC)[keyof typeof CLASSIC], numbers: Record<string, number> = {}) => {
+  const s = settingOf(e);
+  return { generator: s.generator, params: { ...s.params, ...numbers } };
+};
+
 /** Hand-placed layout used by tests and scripted sessions — never changes with the generator. */
 export const FIXTURE_01: SectorDef = {
   id: 'fixture-01',
@@ -63,8 +70,8 @@ export const FIXTURE_01: SectorDef = {
   radius: 1400,
   units: START_FLEET,
   anomalies: [
-    { id: 'an-a', generator: 'polytope24', params: { omega1: 0.31, omega2: 0.17 }, pos: [430, 35, -270], radius: 26 },
-    { id: 'an-b', generator: 'lorenz96', params: { N: 5, F: 8, timeScale: 0.5 }, pos: [-390, -45, 440], radius: 34 },
+    { id: 'an-a', ...placed(CLASSIC.cell24, { omega1: 0.31, omega2: 0.17 }), pos: [430, 35, -270], radius: 26 },
+    { id: 'an-b', ...placed(CLASSIC.ring5, { F: 8 }), pos: [-390, -45, 440], radius: 34 },
   ],
   landmarks: [],
 };
@@ -77,9 +84,9 @@ export const FIXTURE_02: SectorDef = {
   radius: 1400,
   units: START_FLEET,
   anomalies: [
-    { id: 'an-t', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [260, 60, 0], radius: 24 },
-    { id: 'an-o', generator: 'periodicOrbit', params: { omega: (2 * Math.PI) / 40 }, pos: [-260, -60, 0], radius: 30 },
-    { id: 'an-f', generator: 'torusFlow', params: { w1: 0.19, w2: 0.31, faint: 0.37 }, pos: [0, 120, 300], radius: 30 },
+    { id: 'an-t', ...placed(CLASSIC.tesseract, { omega1: 0.27, omega2: 0.19 }), pos: [260, 60, 0], radius: 24 },
+    { id: 'an-o', ...placed(CLASSIC.loop, { period: 40 }), pos: [-260, -60, 0], radius: 30 },
+    { id: 'an-f', ...placed(CLASSIC.torusFaint, { faint: 0.37 }), pos: [0, 120, 300], radius: 30 },
   ],
   landmarks: [],
 };
@@ -92,9 +99,9 @@ export const FIXTURE_03: SectorDef = {
   radius: 1400,
   units: START_FLEET,
   anomalies: [
-    { id: 'an-x', identity: 'tesseract-1', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [260, 60, 0], radius: 24 },
-    { id: 'an-y', identity: 'tesseract-1', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [-260, -60, 0], radius: 26, phase: 37 },
-    { id: 'an-z', identity: 'sixteen-1', generator: 'polytope16cell', params: { omega1: 0.23, omega2: 0.29 }, pos: [0, 120, 300], radius: 22 },
+    { id: 'an-x', identity: 'tesseract-1', ...placed(CLASSIC.tesseract, { omega1: 0.27, omega2: 0.19 }), pos: [260, 60, 0], radius: 24 },
+    { id: 'an-y', identity: 'tesseract-1', ...placed(CLASSIC.tesseract, { omega1: 0.27, omega2: 0.19 }), pos: [-260, -60, 0], radius: 26, phase: 37 },
+    { id: 'an-z', identity: 'sixteen-1', ...placed(CLASSIC.cell16, { omega1: 0.23, omega2: 0.29 }), pos: [0, 120, 300], radius: 22 },
   ],
   landmarks: [],
 };

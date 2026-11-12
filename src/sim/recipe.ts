@@ -1,0 +1,79 @@
+import type { GeneratorId } from './anomalies/spec';
+import { familyOf, numbersInUse, type FamilyId } from './ruleFamilies';
+import type { Rng } from './rng';
+
+// A sector's recipe: the kinds of object it draws, each a rule family with, for each of its numbers,
+// a value or a range on that number's grid. Every sighting of one object shares its numbers, and "the
+// same object" is the same family with the same numbers.
+
+/** One kind of object a sector draws. */
+export interface RecipeEntry {
+  /** What it is, in plain words (the lab's menus). */
+  label: string;
+  family: FamilyId;
+  /** How often it is drawn against the others, once each has appeared. */
+  weight: number;
+  /** How big it appears at its standard size. */
+  radius: number;
+  /** A fixed value, or a range drawn on the number's grid (its step), for each number in use. */
+  numbers: Record<string, number | readonly [number, number]>;
+  /** Hard to read even at its best view: the check at spawn lets it be. */
+  hard?: boolean;
+}
+
+export type Recipe = readonly RecipeEntry[];
+
+/** How many decimals a step needs: 0.005 → 3, 0.5 → 1, 1 → 0. */
+const decimals = (step: number) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+
+/** A value on a number's grid. */
+export const onGrid = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(decimals(step)));
+
+/** A number's grid step in its family. */
+function stepOf(family: FamilyId, key: string): number {
+  return familyOf(family)?.numbers.find((x) => x.key === key)?.step ?? 0.001;
+}
+
+/** The entry's own object as placed by hand: each range at its middle, on its grid. */
+export function baseNumbers(e: RecipeEntry): Record<string, number> {
+  return Object.fromEntries(Object.entries(e.numbers).map(([k, v]) => [k, typeof v === 'number' ? v : onGrid((v[0] + v[1]) / 2, stepOf(e.family, k))]));
+}
+
+/** One object's numbers: each range drawn on its grid, in the entry's own order. */
+export function drawNumbers(e: RecipeEntry, rng: Rng): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(e.numbers)) {
+    if (typeof v === 'number') {
+      out[k] = v;
+      continue;
+    }
+    const step = stepOf(e.family, k);
+    const count = Math.round((v[1] - v[0]) / step) + 1;
+    out[k] = onGrid(v[0] + step * Math.floor(rng.next() * count), step);
+  }
+  return out;
+}
+
+/** An entry as a body to place: its family, its middle numbers and its standard size. */
+export const settingOf = (e: RecipeEntry): { generator: GeneratorId; params: Record<string, number>; radius: number } => ({
+  generator: e.family,
+  params: baseNumbers(e),
+  radius: e.radius,
+});
+
+/** Who an object is (hidden): its family and the numbers it uses. Two sightings with the same are one object. */
+export function identityOf(generator: string, params: Record<string, number>): string {
+  const f = familyOf(generator);
+  const keys = (f ? numbersInUse(f, params).map((x) => x.key) : Object.keys(params)).sort();
+  return `${generator}:${keys.map((k) => `${k}=${params[k]}`).join(',')}`;
+}
+
+/** The recipe entry a body is one of (its family, its fixed numbers, its numbers within the ranges), or null. */
+export function recipeEntryFor(recipe: Recipe, generator: string, params: Record<string, number>): { entry: RecipeEntry; index: number } | null {
+  const index = recipe.findIndex(
+    (e) =>
+      e.family === generator &&
+      Object.entries(e.numbers).every(([k, v]) => (typeof v === 'number' ? params[k] === v : params[k] >= v[0] - 1e-9 && params[k] <= v[1] + 1e-9)),
+  );
+  return index < 0 ? null : { entry: recipe[index], index };
+}

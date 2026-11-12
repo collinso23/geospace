@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CATALOG_P2 } from '../../content/catalog';
+import { SECTOR_01_RECIPE } from '../../content/recipes';
+import { baseNumbers } from '../../sim/recipe';
 import { type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
@@ -11,7 +12,6 @@ import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
-import { kindLabel } from '../../sim/labRates';
 import { RULE_FAMILIES, familyOf, ruleDefaults } from '../../sim/ruleFamilies';
 import { scatter } from './scatter';
 import { SelectedPanel } from './selected';
@@ -141,13 +141,13 @@ export function startLab(deps: LabDeps): void {
   into.append(relNote);
 
   const addSec = section('add', 'Add', 'Put new bodies into the world: by hand, at random, or as the game spawns them');
-  const addPick = tip(el('select'), 'Any catalogue object, any rule family (a rule whose numbers decide the shape), or any ship');
-  for (const [i, e] of CATALOG_P2.entries()) addPick.append(new Option(kindLabel(e), 'a' + i));
+  const addPick = tip(el('select'), 'Any object the sector draws (at the middle of its ranges), any rule family (a rule whose numbers decide the shape), or any ship');
+  for (const [i, e] of SECTOR_01_RECIPE.entries()) addPick.append(new Option(`${e.label} · sector`, 'a' + i));
   for (const fam of RULE_FAMILIES) addPick.append(new Option(`rule: ${fam.label}`, 'f' + fam.id));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
-  const scatterSec = section('scatter', 'Scatter', 'Random catalogue objects of varied weights through the whole sector', true, addSec.body);
+  const scatterSec = section('scatter', 'Scatter', 'Random objects from the sector’s recipe, of varied weights, through the whole sector', true, addSec.body);
   const num = (value: string, min: string, max: string, step: string, what: string) => {
     const input = tip(el('input'), what);
     input.type = 'number';
@@ -155,15 +155,15 @@ export function startLab(deps: LabDeps): void {
     return input;
   };
   const scN = num('12', '1', '60', '1', 'How many objects to scatter');
-  const scLo = num('0.5', '0.01', '100', '0.1', 'The lightest, against its kind at catalogue size');
-  const scHi = num('4', '0.01', '100', '0.1', 'The heaviest, against its kind at catalogue size');
-  row(rowName('How many', 'How many random catalogue objects, and how heavy against their kind at catalogue size'), scN, beside('weighing ×', scLo), scLo, beside('to ×', scHi), scHi);
+  const scLo = num('0.5', '0.01', '100', '0.1', 'The lightest, against its standard size');
+  const scHi = num('4', '0.01', '100', '0.1', 'The heaviest, against its standard size');
+  row(rowName('How many', 'How many random objects from the sector’s recipe, and how heavy against their standard size'), scN, beside('weighing ×', scLo), scLo, beside('to ×', scHi), scHi);
   const scSeed = tip(el('input'), 'The seed: the same seed always gives the same scatter');
   scSeed.type = 'text';
   scSeed.value = 'scatter-1';
   const scDrift = tip(el('input'), 'Ticked: each drifts slowly (0.5–1 u/s, as sightings arrive in the game); else at rest');
   scDrift.type = 'checkbox';
-  const scatterBtn = button('Scatter', 'Add random catalogue objects of varied weights through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
+  const scatterBtn = button('Scatter', 'Add random objects from the sector’s recipe, of varied weights, through the whole sector, clear of everything (Clear first to start empty; Undo takes them back)');
   row(rowName('seed', scSeed.dataset.tip ?? ''), scSeed, boxed(scDrift, 'drifting'), scatterBtn);
   const scatterSummary = () => scatterSec.setSummary(`${scN.value} · ×${scLo.value} to ×${scHi.value} · ${scSeed.value}${scDrift.checked ? ' · drifting' : ''}`);
   for (const i of [scN, scLo, scHi, scSeed, scDrift]) i.addEventListener('input', scatterSummary);
@@ -380,11 +380,11 @@ export function startLab(deps: LabDeps): void {
   addBtn.onclick = () => {
     const t = view.rig.target;
     const v = addPick.value;
-    const entry = v.startsWith('a') ? CATALOG_P2[Number(v.slice(1))] : null;
+    const entry = v.startsWith('a') ? SECTOR_01_RECIPE[Number(v.slice(1))] : null;
     const family = v.startsWith('f') ? familyOf(v.slice(1)) : null;
     controls.aimPoint({
       from: [t.x, t.y, t.z],
-      label: `Place ${entry ? kindLabel(entry) : family ? family.label : v.slice(1).replace(/_/g, ' ')}`,
+      label: `Place ${entry ? entry.label : family ? family.label : v.slice(1).replace(/_/g, ' ')}`,
       onPick: (pos) => {
         if (family) {
           const id = freshId('an-l');
@@ -395,7 +395,7 @@ export function startLab(deps: LabDeps): void {
         }
         if (entry) {
           const id = freshId('an-l');
-          edit({ kind: 'add', sightings: [{ id, generator: entry.generator, params: { ...entry.params }, radius: entry.radius, pos }] });
+          edit({ kind: 'add', sightings: [{ id, generator: entry.family, params: baseNumbers(entry), radius: entry.radius, pos }] });
           controls.select([]);
           controls.selectAnomaly(id);
           return;

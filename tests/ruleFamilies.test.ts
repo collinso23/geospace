@@ -10,7 +10,8 @@ import { mirrorNormals, wythoff } from '../src/sim/anomalies/mirrors';
 import { RegularPolytope } from '../src/sim/anomalies/polytope24';
 import type { CoupledRhythms } from '../src/sim/anomalies/rhythms';
 import type { SettlingPoints } from '../src/sim/anomalies/settle';
-import type { AnomalyDef } from '../src/sim/anomalies/spec';
+import { PeriodicOrbit, TorusFlow } from '../src/sim/anomalies/flows';
+import type { AnomalyDef, AnomalyModel } from '../src/sim/anomalies/spec';
 import { labTruth } from '../src/sim/labTruth';
 import { runLabOp } from '../src/sim/labView';
 import { ruleDefaults, ruleLabel, ruleProblem } from '../src/sim/ruleFamilies';
@@ -245,21 +246,21 @@ describe('rule families: settling points (the Thomson problem)', () => {
 });
 
 describe('rule families: winding paths (steady phases on a torus or a knotted loop)', () => {
-  const same = (a: AnomalyDef, b: AnomalyDef) => {
-    const x = createModel(a), y = createModel(b);
+  const same = (a: AnomalyDef, y: AnomalyModel) => {
+    const x = createModel(a);
     expect(x.n).toBe(y.n);
     expect(x.energy()).toBeCloseTo(y.energy(), 12);
     expect(x.observable()).toEqual(y.observable());
   };
 
   it('two phases are today’s torus, with or without its faint direction, exactly', () => {
-    same(def('phaseFlow', { paths: 2, w1: 0.21, w2: 0.34, faint: 0 }), def('torusFlow', { w1: 0.21, w2: 0.34 }));
-    same(def('phaseFlow', { paths: 2, w1: 0.19, w2: 0.31, faint: 0.37 }), def('torusFlow', { w1: 0.19, w2: 0.31, faint: 0.37 }));
+    same(def('phaseFlow', { paths: 2, w1: 0.21, w2: 0.34, faint: 0 }), new TorusFlow(0.21, 0.34));
+    same(def('phaseFlow', { paths: 2, w1: 0.19, w2: 0.31, faint: 0.37 }), new TorusFlow(0.19, 0.31, 0.37));
     expect(createModel(def('phaseFlow', { paths: 2, w1: 0.19, w2: 0.31, faint: 0.37 })).n).toBe(6);
   });
 
   it('one phase is today’s loop, its period in seconds', () => {
-    same(def('phaseFlow', { paths: 1, period: 40 }), def('periodicOrbit', { omega: (2 * Math.PI) / 40 }));
+    same(def('phaseFlow', { paths: 1, period: 40 }), new PeriodicOrbit((2 * Math.PI) / 40));
   });
 
   it('only the numbers in use count, and its label says what it is', () => {
@@ -320,12 +321,12 @@ describe('rule families in the lab: the rule edit', () => {
     expect(refusals(l.sent).join(' ')).toMatch(/drive F reaches 0 to 16/);
   });
 
-  it('a catalogue sighting can become a family’s body, and a family’s body a catalogue object', () => {
+  it('a body of one family can become another family’s, and back', () => {
     const l = lab();
     l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-ring', generator: 'coupledRhythms', params: ruleDefaults('coupledRhythms') } });
     expect(l.world.anomaly('an-ring')!.def.generator).toBe('coupledRhythms');
-    l.op({ type: 'edit', edit: { kind: 'kind', id: 'an-ring', entry: 0 } });
-    expect(l.world.anomaly('an-ring')!.def.generator).toBe('polytope24');
+    l.op({ type: 'edit', edit: { kind: 'rule', id: 'an-ring', generator: 'phaseFlow', params: ruleDefaults('phaseFlow') } });
+    expect(l.world.anomaly('an-ring')!.def.generator).toBe('phaseFlow');
     expect(refusals(l.sent)).toEqual([]);
   });
 });

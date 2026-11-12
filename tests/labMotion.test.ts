@@ -1,24 +1,28 @@
-// The force lab's motion rates: a sighting carries on from where it is in its motion, its weight
-// follows its new motion energy, a world picked up again replays every change exactly, and every
-// rate at either end of its slider runs clean.
+// The force lab's motion rates: a body carries on from where it is in its motion when a rate number
+// changes, its weight follows its new motion energy, a world picked up again replays every change
+// exactly, and every rate at either end of its reach runs clean. And changing what it is (a rule
+// edit) keeps its place, speed, name and size.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { CLASSIC, SECTOR_01_RECIPE } from '../src/content/recipes';
 import type { LabEdit, LabOp, Scenario } from '../src/shared/lab';
 import type { ServerMessage } from '../src/shared/protocol';
 import { createModel } from '../src/sim/anomalies/create';
-import { FAINT_REACH, catalogEntryFor, kindLabel, rateProblem, rateSpecs, turnTime } from '../src/sim/labRates';
+import { rateProblem, turnTime } from '../src/sim/labRates';
 import { labTruth } from '../src/sim/labTruth';
 import { anomalyMass } from '../src/sim/physics';
 import { runLabOp } from '../src/sim/labView';
+import { baseNumbers, settingOf } from '../src/sim/recipe';
+import { familyOf, numbersInUse } from '../src/sim/ruleFamilies';
 import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
 const file = (name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../lab/scenarios/${name}.json`), 'utf8')) as Scenario;
 const sandbox = file('sandbox');
-const pick = (g: string, faint = false) => sandbox.anomalies.find((x) => x.generator === g && !!x.params.faint === faint)!;
+/** A sandbox body by its id: an-3 is the 16-cell, an-5 Lorenz-96 with 5 cells, an-8 the faint torus. */
+const pick = (id: string) => sandbox.anomalies.find((x) => x.id === id)!;
 
 /** A lab world behind the lab's own message path, as the dev server runs it. */
 function lab(s: Scenario) {
@@ -42,9 +46,9 @@ function lab(s: Scenario) {
 const three: Scenario = {
   ...sandbox,
   anomalies: [
-    { ...pick('polytope16cell'), id: 'an-p', pos: [0, 0, 0] },
-    { ...pick('lorenz96'), id: 'an-l', pos: [500, 0, 0] },
-    { ...pick('torusFlow', true), id: 'an-t', pos: [0, 0, 500] },
+    { ...pick('an-3'), id: 'an-p', pos: [0, 0, 0] },
+    { ...pick('an-5'), id: 'an-l', pos: [500, 0, 0] },
+    { ...pick('an-8'), id: 'an-t', pos: [0, 0, 500] },
   ],
   units: [],
 };
@@ -88,7 +92,7 @@ describe('motion rates', () => {
     const edit = (id: string, rates: Record<string, number>) => runLabOp({ type: 'edit', edit: { kind: 'motion', id, rates } }, { world: () => a, setWorld: () => {}, send: () => {}, restart: () => {}, snapshot: () => {} });
     for (let t = 0; t < 50; t++) a.step();
     edit('an-l', { F: 10 });
-    edit('an-t', { w1: 0.3, faint: 0.2 });
+    edit('an-t', { w1: 0.3 });
     for (let t = 0; t < 50; t++) a.step();
     edit('an-p', { omega2: 0.5 });
     edit('an-l', { F: 6 });
@@ -106,54 +110,54 @@ describe('motion rates', () => {
     expect(state(b)).toEqual(state(a));
   });
 
-  it('every catalogue kind runs ten minutes clean at either end of every slider', () => {
-    for (const entry of CATALOG_P2) {
-      for (const s of rateSpecs(entry.generator, entry.params)) {
-        for (const v of [s.min, s.max]) {
-          const model = createModel({ id: 'x', generator: entry.generator, params: { ...entry.params, [s.key]: v }, pos: [0, 0, 0], radius: entry.radius });
+  it('every object the sector draws runs ten minutes clean at either end of each rate’s reach', () => {
+    for (const entry of SECTOR_01_RECIPE) {
+      const family = familyOf(entry.family)!;
+      const base = baseNumbers(entry);
+      for (const x of numbersInUse(family, base).filter((n) => n.rate)) {
+        for (const v of [x.min, x.max]) {
+          const model = createModel({ id: 'x', ...settingOf(entry), params: { ...base, [x.key]: v }, pos: [0, 0, 0] });
           for (let i = 0; i < 6000; i++) model.advance(0.1);
-          const where = `${entry.generator} ${s.key}=${v}`;
+          const where = `${entry.label} ${x.key}=${v}`;
           expect(model.state().every(Number.isFinite), where).toBe(true);
-          expect(Number.isFinite(model.energy()) && model.energy() > 0, where).toBe(true);
-          // A turn rate never sweeps more than half a radian in one 0.1 s tick, so every tick's view is fair.
-          if (s.unit === 'rad/s') expect(v * 0.1, where).toBeLessThan(0.5);
+          expect(Number.isFinite(model.energy()) && model.energy() >= 0, where).toBe(true);
+          // A turn never sweeps more than half a radian in one 0.1 s tick, so every tick's view is fair.
+          const turn = x.key === 'period' ? (2 * Math.PI) / v : /^(omega|w)/.test(x.key) ? v : 0;
+          expect(turn * 0.1, where).toBeLessThan(0.5);
         }
       }
     }
   });
 
-  it('the reach: the faint direction never reaches 0, rates out of reach or unknown are refused', () => {
-    const faint = rateSpecs('torusFlow', { w1: 0.19, w2: 0.31, faint: 0.37 }).find((s) => s.key === 'faint')!;
-    expect(faint.min).toBe(FAINT_REACH[0]);
-    expect(faint.min).toBeGreaterThan(0);
-    expect(faint.natural[0]).toBeCloseTo(0.37, 9);
-    expect(rateSpecs('lorenz96', { N: 5, F: 8, timeScale: 0.5 }).map((s) => s.key)).toEqual(['F']);
-    expect(catalogEntryFor('lorenz96', { N: 6 })!.entry.params.N).toBe(6);
-    expect(rateProblem('polytope16cell', { omega1: 0.23, omega2: 0.29 }, { omega1: 10 })).toMatch(/reaches/);
-    expect(rateProblem('lorenz96', { N: 5, F: 8 }, { N: 6 })).toMatch(/not one of/);
-    expect(rateProblem('polytope16cell', { omega1: 0.23, omega2: 0.29 }, { omega1: 0.5 })).toBeNull();
+  it('only rate numbers keep a body’s place, within their reach', () => {
+    const p16 = baseNumbers(CLASSIC.cell16);
+    expect(rateProblem('mirrorShape', p16, { omega1: 10 })).toMatch(/reaches/);
+    expect(rateProblem('ringFlow', { N: 5, F: 8 }, { N: 6 })).toMatch(/not one of its motion's rates/);
+    expect(rateProblem('mirrorShape', p16, { omega1: 0.5 })).toBeNull();
+    expect(rateProblem('mirrorShape', p16, {})).toBe('no rates given');
     expect(turnTime(0.23)).toBe('27.3 s');
+    // The faint direction changes its dimension (5 or 6): not a rate.
     const l = lab(three);
     l.op({ type: 'edit', edit: { kind: 'motion', id: 'an-t', rates: { faint: 0 } } });
-    expect(l.sent.some((m) => m.kind === 'commandResult' && !m.ok && /reaches/.test(m.error ?? ''))).toBe(true);
+    expect(l.sent.some((m) => m.kind === 'commandResult' && !m.ok && /not one of its motion's rates/.test(m.error ?? ''))).toBe(true);
     expect(l.world.anomaly('an-t')!.model.n).toBe(6);
   });
 });
 
-describe('change kind', () => {
-  const index = (label: string) => CATALOG_P2.findIndex((e) => kindLabel(e) === label);
+describe('changing what it is', () => {
+  const become = (id: string, e: (typeof CLASSIC)[keyof typeof CLASSIC]): LabEdit => ({ kind: 'rule', id, generator: e.family, params: baseNumbers(e) });
 
-  it('a 6-torus turned into a 16-cell keeps its place, speed, name and size; it weighs what a 16-cell that size weighs, in four dimensions', () => {
+  it('a 6-torus made a 16-cell keeps its place, speed, name and size; it weighs what a 16-cell that size weighs, in four dimensions', () => {
     const l = lab(three);
     l.op({ type: 'edit', edit: { kind: 'velocity', id: 'an-t', vel: [0.5, 0, 0] } });
     l.run(40);
     const before = l.world.anomaly('an-t')!;
     const kept = { pos: [...before.pos], vel: [...before.vel], name: before.designation, size: before.def.size ?? before.def.radius, radius: before.def.radius };
-    l.op({ type: 'edit', edit: { kind: 'kind', id: 'an-t', entry: index('16-cell') } });
+    l.op({ type: 'edit', edit: become('an-t', CLASSIC.cell16) });
     const an = l.world.anomaly('an-t')!;
-    expect(an.def.generator).toBe('polytope16cell');
+    expect(an.def.generator).toBe('mirrorShape');
     expect({ pos: an.pos, vel: an.vel, name: an.designation, size: an.def.size ?? an.def.radius, radius: an.def.radius }).toEqual(kept);
-    const fresh = createModel({ id: 'x', generator: 'polytope16cell', params: { ...CATALOG_P2[index('16-cell')].params }, pos: [0, 0, 0], radius: 22 });
+    const fresh = createModel({ id: 'x', ...settingOf(CLASSIC.cell16), pos: [0, 0, 0] });
     expect(an.mass).toBeCloseTo(anomalyMass(fresh.energy(), kept.size, l.world.laws), 9);
     expect(an.model.n).toBe(4);
     expect(an.frame).toHaveLength(4);
@@ -162,12 +166,13 @@ describe('change kind', () => {
     expect(labTruth(l.world, 'an-t')).toMatchObject({ dimension: 4 });
   });
 
-  it('a world with a changed kind, picked up again, matches the original; a 16-cell turned into Lorenz-96 (N = 6) runs clean', () => {
+  it('a world with a changed body, picked up again, matches the original; a 16-cell made a ring of 6 runs clean', () => {
     const a = new World(scenarioSector(three));
     a.step();
-    const op = (edit: LabEdit) => runLabOp({ type: 'edit', edit }, { world: () => a, setWorld: () => {}, send: () => {}, restart: () => {}, snapshot: () => {} });
+    const sent: ServerMessage[] = [];
+    const op = (edit: LabEdit) => runLabOp({ type: 'edit', edit }, { world: () => a, setWorld: () => {}, send: (m) => void sent.push(m), restart: () => {}, snapshot: () => {} });
     for (let t = 0; t < 30; t++) a.step();
-    op({ kind: 'kind', id: 'an-p', entry: index('Lorenz-96 (N = 6)') });
+    op(become('an-p', CLASSIC.ring6));
     for (let t = 0; t < 40; t++) a.step();
     op({ kind: 'motion', id: 'an-p', rates: { F: 9 } });
     for (let t = 0; t < 20; t++) a.step();
@@ -182,7 +187,8 @@ describe('change kind', () => {
     }
     expect(state(b)).toEqual(state(a));
     expect(a.anomaly('an-p')!.model.state().every(Number.isFinite)).toBe(true);
-    op({ kind: 'kind', id: 'an-p', entry: 99 });
-    expect(a.anomaly('an-p')!.def.generator).toBe('lorenz96');
+    op({ kind: 'rule', id: 'an-p', generator: 'ringFlow', params: { N: 99, F: 8 } });
+    expect(sent.some((m) => m.kind === 'commandResult' && !m.ok && /cells N reaches 4 to 8/.test(m.error ?? ''))).toBe(true);
+    expect(a.anomaly('an-p')!.def.params.N).toBe(6);
   });
 });

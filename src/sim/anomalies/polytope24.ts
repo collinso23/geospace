@@ -1,5 +1,5 @@
 import { normN } from '../math/vec';
-import type { AnomalyModel, GeneratorReveal, StructureShape } from './spec';
+import type { AnomalyModel, StructureShape } from './spec';
 
 export type PolytopeKind = '5-cell' | '16-cell' | 'tesseract' | '24-cell';
 
@@ -197,12 +197,3 @@ export class Polytope24 extends RegularPolytope {
   }
 }
 
-const REVEALS: Record<PolytopeKind, GeneratorReveal> = {
-  '5-cell': { label: '5-cell (pentachoron)', equation: 'the regular 4-simplex: five points, each joined to all the others; double rotation in the xy- and zw-planes' },
-  '16-cell': { label: '16-cell (hexadecachoron)', equation: 'vertices ±eᵢ: the 4D cross-polytope; double rotation in the xy- and zw-planes' },
-  tesseract: { label: 'tesseract (8-cell)', equation: 'vertices (±1, ±1, ±1, ±1): the 4D cube; double rotation in the xy- and zw-planes' },
-  '24-cell': { label: '24-cell (icositetrachoron)', equation: 'vertices: all permutations of (±1, ±1, 0, 0); double rotation in the xy- and zw-planes' },
-};
-
-export const polytopeReveal = (kind: PolytopeKind): GeneratorReveal => REVEALS[kind];
-export const POLYTOPE24_REVEAL = REVEALS['24-cell'];

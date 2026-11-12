@@ -2,7 +2,7 @@
   "name": "frame-slides",
   "note": "The Witness Frame (engines 6 units/s²) deep-scans a heavy chaotic flow whose pull at its station (about 6 to 8, rising and falling with the flow) beats them: it is pulled off station and the reading says so. Compare tender-holds.",
   "laws": { "G": 1, "massScale": 0.32, "c": null },
-  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0] }],
+  "anomalies": [{ "id": "an-a", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [0, 0, 0] }],
   "units": [{ "id": "wf-1", "kind": "witness_frame", "pos": [0, 0, 150] }],
   "commands": [{ "tick": 1, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an-a", "depth": "deep" } }],
   "ticks": 700,

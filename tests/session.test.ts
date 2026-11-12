@@ -11,7 +11,7 @@ import { World } from '../src/sim/world';
 
 const demo = JSON.parse(readFileSync('scripts/demo-session.json', 'utf8')) as SessionScript;
 const golden = JSON.parse(readFileSync('tests/golden.json', 'utf8')) as Golden;
-const HIDDEN = ['polytope24', 'tesseract', 'periodicOrbit', 'torusFlow', 'lorenz96', 'Lorenz', '24-cell', 'omega1', 'timeScale', '"generator"', '"params"', '"faint"'];
+const HIDDEN = ['mirrorShape', 'ringFlow', 'phaseFlow', 'Lorenz', '24-cell', 'omega1', '"mirrors"', '"period"', '"generator"', '"params"', '"faint"'];
 
 describe('demo session (rushed: quick scans, quick surveys)', () => {
   const run = runSession(demo, undefined, 10);
@@ -131,7 +131,7 @@ describe('look-alikes: rushed evidence can mislead, careful evidence confirms', 
     expect(final.tier).toBe('confirmed');
     expect(final.ruleId).toBe('periodic-orbit');
     expect(final.revisedFrom).toBe('a calm flow that never repeats');
-    expect(final.reveal?.generator).toBe('periodicOrbit');
+    expect(final.reveal?.generator).toBe('phaseFlow');
   });
 
   it('a quick scan misses the faint sixth direction; a deep scan confirms six', () => {

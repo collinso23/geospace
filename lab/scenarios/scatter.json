@@ -3,18 +3,18 @@
   "note": "Twelve random catalogue objects, from the lab's Scatter (seed scatter-1, weighing ×0.5 to ×4 their kind at catalogue size), placed through the whole ball of the sector at rest, under the sector's own laws. They slowly fall together, the heavy chaotic flows pulling hardest: best watched at 16× or 32× with the free-fall paths on.",
   "laws": { "G": 1, "massScale": 0.15, "c": null },
   "anomalies": [
-    { "id": "an-s1", "generator": "tesseract", "params": { "omega1": 0.29147, "omega2": 0.19248 }, "radius": 19.948, "size": 19.948, "pos": [-167.3, -52.5, -1161.4] },
-    { "id": "an-s2", "generator": "polytope24", "params": { "omega1": 0.33873, "omega2": 0.17284 }, "radius": 29.756, "size": 29.756, "pos": [6.5, -44.5, -1350.4] },
-    { "id": "an-s3", "generator": "lorenz96", "params": { "N": 5, "F": 8.08565, "timeScale": 0.5 }, "radius": 28.279, "size": 28.279, "pos": [385.3, 411.1, 1003.7] },
-    { "id": "an-s4", "generator": "lorenz96", "params": { "N": 6, "F": 7.86601, "timeScale": 0.5 }, "radius": 36.416, "size": 36.416, "pos": [-258.3, -916.5, -856.2] },
-    { "id": "an-s5", "generator": "torusFlow", "params": { "w1": 0.19, "w2": 0.31, "faint": 0.38611 }, "radius": 33.164, "size": 33.164, "pos": [242.4, 988.1, 486.8] },
-    { "id": "an-s6", "generator": "torusFlow", "params": { "w1": 0.19, "w2": 0.31, "faint": 0.38055 }, "radius": 24.479, "size": 24.479, "pos": [-845.7, -196.5, 1054.3] },
-    { "id": "an-s7", "generator": "lorenz96", "params": { "N": 5, "F": 8.22475, "timeScale": 0.5 }, "radius": 53.221, "size": 53.221, "pos": [359.9, -445.7, 1086.3] },
-    { "id": "an-s8", "generator": "polytope16cell", "params": { "omega1": 0.23421, "omega2": 0.26257 }, "radius": 20.52, "size": 20.52, "pos": [-1255.5, -121.1, 503.3] },
-    { "id": "an-s9", "generator": "polytope16cell", "params": { "omega1": 0.22989, "omega2": 0.28555 }, "radius": 26.32, "size": 26.32, "pos": [261.3, 334.4, -782.5] },
-    { "id": "an-s10", "generator": "lorenz96", "params": { "N": 6, "F": 8.05921, "timeScale": 0.5 }, "radius": 48.062, "size": 48.062, "pos": [370, 511, 1182.2] },
-    { "id": "an-s11", "generator": "polytope16cell", "params": { "omega1": 0.22594, "omega2": 0.27636 }, "radius": 32.234, "size": 32.234, "pos": [1203.3, 64.4, 324.2] },
-    { "id": "an-s12", "generator": "polytope24", "params": { "omega1": 0.28497, "omega2": 0.18237 }, "radius": 22.863, "size": 22.863, "pos": [1099.2, -787.7, -256.1] }
+    { "id": "an-s1", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.29147, "omega2": 0.19248 }, "radius": 19.948, "size": 19.948, "pos": [-167.3, -52.5, -1161.4] },
+    { "id": "an-s2", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.33873, "omega2": 0.17284 }, "radius": 29.756, "size": 29.756, "pos": [6.5, -44.5, -1350.4] },
+    { "id": "an-s3", "generator": "ringFlow", "params": { "N": 5, "F": 8.08565 }, "radius": 28.279, "size": 28.279, "pos": [385.3, 411.1, 1003.7] },
+    { "id": "an-s4", "generator": "ringFlow", "params": { "N": 6, "F": 7.86601 }, "radius": 36.416, "size": 36.416, "pos": [-258.3, -916.5, -856.2] },
+    { "id": "an-s5", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.19, "w2": 0.31, "faint": 0.38611 }, "radius": 33.164, "size": 33.164, "pos": [242.4, 988.1, 486.8] },
+    { "id": "an-s6", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.19, "w2": 0.31, "faint": 0.38055 }, "radius": 24.479, "size": 24.479, "pos": [-845.7, -196.5, 1054.3] },
+    { "id": "an-s7", "generator": "ringFlow", "params": { "N": 5, "F": 8.22475 }, "radius": 53.221, "size": 53.221, "pos": [359.9, -445.7, 1086.3] },
+    { "id": "an-s8", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 8, "omega1": 0.23421, "omega2": 0.26257 }, "radius": 20.52, "size": 20.52, "pos": [-1255.5, -121.1, 503.3] },
+    { "id": "an-s9", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 8, "omega1": 0.22989, "omega2": 0.28555 }, "radius": 26.32, "size": 26.32, "pos": [261.3, 334.4, -782.5] },
+    { "id": "an-s10", "generator": "ringFlow", "params": { "N": 6, "F": 8.05921 }, "radius": 48.062, "size": 48.062, "pos": [370, 511, 1182.2] },
+    { "id": "an-s11", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 8, "omega1": 0.22594, "omega2": 0.27636 }, "radius": 32.234, "size": 32.234, "pos": [1203.3, 64.4, 324.2] },
+    { "id": "an-s12", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.28497, "omega2": 0.18237 }, "radius": 22.863, "size": 22.863, "pos": [1099.2, -787.7, -256.1] }
   ],
   "units": []
 }

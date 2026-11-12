@@ -43,8 +43,9 @@ describe('ruling out a faint direction', () => {
 
 const sandbox = JSON.parse(readFileSync('lab/scenarios/sandbox.json', 'utf8')) as Scenario;
 
-function quickScan(generator: string, faint: boolean): World {
-  const a = sandbox.anomalies.find((x) => x.generator === generator && !!x.params.faint === faint)!;
+/** One sandbox body alone with a Witness Frame: an-3 is the 16-cell, an-8 the faint torus. */
+function quickScan(id: string): World {
+  const a = sandbox.anomalies.find((x) => x.id === id)!;
   const w = new World(scenarioSector({ ...sandbox, anomalies: [{ ...a, pos: [0, 0, 0] }], units: [{ id: 'wf-1', kind: 'witness_frame', pos: [0, 0, 150] }] }));
   w.step();
   w.submit({ type: 'scan', unitId: 'wf-1', anomalyId: a.id, depth: 'quick' });
@@ -55,13 +56,13 @@ function quickScan(generator: string, faint: boolean): World {
 
 describe('quick scans in the world', () => {
   it("settle a rigid shape's count", () => {
-    const w = quickScan('polytope16cell', false);
+    const w = quickScan('an-3');
     expect(w.anomalies[0].evidence.dimension).toMatchObject({ value: 4, grade: 'good', reasons: [] });
     expect(w.events.some((e) => /nothing fainter stood out/.test(e.text))).toBe(true);
   });
 
   it('say so when something faint sits at the edge of hearing, and send you for a deep scan', () => {
-    const w = quickScan('torusFlow', true);
+    const w = quickScan('an-8');
     const slot = w.anomalies[0].evidence.dimension!;
     expect(slot.grade).toBe('weak');
     expect(slot.reasons.join(' ')).toMatch(/edge of hearing.*deep scan/);

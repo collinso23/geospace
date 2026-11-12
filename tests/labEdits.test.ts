@@ -30,7 +30,7 @@ function lab(s: Scenario) {
   };
 }
 
-const far = { id: 'an-new', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, radius: 24, pos: [900, 0, 0] as [number, number, number] };
+const far = { id: 'an-new', generator: 'mirrorShape', params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, omega1: 0.27, omega2: 0.19 }, radius: 24, pos: [900, 0, 0] as [number, number, number] };
 
 describe('lab edits on the running world', () => {
   it('an edit keeps the tick, the orders and the charges', () => {
@@ -209,10 +209,10 @@ describe('exact place, velocity and the clock', () => {
 describe('changing a sighting clears what was learned about it', () => {
   it('a resize after quick scans: its readings, discovery and identity go, it keeps its name in a fresh logbook entry, its ships are released; the other keeps its own', () => {
     const sandbox = file('sandbox');
-    const pick = (g: string) => sandbox.anomalies.find((x) => x.generator === g)!;
+    const pick = (id: string) => sandbox.anomalies.find((x) => x.id === id)!; // an-1 the 24-cell, an-3 the 16-cell
     const l = lab({
       ...sandbox,
-      anomalies: [{ ...pick('polytope16cell'), id: 'an-a', pos: [0, 0, 0] }, { ...pick('polytope24'), id: 'an-b', pos: [400, 0, 0] }],
+      anomalies: [{ ...pick('an-3'), id: 'an-a', pos: [0, 0, 0] }, { ...pick('an-1'), id: 'an-b', pos: [400, 0, 0] }],
       units: [{ id: 'wf-1', kind: 'witness_frame', pos: [0, 0, 150] }, { id: 'wf-2', kind: 'witness_frame', pos: [400, 0, 150] }],
     });
     const w = () => l.world;

@@ -1,7 +1,7 @@
 import { integrate } from '../math/integrate';
 import { meanOf } from '../math/linalg';
 import { distN } from '../math/vec';
-import type { AnomalyModel, GeneratorReveal, StructureShape } from './spec';
+import type { AnomalyModel, StructureShape } from './spec';
 
 const MAX_H = 0.01;
 export const LORENZ96_HISTORY = 600;
@@ -52,7 +52,7 @@ export class Lorenz96 implements AnomalyModel {
         this.history.push(this.x.slice());
       }
       this.center = meanOf(this.history);
-      // A ring that has come to rest has no spread at all: never divide by zero (no catalogue flow comes near).
+      // A ring that has come to rest has no spread at all: never divide by zero (no flow the sector draws comes near).
       this.scale = Math.max(1e-30, ...this.history.map((p) => distN(p, this.center)));
     }
   }
@@ -116,7 +116,3 @@ export class Lorenz96 implements AnomalyModel {
   }
 }
 
-export const LORENZ96_REVEAL: GeneratorReveal = {
-  label: 'Lorenz-96',
-  equation: 'dxᵢ/dt = (xᵢ₊₁ − xᵢ₋₂)·xᵢ₋₁ − xᵢ + F   (i cyclic)',
-};

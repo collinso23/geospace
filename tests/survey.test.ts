@@ -69,9 +69,9 @@ describe('the search, warmer or colder', () => {
 
 const sandbox = JSON.parse(readFileSync('lab/scenarios/sandbox.json', 'utf8')) as Scenario;
 
-/** One sandbox object at the centre and two scouts 150 out, as tests/probe measurements did. */
-function world(generator: string, seed?: string): World {
-  const a = sandbox.anomalies.find((x) => x.generator === generator && !x.params.faint)!;
+/** One sandbox object at the centre and two scouts 150 out, as tests/probe measurements did: an-2 is the tesseract, an-3 the 16-cell, an-7 the torus. */
+function world(id: string, seed?: string): World {
+  const a = sandbox.anomalies.find((x) => x.id === id)!;
   const w = new World(
     scenarioSector({
       ...sandbox,
@@ -99,7 +99,7 @@ function survey(w: World, depth: 'quick' | 'deep', seconds = 300): { done: strin
 
 describe('a survey in the world', () => {
   it('deep, on a rigid shape: tries views until one is clear, records a good reading, lets the scouts go', () => {
-    const w = world('polytope16cell');
+    const w = world('an-3');
     const { done, obs } = survey(w, 'deep');
     expect(done).toMatch(/a clear view in \d+ views?\./);
     expect(w.anomalies[0].evidence.structure?.grade).toBe('good');
@@ -109,7 +109,7 @@ describe('a survey in the world', () => {
   });
 
   it('deep, on a path: watches a clear view long enough before capturing it', () => {
-    const w = world('torusFlow');
+    const w = world('an-7');
     const { done, obs } = survey(w, 'deep');
     expect(done).toMatch(/a clear view/);
     expect(obs.at(-1)!.watchedSeconds).toBeGreaterThanOrEqual(WATCH_SECONDS);
@@ -117,7 +117,7 @@ describe('a survey in the world', () => {
   });
 
   it('quick, on a path: captures at once and says the watch was short', () => {
-    const w = world('torusFlow');
+    const w = world('an-7');
     const { done } = survey(w, 'quick');
     expect(done).toMatch(/survey of .* done/);
     const slot = w.anomalies[0].evidence.structure!;
@@ -127,7 +127,7 @@ describe('a survey in the world', () => {
 
   it('out of views, keeps the clearest it saw, weak and saying why; a second survey starts there', () => {
     // Each sighting is turned its own way; this torus flow (seed miss-1) shows no clear view in four.
-    const w = world('torusFlow', 'miss-1');
+    const w = world('an-7', 'miss-1');
     const { done, obs } = survey(w, 'quick');
     expect(done).toMatch(/no clear view .* in 4 views; kept the clearest/);
     const an = w.anomalies[0];
@@ -140,7 +140,7 @@ describe('a survey in the world', () => {
   });
 
   it('shows where it is to the player', () => {
-    const w = world('tesseract');
+    const w = world('an-2');
     const id = w.anomalies[0].def.id;
     w.submit({ type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: id, depth: 'deep' });
     for (let i = 0; i < 40; i++) w.step();

@@ -1,4 +1,3 @@
-import { CATALOG_P2 } from '../content/catalog';
 import { SECTOR_01 } from '../content/sector01';
 import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
@@ -6,7 +5,7 @@ import { accelAt, clockRate, stepFree, type Body, type Laws } from './physics';
 import { circularOrbit, orbitCentre } from './labOrbit';
 import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
-import { familyOf, ruleProblem } from './ruleFamilies';
+import { ruleProblem } from './ruleFamilies';
 import { labTruth } from './labTruth';
 import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
 import { UNIT_STATS } from './units';
@@ -76,7 +75,7 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       const refused = applyEdit(w, op.edit);
       if (refused) host.send({ kind: 'commandResult', ok: false, error: `lab: ${refused}` });
       // A sighting changed in itself is no longer what was measured: the client forgets its readings too.
-      else if (op.edit.kind === 'resize' || op.edit.kind === 'motion' || op.edit.kind === 'kind' || op.edit.kind === 'rule') host.send({ kind: 'labForget', anomalyId: op.edit.id });
+      else if (op.edit.kind === 'resize' || op.edit.kind === 'motion' || op.edit.kind === 'rule') host.send({ kind: 'labForget', anomalyId: op.edit.id });
       for (const m of w.drainOutbox()) host.send(m);
       host.snapshot();
       return;
@@ -136,7 +135,7 @@ function applyEdit(w: World, e: LabEdit): string | null {
         taken.add(b.id);
       }
       for (const a of e.sightings ?? []) {
-        const problem = familyOf(a.generator) ? ruleProblem(a.generator, a.params) : null;
+        const problem = ruleProblem(a.generator, a.params);
         if (problem) return `${a.id}: ${problem}`;
       }
       for (const a of e.sightings ?? []) w.labAddSighting(sightingDef(a));
@@ -184,14 +183,6 @@ function applyEdit(w: World, e: LabEdit): string | null {
       const problem = rateProblem(an.def.generator, an.def.params, e.rates);
       if (problem) return problem;
       w.labSetMotion(e.id, e.rates);
-      return null;
-    }
-    case 'kind': {
-      const an = w.anomaly(e.id);
-      const entry = CATALOG_P2[e.entry];
-      if (!an || an.faded) return `${e.id} is not a sighting in this world`;
-      if (!entry) return `there is no catalogue object ${e.entry}`;
-      w.labChangeKind(e.id, entry.generator, entry.params);
       return null;
     }
     case 'rule': {

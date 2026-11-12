@@ -4,8 +4,8 @@
   "radius": 3000,
   "laws": { "G": 1, "massScale": 0.15, "c": null },
   "anomalies": [
-    { "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] },
-    { "id": "an-b", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [1500, 0, 0] }
+    { "id": "an-a", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] },
+    { "id": "an-b", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [1500, 0, 0] }
   ],
   "units": [{ "id": "anc-1", "kind": "anchor", "pos": [0, 0, -90] }],
   "commands": [{ "tick": 1, "command": { "type": "stabilize", "unitId": "anc-1", "anomalyId": "an-a", "time": false, "place": true } }],

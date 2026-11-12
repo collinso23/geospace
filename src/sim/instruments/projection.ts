@@ -15,7 +15,7 @@ export const WATCH_SECONDS = 50;
 /**
  * The raw spacing that reads as 100% on the meter, per family (rigid or flowing — which the
  * shadow itself shows). Tuned with scripts/clarity-survey.ts so that about one random view in
- * three reaches CLEAR, for every object in the catalogue alike.
+ * three reaches CLEAR, for every object the sector draws alike.
  */
 const RIGID_FULL = 2.74;
 const PATH_FULL = 0.525;

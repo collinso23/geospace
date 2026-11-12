@@ -2,7 +2,7 @@
   "name": "probe-slides",
   "note": "The same probe near a flow about three times heavier than the sector's laws make it: the pull at its station beats its engines, it slides, and the reading says so.",
   "laws": { "G": 1, "massScale": 0.5, "c": null },
-  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 120] }],
+  "anomalies": [{ "id": "an-a", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [0, 0, 120] }],
   "units": [{ "id": "fp-1", "kind": "flow_probe", "pos": [0, 0, 0] }],
   "commands": [{ "tick": 1, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an-a" } }],
   "ticks": 900,

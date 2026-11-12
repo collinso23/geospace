@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
 import { START_FLEET } from '../src/content/sector01';
 import { ANCHOR_FACTOR, type SectorLife } from '../src/sim/lifecycle';
 import { add3 } from '../src/sim/math/vec';
@@ -7,7 +7,7 @@ import { ANCHOR } from '../src/sim/units';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World, type SectorDef } from '../src/sim/world';
 
-const life: SectorLife = { catalog: CATALOG_P2, lifetime: 300, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 60, arrival: [2, 4], clearOfShips: 500, separation: 300 };
+const life: SectorLife = { recipe: SECTOR_01_RECIPE, lifetime: 300, startAlive: 3, minAlive: 3, maxAlive: 5, spawnEvery: 60, arrival: [2, 4], clearOfShips: 500, separation: 300 };
 const sector: SectorDef = { id: 'anchor-test', name: 'Anchor test', seed: 'anchor-test', radius: 1400, units: START_FLEET, anomalies: [], landmarks: [], life };
 const run = (w: World, ticks: number) => {
   for (let i = 0; i < ticks; i++) w.step();

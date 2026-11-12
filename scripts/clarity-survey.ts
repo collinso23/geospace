@@ -1,10 +1,11 @@
-// How often is a random view clear, and how often does a view mislead? For every catalogue
-// object, samples random views at many moments, advancing one tick at a time as in play, and
+// How often is a random view clear, and how often does a view mislead? For every object in the
+// sector's recipe, samples random views at many moments, advancing one tick at a time as in play, and
 // reads each one with the game's own instrument. Run: npx tsx scripts/clarity-survey.ts
 //   clear      share of views at or above the bar (the target is about one in three)
 //   misled     flows only: share of crowded views whose reading is wrong
 //   good-wrong views that would grade good yet read wrong (must always be 0)
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { settingOf } from '../src/sim/recipe';
 import { createModel } from '../src/sim/anomalies/create';
 import { CLEAR, castShadow, periodicityResidual, readShadow, viewBasis } from '../src/sim/instruments/projection';
 import { forkRng } from '../src/sim/rng';
@@ -15,8 +16,8 @@ const VIEWS = Number(process.env.VIEWS ?? 30);
 const rng = forkRng('clarity-survey', 'views');
 const pct = (k: number, n: number) => `${n ? Math.round((k / n) * 100) : 0}%`.padStart(4);
 
-for (const entry of CATALOG_P2) {
-  const model = createModel({ id: 'x', generator: entry.generator, params: entry.params, pos: [0, 0, 0], radius: entry.radius });
+for (const entry of SECTOR_01_RECIPE) {
+  const model = createModel({ id: 'x', ...settingOf(entry), pos: [0, 0, 0] });
   let clear = 0, total = 0, crowded = 0, misled = 0, goodWrong = 0;
   for (let m = 0; m < MOMENTS; m++) {
     for (let t = 0; t < 37; t++) model.advance(TICK_DT);
@@ -38,6 +39,5 @@ for (const entry of CATALOG_P2) {
     }
   }
   const flows = model.structure().kind === 'continuous';
-  const label = `${entry.generator}${entry.params.N ? ` N=${entry.params.N}` : ''}${entry.params.faint ? ' faint' : ''}`;
-  console.log(`${label.padEnd(18)} n=${model.n}  clear ${pct(clear, total)}` + (flows ? `  misled ${pct(misled, crowded)}  good-wrong ${goodWrong}` : ''));
+  console.log(`${entry.label.padEnd(30)} n=${model.n}  clear ${pct(clear, total)}` + (flows ? `  misled ${pct(misled, crowded)}  good-wrong ${goodWrong}` : ''));
 }

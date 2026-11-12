@@ -3,6 +3,7 @@ import { BELOW_BAR, EDGE, GAP } from '../ui/framework/layout';
 import type { Panel, PanelManager } from '../ui/framework/panels';
 import { tip } from '../ui/framework/tooltips';
 import { fmt } from './fmt';
+import { familyOf } from '../../sim/ruleFamilies';
 
 // The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight and
 // speed, from the hidden truth the lab already shows. A click selects a body and brings the camera
@@ -99,7 +100,7 @@ export class BodiesPanel {
         return td;
       };
       cell(b.label);
-      cell(b.generator ?? b.kind.replace(/_/g, ' '));
+      cell(b.generator ? familyOf(b.generator)?.label ?? b.generator : b.kind.replace(/_/g, ' '));
       const weight = cell('');
       const speed = cell('');
       const sphere = document.createElement('input');

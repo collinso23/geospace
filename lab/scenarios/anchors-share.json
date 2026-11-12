@@ -2,7 +2,7 @@
   "name": "anchors-share",
   "note": "Two Anchors hold one chaotic flow's place, starting from opposite sides. They share the work: neither treats the other's pull as one more mass to fight, and each gives half of what is needed. They bring it to rest, then both circle far out. Their turning pulls sometimes line up, so the flow wobbles a little more than with one Anchor, but stays slow.",
   "laws": { "G": 1, "massScale": 0.15, "c": null },
-  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] }],
+  "anomalies": [{ "id": "an-a", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] }],
   "units": [
     { "id": "anc-1", "kind": "anchor", "name": "Anchor A", "pos": [0, 0, -90] },
     { "id": "anc-2", "kind": "anchor", "name": "Anchor B", "pos": [0, 0, 90] }

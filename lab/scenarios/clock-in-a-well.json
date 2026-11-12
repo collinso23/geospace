@@ -3,9 +3,9 @@
   "note": "Relativity preview: with light at 60 units/s, a sighting's clock runs slower beside a heavy mass than one far away.",
   "laws": { "G": 1, "massScale": 50, "c": 60 },
   "anomalies": [
-    { "id": "an-m", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [0, 0, 0] },
-    { "id": "an-near", "generator": "torusFlow", "params": { "w1": 0.21, "w2": 0.34 }, "radius": 30, "size": 1, "pos": [80, 0, 0], "life": 300 },
-    { "id": "an-far", "generator": "torusFlow", "params": { "w1": 0.21, "w2": 0.34 }, "radius": 30, "size": 1, "pos": [1300, 0, 0], "life": 300 }
+    { "id": "an-m", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [0, 0, 0] },
+    { "id": "an-near", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 30, "size": 1, "pos": [80, 0, 0], "life": 300 },
+    { "id": "an-far", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 30, "size": 1, "pos": [1300, 0, 0], "life": 300 }
   ],
   "units": [],
   "ticks": 1,

@@ -3,9 +3,9 @@
   "note": "A heavy 24-cell, a small 5-cell circling it at 1200, and a tiny 5-cell circling that at 16. The big one pulls on the tiny one harder than its neighbour does, yet it stays with its neighbour: it is inside its neighbour's sphere of influence, as the Moon is inside Earth's. Select the tiny one and read its orbit line.",
   "laws": { "G": 1, "massScale": 50, "c": null },
   "anomalies": [
-    { "id": "an-star", "generator": "polytope24", "params": { "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [0, 0, 0] },
-    { "id": "an-planet", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 2, "size": 1.1, "pos": [1200, 0, 0], "vel": [0, 0, -4.7841] },
-    { "id": "an-moon", "generator": "simplex5", "params": { "omega1": 0.35, "omega2": 0.21 }, "radius": 0.6, "size": 0.2, "pos": [1216, 0, 0], "vel": [0, 0, -5.2013] }
+    { "id": "an-star", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [0, 0, 0] },
+    { "id": "an-planet", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 2, "size": 1.1, "pos": [1200, 0, 0], "vel": [0, 0, -4.7841] },
+    { "id": "an-moon", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 0.6, "size": 0.2, "pos": [1216, 0, 0], "vel": [0, 0, -5.2013] }
   ],
   "units": [],
   "ticks": 4000,

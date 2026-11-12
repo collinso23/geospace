@@ -1,7 +1,8 @@
 // Real vacuum gravity: the textbook results the physics must reproduce.
 
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { CLASSIC, SECTOR_01_RECIPE } from '../src/content/recipes';
+import { settingOf } from '../src/sim/recipe';
 import { LAWS_01, START_FLEET } from '../src/content/sector01';
 import { createModel } from '../src/sim/anomalies/create';
 import type { AnomalyDef } from '../src/sim/anomalies/spec';
@@ -97,7 +98,7 @@ describe('Newtonian gravity', () => {
 });
 
 describe('what anomalies weigh', () => {
-  const model = (i: number) => createModel({ id: 'x', generator: CATALOG_P2[i].generator, params: CATALOG_P2[i].params, pos: [0, 0, 0], radius: CATALOG_P2[i].radius });
+  const model = (i: number) => createModel({ id: 'x', ...settingOf(SECTOR_01_RECIPE[i]), pos: [0, 0, 0] });
   const series = (i: number) => {
     const m = model(i);
     const es: number[] = [];
@@ -108,17 +109,17 @@ describe('what anomalies weigh', () => {
     return es;
   };
   it('rigid shapes, tori and the loop weigh the same at every moment; chaotic flows rise and fall', () => {
-    CATALOG_P2.forEach((e, i) => {
+    SECTOR_01_RECIPE.forEach((e, i) => {
       const es = series(i);
       const spread = (Math.max(...es) - Math.min(...es)) / Math.max(...es);
-      if (e.generator === 'lorenz96') expect(spread).toBeGreaterThan(0.05);
+      if (e.family === 'ringFlow') expect(spread).toBeGreaterThan(0.05);
       else expect(spread).toBeLessThan(1e-9);
     });
   });
 
   it('a rigid shape\'s rotational energy is (ω₁² + ω₂²)/4 per unit size', () => {
-    const i = CATALOG_P2.findIndex((e) => e.generator === 'tesseract');
-    const { omega1, omega2 } = CATALOG_P2[i].params;
+    const i = SECTOR_01_RECIPE.indexOf(CLASSIC.tesseract);
+    const { omega1, omega2 } = settingOf(CLASSIC.tesseract).params;
     expect(model(i).energy()).toBeCloseTo((omega1 ** 2 + omega2 ** 2) / 4, 9);
   });
 
@@ -128,7 +129,7 @@ describe('what anomalies weigh', () => {
 });
 
 describe('sightings in a vacuum', () => {
-  const def = (id: string, pos: [number, number, number], generator: AnomalyDef['generator'] = 'lorenz96', params: Record<string, number> = { N: 5, F: 8, timeScale: 0.5 }): AnomalyDef => ({ id, generator, params, pos, radius: 34 });
+  const def = (id: string, pos: [number, number, number], generator: AnomalyDef['generator'] = 'ringFlow', params: Record<string, number> = { N: 5, F: 8 }): AnomalyDef => ({ id, generator, params, pos, radius: 34 });
   const sector = (anomalies: AnomalyDef[], laws?: Laws): SectorDef => ({ id: 'vac', name: 'Vacuum', seed: 'vac', radius: 1400, units: START_FLEET, anomalies, landmarks: [], ...(laws ? { laws } : {}) });
 
   it('pull on each other and fall together from rest', () => {

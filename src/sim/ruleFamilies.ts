@@ -1,9 +1,10 @@
 import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
 import { nameShape, shapeFacts } from './shapeNames';
 
-// The force lab's rule families (dev only): anomalies made by a rule and a few numbers, so what
-// appears is whatever the rule makes. Each family is real mathematics. Shared by the lab's panels and
-// the host, which refuses numbers a family can't use. The game's own catalogue never draws one.
+// The rule families: every anomaly is made by a rule and a few numbers, so what appears is whatever
+// the rule makes. Each family is real mathematics. A sector draws them through its recipe
+// (src/content/recipes.ts); the force lab changes their numbers, and the host refuses numbers a
+// family can't use.
 
 export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'settlingPoints';
 
@@ -134,7 +135,7 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
   },
 ];
 
-/** The family a generator belongs to, or null for the game's own catalogue objects. */
+/** The family a generator belongs to, or null for anything else. */
 export function familyOf(generator: string): RuleFamily | null {
   return RULE_FAMILIES.find((f) => f.id === generator) ?? null;
 }

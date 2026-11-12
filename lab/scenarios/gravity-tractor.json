@@ -2,7 +2,7 @@
   "name": "gravity-tractor",
   "note": "A chaotic flow coasts by at 1 unit/s. The Anchor is sent to hold its place (not its clock): it hovers on the side the flow should go and its own mass pulls it to rest, its thrust holding it off the flow's much stronger pull. That thrust is what drains its charge. Once the flow is at rest the Anchor circles it, far out: its pull can't be switched off, but a pull that keeps turning mostly cancels, so the flow stays slow instead of falling after it.",
   "laws": { "G": 1, "massScale": 0.15, "c": null },
-  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] }],
+  "anomalies": [{ "id": "an-a", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [0, 0, 0], "vel": [1, 0, 0] }],
   "units": [{ "id": "anc-1", "kind": "anchor", "pos": [0, 0, -90] }],
   "commands": [{ "tick": 1, "command": { "type": "stabilize", "unitId": "anc-1", "anomalyId": "an-a", "time": false, "place": true } }],
   "ticks": 3000,

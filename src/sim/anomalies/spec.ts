@@ -4,7 +4,8 @@ import type { Vec3 } from '../../shared/protocol';
 // it exclusively through instrument observations, and see the generator only after a
 // rule classifies the anomaly.
 
-export type GeneratorId = 'polytope24' | 'polytope16cell' | 'tesseract' | 'simplex5' | 'lorenz96' | 'torusFlow' | 'periodicOrbit' | 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'settlingPoints';
+/** Every anomaly is a body of a rule family (src/sim/ruleFamilies.ts). */
+export type GeneratorId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'settlingPoints';
 
 export interface AnomalyDef {
   /** A sighting's id: fresh and non-sequential, so nothing ties two sightings of one thing together. */

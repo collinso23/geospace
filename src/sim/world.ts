@@ -218,7 +218,7 @@ export class World {
       return an;
     });
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
-    this.source = sector.life ? new SightingSource(seed, sector.life.catalog) : null;
+    this.source = sector.life ? new SightingSource(seed, sector.life.recipe) : null;
     if (sector.life) this.startSpawning(sector.life);
   }
 
@@ -1663,7 +1663,7 @@ export class World {
   }
 
   /**
-   * Lab: turn a sighting into another catalogue object at its catalogue rates, keeping its id and
+   * Lab: make a sighting a body of a rule family with these numbers, keeping its id and
    * name, its place, velocity and size (what it weighs follows the new kind's motion). Its model,
    * sensor embedding and frame are built afresh for its new dimension (the same seeded draws by id),
    * and its motion is counted from now. It is another object, so what was learned about it goes.
@@ -1695,7 +1695,7 @@ export class World {
     }
     if (this.sector.life) return;
     this.sector.life = life;
-    this.source ??= new SightingSource(this.seed, life.catalog);
+    this.source ??= new SightingSource(this.seed, life.recipe);
     this.startSpawning(life);
     // Found at once, even while paused (a lab sector finds everything).
     if (this.sector.revealAll) this.detect();

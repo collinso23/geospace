@@ -1,7 +1,7 @@
 import { meanOf } from '../math/linalg';
 import { distN } from '../math/vec';
 import { LORENZ96_HISTORY } from './lorenz96';
-import type { AnomalyModel, GeneratorReveal, StructureShape } from './spec';
+import type { AnomalyModel, StructureShape } from './spec';
 
 const PARTS = 64;
 
@@ -150,12 +150,4 @@ export class PeriodicOrbit extends PhaseFlow {
   }
 }
 
-export const TORUS_REVEAL: GeneratorReveal = {
-  label: 'quasi-periodic flow on a 2-torus',
-  equation: 'θ̇₁ = ω₁, θ̇₂ = ω₂ with ω₂/ω₁ irrational, wound on a torus and lifted into ℝ⁵',
-};
 
-export const ORBIT_REVEAL: GeneratorReveal = {
-  label: 'periodic orbit (a (2,3) torus knot lifted into ℝ⁵)',
-  equation: 'θ̇ = ω: one closed loop, period 2π/ω, traced again and again',
-};

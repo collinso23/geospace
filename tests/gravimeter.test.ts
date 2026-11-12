@@ -6,7 +6,7 @@ import type { Laws } from '../src/sim/physics';
 import { World, type SectorDef } from '../src/sim/world';
 
 const heavy: Laws = { G: 1, massScale: 50, c: Infinity };
-const tesseract: AnomalyDef = { id: 'an-t', generator: 'tesseract', params: { omega1: 0.27, omega2: 0.19 }, pos: [0, 0, 0], radius: 24 };
+const tesseract: AnomalyDef = { id: 'an-t', generator: 'mirrorShape', params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, omega1: 0.27, omega2: 0.19 }, pos: [0, 0, 0], radius: 24 };
 const sector = (anomalies: AnomalyDef[], laws: Laws): SectorDef => ({
   id: 'gm', name: 'Gravimeter', seed: 'gm', radius: 1400, landmarks: [], laws, anomalies,
   units: [{ id: 'gm-1', kind: 'gravimeter', name: 'Gravimeter', pos: [0, 0, 110] }],
@@ -30,14 +30,14 @@ describe('the Gravimeter', () => {
   });
 
   it('says another mass nearby spoiled the weighing', () => {
-    const neighbour: AnomalyDef = { id: 'an-n', generator: 'polytope24', params: { omega1: 0.31, omega2: 0.17 }, pos: [0, 0, 190], radius: 26 };
+    const neighbour: AnomalyDef = { id: 'an-n', generator: 'mirrorShape', params: { mirrors: 4, m1: 3, m2: 4, m3: 3, off: 1, omega1: 0.31, omega2: 0.17 }, pos: [0, 0, 190], radius: 26 };
     const m = weigh(new World(sector([tesseract, neighbour], heavy)));
     expect(m.grade).toBe('weak');
     expect(m.reasons.some((r) => r.startsWith('other masses pulled there too'))).toBe(true);
   });
 
   it('finds a chaotic flow\'s pull rises and falls', () => {
-    const lorenz: AnomalyDef = { id: 'an-t', generator: 'lorenz96', params: { N: 5, F: 8, timeScale: 0.5 }, pos: [0, 0, 0], radius: 34 };
+    const lorenz: AnomalyDef = { id: 'an-t', generator: 'ringFlow', params: { N: 5, F: 8 }, pos: [0, 0, 0], radius: 34 };
     const m = weigh(new World(sector([lorenz], { G: 1, massScale: 0.5, c: Infinity })));
     expect(m.steady).toBe(false);
   });

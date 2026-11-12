@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
+import { settingOf } from '../src/sim/recipe';
 import { createModel } from '../src/sim/anomalies/create';
 import { FIXTURE_03, SECTOR_01, START_FLEET } from '../src/content/sector01';
 import type { Command, ServerMessage } from '../src/shared/protocol';
@@ -71,9 +72,9 @@ class Player {
 
 describe('sightings', () => {
   it('a sector repeats some objects, with ids that say nothing about order or identity', () => {
-    const s = generateSector({ id: 't', name: 't', seed: 'a', radius: 1400, units: START_FLEET, catalog: CATALOG_P2, sightings: 14, clearZone: 420, separation: 300 });
+    const s = generateSector({ id: 't', name: 't', seed: 'a', radius: 1400, units: START_FLEET, recipe: SECTOR_01_RECIPE, sightings: 14, clearZone: 420, separation: 300 });
     expect(s.anomalies).toHaveLength(14);
-    expect(new Set(s.anomalies.map((a) => a.identity)).size).toBe(CATALOG_P2.length);
+    expect(new Set(s.anomalies.map((a) => a.identity)).size).toBe(SECTOR_01_RECIPE.length);
     expect(new Set(s.anomalies.map((a) => a.id)).size).toBe(14);
     for (const a of s.anomalies) expect(a.id).toMatch(/^an-[0-9a-f]{4}$/);
     // The playable sector spawns its sightings as it runs instead.
@@ -148,14 +149,15 @@ describe('the logbook', () => {
 });
 
 describe('auto-linking', () => {
-  it('in the catalogue, a confirmed verdict names exactly one object, so filing by it reveals nothing more', () => {
-    const RULE: Record<string, string> = { lorenz96: 'chaotic', torusFlow: 'quasi-periodic', periodicOrbit: 'periodic' };
-    const verdicts = CATALOG_P2.map((c) => {
-      const m = createModel({ id: 'x', generator: c.generator, params: c.params, pos: [0, 0, 0], radius: c.radius });
+  it('in the sector, a confirmed verdict names exactly one object, so filing by it reveals nothing more', () => {
+    const verdicts = SECTOR_01_RECIPE.map((e) => {
+      const c = settingOf(e);
+      const m = createModel({ id: 'x', ...c, pos: [0, 0, 0] });
       const s = m.structure();
-      return s.kind === 'discrete' ? `polytope with ${s.vertices.length} points` : `${RULE[c.generator]} in ${m.n} dimensions`;
+      const flow = e.family === 'ringFlow' ? 'chaotic' : c.params.paths === 1 ? 'periodic' : 'quasi-periodic';
+      return s.kind === 'discrete' ? `polytope with ${s.vertices.length} points` : `${flow} in ${m.n} dimensions`;
     });
-    expect(new Set(verdicts).size).toBe(CATALOG_P2.length);
+    expect(new Set(verdicts).size).toBe(SECTOR_01_RECIPE.length);
   });
 
   it('two confirmations of one object file themselves as one entry, with no command and no leak', () => {

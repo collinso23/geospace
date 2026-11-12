@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG_P2 } from '../src/content/catalog';
+import { SECTOR_01_RECIPE } from '../src/content/recipes';
 import { START_FLEET } from '../src/content/sector01';
 import { dist3, len3 } from '../src/sim/math/vec';
 import { generateSector, type SectorSpec } from '../src/sim/sectorGen';
@@ -11,7 +11,7 @@ const spec = (seed: string): SectorSpec => ({
   seed,
   radius: 1400,
   units: START_FLEET,
-  catalog: [...CATALOG_P2, ...CATALOG_P2, ...CATALOG_P2, ...CATALOG_P2],
+  recipe: [...SECTOR_01_RECIPE, ...SECTOR_01_RECIPE, ...SECTOR_01_RECIPE, ...SECTOR_01_RECIPE],
   clearZone: 420,
   separation: 300,
 });

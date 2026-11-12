@@ -2,7 +2,7 @@
   "name": "trapped",
   "note": "A Flow Probe deep inside a heavy chaotic flow is ordered out. The pull at the surface (about 32 units/s²) beats its engines (9), so it can't climb out, like a rocket on a world too heavy for it. Its thrust still tows the flow, as slowly as real physics allows (thrust ÷ total mass: about 3 units in 40 s), which is how a gravity tractor works.",
   "laws": { "G": 1, "massScale": 0.5, "c": null },
-  "anomalies": [{ "id": "an-a", "generator": "lorenz96", "params": { "N": 5, "F": 8, "timeScale": 0.5 }, "radius": 34, "pos": [0, 0, 0] }],
+  "anomalies": [{ "id": "an-a", "generator": "ringFlow", "params": { "N": 5, "F": 8 }, "radius": 34, "pos": [0, 0, 0] }],
   "units": [{ "id": "fp-1", "kind": "flow_probe", "pos": [10, 0, 0] }],
   "commands": [{ "tick": 1, "command": { "type": "move", "unitIds": ["fp-1"], "target": [300, 0, 0] } }],
   "ticks": 400,

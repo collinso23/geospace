@@ -1,19 +1,12 @@
-import { ORBIT_REVEAL, PeriodicOrbit, TORUS_REVEAL, TorusFlow } from './flows';
-import { LORENZ96_REVEAL, Lorenz96 } from './lorenz96';
+import { PeriodicOrbit, TorusFlow } from './flows';
+import { Lorenz96 } from './lorenz96';
 import { forkRng } from '../rng';
 import { familyOf, mirrorChain, rhythmRates, ruleLabel } from '../ruleFamilies';
 import { wythoff } from './mirrors';
-import { RegularPolytope, RigidShape, polytopeReveal, type PolytopeKind } from './polytope24';
+import { RigidShape } from './polytope24';
 import { CoupledRhythms } from './rhythms';
 import { SettlingPoints } from './settle';
-import type { AnomalyDef, AnomalyModel, GeneratorId, GeneratorReveal } from './spec';
-
-const POLYTOPE: Partial<Record<GeneratorId, PolytopeKind>> = {
-  polytope24: '24-cell',
-  polytope16cell: '16-cell',
-  tesseract: 'tesseract',
-  simplex5: '5-cell',
-};
+import type { AnomalyDef, AnomalyModel, GeneratorReveal } from './spec';
 
 export function createModel(def: AnomalyDef): AnomalyModel {
   // A sighting the force lab changed begins with its first rates, and takes each change at the step
@@ -43,15 +36,7 @@ export function withRates(model: AnomalyModel, def: AnomalyDef, params: Record<s
 
 function buildModel(def: AnomalyDef): AnomalyModel {
   const p = def.params;
-  const kind = POLYTOPE[def.generator];
-  if (kind) return new RegularPolytope(kind, p.omega1 ?? 0.31, p.omega2 ?? 0.17);
   switch (def.generator) {
-    case 'lorenz96':
-      return new Lorenz96(p.N ?? 5, p.F ?? 8, p.timeScale ?? 0.5);
-    case 'torusFlow':
-      return new TorusFlow(p.w1 ?? 0.21, p.w2 ?? 0.34, p.faint ?? 0);
-    case 'periodicOrbit':
-      return new PeriodicOrbit(p.omega ?? (2 * Math.PI) / 40);
     case 'mirrorShape': {
       const { angles, off } = mirrorChain(p);
       const shape = wythoff(angles, off);
@@ -78,19 +63,9 @@ function buildModel(def: AnomalyDef): AnomalyModel {
   }
 }
 
+/** What a confirmed discovery reveals: the rule that made it, with its numbers. */
 export function revealFor(def: AnomalyDef): GeneratorReveal {
   const family = familyOf(def.generator);
-  if (family) return { label: ruleLabel(def.generator, def.params), equation: family.rule };
-  const kind = POLYTOPE[def.generator];
-  if (kind) return polytopeReveal(kind);
-  switch (def.generator) {
-    case 'lorenz96':
-      return { ...LORENZ96_REVEAL, label: `${LORENZ96_REVEAL.label} (N=${def.params.N ?? 5}, F=${def.params.F ?? 8})` };
-    case 'torusFlow':
-      return TORUS_REVEAL;
-    case 'periodicOrbit':
-      return ORBIT_REVEAL;
-    default:
-      throw new Error(`unknown generator ${def.generator}`);
-  }
+  if (!family) throw new Error(`unknown generator ${def.generator}`);
+  return { label: ruleLabel(def.generator, def.params), equation: family.rule };
 }

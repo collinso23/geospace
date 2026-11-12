@@ -4,8 +4,8 @@
   "radius": 400,
   "laws": { "G": 1, "massScale": 0.15, "c": null },
   "anomalies": [
-    { "id": "an-c", "generator": "polytope16cell", "params": { "omega1": 0.23, "omega2": 0.29 }, "radius": 22, "pos": [0, 0, 0] },
-    { "id": "an-x", "generator": "torusFlow", "params": { "w1": 0.21, "w2": 0.34 }, "radius": 30, "pos": [200, 0, 0], "vel": [20, 0, 0], "life": 600 }
+    { "id": "an-c", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 8, "omega1": 0.23, "omega2": 0.29 }, "radius": 22, "pos": [0, 0, 0] },
+    { "id": "an-x", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 30, "pos": [200, 0, 0], "vel": [20, 0, 0], "life": 600 }
   ],
   "units": [],
   "ticks": 200,
