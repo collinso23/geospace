@@ -214,8 +214,16 @@ The nine's close calls: 0%.
     from 0.21% to 0.0005%, and stepping costs 1.7× what it did (about 3 µs a tick).
 - **In the lab:** a Steps column in the Bodies panel, and a line in the Selected readout.
 
-**Next:** **build order step 7,** weight from somewhere, and anomalies that change (its plan when
-asked). Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
+**Next:** **building build order step 7,** weight from somewhere, and anomalies that change,
+planned in [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md) (approved 2026-11-13;
+the operator chose one plan in three parts, and the weight clue moving to the Flow Probe):
+1. **Steady weight** (rules v33): from a 10-minute average of its motion, so a chaotic flow's weight
+   no longer wanders (today ×1.5 to ×39); the Flow Probe reports how much the motion swings instead.
+2. **Honest stale readings:** a change a ship sees marks what it touched "before the change",
+   restarts work in progress and dates the discovery; unseen, readings keep only their age.
+3. **Tides** (rules v34): a close pass heats both bodies (Spitzer's tidal shock, reduced for slow
+   passes), paid for by their motion. A heated anomaly's own motion speeds up and it weighs more; a
+   light body grazing a heavy flow can come out twice as heavy (about once in 30 minutes of play). Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -305,8 +313,9 @@ asked). Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-
     the map edge, a soft wall that turns everything back, in
     [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Step 6 done (2026-11-13, rules v32):
     per-body steps, close passes stepped finer by pairs, in
-    [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md). Next: step 7, weight from
-    somewhere and anomalies that change.
+    [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md). Building: step 7, weight
+    from somewhere and anomalies that change, in
+    [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -350,6 +359,9 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md), from
+  `step7-weight-and-change.md`: build order step 7, steady weight, honest stale readings and tides
+  (rules v33, v34).
 - Done: [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md), from
   `step6-per-body-steps.md`: build order step 6, per-body steps (rules v32).
 - Done: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
