@@ -142,6 +142,6 @@ describe('field guide: folded paths', () => {
     const has = (id: string) => id === 'shadow-1';
     expect(unlockNotes(context([obs('obs-1', 10, true, 0.9, 20), obs('obs-2', 20, false, 0.5, 60)]), 30, has)).toEqual([]);
     expect(unlockNotes(context([obs('obs-1', 10, true, 0.9, 20), obs('obs-2', 20, false, 0.9, 60)]), 30, has).map((n) => n.id)).toEqual(['shadow-3']);
-    expect(FIELD_GUIDE_LAYOUT.pages.find((p) => p.id === 'shadow')?.notes).toBe(4);
+    expect(FIELD_GUIDE_LAYOUT.pages.find((p) => p.id === 'shadow')?.notes).toBe(5);
   });
 });

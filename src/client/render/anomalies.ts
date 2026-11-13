@@ -22,7 +22,7 @@ interface AnomalyVisual {
   clockArc: THREE.Line;
   holo?: THREE.LineSegments | THREE.Line;
   verts?: THREE.Points;
-  holoKind?: 'discrete' | 'continuous';
+  holoKind?: AnomalyView['projection'] extends infer P ? (P extends { kind: infer K } ? K : never) : never;
   holoObservation?: string;
 }
 

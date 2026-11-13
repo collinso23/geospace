@@ -104,7 +104,7 @@ export class RigidShape implements AnomalyModel {
 
   partVelocities(): number[][] {
     const w1 = this.omega1, w2 = this.omega2, four = this.n >= 4;
-    return this.vertices().map((v) => {
+    return this.parts().map((v) => {
       const out = new Array<number>(this.n).fill(0);
       out[0] = -w1 * v[1];
       out[1] = w1 * v[0];
@@ -116,7 +116,7 @@ export class RigidShape implements AnomalyModel {
     });
   }
 
-  private vertices(): number[][] {
+  protected vertices(): number[][] {
     const c1 = Math.cos(this.theta1), s1 = Math.sin(this.theta1);
     const c2 = Math.cos(this.theta2), s2 = Math.sin(this.theta2);
     const four = this.n >= 4;

@@ -54,10 +54,11 @@ function motionOf(s: StructureReading | undefined, y: Evidence['dynamics']): { v
   return s ? { value: 'corners shift', from: ['structure', 'dynamics'] } : null;
 }
 
-/** What it is made of: a rigid shape, a shape whose corners shift, or a flow. */
+/** What it is made of: a rigid shape, a shape whose corners shift, a flow, or a cloud of points. */
 function formOf(s: StructureReading | undefined, y: Evidence['dynamics']): { value: FacetForm; from: SlotKey[] } | null {
   if (!s) return null;
   if (s.kind === 'continuous') return { value: 'flow', from: ['structure'] };
+  if (s.kind === 'cloud') return { value: 'cloud', from: ['structure'] };
   if (!y) return null;
   return { value: y.rigid ? 'rigid shape' : 'shifting shape', from: ['structure', 'dynamics'] };
 }
@@ -82,6 +83,11 @@ export function facetsOf(e: Evidence): Facet[] {
     add('edgeLengths', s.lengths.length, s.lengths.length === 1 ? 'one edge length' : plural(s.lengths.length, 'edge length'), ['structure']);
     add('sameCorners', s.sameCorners, s.sameCorners ? 'every corner alike' : 'corners differ', ['structure']);
     add('distances', s.spectrum.length, plural(s.spectrum.length, 'distance') + ' between corners', ['structure']);
+  }
+  if (s?.kind === 'cloud') {
+    add('parts', s.parts, s.apart ? plural(s.parts, 'part') : `${plural(s.parts, 'part')} seen, some meeting`, ['structure']);
+    if (s.partSize !== null) add('partSize', s.partSize, `each part ${s.partSize.toFixed(2)} the size`, ['structure']);
+    if (s.dimension !== null) add('fillDimension', s.dimension, `fills ${s.dimension.toFixed(2)} dimensions`, ['structure']);
   }
   const motion = motionOf(s, y);
   if (motion) add('motion', motion.value, motion.value, motion.from);
@@ -146,6 +152,22 @@ export function classify(e: Evidence): ClassifyResult {
       facts: { 'Directions heard': 0 },
       seenFacts: { 'Directions heard': 0 },
       kind: 'rest',
+    });
+  }
+
+  if (s.kind === 'cloud') {
+    // Parts seen apart are apart in truth, so the copies don't overlap and the dimension is exact.
+    const m = s.parts, size = (s.partSize ?? 0).toFixed(2), fill = (s.dimension ?? 0).toFixed(2);
+    return verdict({
+      ruleId: 'self-similar-cloud',
+      realName: `a self-similar ${k}D cloud: ${plural(m, 'part')} at ${size}, filling ${fill} dimensions`,
+      plainName: `a cloud in ${k}D`,
+      title: `Self-similar cloud · ${k} dimensions · ${plural(m, 'part')} at ${size} · fills ${fill} dimensions`,
+      family: 'Fractal / Self-similar cloud',
+      taxonomy: 'FRACTAL TAXONOMY',
+      facts: { Parts: m, 'Part size': s.partSize ?? 0, 'Fills (dimensions)': s.dimension ?? 0, Dimension: k },
+      seenFacts: { 'Parts seen': m, 'Directions heard': k },
+      kind: `cloud/${k}D/${m}p/${size}`,
     });
   }
 

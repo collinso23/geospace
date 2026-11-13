@@ -104,13 +104,20 @@ export function contradictions(members: Member[]): Contradiction[] {
       if (sa?.grade === 'good' && sb?.grade === 'good') {
         const ra = sa.reading, rb = sb.reading;
         const describe = (r: typeof ra) =>
-          r.kind === 'discrete' ? `${r.vertexCount} points and ${r.edgeCount} edges` : r.nonRepeating ? 'a path that never repeats' : 'a path that closes';
+          r.kind === 'discrete'
+            ? `${r.vertexCount} points and ${r.edgeCount} edges`
+            : r.kind === 'cloud'
+              ? `a cloud of ${r.parts} parts at ${(r.partSize ?? 0).toFixed(2)}`
+              : r.nonRepeating
+                ? 'a path that never repeats'
+                : 'a path that closes';
         const differ =
           ra.kind !== rb.kind ||
           (ra.kind === 'discrete' &&
             rb.kind === 'discrete' &&
             (ra.vertexCount !== rb.vertexCount || ra.edgeCount !== rb.edgeCount || ra.lengths.length !== rb.lengths.length || ra.sameCorners !== rb.sameCorners)) ||
-          (ra.kind === 'continuous' && rb.kind === 'continuous' && ra.nonRepeating !== rb.nonRepeating);
+          (ra.kind === 'continuous' && rb.kind === 'continuous' && ra.nonRepeating !== rb.nonRepeating) ||
+          (ra.kind === 'cloud' && rb.kind === 'cloud' && (ra.parts !== rb.parts || ra.partSize !== rb.partSize));
         if (differ) out.push({ slot: 'structure', text: `shadow: ${at(describe(ra), describe(rb))}`, observationIds: [sa.observationId, sb.observationId] });
       }
       const ya = a.evidence.dynamics, yb = b.evidence.dynamics;

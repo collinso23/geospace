@@ -64,7 +64,7 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
   }
   const shadow = castShadow(copy, sightingBasis(an.frame, best!.view));
   const sr = readShadow(copy, shadow, Q, rng('shadow'), watchTicks);
-  const seen = seenShadow(shadow, sr.clusters);
+  const seen = seenShadow(shadow, sr.clusters, sr.merged);
   const projection: ProjectionObservation = {
     id: id('structure'), tick, anomalyId, unitIds: [], quality: Q,
     instrument: 'projection', baseline: 2 * PAIR_HALF_BASELINE, view: best!.view,

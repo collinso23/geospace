@@ -125,14 +125,17 @@ export interface UnitView {
 }
 
 export interface ProjectionFeed {
-  kind: 'discrete' | 'continuous';
+  kind: 'discrete' | 'continuous' | 'cloud';
   /** Flat xyz triples in unit-radius object coordinates (scale by the anomaly radius to draw). */
   points: number[];
   /** Flat index pairs into `points` (discrete only). */
   edges?: number[];
   /** Set when this is the live preview from a pair on station, not a captured shadow. */
   live?: boolean;
-  /** Seen points (indices into `points`) that hide more than one of the object's points in this view. */
+  /**
+   * Seen points (indices into `points`) that hide more than one of the object's points in this view;
+   * for a cloud, the points where its parts meet.
+   */
   stacked?: number[];
   observationId?: string;
 }
@@ -170,7 +173,18 @@ export type StructureReading =
       /** Every distinct distance between the corners seen, over the shortest edge: the shape's fingerprint. */
       spectrum: number[];
     }
-  | { kind: 'continuous'; periodicityResidual: number; nonRepeating: boolean };
+  | { kind: 'continuous'; periodicityResidual: number; nonRepeating: boolean }
+  | {
+      kind: 'cloud';
+      /** Its parts (the biggest copies of the whole) as seen: parts whose shadows meet count as one. */
+      parts: number;
+      /** Every part stands apart from the others in this view, so none can hide in another. */
+      apart: boolean;
+      /** Each part's size against the whole's (true lengths, as for corners told apart); only when the parts stand apart. */
+      partSize: number | null;
+      /** The dimension it fills, log parts / log(1/size): exact, since parts seen apart are apart. Only when they stand apart. */
+      dimension: number | null;
+    };
 
 export type DynamicsRegime = 'chaotic' | 'neutral' | 'ambiguous';
 
@@ -201,8 +215,20 @@ export interface Evidence {
 }
 
 /** The measured properties the rules read (`src/sim/classify.ts`), each one a facet you can filter by. */
-export type FacetKey = 'dimensions' | 'form' | 'corners' | 'edges' | 'edgeLengths' | 'sameCorners' | 'distances' | 'motion' | 'divergence';
-export type FacetForm = 'rigid shape' | 'shifting shape' | 'flow';
+export type FacetKey =
+  | 'dimensions'
+  | 'form'
+  | 'corners'
+  | 'edges'
+  | 'edgeLengths'
+  | 'sameCorners'
+  | 'distances'
+  | 'parts'
+  | 'partSize'
+  | 'fillDimension'
+  | 'motion'
+  | 'divergence';
+export type FacetForm = 'rigid shape' | 'shifting shape' | 'flow' | 'cloud';
 export type FacetMotion = 'turns rigidly' | 'closes on itself' | 'never repeats' | 'chaotic' | 'corners shift' | 'too close to call';
 
 /** One measured property, with its own tier: confirmed when every reading it rests on is good. */
@@ -307,7 +333,7 @@ export interface ProjectionObservation extends ObservationBase {
   /** The shadow captured at scan time (same encoding as ProjectionFeed). */
   points: number[];
   edges?: number[];
-  kind: 'discrete' | 'continuous';
+  kind: 'discrete' | 'continuous' | 'cloud';
 }
 
 export interface DynamicsObservation extends ObservationBase {

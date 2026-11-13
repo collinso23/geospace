@@ -72,7 +72,7 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   const c = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, an.model.scale);
   pair.clarity = c.clarity;
   // Only what the view shows leaves the sim: overlapping points arrive as one.
-  const seen = seenShadow(shadow, c.clusters);
+  const seen = seenShadow(shadow, c.clusters, c.merged);
   if (shadow.kind === 'discrete') pair.apparentPoints = seen.points.length / 3;
   return { pair, feed: { ...seen, live: true } };
 }

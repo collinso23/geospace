@@ -6,6 +6,7 @@ import { wythoff } from './mirrors';
 import { RigidShape } from './polytope24';
 import { CoupledRhythms } from './rhythms';
 import { SettlingPoints } from './settle';
+import { ShrinkingMaps } from './shrinkingMaps';
 import { TriadFlow, triadRule } from './triad';
 import type { AnomalyDef, AnomalyModel, GeneratorReveal } from './spec';
 
@@ -53,6 +54,9 @@ function buildModel(def: AnomalyDef): AnomalyModel {
     case 'phaseFlow':
       // Steady phases: one closes a knotted loop, two wind round a torus.
       return (p.paths ?? 2) === 1 ? new PeriodicOrbit((2 * Math.PI) / (p.period ?? 40)) : new TorusFlow(p.w1 ?? 0.21, p.w2 ?? 0.34, p.faint ?? 0);
+    case 'shrinkingMaps':
+      // A cloud piled up by shrinking maps, the same cloud for the same numbers, turning rigidly.
+      return new ShrinkingMaps(p);
     case 'triadFlow':
       // Energy traded three at a time, driven and damped: bounded, whatever its numbers.
       return new TriadFlow(triadRule(p), p.pace ?? 0.5);

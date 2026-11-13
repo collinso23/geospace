@@ -104,7 +104,11 @@ export class Companion {
         if (o.instrument === 'projection') {
           const st = o.structure;
           this.say(
-            st.kind === 'discrete' ? LINES.projectionDiscrete(st.vertexCount, st.edgeCount, st.regular, o.stackedSpots > 0) : LINES.projectionContinuous(st.nonRepeating),
+            st.kind === 'discrete'
+              ? LINES.projectionDiscrete(st.vertexCount, st.edgeCount, st.regular, o.stackedSpots > 0)
+              : st.kind === 'cloud'
+                ? LINES.projectionCloud(st.parts, st.apart, st.dimension)
+                : LINES.projectionContinuous(st.nonRepeating),
             [o.id],
             key,
           );

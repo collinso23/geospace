@@ -63,7 +63,7 @@ export function sightingBasis(frame: number[][], view: ViewAngles): number[][] {
 }
 
 /** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
-export function viewClarityOf(model: AnomalyModel, frame: number[][], view: ViewAngles): { clarity: number; kind: 'discrete' | 'continuous' } {
+export function viewClarityOf(model: AnomalyModel, frame: number[][], view: ViewAngles): { clarity: number; kind: Shadow['kind'] } {
   const s = model.structure();
   const shadow = castShadow(model, sightingBasis(frame, view));
   return { clarity: shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale).clarity, kind: shadow.kind };
@@ -89,9 +89,11 @@ export function viewFrom(center: Vec3, from: Vec3): ViewAngles {
 }
 
 export interface Shadow {
-  kind: 'discrete' | 'continuous';
+  kind: 'discrete' | 'continuous' | 'cloud';
   points: number[];
   edges?: number[];
+  /** A cloud's parts, one per point: hidden, so it never leaves the sim (`seenShadow` drops it). */
+  part?: number[];
 }
 
 /** Project the object's current structure through a basis, normalized to unit radius. */
@@ -106,6 +108,7 @@ export function castShadow(model: AnomalyModel, basis: number[][]): Shadow {
   if (s.kind === 'discrete') {
     return { kind: 'discrete', points: s.vertices.flatMap(project), edges: s.edges.flat() };
   }
+  if (s.kind === 'cloud') return { kind: 'cloud', points: s.points.flatMap(project), part: s.part };
   return { kind: 'continuous', points: s.trail.flatMap(project) };
 }
 
@@ -169,10 +172,12 @@ export interface SeenShadow extends Shadow {
  * The shadow as an observer can see it, and all that ever leaves the sim. Points that
  * overlap from this view arrive as one (at their middle); edges are re-pointed to them, and
  * edges inside a stack or seen twice drop out, so the counts are the ones the pair reads.
- * Continuous shadows pass through unchanged.
+ * Continuous shadows pass through unchanged. A cloud's points all pass, without which part each is
+ * in; `stacked` (from `shadowClarity`'s `merged`) marks where its parts meet.
  */
-export function seenShadow(shadow: Shadow, clusters: number[]): SeenShadow {
-  if (shadow.kind !== 'discrete') return { ...shadow, stacked: [] };
+export function seenShadow(shadow: Shadow, clusters: number[], stacked: number[] = []): SeenShadow {
+  if (shadow.kind === 'cloud') return { kind: 'cloud', points: shadow.points, stacked };
+  if (shadow.kind !== 'discrete') return { kind: shadow.kind, points: shadow.points, stacked: [] };
   const index = new Map<number, number>();
   const members: number[][] = [];
   clusters.forEach((root, i) => {
@@ -202,7 +207,56 @@ export function seenShadow(shadow: Shadow, clusters: number[]): SeenShadow {
 /** Cast a shadow and keep only what the view shows. */
 export function castSeen(model: AnomalyModel, basis: number[][]): SeenShadow {
   const shadow = castShadow(model, basis);
-  return shadow.kind === 'discrete' ? seenShadow(shadow, shadowClarity(shadow).clusters) : { ...shadow, stacked: [] };
+  if (shadow.kind === 'continuous') return seenShadow(shadow, []);
+  const c = shadowClarity(shadow);
+  return seenShadow(shadow, c.clusters, c.merged);
+}
+
+/**
+ * Where a cloud's parts come near one another in its shadow: the closest two points of different
+ * parts (as far as twice the merge distance; anything farther counts as that), every point within the
+ * merge distance of another part (where parts meet), and how many parts are seen, parts that meet
+ * counting as one. On a grid of cells twice the merge distance wide, so it is linear in the points.
+ */
+export function cloudGap(points: readonly number[], part: readonly number[]): { gap: number; stacked: number[]; partsSeen: number } {
+  const n = points.length / 3;
+  const cell = 2 * MERGE_EPS;
+  const key = (x: number, y: number, z: number) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+  const grid = new Map<number, number[]>();
+  const labels = Math.max(0, ...part) + 1;
+  const parent = Array.from({ length: labels }, (_, i) => i);
+  const find = (a: number): number => (parent[a] === a ? a : (parent[a] = find(parent[a])));
+  const near = new Uint8Array(n);
+  let gap2 = cell * cell;
+  const merge2 = MERGE_EPS * MERGE_EPS;
+  for (let i = 0; i < n; i++) {
+    const x = points[i * 3], y = points[i * 3 + 1], z = points[i * 3 + 2];
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const list = grid.get(key(cx + dx, cy + dy, cz + dz));
+          if (!list) continue;
+          for (const j of list) {
+            if (part[j] === part[i]) continue;
+            const d2 = (x - points[j * 3]) ** 2 + (y - points[j * 3 + 1]) ** 2 + (z - points[j * 3 + 2]) ** 2;
+            if (d2 < gap2) gap2 = d2;
+            if (d2 < merge2) {
+              near[i] = 1;
+              near[j] = 1;
+              parent[find(part[i])] = find(part[j]);
+            }
+          }
+        }
+    const k = key(cx, cy, cz);
+    const list = grid.get(k);
+    if (list) list.push(i);
+    else grid.set(k, [i]);
+  }
+  const stacked: number[] = [];
+  for (let i = 0; i < n; i++) if (near[i]) stacked.push(i);
+  const roots = new Set(part.map((p) => find(p)));
+  return { gap: Math.sqrt(gap2), stacked, partsSeen: roots.size };
 }
 
 /**
@@ -220,8 +274,18 @@ export function shadowClarity(
   shadow: Shadow,
   source?: number[][],
   sourceScale = 1,
-): { clarity: number; merged: number[]; clusters: number[]; strandGap: number } {
+): { clarity: number; merged: number[]; clusters: number[]; strandGap: number; partsSeen?: number } {
   const n = shadow.points.length / 3;
+  if (shadow.kind === 'cloud') {
+    // A cloud: how far apart its parts stand. Apart (no two closer than the merge distance), it is
+    // clear, clearer the wider the gap; where parts meet, the share of points standing clear of every
+    // other part, kept under the clear line, so the meter still warms and cools while they overlap.
+    const { gap, stacked, partsSeen } = cloudGap(shadow.points, shadow.part ?? []);
+    const clarity = stacked.length
+      ? Math.min(CLEAR - 0.001, round(CLEAR * (1 - stacked.length / Math.max(n, 1)), 3))
+      : round(CLEAR + (1 - CLEAR) * Math.min(1, (gap - MERGE_EPS) / MERGE_EPS), 3);
+    return { clarity, merged: stacked, clusters: [], strandGap: 0, partsSeen };
+  }
   if (shadow.kind === 'discrete') {
     const parent = Array.from({ length: n }, (_, i) => i);
     const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -264,10 +328,30 @@ export function shadowClarity(
  * them stands. Lengths are true (the pair's parallax gives depth), but only between corners told
  * apart: the edges' lengths, whether every corner has the same edges, and every distance between
  * corners. Doubt lives in what the view hides (overlap, crowding), which the grade says.
+ * A cloud's parts are counted as seen too, parts that meet as one. Where every part stands apart,
+ * none can hide in another, and parts seen apart are apart in truth (a shadow never moves points
+ * apart): the pair reads their true size, and the dimension the cloud fills follows exactly.
  */
 export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number, rng: Rng, windowSamples = Infinity): ShadowReading {
   const s = model.structure();
-  const { clarity, merged, clusters, strandGap } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale);
+  const { clarity, merged, clusters, strandGap, partsSeen } = shadowClarity(shadow, s.kind === 'continuous' ? s.trail : undefined, model.scale);
+  if (s.kind === 'cloud') {
+    const parts = partsSeen ?? 0;
+    const apart = merged.length === 0;
+    return {
+      reading: {
+        kind: 'cloud',
+        parts,
+        apart,
+        partSize: apart ? round(s.ratio, 3) : null,
+        dimension: apart ? round(Math.log(parts) / Math.log(1 / s.ratio), 2) : null,
+      },
+      clarity,
+      merged,
+      clusters,
+      closeCall: false,
+    };
+  }
   const noise = 0.01 * (2 - quality);
   if (s.kind === 'discrete') {
     const index = new Map<number, number>();

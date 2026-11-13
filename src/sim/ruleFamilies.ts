@@ -1,4 +1,5 @@
 import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
+import { baseShape } from './anomalies/shrinkingMaps';
 import { driveKey, pairKey, pairsOf, triadKey, triadRule, triadsOf } from './anomalies/triad';
 import { nameShape, shapeFacts } from './shapeNames';
 
@@ -7,7 +8,7 @@ import { nameShape, shapeFacts } from './shapeNames';
 // (src/content/recipes.ts); the force lab changes their numbers, and the host refuses numbers a
 // family can't use.
 
-export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'triadFlow' | 'settlingPoints';
+export type FamilyId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'triadFlow' | 'settlingPoints' | 'shrinkingMaps';
 
 /** One of a family's numbers: its key in the sighting's params, its reach, and its default. */
 export interface RuleNumber {
@@ -164,6 +165,22 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
       ...SPIN,
     ],
   },
+  {
+    id: 'shrinkingMaps',
+    label: 'Shrinking maps',
+    what: 'A few maps, each carrying a point toward one corner of a regular shape and shrinking its distance, applied at random over and over (the chaos game). The points pile up on a cloud made of smaller copies of itself, with detail at every scale. Where its copies stand apart it fills a dimension that needn’t be whole.',
+    rule: 'x ↦ a + r·R(x − a): each new point is carried toward one anchor a of the base shape (its corners, and its edges’ midpoints if it has them), picked at random, to r of its distance from it, and turned by the twist R (the chaos game). Repeated, the points pile up on the one shape the maps make together: m copies of itself, each r the size (Hutchinson 1981). Where the copies don’t overlap, it fills log m / log(1/r) dimensions (Moran 1946). The cloud turns rigidly',
+    radius: 24,
+    numbers: [
+      { key: 'base', label: 'base shape', what: 'The regular shape whose corners the maps shrink toward: 1 a simplex, 2 a cross (orthoplex), 3 a cube', whole: true, min: 1, max: 3, step: 1, base: 1 },
+      { key: 'dims', label: 'dimensions d', what: 'The base shape’s dimensions (2 to 6)', whole: true, min: 2, max: 6, step: 1, base: 4 },
+      { key: 'ratio', label: 'shrink r', what: 'How much each map shrinks: each part of the cloud is r the size of the whole. Small, and the parts stand apart; at a half and more they touch or overlap', whole: false, min: 0.2, max: 0.6, step: 0.05, base: 0.4 },
+      { key: 'twist1', label: 'twist 1', what: 'How far each map turns the 1–2 plane, degrees', whole: true, min: 0, max: 180, step: 15, base: 0 },
+      { key: 'twist2', label: 'twist 2', what: 'How far each map turns the 3–4 plane, degrees (4 dimensions and up)', whole: true, min: 0, max: 180, step: 15, base: 0 },
+      { key: 'midpoints', label: 'edge midpoints', what: '1: the base shape’s edge midpoints are anchors too (a cube’s, at a third, make the Menger sponge); 0: its corners only', whole: true, min: 0, max: 1, step: 1, base: 0 },
+      ...SPIN,
+    ],
+  },
 ];
 
 /** The family a generator belongs to, or null for anything else. */
@@ -189,6 +206,11 @@ export function numbersInUse(f: RuleFamily, params: Record<string, number>): Rul
   if (f.id === 'phaseFlow') {
     const loop = (params.paths ?? 2) === 1;
     return f.numbers.filter((x) => (loop ? ['paths', 'period'] : ['paths', 'w1', 'w2', 'faint']).includes(x.key));
+  }
+  if (f.id === 'shrinkingMaps') {
+    // A twist in the 3–4 plane needs four dimensions.
+    const d = params.dims ?? 4;
+    return f.numbers.filter((x) => x.key !== 'twist2' || d >= 4);
   }
   if (f.id === 'triadFlow') {
     // Only the triads, turning pairs and drives of the parts it has.
@@ -223,6 +245,7 @@ export function ruleProblem(generator: string, params: Record<string, number>): 
     const v = params[x.key];
     if (typeof v !== 'number' || !Number.isFinite(v)) return `${x.label} is missing`;
     if (x.whole && !Number.isInteger(v)) return `${x.label} is a whole number`;
+    if (x.whole && x.step > 1 && (v - x.min) % x.step !== 0) return `${x.label} moves in steps of ${x.step}`;
     if (v < x.min - 1e-9 || v > x.max + 1e-9) return `${x.label} reaches ${x.min} to ${x.max}`;
   }
   if (f.id === 'mirrorShape') {
@@ -262,6 +285,17 @@ export function ruleLabel(generator: string, params: Record<string, number>): st
     const r = triadRule(params);
     const count = (k: number, one: string) => `${k} ${one}${k === 1 ? '' : 's'}`;
     return `a triad flow in ${r.d}D, driven at ${r.drive.join(', ')} (${count(r.triads.length, 'triad')}, ${count(r.turning.length, 'turning pair')})`;
+  }
+  if (f.id === 'shrinkingMaps') {
+    const d = params.dims ?? 4;
+    const r = Math.round((params.ratio ?? 0.4) * 100) / 100;
+    const shape = baseShape(params.base ?? 1, d);
+    const mid = (params.midpoints ?? 0) === 1;
+    const twists = d >= 4 ? [params.twist1 ?? 0, params.twist2 ?? 0] : [params.twist1 ?? 0];
+    const twisted = twists.some((t) => t !== 0);
+    const sierpinski = !mid && !twisted && (params.base ?? 1) === 1 && r === 0.5 ? (d === 2 ? 'the Sierpinski triangle: ' : d === 3 ? 'the Sierpinski tetrahedron: ' : '') : '';
+    const article = /^[aeiou]/.test(shape.name) ? 'an' : 'a';
+    return `${sierpinski}${shape.V + (mid ? shape.E : 0)} maps shrinking to ${r} toward the corners${mid ? ' and edge midpoints' : ''} of ${article} ${shape.name}${twisted ? `, twisted ${twists.map((t) => `${t}°`).join(' and ')}` : ''}`;
   }
   if (f.id === 'coupledRhythms') {
     const rates = rhythmRates(params);

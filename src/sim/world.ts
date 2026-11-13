@@ -837,7 +837,7 @@ export class World {
   }
 
   /** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
-  private viewClarity(an: AnomalyRuntime, view: ViewAngles): { clarity: number; kind: 'discrete' | 'continuous' } {
+  private viewClarity(an: AnomalyRuntime, view: ViewAngles): ReturnType<typeof viewClarityOf> {
     return viewClarityOf(an.model, an.frame, view);
   }
 
@@ -1259,7 +1259,7 @@ export class World {
     const confidence = round(q * (0.3 + 0.7 * sr.clarity), 3);
     const reading = sr.reading;
     // The record keeps the shadow as seen: what the view hid is not in it.
-    const seen = seenShadow(shadow, sr.clusters);
+    const seen = seenShadow(shadow, sr.clusters, sr.merged);
     const obs: ProjectionObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [leader.id, follower.id], quality: q,
       instrument: 'projection', baseline: round(dist3(leader.pos, follower.pos), 2), view: { ...o.view },
@@ -1284,7 +1284,11 @@ export class World {
       reading.kind === 'discrete'
         ? `Parallax pair → ${an.designation}: ${reading.vertexCount} distinct points, ${reading.edgeCount} edges seen; ${clarity}` +
           (seen.stacked.length > 0 ? ' — some points overlapped in this view.' : '.')
-        : `Parallax pair → ${an.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
+        : reading.kind === 'cloud'
+          ? reading.apart
+            ? `Parallax pair → ${an.designation}: a cloud of ${reading.parts} parts standing apart, each ${(reading.partSize ?? 0).toFixed(2)} the size; it fills ${(reading.dimension ?? 0).toFixed(2)} dimensions; ${clarity}.`
+            : `Parallax pair → ${an.designation}: a cloud; its parts meet in this view (${reading.parts} seen); ${clarity}.`
+          : `Parallax pair → ${an.designation}: a continuous path; ${clarity}; closest self-repeat ${reading.periodicityResidual}.`;
     this.record(obs, an, text);
     return slot.grade;
   }

@@ -27,6 +27,10 @@ export const LINES = {
       : `The scouts caught a clean shadow: ${v} points and ${e} edges${regular ? ', all of one length' : ''}. From another view the shadow changes. The counts will not.`,
   surveyMissed:
     'The scouts found no clear view this time, so they kept the clearest they saw, and the reading says why it is weak. The shape keeps turning: a deep survey tries more views, and a second one starts from the best view so far.',
+  projectionCloud: (parts: number, apart: boolean, fill: number | null) =>
+    apart
+      ? `Not corners, not a path: a cloud of points in ${numberWord(parts)} parts, standing apart, each a smaller copy of the whole. Copies of copies, all the way down. Counted and measured, they say it fills ${fill?.toFixed(2)} dimensions — between the whole numbers.`
+      : 'A cloud of points, and its parts run together from this angle. Parts that meet can’t be counted. Another view may stand them apart.',
   projectionContinuous: (nonRepeating: boolean) =>
     nonRepeating
       ? 'Not a solid — a path. In this shadow, no stretch of it came back to repeat itself.'

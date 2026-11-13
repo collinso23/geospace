@@ -5,7 +5,7 @@ import type { Vec3 } from '../../shared/protocol';
 // rule classifies the anomaly.
 
 /** Every anomaly is a body of a rule family (src/sim/ruleFamilies.ts). */
-export type GeneratorId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'triadFlow' | 'settlingPoints';
+export type GeneratorId = 'mirrorShape' | 'coupledRhythms' | 'ringFlow' | 'phaseFlow' | 'triadFlow' | 'settlingPoints' | 'shrinkingMaps';
 
 export interface AnomalyDef {
   /** A sighting's id: fresh and non-sequential, so nothing ties two sightings of one thing together. */
@@ -47,7 +47,13 @@ export interface AnomalyMotion {
 
 export type StructureShape =
   | { kind: 'discrete'; vertices: number[][]; edges: [number, number][] }
-  | { kind: 'continuous'; trail: number[][] };
+  | { kind: 'continuous'; trail: number[][] }
+  /**
+   * A cloud of points made by shrinking maps: `part` says which map made each point (the first copy
+   * of the whole it lies in), `parts` how many maps there are, `ratio` each copy's size against the
+   * whole's. Hidden: only what a view shows of them leaves the sim.
+   */
+  | { kind: 'cloud'; points: number[][]; part: number[]; parts: number; ratio: number };
 
 /** A runnable mathematical object in Rⁿ. */
 export interface AnomalyModel {

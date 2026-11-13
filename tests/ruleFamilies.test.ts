@@ -15,6 +15,10 @@ import { PeriodicOrbit, TorusFlow } from '../src/sim/anomalies/flows';
 import { lorenz96Deriv } from '../src/sim/anomalies/lorenz96';
 import { driveKey, pairKey, pairsOf, triadDeriv, triadKey, triadRule, triadsOf } from '../src/sim/anomalies/triad';
 import { lyapunovBenettin } from '../src/sim/instruments/dynamicsProbe';
+import { CLEAR, MERGE_EPS, castSeen, castShadow, cloudGap, readShadow, seenShadow, shadowClarity, sightingBasis } from '../src/sim/instruments/projection';
+import { captureReasons } from '../src/sim/evidence';
+import { identity } from '../src/sim/math/linalg';
+import { CLOUD_POINTS, chaosGame } from '../src/sim/anomalies/shrinkingMaps';
 import { identityOf } from '../src/sim/recipe';
 import { Rng } from '../src/sim/rng';
 import type { AnomalyDef, AnomalyModel } from '../src/sim/anomalies/spec';
@@ -360,6 +364,167 @@ describe('rule families: triad flows (energy traded three at a time)', () => {
     const b = new World(scenarioSector(JSON.parse(JSON.stringify(scenarioFromWorld(a))) as Scenario));
     b.labFindAll();
     const state = (w: World) => w.anomalies.map((x) => ({ pos: x.pos, mass: x.mass, model: x.model.state() }));
+    expect(state(b)).toEqual(state(a));
+    for (let t = 0; t < 100; t++) {
+      a.step();
+      b.step();
+    }
+    expect(state(b)).toEqual(state(a));
+  });
+});
+
+describe('rule families: shrinking maps (clouds of copies of themselves)', () => {
+  const cloud = (p: Record<string, number>) => ({ ...ruleDefaults('shrinkingMaps'), ...p });
+  /** Random views of a cloud, each with its shadow and what the pair reads from it. */
+  const views = (p: Record<string, number>, count = 48) => {
+    const m = createModel(def('shrinkingMaps', cloud(p)));
+    const rng = new Rng('cloud-views');
+    return Array.from({ length: count }, () => {
+      const view = { azimuth: rng.range(-Math.PI, Math.PI), elevation: rng.range(-1.4, 1.4), roll: rng.range(-Math.PI, Math.PI) };
+      const shadow = castShadow(m, sightingBasis(identity(m.n), view));
+      return { shadow, read: readShadow(m, shadow, 1, new Rng(1)) };
+    });
+  };
+
+  it('the same numbers always make the same cloud; another twist makes another, with the same parts and size', () => {
+    const a = chaosGame(cloud({}));
+    expect(chaosGame(cloud({}))).toEqual(a);
+    expect(a.points).toHaveLength(CLOUD_POINTS);
+    expect(a.maps).toBe(5);
+    const b = chaosGame(cloud({ twist1: 30 }));
+    expect(b.points).not.toEqual(a.points);
+    expect(b.maps).toBe(a.maps);
+    // Spins only turn it: the cloud itself stays.
+    expect(chaosGame(cloud({ omega1: 0.5 }))).toEqual(a);
+    // Every map makes some of its points, and the anchors are its base shape's corners (and edge midpoints).
+    expect(new Set(a.part).size).toBe(5);
+    expect(chaosGame(cloud({ base: 2 })).maps).toBe(8);
+    expect(chaosGame(cloud({ base: 3, dims: 3, midpoints: 1 })).maps).toBe(8 + 12);
+    expect(chaosGame(cloud({ base: 1, dims: 6 })).maps).toBe(7);
+  });
+
+  it('its numbers in use, its label, and the Sierpinski shapes named only when they are exactly theirs', () => {
+    const f = familyOf('shrinkingMaps')!;
+    expect(numbersInUse(f, cloud({ dims: 3 })).map((x) => x.key)).not.toContain('twist2');
+    expect(numbersInUse(f, cloud({ dims: 4 })).map((x) => x.key)).toContain('twist2');
+    expect(ruleLabel('shrinkingMaps', cloud({ ratio: 0.35, twist1: 30 }))).toBe('5 maps shrinking to 0.35 toward the corners of a 5-cell, twisted 30° and 0°');
+    expect(ruleLabel('shrinkingMaps', cloud({ dims: 3, ratio: 0.5 }))).toBe('the Sierpinski tetrahedron: 4 maps shrinking to 0.5 toward the corners of a tetrahedron');
+    expect(ruleLabel('shrinkingMaps', cloud({ dims: 2, ratio: 0.5, twist1: 15 }))).not.toContain('Sierpinski');
+    expect(ruleLabel('shrinkingMaps', cloud({ base: 3, dims: 3, midpoints: 1, ratio: 0.35 }))).toBe('20 maps shrinking to 0.35 toward the corners and edge midpoints of a cube');
+    expect(ruleProblem('shrinkingMaps', cloud({ twist1: 20 }))).toBe('twist 1 moves in steps of 15');
+  });
+
+  it('turns rigidly, so it has weight, and its parts keep their distances', () => {
+    const m = createModel(def('shrinkingMaps', cloud({})));
+    expect(m.energy()).toBeGreaterThan(0.005);
+    const before = m.parts().map((p) => [...p]);
+    for (let i = 0; i < 37; i++) m.advance(0.1);
+    const after = m.parts();
+    expect(after).toHaveLength(64);
+    const d = (a: number[], b: number[]) => Math.hypot(...a.map((x, i) => x - b[i]));
+    for (const [i, j] of [[0, 1], [5, 40], [17, 63]]) expect(d(after[i], after[j])).toBeCloseTo(d(before[i], before[j]), 10);
+    expect(lyapunovBenettin(m)).toBeLessThan(0.01);
+  });
+
+  it('finds where parts meet on a grid exactly as comparing every pair does', () => {
+    const rng = new Rng('gap');
+    for (let trial = 0; trial < 6; trial++) {
+      const n = 300, labels = 4;
+      const points = Array.from({ length: n * 3 }, () => rng.range(-0.6, 0.6));
+      const part = Array.from({ length: n }, (_, i) => (i * 7 + trial) % labels);
+      const got = cloudGap(points, part);
+      let gap = 2 * MERGE_EPS;
+      const near = new Set<number>();
+      const parent = Array.from({ length: labels }, (_, i) => i);
+      const find = (a: number): number => (parent[a] === a ? a : (parent[a] = find(parent[a])));
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++) {
+          if (part[i] === part[j]) continue;
+          const dist = Math.hypot(points[i * 3] - points[j * 3], points[i * 3 + 1] - points[j * 3 + 1], points[i * 3 + 2] - points[j * 3 + 2]);
+          gap = Math.min(gap, dist);
+          if (dist < MERGE_EPS) {
+            near.add(i);
+            near.add(j);
+            parent[find(part[i])] = find(part[j]);
+          }
+        }
+      expect(got.gap).toBeCloseTo(gap, 12);
+      expect(got.stacked).toEqual([...near].sort((a, b) => a - b));
+      expect(got.partsSeen).toBe(new Set(part.map(find)).size);
+    }
+  });
+
+  it('a view with its parts apart reads them exactly: how many, their size, and the dimension it fills', () => {
+    const apart = views({ ratio: 0.35 }).filter((v) => v.read.clarity >= CLEAR);
+    expect(apart.length).toBeGreaterThan(5);
+    for (const v of apart) {
+      expect(v.read.reading).toEqual({ kind: 'cloud', parts: 5, apart: true, partSize: 0.35, dimension: 1.53 });
+      expect(captureReasons('cloud', v.read.merged.length, v.read.clarity, 0)).toEqual([]);
+    }
+  });
+
+  it('a view where its parts meet is weak: it marks where they meet, and counts fewer parts', () => {
+    const meeting = views({ ratio: 0.4, twist1: 30 }).filter((v) => v.read.clarity < CLEAR);
+    expect(meeting.length).toBeGreaterThan(5);
+    for (const v of meeting) {
+      const r = v.read.reading;
+      if (r.kind !== 'cloud') throw new Error('expected a cloud');
+      expect(r).toMatchObject({ apart: false, partSize: null, dimension: null });
+      expect(r.parts).toBeLessThan(5);
+      expect(v.read.merged.length).toBeGreaterThan(0);
+      const seen = seenShadow(v.shadow, v.read.clusters, v.read.merged);
+      expect(seen.stacked).toEqual(v.read.merged);
+      expect(captureReasons('cloud', seen.stacked.length, v.read.clarity, 0)[0]).toContain('its parts meet');
+    }
+    // The meter still warms and cools while parts meet: fewer points where they meet reads clearer.
+    const sorted = [...meeting].sort((a, b) => a.read.merged.length - b.read.merged.length);
+    expect(sorted[0].read.clarity).toBeGreaterThan(sorted[sorted.length - 1].read.clarity);
+  });
+
+  it('only what a view shows leaves the sim: never which part a point is in', () => {
+    const m = createModel(def('shrinkingMaps', cloud({})));
+    const basis = sightingBasis(identity(4), { azimuth: 0.3, elevation: 0.2, roll: 0 });
+    const shadow = castShadow(m, basis);
+    expect(shadow.part).toHaveLength(CLOUD_POINTS);
+    const live = seenShadow(shadow, [], shadowClarity(shadow).merged);
+    const kept = castSeen(m, basis);
+    for (const s of [live, kept]) {
+      expect(s.kind).toBe('cloud');
+      expect(Object.keys(s).sort()).toEqual(['kind', 'points', 'stacked']);
+      expect(s.points).toHaveLength(CLOUD_POINTS * 3);
+    }
+  });
+
+  it('perfect readings confirm a cloud whose parts can stand apart, with its exact dimension; a cube’s crowded parts never can', () => {
+    const t = labTruth(alone('shrinkingMaps', cloud({ ratio: 0.35 })), 'an-r')!;
+    expect(t.discovery).toMatchObject({
+      tier: 'confirmed',
+      ruleId: 'self-similar-cloud',
+      title: 'Self-similar cloud · 4 dimensions · 5 parts at 0.35 · fills 1.53 dimensions',
+      kind: 'cloud/4D/5p/0.35',
+    });
+    expect(t.discovery!.facets.filter((f) => ['form', 'parts', 'partSize', 'fillDimension', 'motion'].includes(f.key)).map((f) => [f.key, f.value, f.tier])).toEqual([
+      ['form', 'cloud', 'confirmed'],
+      ['parts', 5, 'confirmed'],
+      ['partSize', 0.35, 'confirmed'],
+      ['fillDimension', 1.53, 'confirmed'],
+      ['motion', 'turns rigidly', 'confirmed'],
+    ]);
+    const cube = labTruth(alone('shrinkingMaps', cloud({ base: 3, ratio: 0.3 })), 'an-r')!;
+    expect(cube.discovery).toMatchObject({ tier: 'provisional', ruleId: 'self-similar-cloud', name: 'a cloud in 4D' });
+    expect(cube.discovery!.kind).toBeUndefined();
+  });
+
+  it('a lab world saved while it turns picks up exactly where it was', () => {
+    const s: Scenario = {
+      name: 'cloud', laws: { G: 1, massScale: 0.15, c: null }, units: [],
+      anomalies: [{ id: 'an-c', generator: 'shrinkingMaps', params: cloud({ twist1: 45, twist2: 15 }), radius: 24, pos: [0, 0, 0] }],
+    };
+    const a = new World(scenarioSector(s));
+    for (let t = 0; t < 200; t++) a.step();
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(scenarioFromWorld(a))) as Scenario));
+    b.labFindAll();
+    const state = (w: World) => w.anomalies.map((x) => ({ pos: x.pos, mass: x.mass, model: x.model.state(), first: x.model.observable() }));
     expect(state(b)).toEqual(state(a));
     for (let t = 0; t < 100; t++) {
       a.step();

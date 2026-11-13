@@ -121,7 +121,7 @@ const NOTES: NoteDef[] = [
     find: (c) => {
       const o = shadows(c)[0];
       if (!o) return null;
-      const saw = o.structure.kind === 'discrete' ? `${o.structure.vertexCount} points` : 'a path';
+      const saw = o.structure.kind === 'discrete' ? `${o.structure.vertexCount} points` : o.structure.kind === 'cloud' ? 'a cloud of points' : 'a path';
       return {
         cites: [o.id],
         text: `A shadow keeps some of a thing and loses the rest. At ${c.designation(o.anomalyId)} the scouts saw ${saw}. Moving the scouts changes the shadow, never the thing itself.`,
@@ -143,6 +143,25 @@ const NOTES: NoteDef[] = [
       return {
         cites: [a.id, b.id],
         text: `${w.first} you counted ${n(a)} points from one angle;${w.second} from another, ${n(b)}. Parts can hide behind one another; a count is only as good as the view it came from.`,
+      };
+    },
+  },
+  {
+    id: 'shadow-5', page: 'shadow', depth: 2, title: 'Copies inside copies', requires: 'shadow-1',
+    find: (c) => {
+      // A cloud whose parts met from one angle, then stood apart from another.
+      const p = pairUp(
+        c,
+        shadows(c),
+        (a) => a.structure.kind === 'cloud' && !a.structure.apart,
+        (_, b) => b.structure.kind === 'cloud' && b.structure.apart,
+      );
+      if (!p) return null;
+      const [a, b] = p, w = where(c, a, b);
+      const n = (o: ProjectionObservation) => (o.structure.kind === 'cloud' ? o.structure.parts : 0);
+      return {
+        cites: [a.id, b.id],
+        text: `${w.first} the cloud's parts ran together and you made out ${n(a)};${w.second} they stood apart: ${n(b)}, each a smaller copy of the whole. Only parts seen apart can be counted, and only then does their size tell how fully the cloud fills its space.`,
       };
     },
   },

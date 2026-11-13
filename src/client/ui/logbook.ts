@@ -36,6 +36,10 @@ export function slotText(e: Evidence, k: Slot): string | null {
   if (k === 'structure') {
     const r = e.structure?.reading;
     if (!r) return null;
+    if (r.kind === 'cloud')
+      return r.apart
+        ? `cloud · ${r.parts} parts apart · each ${(r.partSize ?? 0).toFixed(2)} · fills ${(r.dimension ?? 0).toFixed(2)} dimensions`
+        : `cloud · parts meet · ${r.parts} seen`;
     return r.kind === 'discrete'
       ? `${r.vertexCount} points · ${r.edgeCount} edges · ${r.lengths.length === 1 ? 'one length' : `${r.lengths.length} lengths`}${r.sameCorners && r.vertexCount > 0 ? ' · corners alike' : ''}`
       : `continuous path · ${r.nonRepeating ? 'never repeats' : 'closes on itself'}`;

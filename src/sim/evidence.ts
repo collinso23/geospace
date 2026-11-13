@@ -1,4 +1,4 @@
-import type { Discovery, DynamicsRegime, Evidence, Vec3 } from '../shared/protocol';
+import type { Discovery, DynamicsRegime, Evidence, StructureReading, Vec3 } from '../shared/protocol';
 import { round } from './math/vec';
 import { RULES_VERSION } from '../shared/version';
 import { revealFor } from './anomalies/create';
@@ -21,9 +21,12 @@ export function scanReasons(r: { atEdge: boolean; rulesOut: boolean; threshold: 
 }
 
 /** Why a captured shadow is weak (none: good): what the view hid, a path watched too briefly, or one too close to call. */
-export function captureReasons(kind: 'discrete' | 'continuous', stacked: number, clarity: number, watchedSeconds: number, closeCall = false): string[] {
+export function captureReasons(kind: StructureReading['kind'], stacked: number, clarity: number, watchedSeconds: number, closeCall = false): string[] {
   const reasons: string[] = [];
-  if (kind === 'discrete') {
+  if (kind === 'cloud') {
+    if (stacked > 0) reasons.push('its parts meet from this angle — one may hide in another, so they can’t all be counted; find a view where they stand apart');
+    else if (clarity < CLEAR) reasons.push(`its parts nearly meet from this angle (clarity ${Math.round(clarity * 100)}%) — find a cleaner view`);
+  } else if (kind === 'discrete') {
     if (stacked > 0) reasons.push('some points overlap from this angle — parts may be hidden behind others');
     else if (clarity < CLEAR) reasons.push(`parts nearly overlap from this angle (clarity ${Math.round(clarity * 100)}%) — find a cleaner view`);
   } else {
