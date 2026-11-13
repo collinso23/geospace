@@ -1,6 +1,6 @@
 # Build order step 7: weight from somewhere, and anomalies that change (rules v33, v34)
 
-> **Status (2026-11-13):** approved. Saved as `~/.claude/plans/step7-weight-and-change.md` and copied
+> **Status (2026-11-13):** built, rules v33 and v34 (see *Progress*). Saved as `~/.claude/plans/step7-weight-and-change.md` and copied
 > to `design/GAME_01_WEIGHT_AND_CHANGE_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 7*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements. Step 6's plan stays in
 > `~/.claude/plans/step6-per-body-steps.md`.
@@ -281,3 +281,59 @@ dates the discovery".
   5. the records.
 
   Nothing is pushed.
+
+## Progress (2026-11-13)
+
+Built in three commits through the pre-commit hook (531 tests, 22 new; golden v33 = c0caeefa, v34 =
+bc589355). Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| This plan | fdac42d |
+| Part 1: steady weight, and the probe's swing (rules v33) | e602b5d |
+| Part 2: honest stale readings | e970d4d |
+| Part 3: tides in close fly-bys (rules v34) | 86bbe52 |
+
+**Changed from the plan:**
+1. **Tides heat fly-bys only** (the operator's choice, 2026-11-13, after measuring).
+   - **What changed the numbers:** with steady weight the sector is calmer, and nearly every close
+     pass is a light body falling to and fro through a heavy flow, not flying past.
+   - **Heating fly-bys only:** about 14 heated passes in 3 hours, none changing a weight by 1%.
+   - **Heating the falls too:** about 11 big changes in 3 hours, but the weight law makes motion
+     energy heavy (it weighs as if light were about 4 units a second), so weight gained deep in a
+     pull feeds itself. One test body grew 19-million-fold.
+   - **Heating falls waits for step 8,** when light speed sets how much heat weighs (ΔE/c²).
+2. **A pace change is kept as a step** (`AnomalyDef.paces`), replayed by `createModel` as the lab's
+   rate edits are, as the guide first proposed. Save as and Undo need its exact place in its motion,
+   which elapsed ticks alone can't give once its pace has changed.
+3. **A pass is found from where things are now:** its closest approach falls in the coming tick. Not
+   from a history of separations, so a world picked up again finds the same passes.
+4. **Steady weight calmed the sector:**
+   - triad flows no longer spike to 39× their weight and fling things;
+   - fewer sightings reach the edge (1.1% in 15 minutes, from 3.8%);
+   - the median speed fell from 1.38 to 1.25.
+5. **The tests take about 20 s instead of 15,** since each drawn flow is weighed over ten minutes of
+   its motion, once.
+
+**Checked:**
+- **Tests:**
+  - steady weight (6);
+  - stale readings (5);
+  - tides (9), including the energy book to 1e-9 with momentum exact, and Save as picking a heated
+    body up exactly;
+  - the `tidal-pass` scenario: the light body comes out 1.47× heavier, its motion 21% faster, and
+    leaves at 19.5 units a second instead of 25.
+- **The sweep:**
+  - stations are unchanged (the Flow Probe climbing out 17%, from 16%);
+  - big tidal changes: none at the game's arrival speeds, 0.56 an hour across all 256 runs.
+- **Browser** (`game-test`, my own tab):
+  - **lab, `sandbox`:**
+    - the heavy flows' weights held still in the Bodies panel;
+    - the probe's reading said "its motion swings ×1.87";
+    - the Chronicle said "Anomaly η changed: its motion sped up in a close pass with Anomaly ζ, and
+      it weighs more";
+    - after a weighing of Anomaly α, a later pass gave "Its weighing from before is marked", and its
+      Anomaly panel read "2 min ago · before the change ≈ 218 ± 37,800 · by its fall";
+  - **game:** a fresh v34 world ran 3,200 ticks at 8× with no console errors.
+- **Not checked:** the `tidal-pass` scenario on screen (the sandbox showed the same in play); the
+  operator's own world, which reloaded with each change.
