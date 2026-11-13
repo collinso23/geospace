@@ -104,7 +104,7 @@ Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every 
 coast and nothing slows for free. Light speed is 100 units a second, and nothing with weight
 reaches it: a push adds momentum, and the speed only nears light's (special relativity's motion).
 A ship's cruise speed is its top speed under its own power. Deep in a heavy pull, or moving fast,
-clocks run slow, a little: a ship's status says so, and its work takes that much longer. An anomaly's mass comes from the energy of its own motion,
+clocks run slow, a little: a ship at work says so in its status, and its work takes that much longer. An anomaly's mass comes from the energy of its own motion,
 averaged over the long run, × its size³ (energy has weight), so it holds steady; the chaotic flows
 are the heavyweights, and the Flow Probe reads how much their motion surges and ebbs. A close
 pass heats both bodies through tides, paid for by their motion: a heated one's own motion runs

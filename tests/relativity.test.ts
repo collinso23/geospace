@@ -108,14 +108,21 @@ describe('light speed in the game', () => {
     expect(rate).toBeLessThan(0.995);
   });
 
-  it('a ship parked beside a ring flow shows its slow clock, and the field guide says why', () => {
+  it('a ship at work beside a ring flow shows its slow clock, and the field guide says why', () => {
     const w = new World(sector([ring('an-r', [0, 0, 0])], [{ id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [74, 0, 0] }]));
-    for (let t = 0; t < 5; t++) w.step();
+    w.step();
+    // Idle beside it, its clock runs slow, but nothing it does waits on it: no note yet.
+    expect(buildSnapshot(w, 1).units[0].clock).toBeLessThan(0.99);
+    expect(w.fieldNotes.some((n) => n.id === 'light-1')).toBe(false);
+    expect(w.submit({ type: 'probe', unitId: 'fp-1', anomalyId: 'an-r' }).ok).toBe(true);
+    const phase = () => { const o = w.unit('fp-1')!.order; return o && o.type === 'probe' ? o.phase : null; };
+    for (let t = 0; t < 600 && phase() !== 'measuring'; t++) w.step();
+    w.step();
     const view = buildSnapshot(w, 1).units.find((u) => u.id === 'fp-1')!;
-    expect(view.clock).toBeGreaterThan(0.97);
+    expect(view.clock).toBeGreaterThan(0.95);
     expect(view.clock).toBeLessThan(0.99);
     const note = w.fieldNotes.find((n) => n.id === 'light-1');
-    expect(note?.text).toMatch(/Flow Probe's clock ran \d% slow/);
+    expect(note?.text).toMatch(/Flow Probe's clock ran \d% slow beside Anomaly/);
     expect(note?.text).toMatch(/100 units a second here/);
     // Far from anything, at rest, its clock keeps time: nothing is shown.
     const calm = new World(sector([ring('an-r', [0, 0, 0])], [{ id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [1200, 0, 0] }]));

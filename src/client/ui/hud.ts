@@ -137,11 +137,17 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
 
 
 /**
- * A ship whose clock runs slow says so beside its status, so slower work is explained (pillar 2):
- * deep in a heavy pull, or moving fast, whichever slows it more.
+ * A ship at work whose clock runs slow says so beside its status, so slower work is explained
+ * (pillar 2): deep in a heavy pull, or moving fast, whichever slows it more. In flight it says
+ * nothing: travel runs on the world's clock, not the ship's.
  */
+export function atWork(u: UnitView): boolean {
+  const o = u.order;
+  return !!o && o.type !== 'move' && o.type !== 'follow' && o.phase !== 'travel';
+}
+
 function withClock(status: string, u: UnitView, lightSpeed?: number): string {
-  if (u.clock === undefined) return status;
+  if (u.clock === undefined || !atWork(u)) return status;
   const slow = Math.max(1, Math.round((1 - u.clock) * 100));
   const moving = lightSpeed ? (u.vel[0] ** 2 + u.vel[1] ** 2 + u.vel[2] ** 2) / (lightSpeed * lightSpeed) : 0;
   return `${status} · clock ${slow}% slow (${moving > (1 - u.clock * u.clock) / 2 ? 'moving fast' : 'deep in a pull'})`;

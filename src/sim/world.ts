@@ -806,8 +806,9 @@ export class World {
 
   /**
    * For the field guide, once each: the first time one of the player's ships, or a sighting they
-   * found, moves at a third of light speed or more, and the first time one of their ships' clocks
-   * runs 1% slow (deep in a heavy pull, or moving fast).
+   * found, moves at a third of light speed or more, and the first time a ship at work beside a
+   * sighting has a clock 1% slow (deep in a heavy pull, or moving fast), so its work takes longer.
+   * (A ship in flight is slowed too, but nothing it does waits on its clock.)
    */
   private noteLight(): void {
     const c = this.laws.c;
@@ -822,10 +823,10 @@ export class World {
       noted ||= !!(u || an);
     }
     if (!has('slow')) {
-      const u = this.units.find((x) => (x.clock ?? 1) <= 0.99);
-      if (u) {
-        const o = u.order;
-        const near = o && o.type !== 'move' && o.type !== 'follow' ? this.anomaly(o.anomalyId) : undefined;
+      const u = this.units.find((x) => (x.clock ?? 1) <= 0.99 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.phase !== 'travel');
+      const o = u?.order;
+      if (u && o && o.type !== 'move' && o.type !== 'follow') {
+        const near = this.anomaly(o.anomalyId);
         this.lightMoments.push({ tick: this.tick, kind: 'slow', who: u.name, ...(near?.detected ? { anomalyId: near.def.id } : {}), share: 1 - u.clock!, lightSpeed: c });
         noted = true;
       }

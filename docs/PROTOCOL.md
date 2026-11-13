@@ -74,7 +74,8 @@ The command log, together with the seed, is the save.
   nothing with weight reaches it; a push adds momentum, and speed only nears it. Agents read it as
   `getView().lightSpeed`. `UnitView.clock`: how fast a ship's clock runs against one far away at
   rest, present when 1% slow or more (deep in a heavy pull, or moving fast); its work takes that
-  much longer. It is the ship's own, so nothing hidden is told.
+  much longer (travel runs on the world's clock, so a ship in flight loses nothing, though at 26
+  units a second its clock runs 3% slow). It is the ship's own, so nothing hidden is told.
 - **Changes** (an anomaly can change during its life; today, tides in a close pass make its motion
   run faster, and add a little weight): when one of your ships sees one (within its
   detection range of the surface, or at work on it), event `anomaly_changed`; every evidence slot
