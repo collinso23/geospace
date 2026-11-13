@@ -239,13 +239,26 @@ The nine's close calls: 0%.
   if light were about 4 units a second). So they wait for step 8, when light speed sets how much heat
   weighs. Today tides are rare in play.
 
-**Next:** **building build order step 8,** relativistic motion, planned in
-[GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md) (approved 2026-11-13):
-1. **Relativistic motion** (rules v35): nothing reaches light speed, now 100 units a second. Clocks
-   slowing deep in a pull, and Spin, go live; both are small here.
-2. **Heat weighs ΔE/c²** (rules v36), so tides heat bodies falling through each other too: a heated
-   body's own motion runs faster, and its weight barely moves.
-3. **Shown honestly:** light speed in the view, and a ship's slow clock in its status.
+**Build order step 8, built** (2026-11-13, rules v35 and v36; 775d80e, 77d5bad, de13304, a2e37e6; see
+[GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md) › *Progress*):
+- **Light speed 100, and nothing reaches it:** a push changes momentum, so speed only nears light's
+  (special relativity's motion in Newton's gravity). Ships cruise at a quarter of it at most; a fall
+  through a ring flow reaches 0.43 of it.
+- **Clocks and Spin are live:**
+  - a clock deep in a heavy pull runs a few percent slow; a ship at work says so in its status, and
+    a field guide note, Light speed, explains it;
+  - Spin is real, but too small to notice.
+- **Heat weighs ΔE/c²,** so tides heat falls too:
+  - a heated body's motion runs faster, and its weight barely moves; nothing runs away;
+  - a body falling to and fro through a heavier one is caught in time (tidal capture), swinging
+    inside, where the tide no longer changes. It is rare in the sector (1 of 75 light sightings in
+    3 hours).
+- **The Gravimeter** allows for its orbit's γ.
+- **The Anchor's Time stays borrowed:** its own pull slows a clock by only 0.25%.
+
+**Next:** **build order step 9,** Nullspace (its plan when asked): the parallel layer, the push
+between the layers, finding it by its effects, and the lab's view of either layer. A playtest after
+it.
 
 Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
@@ -342,8 +355,9 @@ slingshots, and the Tender as the fleet's battery. Claude's leanings are in *Ene
     per-body steps, close passes stepped finer by pairs, in
     [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md). Step 7 done (2026-11-13,
     rules v33 and v34): steady weight, honest stale readings and tides in fly-bys, in
-    [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Building: step 8,
-    relativistic motion, in [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md).
+    [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Step 8 done (2026-11-13,
+    rules v35 and v36): relativistic motion, light speed 100, and heat that weighs ΔE/c², in
+    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Next: step 9, Nullspace.
 
 After that: the future items (economy and upgrades as logistics only, with energy as the resource,
 to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
@@ -387,7 +401,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
+- Done: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
   `step8-relativistic-motion.md`: build order step 8, relativistic motion, and heat that weighs ΔE/c²
   (rules v35, v36).
 - Done: [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md), from
@@ -440,7 +454,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 7 (86bbe52, v34, the last rules change). Nothing pushed.
+- **Game repo:** committed through build order step 8 (77d5bad, v36, the last rules change). Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
@@ -642,7 +656,7 @@ in [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md).
 | Premise (**decided**) | **Space is a vacuum**, mimicking real physics as much as possible. Bodies coast; nothing slows for free; ships brake by thrust (already true). A thick-fluid premise was considered and dropped: it would have made counter-fields and "prop wash" possible, but space isn't a fluid. |
 | What gravity does | Real gravity's effects are Pull, Tide, Spin (frame-dragging), time dilation, Ripples (gravitational waves) and Lensing. Pulse (a breathing ball) does nothing outside itself (Birkhoff's theorem). |
 | Now vs later (**decided**) | **Now: Pull and Tide** (Newton). Tide needs no code: each body feels its own pull. **Later, one Relativity session:** Spin, time dilation, Ripples, Lensing and light delay. In real physics they only become felt together, when light is slow: a 20% clock slowdown at pulls ships can resist needs a light speed of about 60 units/s, which also brings light delay (about 47 s across the sector) and moving clocks running slow. |
-| Speed of light (**decided**) | A slider in the force lab. A finite value previews time dilation and Spin there with real formulas (no light delay, labelled partial). The game runs at c = ∞. |
+| Speed of light (**decided**) | A slider in the force lab. A finite value previews time dilation and Spin there with real formulas (no light delay, labelled partial). The game runs at c = ∞. **Built (build order step 8, 2026-11-13):** the game runs at c = 100: motion is relativistic, so nothing reaches it, and clocks and Spin are live. Light's delay is still to decide. |
 | Motion is a clue (**decided**) | Veterans may recognise an object by how it moves before they scan; they still need the scan for the reading. Watching motion should tell no more than careful watching of its shadow could. |
 | Mass (**decided**) | Every body has mass. An anomaly's comes from its **full object**: the energy of its motion (energy has weight, E = mc²) × its size³ × one mass-scale law. Constant for rigid shapes, tori and the loop (their motion conserves energy); fluctuating for the chaotic flows (forced and damped, so open). A hidden direction adds weight, as Neptune was found by its pull. A heavy object pulls ships with more force, but they fall at the same rate (equivalence principle): what counts is a ship's thrust-to-mass ratio. |
 | Natural variation (**decided**) | Spin rates, flow rates, the loop's period (36–44 s), Lorenz F and the faint amplitude vary per sighting, as size already does, so weighing alone can't name an object. |
@@ -654,7 +668,7 @@ in [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md).
 | The Gravimeter (**decided, new unit**) | Weighs an anomaly the way astronomers weigh planets: a short free fall for a rough mass, then one timed orbit (Kepler's third law). Other masses spoil the orbit, which the reading says. Evidence you can read and compare; it doesn't change classification (yet). A pair-ranging version (like the GRACE satellites) can map how mass is spread: a later upgrade. |
 | Force lab (**decided**) | A dev-only sandbox (`?lab` on the dev server, left out of the build): any anomaly, unit or law, placed by hand. Scenarios are saved as repo files and run as automated tests. A gravity view (field arrows, free-fall paths, strain) is a toggle there. Showing gravity to players comes later, maybe through a detection unit whose upgrades raise its sensitivity (gravity has no edge, so "range" is sensitivity). |
 | Tuning trade-off (**known**) | The same masses that pull ships near a sighting pull sightings toward each other across the sector: stronger local gravity means faster sighting motion. The lab's first job is the balance. Targets: pulls of 1–5 units/s² at working stations, sighting speeds mostly 2–6 units/s, a Gravimeter orbit of 30–60 s. |
-| Top speed | In a vacuum, acceleration sets how fast speed changes, not a top speed; fuel, braking and light speed are the real limits. The cruise limit stays, as "the speed pilots won't exceed so they can still stop". |
+| Top speed | In a vacuum, acceleration sets how fast speed changes, not a top speed; fuel, braking and light speed are the real limits. The cruise limit stays, as "the speed pilots won't exceed so they can still stop". **Built (step 8, 2026-11-13):** nothing reaches light speed (100); a ship's cruise speed is its top speed under its own power, and gravity can carry it faster, never to light. |
 | Commits | Every part is its own commit, with two pauses: after the force lab (tune together) and at the end (playtest). |
 
 ## Pre-playtest fixes (2026-10-30)
@@ -1219,9 +1233,10 @@ Nothing is decided.
 - **Tides move energy between columns:** from the motion of the whole body, which doesn't weigh,
   into the motion of its parts, which does. So a heated body leaves slower and heavier.
 - **One gap with real physics:** in real physics the pair as a whole weighs the same after a pass,
-  since relativity counts their motion past each other too. In today's game, with no light speed,
-  the pair comes out a little heavier. The energy book still closes exactly; step 8's c could square
-  the weight too.
+  since relativity counts their motion past each other too. **Since build order step 8** heat weighs
+  only ΔE/c² (light speed 100), so the gap is small: the pair comes out heavier by the heat over c²,
+  because a moving body still pulls by its rest weight. Moving bodies pulling by their energy waits
+  for the Relativity session. The energy book closes exactly.
 
 **Leanings:**
 1. **Recording heat: yes, honestly, once something uses it.**
@@ -1315,6 +1330,10 @@ Nothing is decided.
   Lensing (changes the shadow puzzle: needs its own design), light delay and a slow-light universe
   (orders to far ships arrive late; MIT's *A Slower Speed of Light* is a precedent). Spin's real
   role is likely subtle: orbits around spinning shapes slowly tilt, a Gravimeter clue.
+  **Build order step 8 (2026-11-13)** made the motion relativistic, and time dilation and Spin live,
+  at c = 100. Both are small there: clocks run a few percent slow deep in a ring flow, and Spin is
+  under 0.04% of the pull. The Anchor's Time can't become real at this c: its own pull slows a clock
+  by only 0.25%. Ripples, Lensing and light delay remain.
 - **Merging session:** two objects can only touch if their dimensions add up to at least the
   shared space's (transversality: meeting dimension = a + b − n). Computed attractor dimensions:
   Lorenz-96 N=5 ≈ 2.89, N=6 ≈ 4.02 (Kaplan–Yorke; exponents sum to −N). In a shared 6D hidden

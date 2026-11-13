@@ -1,6 +1,6 @@
 # Build order step 8: relativistic motion (rules v35, v36)
 
-> **Status (2026-11-13):** approved. Saved as `~/.claude/plans/step8-relativistic-motion.md`
+> **Status (2026-11-13):** built, rules v35 and v36 (see *Progress*). Saved as `~/.claude/plans/step8-relativistic-motion.md`
 > and copied to `design/GAME_01_RELATIVISTIC_MOTION_PLAN.md` (if the two differ, the newer wins). It
 > refines the build order guide's *Step 8* (`design/GAME_01_BUILD_ORDER_PLAN.md`) against
 > measurements. Step 7's plan stays in `~/.claude/plans/step7-weight-and-change.md`.
@@ -280,3 +280,69 @@ work is explained (pillar 2).
   6. the records.
 
   Nothing is pushed.
+
+## Progress (2026-11-13)
+
+Built through the pre-commit hook (547 tests; golden v35 = 7ba41d6c, v36 = f08f0467). Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| The brainstorm note (energy as a resource) | 4e64602 |
+| This plan | 9755ec7 |
+| Part 1: relativistic motion, light speed 100 (rules v35) | 775d80e |
+| Part 2: heat weighs ΔE/c², and falls heated (rules v36) | 77d5bad |
+| Part 3: light speed and slow clocks shown | de13304 |
+| A slow clock spoken of only for a ship at work | a2e37e6 |
+
+**Changed from the plan:**
+1. **Falls are caught (tidal capture).** The plan said a falling body is never caught.
+   - **In the sector it is rare:** 1 of 75 light sightings in 3 hours.
+   - **Dropped at rest beside a ring flow, it always is** (`deep-fall`): its swing shrinks pass by pass
+     (300, 165, 99, 64, 45 units out, minute by minute), and after about 10 minutes it swings 14
+     units out, inside the ring flow, its motion 5.7× as fast and its weight ×1.053.
+   - **Real physics:** tidal capture (Fabian, Pringle and Rees 1975).
+2. **A swing wholly inside the larger body isn't heated.** Found by the above: inside a uniform ball
+   the tide is the same everywhere, so a swing that stays inside feels no change. Without this the
+   model kept heating it, and stopped it dead at the centre.
+3. **Tides can be switched off in a lab scenario** (`"tides": false`, lab only). `falls-from-above`
+   and `dense-pass` use it to check the stepping alone: with tides on, a falling body no longer climbs
+   all the way back.
+4. **`lense-thirring` launches at the circular speed relativistic motion needs** (11.0 units/s, not
+   Newton's 11.2): Newton's speed widened the orbit and slowed its turn by 17%.
+5. **A ship's slow clock is spoken of only while it works** (found in the browser check). Cruising
+   already slows a clock by 2–3% (a Scout at 26 units/s: 3.4%), but travel runs on the world's clock.
+   - The status line, the Lens and the field guide's note speak only of a ship at work.
+   - `unit.clock` stays the raw rate for agents.
+6. **The tide docs moved into Part 2** (the plan had put every doc in Part 3).
+7. **`light-limit` has the flung shape only** (no Scout); ships are tested in
+   `tests/relativity.test.ts`.
+8. **The sweep counts changes per hour,** in place of big weight changes, which heat no longer makes.
+
+**Checked:**
+- **Tests (547):**
+  - **relativistic motion:** never reaching c; Newton's to 1e-6 at low speed; momentum exact and
+    energy bounded at half light speed; a circle needs γv²r = GM; a Scout told to pass light speed
+    only nears it;
+  - **the Gravimeter:** within 1% at c = 100;
+  - **tides:** the book at two thirds of light speed to 1e-9; heat weighing exactly ΔE/c²; capture
+    with no runaway;
+  - **the view:** the slow clock and its note.
+- **Scenarios:**
+  - `light-limit`: reaches 0.9515 of light speed, where Newton's motion would pass it;
+  - `deep-fall`: caught; motion ×5.7, weight ×1.053;
+  - `tidal-pass` at c 100: motion ×1.51, weight ×1.002; it leaves at 22.9 units/s.
+- **The sweep, at the game's laws:**
+  - stations unchanged (the Flow Probe climbing out 17%);
+  - the slowest sighting clock 0.86–0.89; the fastest sighting 31–35 units/s;
+  - 15.5 tidal changes an hour in the honest record;
+  - no sighting reached the edge (1.1% before);
+  - at 6.7× the game's gravity the fastest body moved at 69 units/s, where Newton's motion gave 88.
+- **Browser** (`game-test`, my own tab):
+  - **lab, `light-limit`:** the Bodies panel read "94.99 · 0.95 c"; Selected "(0.95 of light)";
+  - **lab, `deep-fall`:** weight 49.98 → 52.62, then held, the body still swinging;
+  - **game:** a fresh v36 world; `getView().lightSpeed` 100;
+    - the Flow Probe at work on a heavy flow read "Probing Anomaly δ · 13% · clock 4% slow (deep in
+      a pull)";
+    - the Light speed note unlocked;
+    - no console errors.
+- **Not checked:** the operator's own world, which reloaded with each change and starts fresh at v36.
