@@ -1,6 +1,6 @@
 # Build order step 5: the map edge (rules v31)
 
-> **Status (2026-11-13):** approved. Saved as `~/.claude/plans/step5-map-edge.md` and copied to
+> **Status (2026-11-13):** built, rules v31 (see *Progress*). Saved as `~/.claude/plans/step5-map-edge.md` and copied to
 > `design/GAME_01_MAP_EDGE_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 5*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements. Step 4's plan stays in
 > `~/.claude/plans/step4-shrinking-maps.md`.
@@ -263,3 +263,70 @@ The game keeps no edge (Infinity) until Part 2, so nothing in it changes and the
   4. the records.
 
   Nothing is pushed.
+
+## Progress (2026-11-13)
+
+Built in three commits through the pre-commit hook (496 tests, 16 new; golden v31 = 3a95ed9b).
+Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| This plan | 2931a4c |
+| Part 1: the wall, in the lab | 9a02ac9 |
+| Part 2: the edge in the game (rules v31) | 7fc408d |
+
+**Changed from the plan:**
+1. **The edge is drawn brighter, and the camera can pull back to see all of it.**
+   - **Why:** the browser check found the old boundary's 7% opacity invisible at 3,500.
+   - **Now:** 20%, with a new **Map edge brightness** setting (0–3×; 0 hides it).
+   - **The camera's farthest zoom** is 2.4 × the edge's radius: 8,400 in Sector 01, where it was a
+     fixed 4,200.
+2. **Agents read the edge** as `getView().edge` (pillar 3: the HUD draws it).
+3. **Formation slots past the edge are skipped,** like slots where another ship rests, rather than
+   pulled in, so a formation near the edge packs inward without overlapping.
+4. **The honest record notes every body that reaches the edge,** found or not (`edge` log
+   entries). The sweep counts them.
+5. **A found sighting's bounce runs the field guide's check,** so "The edge" unlocks at once.
+
+**Checked:**
+- **The wall (tests):**
+  - energy within 1e-4 through a bounce, for weights 13 to 20,000 at 1–30 units a second;
+  - heavier sinks deeper and stays longer;
+  - a deep bounce's time and depth within 5% of π√(m/k) and v·√(m/k) + 5;
+  - a weightless body bounces as the floor says.
+- **The `edge-bounce` scenario:**
+  - **the light 5-cell** (weight 50) sinks 28 and turns in about 8 s;
+  - **the tesseract** (7,063) sinks 285 and takes 89 s;
+  - each comes back through its start, at 88 s and 169 s.
+- **Ships** (a test for each rule):
+  - moves past the edge are refused, and formation slots stay inside;
+  - a follower stays inside;
+  - a ship that drifts past is told and comes back;
+  - a probe and a pair stop, with their line;
+  - the Anchor's place stays inside;
+  - a weighing whose orbit reaches the wall says so.
+- **The gravity sweep,** at the game's laws (mass scale 0.15, arrivals 0.5–1):
+  - 3.8% of sightings reach the edge in 15 minutes;
+  - the deepest went 992 past it (a heavy flow flung fast);
+  - no station changed (the Flow Probe climbing out stays at 16%).
+- **The long-run check** (two hours, the `scatter` and `sandbox` worlds, spawning off): no settling.
+  - The light and heavy halves both spread through the whole ball: their mean distance from the
+    centre is about 2,000–2,800, what an even spread gives.
+  - About as many sit near the edge as an even spread puts there.
+  - Each body meets the edge about once every 10 minutes.
+- **Browser** (`game-test`, my own tab):
+  - **lab, `edge-bounce`:**
+    - both are announced at the edge in the Chronicle;
+    - at 100 s the light one is back through the centre, and the heavy one 243 past the edge
+      heading back;
+    - the Edge slider moves it live (the status and the Laws summary follow), and Undo puts it back;
+    - the edge is drawn round the bodies;
+  - **game, a fresh v31 world:**
+    - `getView().edge` is 3,500;
+    - a move to 3,600 is refused ("that point is past the sector's edge, 3,500 from the centre"),
+      and one to 3,400 accepted;
+    - the whole edge shows zoomed out;
+    - 3,200 ticks at 8× with no console errors.
+- **Not checked:**
+  - the tour's "The edge" stop was not played through (its scenario was);
+  - a pair survey near the edge in a real world (the tests cover it).

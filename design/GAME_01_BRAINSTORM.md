@@ -175,19 +175,35 @@ The nine's close calls: 0%.
 - **Kinds:** a cloud's kind is its dimensions, parts and their size. Two clouds told apart only by
   their twist share a kind, and their reveals tell them apart.
 
+**Build order step 5, built** (2026-11-13, rules v31, 9a02ac9 and 7fc408d; see
+[GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md) › *Progress*):
+- **The map edge:** a soft wall 3,500 from the centre (sightings still appear within 1,400). A spring
+  turns everything back instead of losing what coasts out.
+  - **Its bounce comes from the object:** the heavier a thing, the deeper it sinks and the longer it
+    takes. A shape is back in seconds; a heavy flow takes about 2 minutes.
+  - **No energy is lost:** the wall stiffens over its first 10 units, so even the lightest cloud
+    keeps its energy within 0.01% through a bounce.
+- **Ships:**
+  - moves past the edge are refused;
+  - formations, followers and the Anchor stay inside;
+  - work whose station would be past it stops, and says so;
+  - a ship that drifts past comes back.
+- **Announced:** a found sighting or a ship reaching the edge is announced, and the field guide
+  gains "The edge".
+- **Seen:** the edge is drawn on the map (a Map edge brightness setting), and the camera can pull
+  back to see all of it. Agents read it as `getView().edge`.
+- **Measured:**
+  - about 4% of sightings reach the edge within 15 minutes, and a heavy flow can sink up to about
+    1,000 past it;
+  - over two hours a sealed lab world doesn't settle: heavy and light bodies stay spread evenly
+    through the ball.
+
 **Next:**
 1. **The operator's call on calm triad flows.** Recommended: leave them out for now (the sector
    already has calm flows: the tori and the loop). Later, a probe that watches longer would let them
    in (over 200 units of model time instead of 40, the wander shrinks to about 0.02). A longer watch
    could be a technology to discover.
-2. **Building build order step 5,** the map edge, planned in
-   [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md) (approved 2026-11-13):
-   - **a soft wall at 3,500** from the centre (sightings still spawn within 1,400) turns everything
-     back instead of losing what coasts out; the heavier a thing, the deeper it sinks and the longer
-     it takes;
-   - **ships:** moves past the edge are refused, and work whose station would be past it stops;
-     a found sighting or a ship that reaches it is announced;
-   - **in the lab first,** with an Edge slider and an `edge-bounce` scenario (rules v31).
+2. **Build order step 6,** per-body steps: the fast-pass fix (its plan when asked).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -273,8 +289,9 @@ The nine's close calls: 0%.
     polynomial flows as triad flows, two chaotic ones in the sector and the calm one left out, in
     [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Step 4 done (2026-11-13, rules v30):
     shrinking maps, clouds whose parts give a dimension that isn't whole, a 4D and a 5D one in the
-    sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Building: step 5, the map
-    edge, in [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md).
+    sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Step 5 done (2026-11-13, rules v31):
+    the map edge, a soft wall that turns everything back, in
+    [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Next: step 6, per-body steps.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -318,7 +335,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
+- Done: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
   order step 5, the map edge (rules v31).
 - Done: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
   `step4-shrinking-maps.md`: build order step 4, shrinking maps and clouds (rules v30).
@@ -363,7 +380,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 4 (6b73180, v30), the last rules change. Nothing pushed.
+- **Game repo:** committed through build order step 5 (7fc408d, v31), the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
