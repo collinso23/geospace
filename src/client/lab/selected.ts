@@ -60,6 +60,7 @@ export function describe(s: LabState, b: LabBody, sphere?: number): string {
     `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its standard size)` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s · pull ${fmt(len(b.pull), 3)} u/s²`,
   ];
+  if (b.steps !== undefined) lines.push(`steps ${b.steps} a tick${b.steps > 1 ? ': a close pass, stepped finer' : ''}`);
   const orbit = orbitLine(b, s.bodies, s.laws.G);
   if (orbit) lines.push(orbit);
   if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);

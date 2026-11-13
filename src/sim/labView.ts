@@ -219,7 +219,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       id: b.id,
       kind: an ? 'anomaly' : u!.kind,
       label: an ? an.designation : u!.name,
-      ...(an ? { generator: an.def.generator, params: { ...an.def.params }, size: an.def.size ?? an.def.radius } : {}),
+      ...(an ? { generator: an.def.generator, params: { ...an.def.params }, size: an.def.size ?? an.def.radius, steps: an.steps ?? 1 } : {}),
       mass: b.mass,
       radius: b.radius,
       pos: b.pos,

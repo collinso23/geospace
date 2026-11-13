@@ -5,8 +5,8 @@ import { tip } from '../ui/framework/tooltips';
 import { fmt } from './fmt';
 import { familyOf } from '../../sim/ruleFamilies';
 
-// The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight and
-// speed, from the hidden truth the lab already shows. A click selects a body and brings the camera
+// The force lab's Bodies panel (dev only): every body in the lab world with its kind, weight,
+// speed and steps a tick, from the hidden truth the lab already shows. A click selects a body and brings the camera
 // to it; a tick keeps a field of pull round it. Rows are rebuilt only when the set of bodies changes, so a click never lands on a row
 // being replaced; otherwise only their numbers change.
 
@@ -38,7 +38,7 @@ export class BodiesPanel {
   private readonly list: HTMLTableSectionElement;
   private readonly empty: HTMLElement;
   private shown = '';
-  private readonly rows = new Map<string, { tr: HTMLTableRowElement; weight: HTMLElement; speed: HTMLElement; sphere: HTMLInputElement }>();
+  private readonly rows = new Map<string, { tr: HTMLTableRowElement; weight: HTMLElement; speed: HTMLElement; steps: HTMLElement; sphere: HTMLInputElement }>();
 
   constructor(private readonly deps: BodiesDeps) {
     this.panel = deps.panels.register({
@@ -57,6 +57,7 @@ export class BodiesPanel {
       ['Kind', 'What it is: the object (hidden truth) or the ship class'],
       ['Weight', 'What it truly weighs (hidden truth)'],
       ['Speed', 'How fast it moves, in units a second'],
+      ['Steps', 'How many steps it took last tick: 1 in open space, up to 256 in a close pass (the finest of its pairs). Ships always take whole ticks'],
       ['Field', 'Keep a field of pull round it (Gravity view), as well as round the selected body'],
     ]) {
       const th = document.createElement('th');
@@ -83,6 +84,7 @@ export class BodiesPanel {
       r.sphere.disabled = every;
       r.weight.textContent = fmt(b.mass);
       r.speed.textContent = fmt(Math.hypot(b.vel[0], b.vel[1], b.vel[2]));
+      r.steps.textContent = b.steps === undefined ? '–' : String(b.steps);
       r.tr.classList.toggle('on', b.id === sel);
     }
   }
@@ -103,6 +105,7 @@ export class BodiesPanel {
       cell(b.generator ? familyOf(b.generator)?.label ?? b.generator : b.kind.replace(/_/g, ' '));
       const weight = cell('');
       const speed = cell('');
+      const steps = cell('');
       const sphere = document.createElement('input');
       sphere.type = 'checkbox';
       tip(sphere, () => (this.deps.everySphere() ? 'Every body has a field: untick every body (Gravity view) to choose' : `Keep a field of pull round ${b.label}`));
@@ -115,7 +118,7 @@ export class BodiesPanel {
         this.deps.select(b.id);
         this.deps.focus(b.id);
       };
-      this.rows.set(b.id, { tr, weight, speed, sphere });
+      this.rows.set(b.id, { tr, weight, speed, steps, sphere });
     }
   }
 }

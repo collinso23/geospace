@@ -141,6 +141,7 @@ says how many ("1 of 3"); **Remove** takes them all.
 - **Truth:**
   - its mass (and, for an anomaly, against its standard size: the recipe's, or its family's) and radius;
   - its speed and the pull on it;
+  - an anomaly's steps last tick (more than 1 in a close pass);
   - its orbit about what it orbits (see *What a body orbits* below), as if only those two existed
     (Kepler's two-body answer, so an estimate): held or escaping, how long one turn takes, its
     closest and farthest distance (centre to centre), and how far its plane is tilted from flat.
@@ -219,7 +220,8 @@ hardest. Load `moon` to see where they differ.
 ## The Bodies panel
 
 Every body in the world, one row each: its name, its kind (the object, or the ship class), what
-it weighs and how fast it moves. Anomalies come first, heaviest first, then ships. Click a row to
+it weighs, how fast it moves, and how many steps it took last tick (**Steps**: 1 in open space, up
+to 256 in a close pass; see *Close passes take smaller steps*). Anomalies come first, heaviest first, then ships. Click a row to
 select that body and bring the camera to it; the selected row is highlighted. Tick a row's
 **Field** to keep a field of pull round that body as well as round the selected one (ticking
 one turns the field of pull on); with **every body** on, every row is ticked. It shows the hidden

@@ -193,6 +193,8 @@ export interface LabBody {
   vel: Vec3;
   /** Gravity where it is (and past the edge, its wall's push), units/s². */
   pull: Vec3;
+  /** A sighting's steps last tick: 1 in open space, up to 256 in a close pass (ships always take whole ticks). */
+  steps?: number;
   strain?: number;
   /** How fast its clock runs (1 without light-speed effects). */
   clockRate: number;
