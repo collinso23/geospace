@@ -1,7 +1,8 @@
 import { SECTOR_01 } from '../content/sector01';
 import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
-import { accelAt, clockRate, stepFree, type Body, type Laws } from './physics';
+import { accelAt, clockRate, stepFree, wallPush, type Body, type Laws } from './physics';
+import { add3 } from './math/vec';
 import { circularOrbit, orbitCentre } from './labOrbit';
 import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
@@ -126,7 +127,7 @@ export function gravitySpheres(bodies: readonly Body[], laws: Laws, o: GravitySp
 }
 
 /** One edit to the running lab world; a reason if it was refused (an id already taken, an unknown body, a number that isn't one). */
-function applyEdit(w: World, e: LabEdit): string | null {
+export function applyEdit(w: World, e: LabEdit): string | null {
   switch (e.kind) {
     case 'add': {
       const taken = new Set([...w.anomalies.map((a) => a.def.id), ...w.units.map((u) => u.id)]);
@@ -200,6 +201,10 @@ function applyEdit(w: World, e: LabEdit): string | null {
       // The sector's own rules: 3–5 alive, one about every 2 minutes, each lasting about 8.
       w.labSetSpawning(e.on ? SECTOR_01.life! : null);
       return null;
+    case 'edge':
+      if (!(Number.isFinite(e.radius) && e.radius > 0)) return 'an edge needs a distance above 0';
+      w.labSetEdge(e.radius);
+      return null;
   }
 }
 
@@ -219,21 +224,21 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       radius: b.radius,
       pos: b.pos,
       vel: b.vel,
-      pull: accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel }),
+      pull: add3(accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, world.edge)),
       ...(u ? { strain: u.strain ?? 0 } : {}),
       clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius }),
       ...(b.spin ? { spin: b.spin } : {}),
       ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
     };
   });
-  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, bodies: out };
+  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, edge: world.edge, bodies: out };
   if (op.field) state.field = { spheres: gravitySpheres(bodies, laws, op.field) };
   if (op.paths) {
     // Everything coasting with engines off, sampled once a second.
     const free: Body[] = bodies.map((b) => ({ ...b, pos: [...b.pos] as Vec3, vel: [...b.vel] as Vec3, mass: world.unit(b.id) ? UNIT_STATS[world.unit(b.id)!.kind].mass : b.mass }));
     const paths = free.map((b) => ({ id: b.id, points: [...b.pos] }));
     for (let s = 0; s < op.paths; s++) {
-      for (let k = 0; k < 10; k++) stepFree(free, [], laws, 0.1);
+      for (let k = 0; k < 10; k++) stepFree(free, [], laws, 0.1, world.edge);
       free.forEach((b, i) => paths[i].points.push(...b.pos));
     }
     state.paths = paths;

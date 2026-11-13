@@ -47,9 +47,9 @@ export const TOUR: TourStop[] = [
       'The same flow, about three times heavier. At the station the pull beats the probe\'s engines (100%): it slides in while it works, and its reading says "pulled off station by gravity".',
   },
   {
-    scenario: 'escape', title: 'Coasting out', select: 'an-x', paths: true, speed: 2, distance: 1100, seconds: 12,
+    scenario: 'edge-bounce', title: 'The edge', select: 'an-h', paths: true, speed: 4, distance: 1500, seconds: 34,
     caption:
-      'In a vacuum nothing slows a coasting sighting. This one heads out of a small sector at 20 units/s; once past the edge it is gone, and the Chronicle says so.',
+      'In a vacuum nothing slows a coasting body, but the map has an edge: a soft wall that turns everything back. Two bodies head out at the same speed. The light 5-cell sinks a little way in and is back within seconds; the heavy tesseract sinks far deeper and takes about a minute and a half to turn round. Nothing is lost, and the Chronicle says when each reaches it.',
   },
   {
     scenario: 'clock-in-a-well', title: 'Clocks in a well (relativity preview)', select: 'an-near', speed: 1, distance: 900, seconds: 12,

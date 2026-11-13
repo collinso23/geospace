@@ -34,7 +34,7 @@ function segments(capacity: number, color: number): THREE.LineSegments {
 }
 
 /**
- * The zoomed-out tactical layer: sector grid and boundary, height stalks with tick marks
+ * The zoomed-out tactical layer: sector grid and boundary (the map's edge where it has one), height stalks with tick marks
  * down to the plane, the Witness Frame's detection sphere, and constant-size icons.
  * Fades in as the camera pulls back.
  */

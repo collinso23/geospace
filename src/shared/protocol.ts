@@ -99,6 +99,8 @@ export interface Landmark {
 
 export interface SectorLayout {
   radius: number;
+  /** The map's edge, from the centre: a soft wall there turns everything back (absent: none). */
+  edge?: number;
   landmarks: Landmark[];
 }
 
@@ -489,7 +491,9 @@ export type GameEventType =
   /** A sighting the player found is gone; work on it stopped. */
   | 'anomaly_faded'
   /** A sighting the player found coasted out of the sector; work on it stopped. */
-  | 'anomaly_left';
+  | 'anomaly_left'
+  /** A found sighting, or a ship, reached the edge of the sector: its wall turns it back. */
+  | 'edge_bounce';
 
 export interface GameEvent {
   id: string;

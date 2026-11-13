@@ -284,6 +284,7 @@ export class Controls {
       ships: ships.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
       target,
       others: others.map((u) => ({ pos: u.order?.restAt ?? u.pos, radius: UNIT_STATS[u.kind].radius })),
+      ...(this.store.layout?.edge !== undefined ? { edge: this.store.layout.edge } : {}),
     });
     return ships.map((u, i) => ({ from: u.ipos, to: slots[i] }));
   }

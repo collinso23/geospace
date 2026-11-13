@@ -20,8 +20,10 @@ export interface Scenario {
   note?: string;
   seed?: string;
   laws: ScenarioLaws;
-  /** Sector radius (default 1400): past it a sighting has left. */
+  /** Where the spawner and Scatter place sightings: within this of the centre (default 1400). */
   radius?: number;
+  /** The map's edge, from the centre (default 2.5 × `radius`): a soft wall there turns everything back. */
+  edge?: number;
   /** A world picked up again (Undo, Save as): the tick its clock starts at. Absent: 0, and the lab runs one tick to place everything. */
   tick?: number;
   /** Sightings come and go, as in the game (the sector's own spawner, counting only its own sightings). */
@@ -70,8 +72,6 @@ export type Expectation =
   | { type: 'nodePrecession'; body: string; around: string; within: number }
   /** `body`'s heading ends at least this many degrees from where it began (a slingshot). */
   | { type: 'turns'; body: string; atLeast: number }
-  /** A sighting coasted out of the sector and is gone. */
-  | { type: 'left'; anomaly: string }
   /** Two bodies (ships or anomalies) end no farther apart than this. */
   | { type: 'near'; a: string; b: string; within: number }
   /** A body ends no farther than this from where it began. */
@@ -147,7 +147,9 @@ export type LabEdit =
   /** Take every sighting and ship out. */
   | { kind: 'clear' }
   /** Sightings come and go as in the game, or no new ones. */
-  | { kind: 'spawning'; on: boolean };
+  | { kind: 'spawning'; on: boolean }
+  /** Move the map's edge, from the centre (bodies already past it are pushed back hard). */
+  | { kind: 'edge'; radius: number };
 
 /**
  * The force lab's hidden truth about one sighting (dev only): what perfect instruments would record
@@ -189,7 +191,7 @@ export interface LabBody {
   radius: number;
   pos: Vec3;
   vel: Vec3;
-  /** Gravity where it is, units/s². */
+  /** Gravity where it is (and past the edge, its wall's push), units/s². */
   pull: Vec3;
   strain?: number;
   /** How fast its clock runs (1 without light-speed effects). */
@@ -206,6 +208,8 @@ export interface LabState {
   laws: ScenarioLaws;
   /** Sightings come and go (the spawner is on). */
   spawning: boolean;
+  /** The map's edge, from the centre. */
+  edge: number;
   bodies: LabBody[];
   /** The gravity view: per sphere, its points and the pull at each (xyz triples), and its strongest arrow (units/s²). */
   field?: { spheres: { id: string; center: Vec3; radius: number; strongest: number; points: number[]; vectors: number[] }[] };

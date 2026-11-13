@@ -19,7 +19,7 @@ import type {
   Vec3,
   ViewAngles,
 } from '../shared/protocol';
-import { fmtMass } from '../shared/format';
+import { fmtMass, fmtWhole } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
@@ -29,7 +29,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, accelAt, anomalyMass, clockRate as relativeClock, stepFree, type Body, type Laws } from './physics';
+import { NO_GRAVITY, accelAt, anomalyMass, clockRate as relativeClock, insideEdge, stepFree, wallPush, type Body, type Laws } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -67,8 +67,13 @@ export interface SectorDef {
   id: string;
   name: string;
   seed: string;
-  /** Playable radius around the origin. */
+  /** Where sightings spawn (and the lab's Scatter places them): within this of the origin. */
   radius: number;
+  /**
+   * The edge of the map, from the origin: a soft wall there turns everything back (physics.ts WALL).
+   * Absent: EDGE_FACTOR × `radius` in a lab world, and none in the game until rules v31.
+   */
+  edge?: number;
   units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3 }[];
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
@@ -151,6 +156,8 @@ export interface LogEntry {
 }
 
 const BOUNDS = 5000;
+/** A sector without an edge of its own has one this many times its spawning radius out. */
+export const EDGE_FACTOR = 2.5;
 /** Too few sightings alive: the next one comes this soon after the last (seconds). */
 const SHORT_GAP_SECONDS = 20;
 
@@ -183,10 +190,14 @@ export class World {
   readonly fieldNotes: FieldNote[] = [];
   /** Sightings the player found that have faded since (or coasted out of the sector). */
   readonly fadedSightings: { anomalyId: string; tick: number; why: 'clock' | 'left' }[] = [];
+  /** Found sightings that reached the edge and were turned back, oldest first. */
+  readonly edgeBounces: { anomalyId: string; tick: number }[] = [];
   /** Readings taken while gravity pulled the ship off its station. */
   readonly pulledOff: { anomalyId: string; observationId: string; seconds: number }[] = [];
   /** The sector's physics (the force lab changes it live). */
   laws: Laws;
+  /** The map's edge, from the origin (the force lab moves it live): a soft wall turns everything back there. */
+  edge: number;
   /**
    * The force lab's Show hidden truth (dev only): each sighting's clearest view, for a live
    * hologram in a lab world's snapshots (null: off, and always in the game).
@@ -206,10 +217,13 @@ export class World {
   /** Every kind confirmed so far in this world: the next confirmation of one is not the first. */
   private firstKinds = new Set<string>();
   private reportedContradictions = new Set<string>();
+  /** Bodies past the edge now, in its wall: reaching it is said once, until they are back inside. */
+  private readonly inWall = new Set<string>();
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
     this.tick = sector.startTick ?? 0;
     this.laws = sector.laws ?? NO_GRAVITY;
+    this.edge = sector.edge ?? (sector.lab ? EDGE_FACTOR * sector.radius : Infinity);
     this.units = sector.units.map((u) => this.makeUnit(u));
     this.anomalies = sector.anomalies.map((def) => {
       const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
@@ -217,6 +231,8 @@ export class World {
       if (def.spawned) an.spawned = true;
       return an;
     });
+    // Whatever starts past the edge (a world picked up again) is already in its wall: nothing to say.
+    for (const b of [...this.anomalies.map((a) => ({ id: a.def.id, pos: a.pos })), ...this.units]) if (len3(b.pos) > this.edge) this.inWall.add(b.id);
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.source = sector.life ? new SightingSource(seed, sector.life.recipe) : null;
     if (sector.life) this.startSpawning(sector.life);
@@ -326,6 +342,7 @@ export class World {
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x) && Math.abs(x) < BOUNDS))
           return 'target must be three finite numbers within sector bounds';
+        if (len3(cmd.target) > this.edge) return `that point is past the sector's edge, ${fmtWhole(this.edge)} from the centre`;
         if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
         for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
         return null;
@@ -413,6 +430,7 @@ export class World {
         const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
           ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
           target: cmd.target,
+          edge: this.edge,
           others: this.units.filter((u) => !cmd.unitIds.includes(u.id)).map((u) => ({ pos: restPoint(u), radius: UNIT_STATS[u.kind].radius })),
         });
         units.forEach((u, i) => {
@@ -430,6 +448,7 @@ export class World {
         const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
           ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
           target: lead.pos,
+          edge: this.edge,
           others: this.units
             .filter((u) => !cmd.unitIds.includes(u.id))
             .map((u) => ({ pos: u === lead ? lead.pos : restPoint(u), radius: UNIT_STATS[u.kind].radius })),
@@ -623,6 +642,7 @@ export class World {
     this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
+    this.noteEdge();
     this.detect();
     this.sampleShadows();
     this.tick++;
@@ -660,7 +680,8 @@ export class World {
   /**
    * Sightings coast through the vacuum, each pulled by every other's gravity, in world time:
    * watching slows a clock, not motion. What a chaotic flow weighs rises and falls with its
-   * energy. One that coasts out of the sector is gone from it (the sector's rule, not physics').
+   * energy. At the edge a soft wall turns them back (in the game, until rules v31, one that coasts
+   * out of the sector is gone from it instead).
    */
   private moveSightings(): void {
     const live = this.anomalies.filter((a) => !a.faded);
@@ -668,12 +689,50 @@ export class World {
     for (const an of live) an.spin = Number.isFinite(this.laws.c) ? this.spinOf(an) : undefined;
     const bodies = this.sightingBodies();
     // Ships pull on sightings too: slightly, unless one is built heavy.
-    stepFree(bodies, this.unitBodies(), this.laws, TICK_DT);
+    stepFree(bodies, this.unitBodies(), this.laws, TICK_DT, this.edge);
     live.forEach((an, i) => {
       an.pos = bodies[i].pos;
       an.vel = bodies[i].vel;
     });
-    for (const an of live) if (len3(an.pos) > this.sector.radius) this.fade(an, 'left');
+    if (!this.sector.lab) for (const an of live) if (len3(an.pos) > this.sector.radius) this.fade(an, 'left');
+  }
+
+  /**
+   * Who has just reached the edge. A found sighting or a ship entering its wall is said once, until
+   * it is back inside (pillar 2: nothing turns round unexplained); a sighting nobody has found says
+   * nothing, so nothing hints it is there. The honest record notes every one.
+   */
+  private noteEdge(): void {
+    if (!Number.isFinite(this.edge)) return;
+    const reached = (id: string, pos: Vec3): boolean => {
+      if (len3(pos) <= this.edge) {
+        this.inWall.delete(id);
+        return false;
+      }
+      if (this.inWall.has(id)) return false;
+      this.inWall.add(id);
+      this.log.push({ tick: this.tick, type: 'edge', data: { body: id } });
+      return true;
+    };
+    for (const an of this.anomalies) {
+      if (an.faded || !reached(an.def.id, an.pos) || !an.detected) continue;
+      this.edgeBounces.push({ anomalyId: an.def.id, tick: this.tick });
+      this.emit('edge_bounce', `${an.designation} reached the edge of the sector and is turning back.`, { anomalyId: an.def.id });
+    }
+    for (const u of this.units) if (reached(u.id, u.pos)) this.emit('edge_bounce', `${u.name} reached the edge of the sector and is turning back.`, { unitIds: [u.id] });
+  }
+
+  /** Work beside a sighting whose station is past the edge stops: the wall keeps the ship from it. Readings already taken stay. */
+  private stopAtEdge(u: Unit, an: AnomalyRuntime): void {
+    const o = u.order;
+    const partner = o?.type === 'pair' ? this.unit(o.partnerId) : undefined;
+    u.order = null;
+    if (partner?.order?.type === 'pair' && partner.order.partnerId === u.id) partner.order = null;
+    const who = partner ? `${u.name} + ${partner.name}` : u.name;
+    this.emit('order_cancelled', `${who}: stopped work beside ${an.designation}: it is too near the edge, and the station is past it.`, {
+      unitIds: partner ? [u.id, partner.id] : [u.id],
+      anomalyId: an.def.id,
+    });
   }
 
   /**
@@ -815,11 +874,14 @@ export class World {
     return true;
   }
 
-  /** Stations ride along with a moving sighting. */
+  /** Stations ride along with a moving sighting (the Anchor's is kept inside the edge). */
   private follow(o: AtSighting, an: AnomalyRuntime): void {
     if (o.type === 'pair') {
       const [sa, sb] = pairStations(an.pos, an.def.radius, o.view);
       o.station = o.leader ? sa : sb;
+    } else if (o.type === 'stabilize') {
+      // It pulls from wherever it hovers, and nothing is measured from there.
+      o.station = insideEdge(add3(an.pos, o.offset), this.edge, UNIT_STATS.anchor.radius);
     } else o.station = add3(an.pos, o.offset);
   }
 
@@ -908,15 +970,22 @@ export class World {
     const o = u.order;
     // The pull here, from every sighting and every other ship (and a spinning one's drag, in the preview).
     const radius = UNIT_STATS[u.kind].radius;
-    const g = accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel });
+    const mass = UNIT_STATS[u.kind].mass;
+    // Past the edge its wall pushes too, adding to the pull like any force.
+    const g = add3(accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel }), wallPush(u.pos, mass, this.edge));
     /** The pull where it is going: it brakes for the strongest pull on the way in. */
-    const there = (p: Vec3) => accelAt(p, bodies, this.laws, { exclude: u.id, radius });
+    const there = (p: Vec3) => add3(accelAt(p, bodies, this.laws, { exclude: u.id, radius }), wallPush(p, mass, this.edge));
     // The ship's own clock: its work takes longer deep in a well (finite light speed only).
     const tick = this.properRate(u.pos, u.vel, u.id, radius);
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
-      brake(u, dt, g);
+      // Past the edge with nothing to do, it heads back to just inside: holding where it is, a heavy
+      // ship's engines would keep it deep in the wall.
+      if (len3(u.pos) > this.edge) {
+        const back = insideEdge(u.pos, this.edge, radius);
+        steer(u, back, dt, [0, 0, 0], g, there(back));
+      } else brake(u, dt, g);
       return;
     }
     if (o.type === 'move') {
@@ -932,13 +1001,15 @@ export class World {
         u.order = null;
         return;
       }
-      // Its station rides with the ship it follows, at that ship's pace.
-      o.station = add3(lead.pos, o.offset);
+      // Its station rides with the ship it follows, at that ship's pace, kept inside the edge.
+      o.station = insideEdge(add3(lead.pos, o.offset), this.edge, radius);
       steer(u, o.station, dt, lead.vel, g, there(o.station));
       return;
     }
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
+    // A station past the edge can't be held (the wall pushes the ship back), so the work there stops.
+    if (o.type !== 'stabilize' && !(o.type === 'weigh' && o.phase !== 'travel') && len3(o.station) > this.edge) return this.stopAtEdge(u, an);
     // The station moves with the sighting; the ship matches its pace.
     const stationVel = an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
@@ -1049,9 +1120,9 @@ export class World {
     // to fight (they would end in a tug of war, close in, at full cost), and each gives its share.
     const crew = this.units.filter((x) => x.order?.type === 'stabilize' && x.order.anomalyId === an.def.id && x.order.phase === 'holding' && x.order.place);
     const crewIds = new Set([u.id, ...crew.map((x) => x.id)]);
-    // Other masses pull on it too. A chaotic flow's mass rises and falls within seconds, so their pull
-    // wobbles; the Anchor answers its average, which moves slowly, not every wobble.
-    const pulled = accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R });
+    // Other masses pull on it too (and past the edge, its wall). A chaotic flow's mass rises and falls
+    // within seconds, so their pull wobbles; the Anchor answers its average, which moves slowly, not every wobble.
+    const pulled = add3(accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R }), wallPush(an.pos, an.mass, this.edge));
     const others = (o.outside = o.outside ? ease(o.outside, pulled, ANCHOR.outside) : pulled);
     // Its own pull nudges the sighting, which changes what is wanted, which moves where it hovers:
     // chasing that loop tick by tick only burns charge, so it smooths what it wants over a few seconds.
@@ -1113,11 +1184,12 @@ export class World {
     }
     w.prev2 = w.prev;
     w.prev = rel;
-    // Other masses pulling here, against the sighting's own pull.
+    // Other masses pulling here, and the edge's wall pushing, against the sighting's own pull.
     const radius = UNIT_STATS[u.kind].radius;
     const own = len3(accelAt(u.pos, bodies.filter((b) => b.id === an.def.id), this.laws, { radius }));
     const rest = len3(accelAt(u.pos, bodies.filter((b) => b.id !== an.def.id), this.laws, { exclude: u.id, radius }));
     w.worst = Math.max(w.worst, rest / Math.max(own, 1e-12));
+    w.walled = Math.max(w.walled ?? 0, len3(wallPush(u.pos, UNIT_STATS[u.kind].mass, this.edge)) / Math.max(own, 1e-12));
     if (o.phase === 'falling') {
       // A short fall: until it has dropped a twentieth of the way in, or the fall time is up.
       if (o.ticks < GRAVIMETER.fallSeconds * TICK_HZ && w.r0 - r < GRAVIMETER.fallShare * w.r0) return;
@@ -1167,16 +1239,17 @@ export class World {
     const obs: GravimeterObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: 1,
       instrument: 'gravimeter', mass: round(mass, 2), sigma: round(sigma, 2), steady, orbits,
-      perturbation: round(w.worst, 4), seconds: round(seconds, 1), radius: round(radius, 1),
+      perturbation: round(Math.max(w.worst, w.walled ?? 0), 4), seconds: round(seconds, 1), radius: round(radius, 1),
     };
     u.order = null;
     const reasons: string[] = [];
     if (short === 'fall') reasons.push(`too light to orbit in under ${GRAVIMETER.maxOrbitSeconds / 60} minutes: weighed by its fall alone, which other masses sway`);
     if (short === 'lost') reasons.push('lost its orbit (another mass pulled it off, or the rough mass was far out): weighed by its fall alone');
     if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
+    if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the edge pushed on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther from the edge`);
     const slot = {
       value: obs.mass, sigma: obs.sigma, steady, orbits, observationId: id,
-      confidence: round(Math.max(0.3, 1 - Math.min(0.7, w.worst * 5) - (orbits ? 0 : 0.3)), 3),
+      confidence: round(Math.max(0.3, 1 - Math.min(0.7, Math.max(w.worst, w.walled ?? 0) * 5) - (orbits ? 0 : 0.3)), 3),
       grade: reasons.length ? ('weak' as const) : ('good' as const), reasons,
     };
     if (better(slot, an.evidence.mass)) an.evidence = { ...an.evidence, mass: slot };
@@ -1582,6 +1655,7 @@ export class World {
       }
       const j = this.units.findIndex((u) => u.id === id);
       if (j >= 0) this.units.splice(j, 1);
+      this.inWall.delete(id);
     }
     this.labRelease(gone);
   }
@@ -1714,6 +1788,11 @@ export class World {
     this.startSpawning(life);
     // Found at once, even while paused (a lab sector finds everything).
     if (this.sector.revealAll) this.detect();
+  }
+
+  /** Lab: move the map's edge. Bodies already past the new edge are pushed back hard. */
+  labSetEdge(radius: number): void {
+    this.edge = radius;
   }
 
   /** Lab: find everything at once, without running a tick (a world picked up again resumes exactly). */

@@ -62,6 +62,11 @@ The command log, together with the seed, is the save.
   (extra units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
   `holds {time, place}`. Sightings carry `vel`. Event `anomaly_left`: a found sighting coasted
   out of the sector. Never sent: masses (only a Gravimeter's weighing, as evidence `mass`).
+- **The edge** (`welcome.layout.edge`, distance from the centre; absent: none): a soft wall that
+  turns everything back, the heavier the deeper it sinks first. Event `edge_bounce` when a found
+  sighting (`refs.anomalyId`) or a ship (`refs.unitIds`) reaches it, once until it is back
+  inside. A `move` past it is refused; work whose station would be past it stops
+  (`order_cancelled`). Force-lab worlds have one; the game gains its own in rules v31.
 - **Shadows carry only what can be seen,** live and captured alike: points that overlap from
   the view arrive as one point (listed in `stacked`), with edges re-pointed and doubles
   dropped. A cloud (`kind: 'cloud'`) arrives as all its points, with `stacked` listing those

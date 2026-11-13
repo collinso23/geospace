@@ -199,11 +199,6 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(worst, 'the orbit keeps its plane').toBeLessThanOrEqual(e.within);
       return;
     }
-    case 'left': {
-      expect(world.anomaly(e.anomaly)!.faded).toBe(true);
-      expect(world.events.some((x) => x.type === 'anomaly_left' && x.refs.anomalyId === e.anomaly)).toBe(true);
-      return;
-    }
   }
 }
 

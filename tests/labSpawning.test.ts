@@ -37,11 +37,10 @@ describe('lab spawning', () => {
     }
     expect(most).toBeGreaterThan(3);
     expect(most).toBeLessThanOrEqual(LIFE.maxAlive);
-    // The hand-placed ones last: any of them gone has coasted out of the sector (the heavy flows
-    // fling things), never faded on a clock.
+    // The hand-placed ones last: none fades on a clock, and none is lost at the edge (the heavy flows
+    // fling things, and the edge's wall turns them back).
     expect(w.anomalies.filter((a) => !a.spawned)).toHaveLength(placed);
-    const handPlaced = new Set(w.anomalies.filter((a) => !a.spawned).map((a) => a.def.id));
-    expect(w.fadedSightings.filter((f) => handPlaced.has(f.anomalyId)).every((f) => f.why === 'left')).toBe(true);
+    expect(w.anomalies.filter((a) => !a.spawned && a.faded)).toHaveLength(0);
   });
 
   it('off and straight back on brings none while three are alive; with one left, two', () => {

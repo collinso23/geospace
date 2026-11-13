@@ -5,7 +5,7 @@ import type { Laws } from './physics';
 import type { Vec3 } from '../shared/protocol';
 import { TICK_DT } from '../shared/version';
 import { round } from './math/vec';
-import type { SectorDef, World } from './world';
+import { EDGE_FACTOR, type SectorDef, type World } from './world';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity });
 export const scenarioLaws = (l: Laws): ScenarioLaws => ({ G: l.G, massScale: l.massScale, c: Number.isFinite(l.c) ? l.c : null });
@@ -55,6 +55,7 @@ export function scenarioFromWorld(w: World): Scenario {
     seed: w.seed,
     laws: scenarioLaws(w.laws),
     radius: w.sector.radius,
+    ...(Number.isFinite(w.edge) ? { edge: w.edge } : {}),
     tick: w.tick,
     ...(w.sector.life ? { spawning: true } : {}),
     ...(w.spawnedSoFar ? { spawnedSoFar: w.spawnedSoFar } : {}),
@@ -84,6 +85,7 @@ export function scenarioSector(s: Scenario): SectorDef {
     name: `Force lab · ${s.name}`,
     seed: s.seed ?? 'lab-' + s.name,
     radius: s.radius ?? 1400,
+    edge: s.edge ?? EDGE_FACTOR * (s.radius ?? 1400),
     units: s.units.map(shipDef),
     anomalies: s.anomalies.map(sightingDef),
     landmarks: [],

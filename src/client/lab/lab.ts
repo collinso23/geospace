@@ -137,6 +137,12 @@ export function startLab(deps: LabDeps): void {
   const noLight = tip(el('input'), 'Ticked: the game’s physics, with no light-speed effects');
   noLight.type = 'checkbox';
   row(el('label', '', ''), boxed(noLight, 'no light-speed effects (the game)'));
+  const eS = slider(
+    'Edge',
+    'The map’s edge, from the centre: a soft wall there turns everything back, the heavier the deeper it sinks first. Moving it is an edit (Undo takes it back); bodies already past a new edge are pushed back hard',
+    Math.log10(200), Math.log10(20000), 0.01,
+    (x) => `${Math.round(10 ** x).toLocaleString('en-US')} u`,
+  );
   const relNote = el('div', 'lab-note', 'Relativity preview: time dilation and Spin only. No light delay yet, so this is partial physics.');
   into.append(relNote);
 
@@ -206,11 +212,11 @@ export function startLab(deps: LabDeps): void {
   let laws: ScenarioLaws = lawsNow();
   const setLaw = (part: Partial<ScenarioLaws>) => {
     laws = { ...laws, ...part };
-    lawsSec.setSummary(lawsLine(laws));
+    lawsSec.setSummary(lawsLine(laws, shownEdge));
     lab({ type: 'laws', laws: part });
   };
   const showLaws = (l: ScenarioLaws) => {
-    lawsSec.setSummary(lawsLine(l));
+    lawsSec.setSummary(lawsLine(l, shownEdge));
     gS.set(l.G);
     mS.set(Math.log10(Math.max(l.massScale, 1e-3)));
     noLight.checked = l.c === null;
@@ -221,6 +227,10 @@ export function startLab(deps: LabDeps): void {
   mS.input.addEventListener('input', () => (mS.show(), setLaw({ massScale: lawsNow().massScale })));
   cS.input.addEventListener('input', () => (cS.show(), setLaw({ c: lawsNow().c })));
   noLight.addEventListener('change', () => ((relNote.hidden = noLight.checked), setLaw({ c: lawsNow().c })));
+  // The edge moves on release, as one edit (Undo goes back to the edge before).
+  let shownEdge: number | null = null;
+  eS.input.addEventListener('input', () => eS.show());
+  eS.input.addEventListener('change', () => edit({ kind: 'edge', radius: Math.round(10 ** Number(eS.input.value)) }));
 
   // ---- framing: on each scenario loaded, and on request (an edit leaves the camera where it is)
   const frame = (distance?: number) => {
@@ -540,6 +550,14 @@ export function startLab(deps: LabDeps): void {
     if (m.kind !== 'labState') return;
     latest = m.state;
     spawnOn.checked = m.state.spawning;
+    if (m.state.edge !== shownEdge) {
+      shownEdge = m.state.edge;
+      eS.set(Math.log10(m.state.edge));
+      lawsSec.setSummary(lawsLine(laws, shownEdge));
+      view.setEdge(m.state.edge);
+      // The move preview keeps inside the edge, as the sim does.
+      if (store.layout) store.layout = { ...store.layout, edge: m.state.edge };
+    }
     askSome();
     bodies.update(m.state);
     field.setField(m.state.field, sameOn.checked);
@@ -557,7 +575,7 @@ export function startLab(deps: LabDeps): void {
         : shown.length === 1
           ? `field of pull: strongest arrow ${u(sphere.strongest)}${tides}`
           : `fields of pull: ${shown.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
-    status.textContent = [pace(m.state.tick), `tick ${m.state.tick} · ${m.state.bodies.length} bodies · ${lawsLine(m.state.laws)}`, sphereLine].filter(Boolean).join('\n');
+    status.textContent = [pace(m.state.tick), `tick ${m.state.tick} · ${m.state.bodies.length} bodies · ${lawsLine(m.state.laws, m.state.edge)}`, sphereLine].filter(Boolean).join('\n');
     chosen.update(m.state, shown.find((s) => s.id === selected())?.strongest);
   });
   setInterval(() => {
@@ -576,7 +594,8 @@ export function startLab(deps: LabDeps): void {
   void list().then((names) => fetchAndLoad(names.includes('sandbox') ? 'sandbox' : names[0]));
 }
 
-/** The laws in one line: the Laws section's summary and the status line. */
-function lawsLine(l: ScenarioLaws): string {
-  return `G ${fmt(l.G)} · mass scale ${fmt(l.massScale, 3)} · c ${l.c === null ? '∞' : fmt(l.c, 0)}`;
+/** The laws in one line, and the edge: the Laws section's summary and the status line. */
+function lawsLine(l: ScenarioLaws, edge: number | null): string {
+  const e = edge === null || !Number.isFinite(edge) ? '' : ` · edge ${Math.round(edge).toLocaleString('en-US')}`;
+  return `G ${fmt(l.G)} · mass scale ${fmt(l.massScale, 3)} · c ${l.c === null ? '∞' : fmt(l.c, 0)}${e}`;
 }

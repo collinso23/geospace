@@ -60,6 +60,9 @@ fields of pull shown. Then:
   - **Light speed:** tick **no light-speed effects** for the game's physics. Untick it to preview
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
+  - **Edge:** the map's edge, from the centre (200 to 20,000). Moving it is an edit, applied when
+    you let go, so Undo takes it back. Bodies already past a new edge are pushed back hard. See
+    *The edge* below.
 - **Add:**
   - **Place…:** any object the sector draws (at the middle of its ranges), any rule family (see *Rule families*), or any ship. Aim where it goes as you aim a 3D move (M): the
     disc follows the cursor at the height the camera looks at. For height, hold Shift and move the
@@ -222,12 +225,35 @@ select that body and bring the camera to it; the selected row is highlighted. Ti
 one turns the field of pull on); with **every body** on, every row is ticked. It shows the hidden
 truth, so it exists only in the lab.
 
+## The edge
+
+The map has an edge: a sphere round the centre (`edge` in a scenario, default 2.5 × its
+`radius`, the ball the spawner and Scatter fill), drawn on the map when zoomed out. It is a soft
+wall that turns everything back, sightings and ships alike (`src/sim/physics.ts`, `WALL`):
+- **A spring:** past the edge it pushes toward the centre, stiffness 9 × the depth, so no energy is
+  lost: the wall stores it and gives it all back.
+- **Each body's own bounce:** a heavier body sinks deeper (about v·√(m/9) + 5) and takes longer to
+  turn round (about π√(m/9)). A shape weighing 60 is back in about 8 s; a flow weighing 13,000 takes
+  about 2 minutes, and at 9 units/s it sinks about 350.
+- **A soft start:** over its first 10 units it stiffens from nothing. A push that starts at full
+  stiffness loses energy at the 0.1 s step (about 0.1% a bounce for the lightest cloud); this way
+  every sighting keeps its energy within 0.01%.
+- **A floor:** anything lighter than 1 meets the wall as if it weighed 1, so no bounce is quicker
+  than a tick can follow. Every ship and sighting in the game weighs more; only the lab's extreme
+  mass scales reach it.
+- **Said once:** a found sighting or a ship reaching the edge puts a line in the Chronicle
+  (`edge_bounce`); a sighting nobody has found says nothing.
+- **Ships:** a move past the edge is refused, and a formation's slots stay inside it; a follower's
+  place and the Anchor's hovering place are kept inside it; work whose station would be past it
+  stops, with a line saying so; a ship with no orders that drifts past it heads back to just
+  inside.
+
 ## Known limits
 
 - **Fast passes through a body.** The world moves in fixed 0.1 s ticks, at every speed. A body
   that crosses another's middle in only a few ticks comes out slightly too fast or too slow: in
   `falls-from-above` its swings run up to about 2% high, and a small, very heavy body can fling a
-  light one out of the sector. In the live sector each pass is off by under 0.25%, either way.
+  light one toward the edge. In the live sector each pass is off by under 0.25%, either way.
   The fix (only bodies in a close pass take smaller steps) is part of the *gravity at scale*
   design in the brainstorm. Until then, when testing a rule that trades energy, keep passes slow
   or allow for this.
@@ -314,7 +340,7 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `probe-slides` | The same flow about three times heavier: the probe is pulled off station. | reading weak, "pulled off station" |
 | `trapped` | A probe inside a very heavy flow is ordered out: the surface pull beats its engines, so it can't climb out, and its thrust tows the flow only as a gravity tractor would. | stays inside; the flow moves under 5 units |
 | `climb-out` | The same probe in a lighter flow climbs out. | gets 200+ units away; the flow moves under 2 |
-| `escape` | A sighting coasts out of a small sector and is gone. | it left |
+| `edge-bounce` | Gravity off, edge at 500: a light 5-cell and a tesseract about 140× heavier head out at 10 units/s. The light one sinks 28 in and turns in about 8 s; the heavy one sinks 285 and takes about 90 s. | each comes back through where it began |
 | `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass starts at about 0.90 and slows as it falls in; a far one runs at 0.99. | matches √(1 − 2GM/(rc²)) |
 | `lense-thirring` | A spinning tesseract turns a speck's tilted orbit about its spin. | within 5% of 2GJ/(c²a³) |
 | `gravity-tractor` | An Anchor holds a coasting flow's place: it pulls it to rest, then circles far out so its pull, which can't be switched off, mostly cancels. | under 0.25 units/s by the end; under 0.1 from 60 s to 300 s |
@@ -337,7 +363,7 @@ deterministic and finite, and meet each of its `expect` entries.
 
 - **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
   more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `weighs`, `separation`,
-  `clockRate`, `nodePrecession`, `turns`, `left`, `near`, `stays`, `slows`, `staysSlow`, `holds`,
+  `clockRate`, `nodePrecession`, `turns`, `near`, `stays`, `slows`, `staysSlow`, `holds`,
   `staysOnLine`, `returns`, `orbitPlane`).
 - **To give orders during a run,** add `commands` with the tick each is given at. See
   `probe-holds.json`.
@@ -350,6 +376,8 @@ deterministic and finite, and meet each of its `expect` entries.
   - `phase`: where in its motion it starts;
   - `life`: seconds of clock (default: it lasts).
 - **Ships** need `id`, `kind` and `pos`, with optional `name` and `vel`.
+- **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is the
+  map's edge (default 2.5 × `radius`).
 - **Light speed:** `"c": null` means none of its effects.
 
 ## Driving it from the console

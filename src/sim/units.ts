@@ -77,6 +77,8 @@ export interface Weighing {
   samples: number[];
   /** The most that other masses pulled there, against the sighting's own pull. */
   worst: number;
+  /** The most the edge's wall pushed there, against the sighting's own pull (absent: none yet). */
+  walled?: number;
 }
 
 /**

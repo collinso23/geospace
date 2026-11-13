@@ -64,7 +64,12 @@ export class GameView {
 
   setLayout(layout: SectorLayout | null): void {
     this.landmarks.set(layout);
-    if (layout) this.map.setRadius(layout.radius);
+    if (layout) this.map.setRadius(layout.edge ?? layout.radius);
+  }
+
+  /** The force lab moved the edge: the map's boundary follows. */
+  setEdge(radius: number): void {
+    this.map.setRadius(radius);
   }
 
   resize(): void {

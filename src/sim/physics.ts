@@ -4,8 +4,8 @@ import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
 /**
  * Real vacuum physics, Newtonian for now: everything with mass pulls everything else, bodies
  * coast, and nothing slows for free. Pure and deterministic: bodies are summed in the order
- * given. Nothing here knows about sectors, so the same rules hold anywhere; a sector's edge is
- * the sector's own rule.
+ * given. Nothing here knows about sectors, so the same rules hold anywhere; a sector only says
+ * where its edge is, a soft wall that turns everything back (WALL).
  */
 export interface Laws {
   /** Gravity's strength: the game's G. */
@@ -118,12 +118,12 @@ export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who:
 /**
  * One step for bodies that move under gravity alone (sightings), by velocity Verlet: half a kick,
  * a drift, half a kick. It keeps orbits from creeping (energy stays bounded). `sources` pull on
- * them but are moved elsewhere (ships fly by thrust).
+ * them but are moved elsewhere (ships fly by thrust). Past `edge` the wall pushes them back.
  */
-export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number): void {
+export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number, edge = Infinity): void {
   const all = [...bodies, ...sources];
   const kick = (h: number) => {
-    const a = bodies.map((b) => accelAt(b.pos, all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }));
+    const a = bodies.map((b) => add3(accelAt(b.pos, all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, edge)));
     bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
   };
   kick(dt / 2);
@@ -150,4 +150,50 @@ export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: L
  */
 export function anomalyMass(energy: number, size: number, laws: Laws): number {
   return laws.massScale * size * size * size * energy;
+}
+
+/**
+ * The edge of the map: a soft wall that turns everything back. A spring (Hooke's law): past the
+ * edge it pushes toward the centre with `stiffness` × the depth, so no energy is lost (the wall
+ * stores it and gives it all back) and each body's bounce follows from its own weight: a heavier one
+ * sinks deeper (about v·√(m/k) + onset/2) and takes longer to turn round (about π√(m/k)).
+ *
+ * Over its first `onset` units it stiffens smoothly from nothing. A push that starts at full
+ * stiffness loses energy at the 0.1 s step (about 0.1% a bounce for the lightest cloud); this way
+ * it keeps every sighting within 0.01%. Anything lighter than `lightest` meets it as if it
+ * weighed that much (a softer wall for it), so no bounce is quicker than a tick can follow: a limit
+ * of the step, not a law. Only weightless test bodies and the lab's extreme mass scales are that
+ * light.
+ */
+export const WALL = { stiffness: 9, onset: 10, lightest: 1 } as const;
+
+/** The wall's push (a force) at depth `d` past the edge. */
+function wallForce(d: number): number {
+  const { stiffness: k, onset: w } = WALL;
+  if (d <= 0) return 0;
+  return d < w ? (k * d * d) / (2 * w) : k * (d - w / 2);
+}
+
+/** The wall's acceleration on a body of this mass here: toward the centre, and none inside the edge. */
+export function wallPush(pos: Vec3, mass: number, edge: number): Vec3 {
+  if (!Number.isFinite(edge)) return [0, 0, 0];
+  const r = len3(pos);
+  const f = wallForce(r - edge);
+  if (f === 0) return [0, 0, 0];
+  return scale3(pos, -f / (Math.max(mass, WALL.lightest) * r));
+}
+
+/** The energy a body this deep past the edge has stored in the wall (all of it comes back as it leaves). */
+export function wallEnergy(pos: Vec3, mass: number, edge: number): number {
+  if (!Number.isFinite(edge)) return 0;
+  const { stiffness: k, onset: w } = WALL;
+  const d = len3(pos) - edge;
+  const e = d <= 0 ? 0 : d < w ? (k * d * d * d) / (6 * w) : (k / 2) * (d - w / 2) ** 2 + (k * w * w) / 24;
+  return e * Math.min(1, mass / WALL.lightest);
+}
+
+/** A point kept at least `margin` inside the edge: pulled straight in toward the centre if it lies beyond. */
+export function insideEdge(pos: Vec3, edge: number, margin = 0): Vec3 {
+  const r = len3(pos), most = Math.max(0, edge - margin);
+  return r > most ? scale3(pos, most / r) : pos;
 }
