@@ -1,9 +1,10 @@
 import type { InstrumentKind, OrderPhase, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
 import type { SurveyState } from './instruments/survey';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
+import { kickVelocity, properVelocity } from './physics';
 
 export interface UnitStats {
-  /** Cruise limit, units a second: the speed pilots won't exceed so they can still stop (a vacuum has no top speed). */
+  /** Its top speed under its own power, units a second: what pilots won't exceed so they can still stop. Gravity can carry it faster, never to light speed (Laws.c). */
   maxSpeed: number;
   /** Thrust ÷ mass: the most its engines can change its velocity, units/s². Gravity stronger than this, it can't hold. */
   accel: number;
@@ -212,14 +213,18 @@ function face(u: Unit, dt: number): void {
 /**
  * Fly with the engines, in a vacuum and under gravity `g`: the engines give the change of
  * velocity wanted, less what gravity already gives, but never more than their thrust allows.
- * Gravity always acts in full, so a pull stronger than the engines carries the ship away.
+ * Gravity always acts in full, so a pull stronger than the engines carries the ship away. Under
+ * light speed `c` both change its momentum, not its velocity (kickVelocity): the same thrust gains
+ * less speed the nearer it is to light, so no ship reaches it.
  */
-function thrust(u: Unit, want: Vec3, g: Vec3, dt: number): void {
+function thrust(u: Unit, want: Vec3, g: Vec3, dt: number, c: number): void {
   const most = engines(u);
-  const given = limit(sub3(scale3(want, 1 / dt), g), most);
+  // The change of momentum (per unit weight) that brings the velocity wanted: the change of velocity itself with no light speed.
+  const change = Number.isFinite(c) ? sub3(properVelocity(add3(u.vel, want), c), properVelocity(u.vel, c)) : want;
+  const given = limit(sub3(scale3(change, 1 / dt), g), most);
   u.thrustUsed = len3(given);
   u.strain = round4(u.thrustUsed / most);
-  u.vel = add3(u.vel, scale3(add3(given, g), dt));
+  u.vel = kickVelocity(u.vel, add3(given, g), dt, c);
   u.pos = add3(u.pos, scale3(u.vel, dt));
 }
 
@@ -230,9 +235,9 @@ const round4 = (x: number) => Math.round(x * 1e4) / 1e4;
  * slows it for free). A moving point (a station beside a moving sighting) passes its velocity,
  * which the ship matches. Under gravity `g` the engines also hold against the pull; `gThere` is
  * the pull at the target (pulls grow steeply toward a mass). Returns true once settled there,
- * which takes engines strong enough to hold against the pull.
+ * which takes engines strong enough to hold against the pull. `c`: light speed (thrust).
  */
-export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0, 0], g: Vec3 = [0, 0, 0], gThere: Vec3 = g): boolean {
+export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0, 0], g: Vec3 = [0, 0, 0], gThere: Vec3 = g, c = Infinity): boolean {
   const s = UNIT_STATS[u.kind];
   const most = engines(u);
   const to = sub3(target, u.pos);
@@ -251,13 +256,13 @@ export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0
   const braking = Math.max(0.25 * most, most - downhill);
   const desiredSpeed = Math.min(s.maxSpeed, Math.sqrt(2 * braking * dist) * 0.9);
   const desired = add3(targetVel, scale3(to, desiredSpeed / Math.max(dist, 1e-9)));
-  thrust(u, sub3(desired, u.vel), g, dt);
+  thrust(u, sub3(desired, u.vel), g, dt, c);
   face(u, dt);
   return false;
 }
 
 /** Come to rest and hold position (against gravity `g`, as far as the engines can). */
-export function brake(u: Unit, dt: number, g: Vec3 = [0, 0, 0]): void {
-  thrust(u, scale3(u.vel, -1), g, dt);
+export function brake(u: Unit, dt: number, g: Vec3 = [0, 0, 0], c = Infinity): void {
+  thrust(u, scale3(u.vel, -1), g, dt, c);
   if (len3(u.vel) < 0.05 && len3(g) === 0) u.vel = [0, 0, 0];
 }

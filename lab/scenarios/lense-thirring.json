@@ -1,10 +1,10 @@
 {
   "name": "lense-thirring",
-  "note": "Spin preview: a speck on a tilted circular orbit about a heavy spinning tesseract. Frame-dragging turns the orbit's plane about the spin at 2GJ/(c²a³).",
+  "note": "Spin preview: a speck on a tilted circular orbit about a heavy spinning tesseract. Frame-dragging turns the orbit's plane about the spin at 2GJ/(c²a³). Its speed (11 units/s, 0.27 of light) is the circular one under relativistic motion (γ·v² = G·M/r), not Newton's 11.2, which would widen the orbit and slow the turn.",
   "laws": { "G": 1, "massScale": 50, "c": 40 },
   "anomalies": [
     { "id": "an-t", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0] },
-    { "id": "an-s", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 1, "size": 0.5, "pos": [150, 0, 0], "vel": [0, 7.94, 7.94] }
+    { "id": "an-s", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 1, "size": 0.5, "pos": [150, 0, 0], "vel": [0, 7.77, 7.77] }
   ],
   "units": [],
   "ticks": 6000,

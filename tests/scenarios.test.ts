@@ -180,6 +180,13 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(sideways, `${e.body} strays sideways`).toBeLessThanOrEqual(e.within);
       return;
     }
+    case 'under': {
+      const c = s.laws.c!;
+      const fastest = Math.max(...trace.vel.get(e.body)!.map(len3));
+      expect(fastest / c, `${e.body} at its fastest, as a share of light speed`).toBeLessThan(e.share);
+      if (e.reaches !== undefined) expect(fastest / c).toBeGreaterThanOrEqual(e.reaches);
+      return;
+    }
     case 'heated': {
       const now = world.anomaly(e.anomaly)!.mass, then = start.anomaly(e.anomaly)!.mass;
       expect(now / then, `${e.anomaly} heated`).toBeGreaterThanOrEqual(e.atLeast);
@@ -225,10 +232,10 @@ describe('force lab scenarios', () => {
   }
 });
 
-describe('the relativity preview leaves the game alone', () => {
-  it('with no light speed, clocks and work run exactly as before', () => {
+describe('with no light speed', () => {
+  it('clocks and work run exactly as Newton', () => {
     const s = scenarios.find((x) => x.name === 'probe-holds')!;
     const w = new World(scenarioSector(s));
-    expect(w.properRate([0, 0, 0], [10, 0, 0])).toBe(1);
+    expect(w.properRate([0, 0, 0], [10, 0, 0], [])).toBe(1);
   });
 });

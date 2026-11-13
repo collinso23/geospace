@@ -2,8 +2,8 @@ import type { Vec3 } from '../shared/protocol';
 import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
 
 /**
- * Real vacuum physics, Newtonian for now: everything with mass pulls everything else, bodies
- * coast, and nothing slows for free. Pure and deterministic: bodies are summed in the order
+ * Real vacuum physics: Newton's gravity, with motion that never reaches light speed (kickVelocity).
+ * Everything with mass pulls everything else, bodies coast, and nothing slows for free. Pure and deterministic: bodies are summed in the order
  * given. Nothing here knows about sectors, so the same rules hold anywhere; a sector only says
  * where its edge is, a soft wall that turns everything back (WALL).
  */
@@ -12,7 +12,11 @@ export interface Laws {
   G: number;
   /** Mass per unit of an anomaly's motion energy × size³ (see anomalyMass). */
   massScale: number;
-  /** Light speed: Infinity in the game; finite only in the force lab's relativity preview. */
+  /**
+   * Light speed: 100 in the game, Infinity in the lab's Newtonian scenarios. Nothing with weight
+   * reaches it (kickVelocity), clocks slow deep in a pull and moving fast (clockRate), and spinning
+   * masses drag what passes (spinPull).
+   */
   c: number;
 }
 
@@ -33,6 +37,55 @@ export interface Body {
 }
 
 const relativity = (laws: Laws) => Number.isFinite(laws.c) && laws.c > 0;
+const lit = (c: number) => Number.isFinite(c) && c > 0;
+
+/** γ = 1/√(1 − v²/c²) for a speed (1 with no light speed). Kept finite a hair under light speed. */
+export function lorentzFactor(speed: number, c: number): number {
+  if (!lit(c)) return 1;
+  return 1 / Math.sqrt(Math.max(1 - (speed * speed) / (c * c), 1e-15));
+}
+
+/** Momentum per unit weight, u = γv (v itself with no light speed). */
+export function properVelocity(v: Vec3, c: number): Vec3 {
+  if (!lit(c)) return v;
+  return scale3(v, lorentzFactor(len3(v), c));
+}
+
+/** The velocity a momentum per unit weight u carries: u / √(1 + |u|²/c²), always under light speed. */
+export function fromProper(u: Vec3, c: number): Vec3 {
+  if (!lit(c)) return u;
+  return scale3(u, 1 / Math.sqrt(1 + dot3(u, u) / (c * c)));
+}
+
+/**
+ * A kick under light speed `c`: a push changes a body's momentum per unit weight (u = γv), never
+ * its velocity directly: u += a·h, then v = u / √(1 + |u|²/c²). Momentum grows without limit while
+ * the speed only nears c, so nothing with weight reaches it and no energy is deleted. A steady push
+ * in a line is a constant proper acceleration. With no light speed it is v + a·h, exactly Newton.
+ *
+ * Special relativity's motion in Newton's gravity, not general relativity: sound while speeds and
+ * wells stay well under light's (v²/c² and 2Φ/c² small; in the game at most about 0.2). Orbits
+ * then turn a sixth as fast as general relativity says (the relativistic Kepler problem), and a
+ * moving body pulls by its rest weight.
+ */
+export function kickVelocity(v: Vec3, a: Vec3, h: number, c: number): Vec3 {
+  if (!lit(c)) return [v[0] + a[0] * h, v[1] + a[1] * h, v[2] + a[2] * h];
+  const u = properVelocity(v, c);
+  return fromProper([u[0] + a[0] * h, u[1] + a[1] * h, u[2] + a[2] * h], c);
+}
+
+/** The energy of a body's motion: (γ − 1)·m·c², written as m·γ²v²/(γ + 1) so it stays exact at low speed; ½mv² with no light speed. */
+export function kineticEnergy(m: number, v: Vec3, c: number): number {
+  const g = lorentzFactor(len3(v), c);
+  return (m * g * g * dot3(v, v)) / (g + 1);
+}
+
+/** The speed of a circular orbit where G·M/r is `k`: γ·v² = k under light speed (√k with none). */
+export function circularSpeed(k: number, c: number): number {
+  if (!lit(c)) return Math.sqrt(k);
+  const q = k / (c * c);
+  return Math.sqrt((2 * k) / (q + Math.sqrt(q * q + 4)));
+}
 
 /** Who is being pulled: itself (never pulled by itself), its size, and how it moves (the Spin preview). */
 export interface Receiver {
@@ -162,6 +215,10 @@ export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
  * 1992; Pelupessy, Jänes and Portegies Zwart 2012). Every kick is between two bodies, equal and
  * opposite, so momentum stays exact. Level 0 holds the far pairs, the ships' pulls, the edge's wall
  * and the Spin preview's drag. With no pair close, it is exactly one Verlet step.
+ *
+ * Under light speed each kick changes momentum, not velocity (kickVelocity); the drift still moves
+ * each body at its velocity. The motion's energy then depends on momentum alone, so the steps stay
+ * symplectic, and momentum Σ m·γv stays exact.
  */
 export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number, edge = Infinity): void {
   const all = [...bodies, ...sources];
@@ -189,15 +246,15 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
         const near = partners.get(b);
         return add3(accelAt(b.pos, near ? all.filter((o) => !near.has(o)) : all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, edge));
       });
-      bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
+      bodies.forEach((b, i) => (b.vel = kickVelocity(b.vel, a[i], h, laws.c)));
       return;
     }
     for (const p of close) {
       if (p.level !== level) continue;
       const pa = accelAt(p.a.pos, [p.b], laws, { radius: p.a.radius, vel: p.a.vel });
       const pb = accelAt(p.b.pos, [p.a], laws, { radius: p.b.radius, vel: p.b.vel });
-      p.a.vel = add3(p.a.vel, scale3(pa, h));
-      p.b.vel = add3(p.b.vel, scale3(pb, h));
+      p.a.vel = kickVelocity(p.a.vel, pa, h, laws.c);
+      p.b.vel = kickVelocity(p.b.vel, pb, h, laws.c);
     }
   };
   const advance = (level: number, h: number): void => {
@@ -342,31 +399,55 @@ export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], l
   if (!(Ea > 0 && Eb > 0) || heatA + heatB <= 1e-12 * (Ea + Eb)) return null;
   const Ua = -a.mass * potentialAt(a.pos, others, laws, { radius: a.radius });
   const Ub = -b.mass * potentialAt(b.pos, others, laws, { radius: b.radius });
-  const P = add3(scale3(a.vel, a.mass), scale3(b.vel, b.mass));
-  const before = 0.5 * a.mass * dot3(a.vel, a.vel) + 0.5 * b.mass * dot3(b.vel, b.vel) + Uab + Ua + Ub + Ea + Eb;
+  const c = laws.c;
+  // Momentum is m·γv, kept exactly; the motion's energy is (γ − 1)·m·c² (½mv² with no light speed).
+  const P = add3(scale3(properVelocity(a.vel, c), a.mass), scale3(properVelocity(b.vel, c), b.mass));
+  const before = kineticEnergy(a.mass, a.vel, c) + kineticEnergy(b.mass, b.vel, c) + Uab + Ua + Ub + Ea + Eb;
+  const n = scale3(rel, 1 / speed);
+  // After: each shares the pair's momentum P/M, plus or minus q along their line of motion (with no
+  // light speed q = μ·v, the momentum of their motion past each other).
+  const motion = (ma: number, mb: number, q: number) => {
+    const share = scale3(P, 1 / (ma + mb));
+    return { va: fromProper(add3(share, scale3(n, q / ma)), c), vb: fromProper(sub3(share, scale3(n, q / mb)), c) };
+  };
+  const kinetic = (ma: number, mb: number, q: number) => {
+    const m = motion(ma, mb, q);
+    return kineticEnergy(ma, m.va, c) + kineticEnergy(mb, m.vb, c);
+  };
   const at = (k: number) => {
     const fa = (k * heatA) / Ea, fb = (k * heatB) / Eb;
     const ra = Math.sqrt(1 + fa), rb = Math.sqrt(1 + fb);
-    const ma = a.mass * ra, mb = b.mass * rb, M = ma + mb;
-    const cm = scale3(P, 1 / M);
-    const left = before - (Uab * ra * rb + Ua * ra + Ub * rb + Ea + k * heatA + Eb + k * heatB) - 0.5 * M * dot3(cm, cm);
-    return { k, ma, mb, pa: a.pace * (1 + fa) ** 0.25, pb: b.pace * (1 + fb) ** 0.25, cm, v2: (2 * left) / ((ma * mb) / M) };
+    const ma = a.mass * ra, mb = b.mass * rb;
+    const left = before - (Uab * ra * rb + Ua * ra + Ub * rb + Ea + k * heatA + Eb + k * heatB);
+    // What is left for their motion past each other, beyond moving together (the least motion that keeps the momentum).
+    return { k, ma, mb, pa: a.pace * (1 + fa) ** 0.25, pb: b.pace * (1 + fb) ** 0.25, left, spare: left - kinetic(ma, mb, 0) };
   };
   let s = at(1);
-  if (s.v2 < 0) {
+  if (s.spare < 0) {
     let lo = 0, hi = 1;
     for (let i = 0; i < 50; i++) {
       const mid = (lo + hi) / 2;
-      if (at(mid).v2 >= 0) lo = mid;
+      if (at(mid).spare >= 0) lo = mid;
       else hi = mid;
     }
     s = at(lo);
   }
-  const u = scale3(rel, 1 / speed);
-  const v = Math.sqrt(Math.max(0, s.v2));
-  const M = s.ma + s.mb;
+  const muAfter = (s.ma * s.mb) / (s.ma + s.mb);
+  let q = Math.sqrt(Math.max(0, 2 * muAfter * s.spare));
+  if (relativity(laws) && s.spare > 0) {
+    // Under light speed the motion's energy rises with q but not as q²: found by halving.
+    let lo = 0, hi = Math.max(q, 1e-12);
+    while (kinetic(s.ma, s.mb, hi) < s.left) hi *= 2;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (kinetic(s.ma, s.mb, mid) <= s.left) lo = mid;
+      else hi = mid;
+    }
+    q = lo;
+  }
+  const m = motion(s.ma, s.mb, q);
   return {
-    a: { mass: s.ma, pace: s.pa, vel: add3(s.cm, scale3(u, (v * s.mb) / M)), heat: s.k * heatA },
-    b: { mass: s.mb, pace: s.pb, vel: sub3(s.cm, scale3(u, (v * s.ma) / M)), heat: s.k * heatB },
+    a: { mass: s.ma, pace: s.pa, vel: m.va, heat: s.k * heatA },
+    b: { mass: s.mb, pace: s.pb, vel: m.vb, heat: s.k * heatB },
   };
 }

@@ -30,7 +30,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, TIDES, accelAt, anomalyMass, clockRate as relativeClock, insideEdge, stepFree, tidalPass, wallPush, type Body, type Laws, type TidalBody } from './physics';
+import { NO_GRAVITY, TIDES, accelAt, anomalyMass, circularSpeed, clockRate as relativeClock, insideEdge, kickVelocity, lorentzFactor, stepFree, tidalPass, wallPush, type Body, type Laws, type TidalBody } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -682,12 +682,14 @@ export class World {
       if (u.order && witnessing(u.order)) watchers.set(u.order.anomalyId, (watchers.get(u.order.anomalyId) ?? 0) + 1);
       if (u.order?.type === 'stabilize' && u.order.phase === 'holding' && u.order.time) anchored.add(u.order.anomalyId);
     }
+    // Where everything is, for clocks (built once, and only under light speed).
+    const bodies = Number.isFinite(this.laws.c) ? [...this.sightingBodies(), ...this.unitBodies()] : [];
     for (const an of this.anomalies) {
       if (an.faded) continue;
       an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id));
       if (!Number.isFinite(an.life)) continue;
-      // Deep in a well or moving fast, its own clock runs slower still (finite light speed only).
-      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, an.def.id, an.def.radius));
+      // Deep in a well or moving fast, its own clock runs slower still (its own pull aside).
+      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, bodies, an.def.id, an.def.radius));
       if (an.detected && !an.fadingWarned && an.life < FADING_BELOW * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
@@ -953,10 +955,10 @@ export class World {
     return scale3(j, (an.mass * size * size * an.pace) / parts.length);
   }
 
-  /** How fast a clock at rest here, moving so, runs (1 unless light speed is finite: the lab's preview). */
-  properRate(pos: Vec3, vel: Vec3, excludeId?: string, radius = 0): number {
+  /** How fast a clock here, moving so, runs against one far away and at rest, among `bodies` (the tick's sightings and ships): 1 with no light speed. */
+  properRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], excludeId?: string, radius = 0): number {
     if (!Number.isFinite(this.laws.c)) return 1;
-    return relativeClock(pos, vel, [...this.sightingBodies(), ...this.unitBodies()], this.laws, { exclude: excludeId, radius });
+    return relativeClock(pos, vel, bodies, this.laws, { exclude: excludeId, radius });
   }
 
   /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
@@ -1118,8 +1120,8 @@ export class World {
     const g = add3(accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel }), wallPush(u.pos, mass, this.edge));
     /** The pull where it is going: it brakes for the strongest pull on the way in. */
     const there = (p: Vec3) => add3(accelAt(p, bodies, this.laws, { exclude: u.id, radius }), wallPush(p, mass, this.edge));
-    // The ship's own clock: its work takes longer deep in a well (finite light speed only).
-    const tick = this.properRate(u.pos, u.vel, u.id, radius);
+    // The ship's own clock: its work takes longer deep in a well, or moving fast.
+    const tick = this.properRate(u.pos, u.vel, bodies, u.id, radius);
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
@@ -1127,12 +1129,12 @@ export class World {
       // ship's engines would keep it deep in the wall.
       if (len3(u.pos) > this.edge) {
         const back = insideEdge(u.pos, this.edge, radius);
-        steer(u, back, dt, [0, 0, 0], g, there(back));
-      } else brake(u, dt, g);
+        steer(u, back, dt, [0, 0, 0], g, there(back), this.laws.c);
+      } else brake(u, dt, g, this.laws.c);
       return;
     }
     if (o.type === 'move') {
-      if (steer(u, o.target, dt, [0, 0, 0], g, there(o.target))) {
+      if (steer(u, o.target, dt, [0, 0, 0], g, there(o.target), this.laws.c)) {
         u.order = null;
         this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
       }
@@ -1146,7 +1148,7 @@ export class World {
       }
       // Its station rides with the ship it follows, at that ship's pace, kept inside the edge.
       o.station = insideEdge(add3(lead.pos, o.offset), this.edge, radius);
-      steer(u, o.station, dt, lead.vel, g, there(o.station));
+      steer(u, o.station, dt, lead.vel, g, there(o.station), this.laws.c);
       return;
     }
     const an = this.anomaly(o.anomalyId)!;
@@ -1164,7 +1166,7 @@ export class World {
     if (o.phase === 'travel') {
       // Settled there, or reached it where the pull beats its engines (it can't settle): the work
       // begins either way, and a ship that can't hold is pushed off its station while it works.
-      const settled = steer(u, o.station, dt, stationVel, g, there(o.station));
+      const settled = steer(u, o.station, dt, stationVel, g, there(o.station), this.laws.c);
       if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > engines(u))) {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
@@ -1193,7 +1195,7 @@ export class World {
       this.follow(o, an);
     }
     // On station: keep it, as the sighting moves. Pulled harder than its engines can give, it slides off.
-    steer(u, o.station, dt, stationVel, g);
+    steer(u, o.station, dt, stationVel, g, g, this.laws.c);
     if (dist3(u.pos, o.station) > OFF_STATION) o.pushedTicks = (o.pushedTicks ?? 0) + 1;
     if (o.type === 'stabilize') {
       if (o.phase === 'following') return;
@@ -1311,12 +1313,14 @@ export class World {
    * acceleration toward it (from three ranged positions in a row) gives a mass, G·M = a·r². After
    * the fall, one burn puts it on a circular orbit for the rough mass; one whole orbit gives the
    * mass by Kepler's third law. An orbit too slow to fly, or lost, leaves the fall's rough mass.
+   * Under light speed its motion is relativistic too, so a circle needs γ·v²·r = G·M: its burn and
+   * Kepler's law both carry the orbit's γ (about 1.008 at a ring flow's station).
    */
   private weighStep(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, g: Vec3, bodies: readonly Body[]): void {
     const dt = TICK_DT;
     const w = o.w!;
     const G = Math.max(this.laws.G, 1e-12);
-    u.vel = add3(u.vel, scale3(g, dt));
+    u.vel = kickVelocity(u.vel, g, dt, this.laws.c);
     u.pos = add3(u.pos, scale3(u.vel, dt));
     u.strain = 0;
     u.thrustUsed = 0;
@@ -1350,7 +1354,7 @@ export class World {
       let across = cross3(radial, [0, 1, 0]);
       if (len3(across) < 0.2) across = cross3(radial, [1, 0, 0]);
       across = scale3(across, 1 / len3(across));
-      u.vel = add3(an.vel, scale3(across, Math.sqrt((G * w.coarse) / r)));
+      u.vel = add3(an.vel, scale3(across, circularSpeed((G * w.coarse) / r, this.laws.c)));
       w.normal = cross3(radial, across);
       o.phase = 'orbiting';
       return;
@@ -1366,7 +1370,8 @@ export class World {
     const fell = (o.ticks - w.orbitTicks) * dt;
     if (w.swept >= 2 * Math.PI) {
       const a = (w.rMin + w.rMax) / 2;
-      return this.weighed(u, an, o, (4 * Math.PI * Math.PI * a * a * a) / (G * t * t), 1, fell + t, a, null);
+      const lorentz = lorentzFactor((2 * Math.PI * a) / t, this.laws.c);
+      return this.weighed(u, an, o, (lorentz * 4 * Math.PI * Math.PI * a * a * a) / (G * t * t), 1, fell + t, a, null);
     }
     if (t > GRAVIMETER.maxOrbitSeconds || r < an.def.radius || r > 6 * w.r0)
       this.weighed(u, an, o, w.coarse!, 0, fell + t, w.r0, 'lost');

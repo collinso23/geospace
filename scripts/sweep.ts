@@ -72,9 +72,10 @@ function stations(massScale: number, objs: ReturnType<typeof objects>): SweepRes
 }
 
 function run(massScale: number, arrival: [number, number], seed: string): SweepResult['runs'][number] {
-  const sector = { ...SECTOR_01, seed, laws: { G: 1, massScale, c: Infinity }, life: { ...SECTOR_01.life!, arrival } };
+  const sector = { ...SECTOR_01, seed, laws: { G: 1, massScale, c: LAWS_01.c }, life: { ...SECTOR_01.life!, arrival } };
   const w = new World(sector);
   const speeds: number[] = [];
+  let slowestClock = 1;
   const touching = new Set<string>();
   let passes = 0;
   let deepest = 0;
@@ -84,6 +85,8 @@ function run(massScale: number, arrival: [number, number], seed: string): SweepR
     if (t % 10) continue;
     const live = w.anomalies.filter((a) => !a.faded);
     for (const a of live) speeds.push(len3(a.vel));
+    const bodies = live.map((a) => ({ id: a.def.id, pos: a.pos, vel: a.vel, mass: a.mass, radius: a.def.radius }));
+    for (const a of live) slowestClock = Math.min(slowestClock, w.properRate(a.pos, a.vel, bodies, a.def.id, a.def.radius));
     for (let i = 0; i < live.length; i++)
       for (let j = i + 1; j < live.length; j++) {
         const key = live[i].def.id + live[j].def.id;
@@ -106,6 +109,7 @@ function run(massScale: number, arrival: [number, number], seed: string): SweepR
     medianSpeed: quantile(speeds, 0.5),
     p95Speed: quantile(speeds, 0.95),
     maxSpeed: Math.max(0, ...speeds),
+    slowestClock,
     closePassesPerHour: (passes * 3600) / SECONDS,
   };
 }
@@ -114,7 +118,7 @@ const started = Date.now();
 const objs = objects();
 const result: SweepResult = {
   name, seconds: SECONDS, seeds: SEEDS, strengths: STRENGTHS, arrivals: ARRIVALS.map((a) => `${a[0]}–${a[1]}`),
-  current: LAWS_01.massScale, runs: [], stations: STRENGTHS.flatMap((s) => stations(s, objs)),
+  current: LAWS_01.massScale, lightSpeed: LAWS_01.c, runs: [], stations: STRENGTHS.flatMap((s) => stations(s, objs)),
 };
 const total = STRENGTHS.length * ARRIVALS.length * SEEDS.length;
 for (const s of STRENGTHS)

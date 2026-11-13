@@ -1,0 +1,16 @@
+{
+  "name": "light-limit",
+  "note": "Light speed is 100, as in the game. A light 5-cell is flung at 95 units/s straight through a heavy ring of 5. Newton's motion would carry it past light speed at the centre (about 100.2); here a push changes its momentum, not its speed, so it speeds up only to about 95.15 (its clock running at a third of the pace of one at rest) and never reaches light speed, and comes out the far side as fast as it went in.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 3500,
+  "anomalies": [
+    { "id": "an-h", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [0, 0, 0] },
+    { "id": "an-l", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [-700, 0, 0], "vel": [95, 0, 0] }
+  ],
+  "units": [],
+  "ticks": 150,
+  "expect": [
+    { "type": "under", "body": "an-l", "share": 1, "reaches": 0.951 },
+    { "type": "stays", "body": "an-h", "within": 5 }
+  ]
+}

@@ -86,6 +86,8 @@ export type Expectation =
   | { type: 'holds'; unit: string }
   /** On every tick, `body` is never more than `within` sideways from the vertical line through where it began. */
   | { type: 'staysOnLine'; body: string; within: number }
+  /** Through the run `body` stays under `share` of light speed, and at its fastest reaches at least `reaches` of it, if given. */
+  | { type: 'under'; body: string; share: number; reaches?: number }
   /** A sighting ends weighing at least this many times what it began with (tides heated it). */
   | { type: 'heated'; anomaly: string; atLeast: number }
   /** Some tick after `after` seconds brings `body` back within `within` of where it began. */

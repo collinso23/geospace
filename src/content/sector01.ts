@@ -26,8 +26,12 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
  * parallax pair's stations and about 5 at the Flow Probe's (its engines at about half), and from
  * inside the heaviest no Flow Probe can climb out; a rigid shape barely pulls at all.
  * Tuned 2026-10-30 from a sweep of 256 worlds (lab/sweeps/gravity.html): "felt, not wild".
+ *
+ * Light speed 100 (build order step 8): nothing reaches it. Ships cruise at a quarter of it at most;
+ * a fall through the heaviest flow reaches about 0.43 of it, where clocks run up to 12% slow.
+ * Kept well above the deepest well's pull (2Φ/c² at most about 0.2), so the weak-field formulas hold.
  */
-export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: Infinity };
+export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: 100 };
 
 /** The playable sector: seeded, anomalies anywhere in the 3D volume. */
 export const SECTOR_01: SectorDef = generateSector({
