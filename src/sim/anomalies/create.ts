@@ -16,11 +16,15 @@ export function createModel(def: AnomalyDef): AnomalyModel {
   const edits = def.motion?.edits ?? [];
   let model = buildModel(def.motion ? { ...def, params: def.motion.start } : def);
   let next = 0;
+  // Tides may have changed its pace along the way: each from its step on, as it happened live.
+  const paces = def.paces ?? [];
+  let pace = 1, nextPace = 0;
   // Where in its own motion this sighting begins — two sightings of one thing differ here.
   const steps = Math.round((def.phase ?? 0) * 10);
   for (let i = 0; i < steps; i++) {
     while (next < edits.length && edits[next].step <= i) model = withRates(model, def, edits[next++].params);
-    model.advance(0.1);
+    while (nextPace < paces.length && paces[nextPace].step <= i) pace = paces[nextPace++].pace;
+    model.advance(0.1 * pace);
   }
   while (next < edits.length) model = withRates(model, def, edits[next++].params);
   return model;

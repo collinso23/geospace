@@ -47,6 +47,8 @@ export interface Scenario {
     lifeMax?: number;
     /** The spawner made it (it counts toward the 3–5 alive). */
     spawned?: boolean;
+    /** Tides changed how fast its own motion runs: from each step of its motion on, its pace (AnomalyDef.paces). */
+    paces?: { step: number; pace: number }[];
   }[];
   units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
   /** Orders given by themselves at set ticks, in the lab and in the test. */
@@ -84,6 +86,8 @@ export type Expectation =
   | { type: 'holds'; unit: string }
   /** On every tick, `body` is never more than `within` sideways from the vertical line through where it began. */
   | { type: 'staysOnLine'; body: string; within: number }
+  /** A sighting ends weighing at least this many times what it began with (tides heated it). */
+  | { type: 'heated'; anomaly: string; atLeast: number }
   /** Some tick after `after` seconds brings `body` back within `within` of where it began. */
   | { type: 'returns'; body: string; after: number; within: number }
   /** Through the run, `body`'s orbit about `around` keeps its plane: its angular momentum stays within `within` degrees of `normal` (either way round). */

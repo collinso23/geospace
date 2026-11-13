@@ -58,7 +58,7 @@ export function probeReasons(regime: DynamicsRegime): string[] {
 
 /** The discovery a verdict makes; a confirmed one reveals the hidden object. */
 export function discoveryOf(
-  an: { def: AnomalyDef; designation: string; n: number; pos: Vec3 },
+  an: { def: AnomalyDef; designation: string; n: number; pos: Vec3; pace?: number },
   r: Extract<ClassifyResult, { status: 'classified' }>,
   e: Evidence,
   tick: number,
@@ -87,9 +87,10 @@ export function discoveryOf(
   if (revisedFrom) discovery.revisedFrom = revisedFrom;
   if (r.tier === 'confirmed') {
     const reveal = revealFor(an.def);
+    const pace = an.pace ?? 1;
     discovery.reveal = {
       generator: an.def.generator,
-      label: reveal.label,
+      label: reveal.label + (pace > 1.0005 ? ` · its motion sped up ×${round(pace, 2)} since it appeared (tides)` : ''),
       dimension: an.n,
       params: { ...an.def.params },
       equation: reveal.equation,

@@ -180,6 +180,11 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       expect(sideways, `${e.body} strays sideways`).toBeLessThanOrEqual(e.within);
       return;
     }
+    case 'heated': {
+      const now = world.anomaly(e.anomaly)!.mass, then = start.anomaly(e.anomaly)!.mass;
+      expect(now / then, `${e.anomaly} heated`).toBeGreaterThanOrEqual(e.atLeast);
+      return;
+    }
     case 'returns': {
       const p = trace.pos.get(e.body)!;
       const later = p.slice(Math.round(e.after * 10));

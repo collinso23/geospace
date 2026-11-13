@@ -102,6 +102,7 @@ function run(massScale: number, arrival: [number, number], seed: string): SweepR
     ended: ends.length,
     edgeShare: reached.size / Math.max(1, w.anomalies.length),
     deepest: Math.max(0, deepest),
+    bigTidesPerHour: (w.log.filter((l) => l.type === 'tide' && Math.max(...(l.data as { weight: number[] }).weight) >= 1.1).length * 3600) / SECONDS,
     medianSpeed: quantile(speeds, 0.5),
     p95Speed: quantile(speeds, 0.95),
     maxSpeed: Math.max(0, ...speeds),

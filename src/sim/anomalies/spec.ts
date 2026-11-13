@@ -19,7 +19,7 @@ export interface AnomalyDef {
   radius: number;
   /**
    * Hidden: the object's own size, the same for every sighting of it (its radius varies around
-   * it). What the object weighs follows from this, so a recurrence weighs the same.
+   * it). What the object weighs follows from this, so a recurrence weighs the same (unless tides heat it).
    */
   size?: number;
   /** Seconds of the object's own motion before the sector begins: where in its turning or flowing this sighting starts. */
@@ -33,6 +33,12 @@ export interface AnomalyDef {
   lifeMax?: number;
   /** A lab world picked up again: the sector's spawner made it (it counts toward the sightings alive). */
   spawned?: boolean;
+  /**
+   * Tides changed how fast its own motion runs: from each `step` of its motion on (0.1 s each,
+   * counted as `phase` is), it runs at `pace`. A world picked up again replays them (createModel), so
+   * it is exactly where it was. Absent: its pace is 1.
+   */
+  paces?: { step: number; pace: number }[];
 }
 
 /**

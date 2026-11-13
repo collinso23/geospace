@@ -109,7 +109,7 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
   };
   const verdict = classify(evidence);
   const discovery =
-    verdict.status === 'classified' ? { ...discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos }, verdict, evidence, tick), id: id('discovery') } : null;
+    verdict.status === 'classified' ? { ...discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos, pace: an.pace }, verdict, evidence, tick), id: id('discovery') } : null;
   const shortfall =
     verdict.status === 'classified'
       ? verdict.weakReasons

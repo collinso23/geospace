@@ -277,3 +277,96 @@ export function insideEdge(pos: Vec3, edge: number, margin = 0): Vec3 {
   const r = len3(pos), most = Math.max(0, edge - margin);
   return r > most ? scale3(pos, most / r) : pos;
 }
+
+/**
+ * Tides in a close fly-by. Passing near another, a body's near side is pulled harder than its far
+ * side; the stretch puts heat into its own motion, taken from the two bodies' motion past each other
+ * (tidal shocks: Spitzer 1958). `reach`: fly-bys farther than this heat nothing worth working out.
+ * `notice`: a change in weight smaller than this share stays within a weighing's own error, so it
+ * isn't counted as a change.
+ */
+export const TIDES = { reach: 600, notice: 0.01 } as const;
+
+/** What a body's tides depend on: its weight and radius (Body), its hidden size, the long-run energy of its motion per unit size, and its pace. */
+export interface TidalBody extends Body {
+  size: number;
+  energy: number;
+  pace: number;
+}
+
+/** The energy of a body's own motion in game units: its weight × size² × the energy of its motion per unit size, at its pace. */
+export function internalEnergy(b: Pick<TidalBody, 'mass' | 'size' | 'energy' | 'pace'>): number {
+  return b.mass * b.size * b.size * b.energy * b.pace * b.pace;
+}
+
+/**
+ * The heat a fly-by puts into a body: Spitzer's tidal shock, (4/3)·G²·M²·m·⟨r²⟩ / (b⁴·V²), with
+ * ⟨r²⟩ = 3/5·size² (a uniform ball) and b⁴ softened to (b² + R²)² for passes through a body (R the
+ * larger radius), as for Plummer spheres. A slow pass heats less than the impulse estimate, since
+ * its own motion answers smoothly: × (1 + x²)^(−3/2), with x its own rhythm × the pass's duration
+ * (Weinberg 1994; Gnedin and Ostriker 1999). Its rhythm is √(2 · energy) × pace.
+ */
+export function tidalHeat(on: Pick<TidalBody, 'mass' | 'size' | 'energy' | 'pace'>, by: { mass: number }, minDist: number, speed: number, R: number, G: number): number {
+  if (!(G > 0) || !(speed > 0)) return 0;
+  const b2 = minDist * minDist + R * R;
+  const shock = ((4 / 3) * G * G * by.mass * by.mass * on.mass * 0.6 * on.size * on.size) / (b2 * b2 * speed * speed);
+  const x = (Math.sqrt(2 * Math.max(on.energy, 0)) * on.pace * Math.sqrt(b2)) / speed;
+  return shock * (1 + x * x) ** -1.5;
+}
+
+/** What a fly-by leaves each body: its weight, pace and velocity, and the heat it took. */
+export interface TidalOutcome {
+  a: { mass: number; pace: number; vel: Vec3; heat: number };
+  b: { mass: number; pace: number; vel: Vec3; heat: number };
+}
+
+/**
+ * A close fly-by between two moving bodies, at its closest (`minDist`). Each takes its tidal heat
+ * into its own motion: its internal energy E grows by ΔE, so its pace rises by (1 + ΔE/E)^(1/4) and
+ * its weight, which follows the energy of its motion, by (1 + ΔE/E)^(1/2). The book stays closed:
+ * the pair's momentum is kept, and their relative speed is set so that the motion, every pull (with
+ * the new weights, `others` included) and both internal energies add up to what they were. Heat
+ * the motion can't pay for is cut to fit. Only an unbound pass (a fly-by) is heated: a pair that
+ * stays together (an orbit, a body bobbing through another) is left alone. Null when nothing changes.
+ */
+export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], laws: Laws, minDist: number): TidalOutcome | null {
+  const rel = sub3(a.vel, b.vel);
+  const speed = len3(rel);
+  if (!(laws.G > 0) || !(speed > 0) || !(a.mass > 0) || !(b.mass > 0)) return null;
+  const mu = (a.mass * b.mass) / (a.mass + b.mass);
+  const Uab = -a.mass * potentialAt(a.pos, [b], laws, { radius: a.radius });
+  if (0.5 * mu * speed * speed + Uab <= 0) return null;
+  const R = Math.max(a.radius, b.radius);
+  const heatA = tidalHeat(a, b, minDist, speed, R, laws.G), heatB = tidalHeat(b, a, minDist, speed, R, laws.G);
+  const Ea = internalEnergy(a), Eb = internalEnergy(b);
+  if (!(Ea > 0 && Eb > 0) || heatA + heatB <= 1e-12 * (Ea + Eb)) return null;
+  const Ua = -a.mass * potentialAt(a.pos, others, laws, { radius: a.radius });
+  const Ub = -b.mass * potentialAt(b.pos, others, laws, { radius: b.radius });
+  const P = add3(scale3(a.vel, a.mass), scale3(b.vel, b.mass));
+  const before = 0.5 * a.mass * dot3(a.vel, a.vel) + 0.5 * b.mass * dot3(b.vel, b.vel) + Uab + Ua + Ub + Ea + Eb;
+  const at = (k: number) => {
+    const fa = (k * heatA) / Ea, fb = (k * heatB) / Eb;
+    const ra = Math.sqrt(1 + fa), rb = Math.sqrt(1 + fb);
+    const ma = a.mass * ra, mb = b.mass * rb, M = ma + mb;
+    const cm = scale3(P, 1 / M);
+    const left = before - (Uab * ra * rb + Ua * ra + Ub * rb + Ea + k * heatA + Eb + k * heatB) - 0.5 * M * dot3(cm, cm);
+    return { k, ma, mb, pa: a.pace * (1 + fa) ** 0.25, pb: b.pace * (1 + fb) ** 0.25, cm, v2: (2 * left) / ((ma * mb) / M) };
+  };
+  let s = at(1);
+  if (s.v2 < 0) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 50; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid).v2 >= 0) lo = mid;
+      else hi = mid;
+    }
+    s = at(lo);
+  }
+  const u = scale3(rel, 1 / speed);
+  const v = Math.sqrt(Math.max(0, s.v2));
+  const M = s.ma + s.mb;
+  return {
+    a: { mass: s.ma, pace: s.pa, vel: add3(s.cm, scale3(u, (v * s.mb) / M)), heat: s.k * heatA },
+    b: { mass: s.mb, pace: s.pb, vel: sub3(s.cm, scale3(u, (v * s.ma) / M)), heat: s.k * heatB },
+  };
+}

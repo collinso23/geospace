@@ -30,7 +30,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, accelAt, anomalyMass, clockRate as relativeClock, insideEdge, stepFree, wallPush, type Body, type Laws } from './physics';
+import { NO_GRAVITY, TIDES, accelAt, anomalyMass, clockRate as relativeClock, insideEdge, stepFree, tidalPass, wallPush, type Body, type Laws, type TidalBody } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -110,8 +110,10 @@ export interface AnomalyRuntime {
   mass: number;
   /** Hidden: the long-run average energy of its motion, at its own pace (weight.ts meanEnergy). */
   meanEnergy: number;
-  /** Hidden: how fast its own motion runs against its rule's (1 unless something has changed it). */
+  /** Hidden: how fast its own motion runs against its rule's (1 unless tides have heated it). */
   pace: number;
+  /** Hidden: what it weighed at its last noted change (a change counts once its weight moves TIDES.notice from this). */
+  notedMass: number;
   /** Spin preview only (finite light speed): a rigid shape's angular momentum in our space. */
   spin?: Vec3;
   /** Hidden: how many steps it took last tick (1 in open space, more in a close pass; physics.ts CLOSE_PASS). */
@@ -202,6 +204,8 @@ export class World {
   readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
   /** Found sightings that reached the edge and were turned back, oldest first. */
   readonly edgeBounces: { anomalyId: string; tick: number }[] = [];
+  /** Changes a ship saw, oldest first. */
+  readonly seenChanges: { anomalyId: string; tick: number; why: string }[] = [];
   /** Readings taken while gravity pulled the ship off its station. */
   readonly pulledOff: { anomalyId: string; observationId: string; seconds: number }[] = [];
   /** The sector's physics (the force lab changes it live). */
@@ -282,14 +286,17 @@ export class World {
   private runtime(def: AnomalyDef, life: number, vel: Vec3): AnomalyRuntime {
     const model = createModel(def);
     const mean = meanEnergy(def);
+    const pace = def.paces?.at(-1)?.pace ?? 1;
+    const mass = anomalyMass(mean, def.size ?? def.radius, this.laws) * pace * pace;
     return {
       def,
       model,
       pos: [...def.pos] as Vec3,
       vel,
       meanEnergy: mean,
-      pace: 1,
-      mass: anomalyMass(mean, def.size ?? def.radius, this.laws),
+      pace,
+      notedMass: mass,
+      mass,
       life,
       lifeMax: life,
       rate: 1,
@@ -646,7 +653,8 @@ export class World {
     for (const s of this.sector.script ?? []) if (s.tick === this.tick) this.submit(s.command);
     for (const c of this.pending) this.apply(c);
     this.pending = [];
-    for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT);
+    // Each runs its own motion at its own pace (faster once tides have heated it).
+    for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT * a.pace);
     this.ageSightings();
     this.moveSightings();
     // Every ship feels the pull of everything else, where things stood at the start of this phase.
@@ -705,6 +713,48 @@ export class World {
       an.vel = bodies[i].vel;
       an.steps = bodies[i].steps;
     });
+    this.tides(live);
+  }
+
+  /** A sighting as tides see it: its weight, size, long-run motion and pace. */
+  private tidalBody(an: AnomalyRuntime): TidalBody {
+    return { id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace };
+  }
+
+  /**
+   * Close fly-bys heat both bodies (physics.ts tidalPass), paid for by their motion past each other.
+   * A pass is taken in the tick its closest approach falls in, judged from where things are now, so a
+   * world picked up again finds the same passes. A body whose weight has moved TIDES.notice since its
+   * last noted change has changed: in the honest record, and said if a ship sees it.
+   */
+  private tides(live: readonly AnomalyRuntime[]): void {
+    if (!(this.laws.G > 0)) return;
+    for (let i = 0; i < live.length; i++)
+      for (let j = i + 1; j < live.length; j++) {
+        const a = live[i], b = live[j];
+        const r = sub3(a.pos, b.pos), v = sub3(a.vel, b.vel);
+        const closing = dot3(r, v), v2 = dot3(v, v);
+        if (closing >= 0 || !(v2 > 0)) continue;
+        const t = -closing / v2;
+        if (t >= TICK_DT) continue;
+        const minDist = len3(add3(r, scale3(v, t)));
+        if (minDist > TIDES.reach) continue;
+        const others = [...this.sightingBodies().filter((x) => x.id !== a.def.id && x.id !== b.def.id), ...this.unitBodies()];
+        const pass = tidalPass(this.tidalBody(a), this.tidalBody(b), others, this.laws, minDist);
+        if (!pass) continue;
+        this.log.push({ tick: this.tick, type: 'tide', data: { a: a.def.id, b: b.def.id, minDist: round(minDist, 3), heat: [pass.a.heat, pass.b.heat], weight: [pass.a.mass / a.mass, pass.b.mass / b.mass] } });
+        for (const [an, out, other] of [[a, pass.a, b], [b, pass.b, a]] as const) {
+          an.pace = out.pace;
+          // From its next step on: a world picked up again replays it (createModel).
+          const step = Math.round((an.def.phase ?? 0) * 10) + this.tick - an.born + 1;
+          an.def = { ...an.def, paces: [...(an.def.paces ?? []), { step, pace: an.pace }] };
+          an.mass = anomalyMass(an.meanEnergy, an.def.size ?? an.def.radius, this.laws) * an.pace * an.pace;
+          an.vel = out.vel;
+          if (Math.abs(an.mass / an.notedMass - 1) < TIDES.notice) continue;
+          an.notedMass = an.mass;
+          this.noteChange(an, ['mass'], `its motion sped up in a close pass${other.detected ? ` with ${other.designation}` : ''}, and it weighs more`);
+        }
+      }
   }
 
   /**
@@ -753,6 +803,7 @@ export class World {
   noteChange(an: AnomalyRuntime, touches: readonly EvidenceSlot[], why: string): void {
     this.log.push({ tick: this.tick, type: 'changed', data: { anomaly: an.def.id, touches: [...touches], why } });
     if (an.faded || !an.detected || !this.seenBy(an)) return;
+    this.seenChanges.push({ anomalyId: an.def.id, tick: this.tick, why });
     const marked: EvidenceSlot[] = [];
     for (const k of touches) {
       const s = an.evidence[k];
@@ -899,7 +950,7 @@ export class World {
     const parts = m.parts(), vels = m.partVelocities();
     let j: Vec3 = [0, 0, 0];
     parts.forEach((p, i) => (j = add3(j, cross3(to3(subN(p, m.center)), to3(vels[i])))));
-    return scale3(j, (an.mass * size * size) / parts.length);
+    return scale3(j, (an.mass * size * size * an.pace) / parts.length);
   }
 
   /** How fast a clock at rest here, moving so, runs (1 unless light speed is finite: the lab's preview). */
@@ -1516,7 +1567,7 @@ export class World {
     if (prev && prev.tier === r.tier && prev.ruleId === r.ruleId && prev.name === r.name && prev.title === r.title && tiers(prev.facets) === tiers(r.facets)) return;
     const e = an.evidence;
     const revisedFrom = prev && (prev.ruleId !== r.ruleId || prev.plainName !== r.plainName) ? prev.plainName : undefined;
-    const discovery = discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos }, r, e, this.tick, revisedFrom);
+    const discovery = discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos, pace: an.pace }, r, e, this.tick, revisedFrom);
     // The first confirmation of its kind in this world: the finder's credit.
     if (discovery.kind) {
       discovery.firstOfKind = !this.firstKinds.has(discovery.kind);
@@ -1689,6 +1740,7 @@ export class World {
       unlockedAt: (noteId) => this.fieldNotes.find((n) => n.id === noteId)?.tick,
       faded: this.fadedSightings,
       edgeBounces: this.edgeBounces,
+      changes: this.seenChanges,
       pulledOff: this.pulledOff,
     };
   }
@@ -1857,8 +1909,11 @@ export class World {
     if (!an || an.faded) return;
     const def: AnomalyDef = { ...an.def, generator, params: { ...params }, phase: 0 };
     delete def.motion;
+    delete def.paces;
     an.def = def;
     an.model = createModel(def);
+    // Another object: whatever tides did to the old one is gone with it.
+    an.pace = 1;
     this.reweigh(an);
     an.embedding = randomOrthonormalColumns(SENSOR_DIM, an.model.n, forkRng(this.seed, 'embed/' + id));
     an.frame = randomOrthonormalColumns(an.model.n, an.model.n, forkRng(this.seed, 'frame/' + id));
@@ -1889,6 +1944,7 @@ export class World {
   private reweigh(an: AnomalyRuntime): void {
     an.meanEnergy = meanEnergy(an.def);
     an.mass = anomalyMass(an.meanEnergy, an.def.size ?? an.def.radius, this.laws) * an.pace * an.pace;
+    an.notedMass = an.mass;
   }
 
   /** Lab: new laws, live; every sighting is weighed again under them. */

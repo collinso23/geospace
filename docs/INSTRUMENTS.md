@@ -142,6 +142,29 @@ Share of random views that are clear, and of crowded views that mislead
 - **Swing:** how much the energy of its motion swung through the watch, the 95th over the 5th
   percentile (1 for a rigid turn). Its weight doesn't swing with it; this is where that clue lives.
 
+## Tides
+
+A close fly-by heats both bodies (`src/sim/physics.ts` `tidalPass`): passing near another, a body's
+near side is pulled harder than its far side, and the stretch puts heat into its own motion.
+- **How much:** Spitzer's tidal shock, (4/3)·G²·M²·m·⟨r²⟩ / ((b² + R²)²·V²), with ⟨r²⟩ = 3/5·size²,
+  less for a slow pass past a body whose own motion is fast: × (1 + x²)^(−3/2) (Weinberg 1994; Gnedin
+  and Ostriker 1999).
+- **Where it goes:** its internal energy (weight × size² × the energy of its motion × pace²) grows by
+  the heat, so its own motion runs faster, its pace up by the fourth root, and it weighs more, by the
+  square root. What it is and how it reads stay the same: its dimension, shadow and chaos rate (in
+  its own time) don't change; its weight and how fast it visibly moves do.
+- **Who pays:** the pair's motion past each other. Momentum is kept, and the motion, every pull and
+  both internal energies add up to what they were; heat the motion can't pay for is cut to fit.
+- **Fly-bys only:** a pair that stays together (an orbit, a body falling to and fro through another)
+  is left alone. The game's weight law makes motion energy heavy, so weight gained deep in a pull
+  would feed itself; heating those falls waits for relativistic motion (build order step 8), when
+  light speed sets how much heat weighs.
+- **Counted as a change** once a body's weight has moved 1% since its last change (below that it is
+  within a weighing's own error). It names the other body only if that one has been found.
+- **How often:** in today's sector, rarely (about 14 heated fly-bys in 3 hours, none changing a
+  weight by 1%); a light body skimming a heavy flow fast can come out half again as heavy
+  (`tidal-pass`).
+
 ## Readings from before a change
 
 An anomaly can change during its life (`World.noteChange`). The honest record keeps every change,

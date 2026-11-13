@@ -34,6 +34,7 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
     ...(a.life !== undefined ? { life: a.life } : {}),
     ...(a.lifeMax !== undefined ? { lifeMax: a.lifeMax } : {}),
     ...(a.spawned ? { spawned: true } : {}),
+    ...(a.paces ? { paces: a.paces.map((p) => ({ ...p })) } : {}),
   };
 }
 
@@ -73,6 +74,7 @@ export function scenarioFromWorld(w: World): Scenario {
         ...(an.def.motion ? { motion: an.def.motion } : {}),
         ...(Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
         ...(an.spawned ? { spawned: true } : {}),
+        ...(an.def.paces ? { paces: an.def.paces.map((p) => ({ ...p })) } : {}),
       })),
     units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3 })),
   };

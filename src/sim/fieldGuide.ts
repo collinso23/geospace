@@ -38,6 +38,8 @@ export interface GuideContext {
   faded: readonly { anomalyId: string; tick: number }[];
   /** Sightings the player found that reached the edge and were turned back, oldest first. */
   edgeBounces: readonly { anomalyId: string; tick: number }[];
+  /** Changes a ship saw, oldest first. */
+  changes: readonly { anomalyId: string; tick: number; why: string }[];
   /** Readings taken while gravity pulled the ship off its station, oldest first. */
   pulledOff: readonly { anomalyId: string; observationId: string; seconds: number }[];
 }
@@ -274,6 +276,18 @@ const NOTES: NoteDef[] = [
       return {
         cites: [o.id],
         text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}, ${how}. What a thing weighs follows from what it is and how it moves over the long run: a motion that surges and ebbs still weighs the same from one moment to the next.`,
+      };
+    },
+  },
+  {
+    id: 'tides-1', page: 'forces', depth: 3, title: 'Tides',
+    find: (c) => {
+      const ch = c.changes.find((x) => /close pass/.test(x.why));
+      if (!ch) return null;
+      const seen = c.observations.filter((o) => o.anomalyId === ch.anomalyId).map((o) => o.id);
+      return {
+        cites: seen.slice(-3),
+        text: `${c.designation(ch.anomalyId)} changed in a close pass. Passing near something heavy, its near side was pulled harder than its far side: a tide. The stretch put heat into its own motion, which sped up; and motion has weight, so it weighs more now. The energy came out of the two bodies' motion past each other, so nothing came from nowhere. What you measured before the change is marked: measure it again to know it as it is.`,
       };
     },
   },
