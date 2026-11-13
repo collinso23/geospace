@@ -1,0 +1,21 @@
+{
+  "name": "clouds",
+  "note": "Shrinking maps, one cloud each, with gravity off so nothing drifts. Left to right: 5 parts at 0.4 toward a 5-cell’s corners, in 4D; 6 parts at 0.3 toward a 5-simplex’s, twisted, in 5D; 8 parts at 0.35 toward a 16-cell’s, in 4D; a tesseract’s 16 parts at 0.3, which always crowd; and the Sierpinski tetrahedron, whose parts touch. Turn on Show hidden truth (View): where the parts can stand apart, perfect readings count them, read their size and give the dimension the cloud fills. In Selected › Rule, take the shrink up to a half and the parts touch, so no view can count them; Draw another draws one as the sector does.",
+  "laws": { "G": 0, "massScale": 0.15, "c": null },
+  "anomalies": [
+    { "id": "an-simplex4", "generator": "shrinkingMaps", "params": { "base": 1, "dims": 4, "ratio": 0.4, "twist1": 0, "twist2": 0, "midpoints": 0, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [-440, 0, 0] },
+    { "id": "an-simplex5", "generator": "shrinkingMaps", "params": { "base": 1, "dims": 5, "ratio": 0.3, "twist1": 45, "twist2": 45, "midpoints": 0, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [-220, 0, 0] },
+    { "id": "an-cross4", "generator": "shrinkingMaps", "params": { "base": 2, "dims": 4, "ratio": 0.35, "twist1": 0, "twist2": 0, "midpoints": 0, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0] },
+    { "id": "an-cube4", "generator": "shrinkingMaps", "params": { "base": 3, "dims": 4, "ratio": 0.3, "twist1": 0, "twist2": 0, "midpoints": 0, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [220, 0, 0] },
+    { "id": "an-sierpinski", "generator": "shrinkingMaps", "params": { "base": 1, "dims": 3, "ratio": 0.5, "twist1": 0, "midpoints": 0, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [440, 0, 0] }
+  ],
+  "units": [],
+  "ticks": 300,
+  "expect": [
+    { "type": "stays", "body": "an-simplex4", "within": 0.001 },
+    { "type": "stays", "body": "an-simplex5", "within": 0.001 },
+    { "type": "stays", "body": "an-cross4", "within": 0.001 },
+    { "type": "stays", "body": "an-cube4", "within": 0.001 },
+    { "type": "stays", "body": "an-sierpinski", "within": 0.001 }
+  ]
+}

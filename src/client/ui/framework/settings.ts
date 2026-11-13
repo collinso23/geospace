@@ -30,6 +30,7 @@ export const SETTINGS: readonly SettingDef[] = [
   { id: 'ui.tooltipDelay', section: 'Interface', label: 'Tooltips appear after', kind: 'range', default: 350, min: 0, max: 1500, step: 50, unit: 'ms' },
   { id: 'view.spaceGrid', section: 'Interface', label: '3D grid', kind: 'toggle', default: true, help: 'Faint lines through space in front of the camera, for judging depth and diagonal moves.' },
   { id: 'view.slotLines', section: 'Interface', label: 'Lines to each ship’s place while aiming a group move', kind: 'toggle', default: true, help: 'For groups of up to 12 ships. The markers at each place show either way.' },
+  { id: 'view.cloudPointSize', section: 'Interface', label: 'Cloud point size', kind: 'range', default: 1, min: 0.4, max: 3, step: 0.1, unit: '×', help: 'How big each point of a cloud’s shadow is drawn.' },
   { id: 'lens.speed', section: 'Lens', label: 'Typing speed', kind: 'range', default: 28, min: 10, max: 120, step: 2, unit: 'characters a second' },
   { id: 'lens.hold', section: 'Lens', label: 'Each line stays for', kind: 'range', default: 9, min: 3, max: 30, step: 1, unit: 's', help: 'A little shorter while more lines are waiting.' },
   { id: 'lens.history', section: 'Lens', label: 'Lines kept to scroll back through', kind: 'range', default: 80, min: 20, max: 300, step: 10, unit: 'lines' },

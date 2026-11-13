@@ -6,9 +6,10 @@ import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import { fmt } from './fmt';
 import { circularOrbit, orbitCentre, orbitLine } from './orbit';
-import { SECTOR_01_RECIPE, TRIAD_DRAW } from '../../content/recipes';
+import { CLOUD_DRAW, SECTOR_01_RECIPE, TRIAD_DRAW } from '../../content/recipes';
+import { BASE_SHAPE_NAMES } from '../../sim/anomalies/shrinkingMaps';
 import { kindLabel, turnTime } from '../../sim/labRates';
-import { baseNumbers, drawNumbers, recipeEntryFor, triadNumbers } from '../../sim/recipe';
+import { baseNumbers, cloudNumbers, drawNumbers, recipeEntryFor, triadNumbers } from '../../sim/recipe';
 import { forkRng } from '../../sim/rng';
 import { RULE_FAMILIES, familyOf, numbersInUse, ruleDefaults, ruleLabel, ruleProblem, type RuleNumber } from '../../sim/ruleFamilies';
 import { weightFactor } from './weight';
@@ -260,8 +261,25 @@ export class SelectedPanel {
           return true;
         };
         const RATES = new Set(['omega1', 'omega2', 'w1', 'w2', 'w3', 'w4', 'K']);
+        const cloud = family.id === 'shrinkingMaps';
         const words = (x: RuleNumber, v: number) =>
-          /^m\d$/.test(x.key) ? `π/${v} · ${Math.round(180 / v)}°` : RATES.has(x.key) ? `${v.toFixed(3)} rad/s · a turn every ${turnTime(v)}` : x.key === 'period' ? `${v.toFixed(1)} s` : x.whole ? String(v) : v.toFixed(2);
+          /^m\d$/.test(x.key)
+            ? `π/${v} · ${Math.round(180 / v)}°`
+            : RATES.has(x.key)
+              ? `${v.toFixed(3)} rad/s · a turn every ${turnTime(v)}`
+              : x.key === 'period'
+                ? `${v.toFixed(1)} s`
+                : cloud && x.key === 'base'
+                  ? (BASE_SHAPE_NAMES[v - 1] ?? String(v))
+                  : cloud && /^twist\d$/.test(x.key)
+                    ? `${v}°`
+                    : cloud && x.key === 'midpoints'
+                      ? v ? 'corners and edge midpoints' : 'corners only'
+                      : cloud && x.key === 'ratio'
+                        ? `${v.toFixed(2)} of the whole`
+                        : x.whole
+                          ? String(v)
+                          : v.toFixed(2);
         // The sector's own object this body is: its ranges are shaded under the sliders.
         const sectorEntry = recipeEntryFor(SECTOR_01_RECIPE, family.id, params)?.entry;
         // A rate keeps its place in its motion (the motion edit); the family must still take it.
@@ -346,6 +364,16 @@ export class SelectedPanel {
           );
           again.onclick = () =>
             apply(drawNumbers({ label: 'drawn in the lab', family: 'triadFlow', weight: 0, radius: family.radius, numbers: triadNumbers(d, { ...TRIAD_DRAW, pace: params.pace ?? TRIAD_DRAW.pace }) }, forkRng('lab-draw', String(++labDraws))));
+          row(again);
+        }
+        if (cloud) {
+          const d = params.dims ?? 4;
+          const again = button(
+            'Draw another',
+            `A new cloud in ${d} dimensions, drawn as the sector draws them: a simplex or a cross, each part ${CLOUD_DRAW.ratio[0]} to ${CLOUD_DRAW.ratio[1]} the size, twisted ${CLOUD_DRAW.twist[0]} to ${CLOUD_DRAW.twist[1]}° in steps of 15 (its spins kept). Show hidden truth (View) shows whether its parts can stand apart. One Undo step.`,
+          );
+          again.onclick = () =>
+            apply(drawNumbers({ label: 'drawn in the lab', family: 'shrinkingMaps', weight: 0, radius: family.radius, numbers: cloudNumbers(d, CLOUD_DRAW, { omega1: params.omega1 ?? 0.27, omega2: params.omega2 ?? 0.19 }) }, forkRng('lab-draw', String(++labDraws))));
           row(again);
         }
         row(tip(el('span', 'lab-note', ruleLabel(family.id, params)), 'What this rule makes with these numbers. Show hidden truth (View) shows what perfect instruments read from it.'));

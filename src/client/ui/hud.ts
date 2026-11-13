@@ -48,7 +48,15 @@ function truthText(t: LabTruth | 'pending' | null): string {
   if (!t) return 'Lab · hidden truth: none, it has gone from space.';
   const e = t.evidence;
   const s = e.structure?.reading;
-  const shadow = !s ? '' : s.kind === 'discrete' ? `${s.vertexCount} points and ${s.edgeCount} edges` : 'a path';
+  const shadow = !s
+    ? ''
+    : s.kind === 'discrete'
+      ? `${s.vertexCount} points and ${s.edgeCount} edges`
+      : s.kind === 'cloud'
+        ? s.apart
+          ? `a cloud of ${s.parts} parts at ${(s.partSize ?? 0).toFixed(2)}, filling ${(s.dimension ?? 0).toFixed(2)} dimensions`
+          : `a cloud of ${s.parts} parts, some meeting`
+        : 'a path';
   const params = Object.entries(t.params).map(([k, v]) => `${k} = ${Number(v.toFixed(4))}`).join(' · ');
   const d = t.discovery;
   const rules = !d ? `the rules can't classify it: ${t.shortfall.join('; ')}` : d.tier === 'confirmed' ? `the rules name it: ${d.title}` : `the rules leave it provisional: ${t.shortfall.join('; ')}`;

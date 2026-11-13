@@ -18,7 +18,7 @@ const SETTLE_STEPS = 50;
 const PART_SAMPLE = 64;
 
 /** The base shapes a cloud's maps can shrink toward, by their number in the family (1, 2, 3). */
-export const CLOUD_BASES = ['simplex', 'cross', 'cube'] as const;
+export const BASE_SHAPE_NAMES = ['simplex', 'cross', 'cube'] as const;
 
 /** The regular shape whose corners are the maps' anchors: 1 a simplex, 2 a cross (orthoplex), 3 a cube, in `dims` dimensions. */
 export function baseShape(base: number, dims: number): RegularShape {

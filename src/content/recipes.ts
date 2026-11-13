@@ -1,4 +1,4 @@
-import { triadNumbers, type Recipe, type RecipeEntry, type TriadReach } from '../sim/recipe';
+import { triadNumbers, type CloudReach, type Recipe, type RecipeEntry, type TriadReach } from '../sim/recipe';
 
 // What the sectors draw: rule-family bodies, each with its numbers fixed or in a range on its grid.
 //
@@ -97,6 +97,17 @@ export const TRIADS = {
   chaos4: triad('triad flow, chaotic, 4D', 4, TRIAD_BASES.chaos4),
   chaos5: triad('triad flow, chaotic, 5D', 5, TRIAD_BASES.chaos5),
 };
+
+/**
+ * The reach shrinking-map clouds are drawn over (the lab's Draw another, and the sector from build
+ * order step 4): a simplex or a cross, each part 0.25–0.45 the size of the whole, twisted 0–90° in
+ * steps of 15, corners only. In this reach a cloud's parts stand apart in about 15–60% of random 3D
+ * shadows; at a half they touch and never stand apart, and a cube's 16 parts always crowd (measured
+ * 2026-11-12).
+ */
+export const CLOUD_DRAW: CloudReach = { base: [1, 2], ratio: [0.25, 0.45], twist: [0, 90] };
+/** How fast the sector's clouds turn: much as the mirror shapes do. */
+export const CLOUD_SPIN = { omega1: [0.24, 0.32], omega2: [0.16, 0.22] } as const;
 
 /** Sector 01's recipe. */
 export const SECTOR_01_RECIPE: Recipe = [

@@ -12,13 +12,15 @@ export interface FacetFilter {
   edges?: number;
   edgeLengths?: number;
   sameCorners?: boolean;
+  /** A cloud's parts. */
+  parts?: number;
   /** Only confirmed verdicts. */
   confirmed?: boolean;
   /** Only the first confirmation of a kind. */
   firstOfKind?: boolean;
 }
 
-const FACET_FIELDS = ['dimensions', 'form', 'motion', 'corners', 'edges', 'edgeLengths', 'sameCorners'] as const;
+const FACET_FIELDS = ['dimensions', 'form', 'motion', 'corners', 'edges', 'edgeLengths', 'sameCorners', 'parts'] as const;
 
 /** True when nothing is asked for. */
 export const emptyFilter = (f: FacetFilter) => FACET_FIELDS.every((k) => f[k] === undefined) && !f.confirmed && !f.firstOfKind;

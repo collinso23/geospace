@@ -374,7 +374,8 @@ describe('rule families: triad flows (energy traded three at a time)', () => {
 });
 
 describe('rule families: shrinking maps (clouds of copies of themselves)', () => {
-  const cloud = (p: Record<string, number>) => ({ ...ruleDefaults('shrinkingMaps'), ...p });
+  /** A cloud of 5 parts at 0.4 toward a 5-cell's corners, untwisted (not the family's default, which may change), with changes. */
+  const cloud = (p: Record<string, number>) => ({ ...ruleDefaults('shrinkingMaps'), base: 1, dims: 4, ratio: 0.4, twist1: 0, twist2: 0, midpoints: 0, ...p });
   /** Random views of a cloud, each with its shadow and what the pair reads from it. */
   const views = (p: Record<string, number>, count = 48) => {
     const m = createModel(def('shrinkingMaps', cloud(p)));

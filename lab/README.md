@@ -128,8 +128,9 @@ says how many ("1 of 3"); **Remove** takes them all.
   the starting point sits off. Each applies when you let go and is one Undo step; numbers the
   family can't use are refused with the reason. **Rates** (spins, winding rates, coupling, drive,
   a loop's period) carry on from where the body is in its motion; Undo and Save as replay every
-  change exactly where it happened. Any other number builds it afresh. A triad flow has **Draw
-  another**, which draws a new one with as many parts. Rates in radians a second
+  change exactly where it happened. Any other number builds it afresh. A triad flow and a
+  shrinking-map cloud have **Draw another**, which draws a new one with as many parts or dimensions,
+  as the sector draws them. Rates in radians a second
   show one turn's time beside them. When the body is one of the sector's objects, the shaded band
   under a slider is the range the sector draws for it. The line below says what the rule makes with
   these numbers. With Show hidden truth on, the Anomaly panel shows what perfect instruments read
@@ -269,6 +270,20 @@ Their weight follows the energy of their motion, like every anomaly.
   than they have parts) or settle into a loop or a torus; about 17% with 4 parts and 40% with 5 are
   chaos (measured 2026-11-12). **Draw another** in Rule draws a new one, at pace 0.3 (so a chaotic
   one weighs about what the ring of 5 does); its default is chaos in 4 directions.
+- **Shrinking maps** (`shrinkingMaps`): a few maps, each carrying a point toward one corner of a
+  simplex, a cross or a cube (and, if chosen, its edges' midpoints) and shrinking its distance to r,
+  turned by a twist: x ↦ a + r·R(x − a). Applied at random over and over (the chaos game, 3,000
+  points), the points pile up on a cloud made of smaller copies of itself, its **parts**, with detail
+  at every scale (build order step 4). The same numbers always make the same cloud. It turns rigidly,
+  as the mirror shapes do, so it has weight: about half a tesseract's at the same spins, since its
+  points sit inside rather than all on the rim. Numbers: the base shape, its dimensions (2 to 6), the
+  shrink (0.2 to 0.6), a twist in the 1–2 plane and one in the 3–4 plane (0 to 180°, steps of 15),
+  edge midpoints on or off, and two spin rates. Its shadow is a cloud: where its parts stand apart,
+  the pair counts them and reads their size, and the dimension it fills follows exactly,
+  log parts / log(1/size) (5 parts at 0.4 fill 1.76 dimensions). At a shrink of a half the parts
+  touch, so no view can count them (the Sierpinski triangle and tetrahedron), and a cube's many
+  parts always crowd: those stay provisional, read perfectly. Its default is 5 parts at 0.4 toward a
+  5-cell's corners.
 - **Settling points** (`settlingPoints`): 4 to 32 points on a sphere in 3 to 5 dimensions push
   each other apart (1/rˢ) and slide until the pushing balances (the Thomson problem); the shape
   settles in front of you, in a minute or two. In 3D, 4 points become a tetrahedron, 6 an
@@ -283,7 +298,8 @@ confirmed by description (the tesseract's mirrors off both ends: "a rigid 4D sha
 192 edges, one edge length, every corner alike"). Some shapes stay provisional even read
 perfectly: the 600-cell's shadows are too crowded to read cleanly. The flows are named (periodic
 orbit, quasi-periodic flow, chaotic attractor) by the dimensions they span, and a ring at rest
-reads as at rest. See *Rule maps* below.
+reads as at rest. A cloud whose parts can stand apart is confirmed as a self-similar cloud, with
+its parts, their size and the dimension it fills. See *Rule maps* below.
 
 ## The scenarios
 
@@ -311,6 +327,7 @@ reads as at rest. See *Rule maps* below.
 | `scatter` | Twelve random objects (seed `scatter-1`, ×0.5 to ×4) through the whole sector, at rest, under the sector's own laws: they slowly fall together, the heavy flows pulling hardest. Best at 16× or 32×. | runs clean |
 | `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |
 | `rules` | One body of each rule family, gravity off so nothing drifts: a mirror tesseract, two rhythms just too loosely coupled to lock (0.08), a ring driven at 1.2 (a loop), and 12 settling points. The scenario's note says what to try with each. | none moves |
+| `clouds` | Five shrinking-map clouds, gravity off: 5 parts at 0.4 in 4D, 6 parts at 0.3 in 5D (twisted), 8 parts at 0.35 in 4D, a tesseract's 16 crowded parts, and the Sierpinski tetrahedron, whose parts touch. With Show hidden truth on, the first three read as self-similar clouds with the dimension they fill; the last two stay provisional. | none moves |
 | `moon` | A heavy 24-cell, a small 5-cell circling it at 1,200, and a tiny 5-cell circling that at 16. The big one pulls on the tiny one about 1.7× harder than its neighbour does, yet it stays with its neighbour, inside its sphere of influence, as the Moon stays with Earth. Select the tiny one: its orbit line is about its neighbour. | the neighbour turns 85°+ about the big one; the tiny one ends within 38 of it (its neighbour's Hill sphere) |
 
 ## Scenarios are tests
@@ -366,7 +383,7 @@ each ship's engines at its working station, and against climbing out from inside
 
 ## Rule maps: what a family makes
 
-`npm run rulemap -- <family>` (`ring`, `rhythms`, `mirrors`, `points`, `triad` or `all`) steps through a
+`npm run rulemap -- <family>` (`ring`, `rhythms`, `mirrors`, `points`, `triad`, `maps` or `all`) steps through a
 rule family's numbers, places each set alone in a lab world (letting rhythms lock and points
 settle first), and records what perfect instruments read: the directions heard, the shadow
 (corners and edges, or a path that repeats or never does), the motion (chaotic or regular, λ,
@@ -382,6 +399,13 @@ and a path that never nearly closes). For each it adds the judgement, the probe'
 the faintest direction, the closest self-repeat, the share of clear views, the close calls among
 them (and any good reading that is wrong), and what it weighs against the ring of 5. The summary
 above the table gives the shares and the base settings it picked.
+
+Shrinking maps (`maps`) step through every base shape in 3 to 6 dimensions, shrink 0.2 to 0.5 and
+four twists, and each base untwisted with its edge midpoints. For each the map adds its parts,
+log parts / log(1/r), the share of 96 random views whose shadow shows its parts apart, the faintest
+direction a deep scan must hear, and what it weighs against the tesseract (same radius and spins)
+and the ring of 5. Then it draws 200 clouds in 4D and 200 in 5D over the sector's reach
+(`CLOUD_DRAW`), checks each as the check at spawn does, and picks a base setting for each size.
 
 ## The probe: one world, body by body
 

@@ -16,6 +16,8 @@ export interface ViewState {
   grid: boolean;
   /** Lines from each ship to its place while aiming a group move. */
   slotLines: boolean;
+  /** How big a cloud's points are drawn, a multiple of their standard size. */
+  cloudPointSize: number;
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -83,7 +85,7 @@ export class GameView {
     this.rig.update(dt, follow ? new THREE.Vector3(...follow) : null);
     this.sky.follow(this.camera);
     this.ships.update(frame.units, state.selection, this.camera, dt, this.time);
-    this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time);
+    this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time, state.cloudPointSize);
     this.signals.update(frame.signals, frame.units, this.time);
     this.landmarks.update(dt);
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);

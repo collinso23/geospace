@@ -52,7 +52,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
   parallax_scout: {
     title: 'Parallax Scouts',
     role: 'Parallax projection',
-    purpose: 'Work as a pair to see an object’s shadow from one view: count its points and edges, or watch whether a path ever closes.',
+    purpose: 'Work as a pair to see an object’s shadow from one view: count its points and edges, count a cloud’s parts, or watch whether a path ever closes.',
     facts: facts('parallax_scout', [`Work from about ${UNIT_STATS.parallax_scout.instrumentRange} beyond the surface, side by side`]),
     how: [
       'Survey sends a pair to find a clear view by itself, warmer or colder, and capture it. A deep survey tries more views and watches a moving path long enough to trust.',
@@ -61,6 +61,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     ],
     mind: [
       'A crowded view can hide points, or make a path seem to close when it doesn’t.',
+      'A cloud’s parts can be counted only from a view where they stand apart. Then their size shows too, and with it how fully the cloud fills its space.',
       'The fastest ships with the strongest engines: gravity rarely troubles them.',
     ],
   },

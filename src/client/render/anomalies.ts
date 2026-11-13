@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AnomalyView, Signal } from '../../shared/protocol';
+import type { AnomalyView, ProjectionFeed, Signal } from '../../shared/protocol';
 import type { InterpUnit } from '../store';
 import { CLOCK_COLOR, clockState } from '../ui/clock';
 import { glowTexture } from './textures';
@@ -22,9 +22,12 @@ interface AnomalyVisual {
   clockArc: THREE.Line;
   holo?: THREE.LineSegments | THREE.Line;
   verts?: THREE.Points;
-  holoKind?: AnomalyView['projection'] extends infer P ? (P extends { kind: infer K } ? K : never) : never;
+  holoKind?: ProjectionFeed['kind'];
   holoObservation?: string;
 }
+
+/** A cloud point's standard size, in world units (a cloud of radius 24 holds thousands). */
+const CLOUD_POINT = 1.3;
 
 function lineMaterial(color: THREE.Color, opacity: number, vertexColors = false): THREE.LineBasicMaterial {
   return new THREE.LineBasicMaterial({
@@ -86,15 +89,32 @@ export class AnomalyLayer {
   private ensureHolo(v: AnomalyVisual, a: AnomalyView): void {
     const p = a.projection!;
     // Geometry depends only on kind and point count; live previews and captures share it.
-    if (v.holo && v.holoKind === p.kind && v.holoObservation === `${p.points.length}`) return;
+    if ((v.holo || v.verts) && v.holoKind === p.kind && v.holoObservation === `${p.points.length}`) return;
     if (v.holo) {
       v.root.remove(v.holo);
       v.holo.geometry.dispose();
+      v.holo = undefined;
     }
     if (v.verts) {
       v.root.remove(v.verts);
       v.verts.geometry.dispose();
       v.verts = undefined;
+    }
+    v.holoKind = p.kind;
+    v.holoObservation = `${p.points.length}`;
+    if (p.kind === 'cloud') {
+      // A cloud is its points alone: thousands of soft dots, each faint, so where they pile up glows.
+      const cg = new THREE.BufferGeometry();
+      cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.points.length), 3));
+      cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.points.length).fill(1), 3));
+      v.verts = new THREE.Points(
+        cg,
+        new THREE.PointsMaterial({ vertexColors: true, map: glowTexture(), size: CLOUD_POINT, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }),
+      );
+      // Its extent changes as it turns in its own space.
+      v.verts.frustumCulled = false;
+      v.root.add(v.verts);
+      return;
     }
     const g = new THREE.BufferGeometry();
     if (p.kind === 'discrete') {
@@ -122,12 +142,11 @@ export class AnomalyLayer {
       v.holo = new THREE.Line(g, lineMaterial(COLOR_PROJECTED, 0.8, true));
     }
     v.holo.frustumCulled = false;
-    v.holoKind = p.kind;
-    v.holoObservation = `${p.points.length}`;
     v.root.add(v.holo);
   }
 
-  update(list: AnomalyView[], selectedId: string | null, camera: THREE.Camera, time: number): void {
+  /** `cloudPointSize`: the player's setting, a multiple of a cloud point's standard size. */
+  update(list: AnomalyView[], selectedId: string | null, camera: THREE.Camera, time: number, cloudPointSize = 1): void {
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
@@ -160,9 +179,20 @@ export class AnomalyLayer {
         this.ensureHolo(v, a);
         const p = a.projection;
         const r = a.radius;
-        const holoMat = v.holo!.material as THREE.LineBasicMaterial;
-        if (p.kind === 'discrete') {
-          holoMat.color.copy(color);
+        if (p.kind === 'cloud') {
+          (v.verts!.material as THREE.PointsMaterial).size = CLOUD_POINT * cloudPointSize;
+          const vp = v.verts!.geometry.attributes.position as THREE.BufferAttribute;
+          const arr = vp.array as Float32Array;
+          const n = Math.min(arr.length, p.points.length);
+          for (let i = 0; i < n; i++) arr[i] = p.points[i] * r;
+          vp.needsUpdate = true;
+          // Where its parts meet from this view, the points glow amber, as stacked corners do.
+          const vc = v.verts!.geometry.attributes.color as THREE.BufferAttribute;
+          for (let i = 0; i < vc.count; i++) vc.setXYZ(i, color.r, color.g, color.b);
+          for (const i of p.stacked ?? []) if (i < vc.count) vc.setXYZ(i, 1, 0.55, 0.25);
+          vc.needsUpdate = true;
+        } else if (p.kind === 'discrete') {
+          (v.holo!.material as THREE.LineBasicMaterial).color.copy(color);
           const pos = v.holo!.geometry.attributes.position as THREE.BufferAttribute;
           const e = p.edges ?? [];
           for (let k = 0; k < e.length; k += 2) {

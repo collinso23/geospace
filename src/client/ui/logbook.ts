@@ -59,6 +59,10 @@ export function shadowThumb(o: ProjectionObservation | undefined, size = 84): st
     const e = o.edges ?? [];
     for (let i = 0; i < e.length; i += 2) body += `<line x1="${X(e[i])}" y1="${Y(e[i])}" x2="${X(e[i + 1])}" y2="${Y(e[i + 1])}" stroke="#8fdcff" stroke-opacity="0.45" stroke-width="0.8"/>`;
     for (let i = 0; i < o.points.length / 3; i++) body += `<circle cx="${X(i)}" cy="${Y(i)}" r="1.6" fill="#e3bd6b"/>`;
+  } else if (o.kind === 'cloud') {
+    const n = o.points.length / 3;
+    const step = Math.max(1, Math.ceil(n / 300));
+    for (let i = 0; i < n; i += step) body += `<circle cx="${X(i)}" cy="${Y(i)}" r="0.7" fill="#8fdcff" fill-opacity="0.75"/>`;
   } else {
     const n = o.points.length / 3;
     const step = Math.max(1, Math.floor(n / 240));
@@ -195,7 +199,7 @@ function shipsTab(deps: LogbookDeps): HTMLElement {
 /** What the Entries tab shows: kept here, so it outlives the window's redraws. */
 let filter: FacetFilter = {};
 
-const FORMS: FacetForm[] = ['rigid shape', 'shifting shape', 'flow'];
+const FORMS: FacetForm[] = ['rigid shape', 'shifting shape', 'flow', 'cloud'];
 const MOTIONS: FacetMotion[] = ['turns rigidly', 'closes on itself', 'never repeats', 'chaotic', 'corners shift', 'too close to call'];
 
 /** An entry matches through its confirmed discoveries, or else through what its pooled readings show (never confirmed). */
@@ -227,7 +231,7 @@ function filterRow(deps: LogbookDeps, shown: number, total: number): HTMLElement
   };
   row.append(
     choose('Dimensions', 'Only entries in this many dimensions', [['', 'any'], ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k): [string, string] => [String(k), String(k)])], filter.dimensions, (v) => ({ ...filter, dimensions: v === '' ? undefined : Number(v) })),
-    choose('Form', 'Rigid shapes, shapes whose corners shift, or flows', [['', 'any'], ...FORMS.map((f): [string, string] => [f, f])], filter.form, (v) => ({ ...filter, form: (v || undefined) as FacetForm | undefined })),
+    choose('Form', 'Rigid shapes, shapes whose corners shift, flows, or clouds', [['', 'any'], ...FORMS.map((f): [string, string] => [f, f])], filter.form, (v) => ({ ...filter, form: (v || undefined) as FacetForm | undefined })),
     choose('Motion', 'How it moves, from the probe and the shadow', [['', 'any'], ...MOTIONS.map((m): [string, string] => [m, m])], filter.motion, (v) => ({ ...filter, motion: (v || undefined) as FacetMotion | undefined })),
   );
   const corners = h('input');
@@ -238,6 +242,14 @@ function filterRow(deps: LogbookDeps, shown: number, total: number): HTMLElement
   corners.onchange = () => set({ ...filter, corners: corners.value === '' ? undefined : Math.max(1, Math.round(Number(corners.value))) });
   const cornersLabel = tip(h('label', '', 'Corners'), 'Only shapes with exactly this many corners');
   cornersLabel.append(corners);
+  const parts = h('input');
+  parts.type = 'number';
+  parts.min = '1';
+  parts.placeholder = 'any';
+  if (filter.parts !== undefined) parts.value = String(filter.parts);
+  parts.onchange = () => set({ ...filter, parts: parts.value === '' ? undefined : Math.max(1, Math.round(Number(parts.value))) });
+  const partsLabel = tip(h('label', '', 'Parts'), 'Only clouds made of exactly this many parts');
+  partsLabel.append(parts);
   const box = (label: string, what: string, on: boolean, apply: (on: boolean) => FacetFilter) => {
     const input = h('input');
     input.type = 'checkbox';
@@ -249,6 +261,7 @@ function filterRow(deps: LogbookDeps, shown: number, total: number): HTMLElement
   };
   row.append(
     cornersLabel,
+    partsLabel,
     box('confirmed only', 'Only entries with a confirmed sighting', !!filter.confirmed, (on) => ({ ...filter, confirmed: on || undefined })),
     box('first of its kind', 'Only entries holding the first confirmation of a kind', !!filter.firstOfKind, (on) => ({ ...filter, firstOfKind: on || undefined })),
   );

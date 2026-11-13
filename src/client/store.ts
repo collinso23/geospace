@@ -198,8 +198,8 @@ export class ClientStore {
       const c = an.projection;
       // Sightings drift: their position glides between snapshots like a ship's.
       const pos = prev ? lerp3(prev.pos, an.pos, t) : an.pos;
-      // Rigid discrete shadows interpolate cleanly; continuous trails just take the newest.
-      if (c && p && c.kind === 'discrete' && p.points.length === c.points.length && p.observationId === c.observationId) {
+      // Rigid shadows (corners, clouds) interpolate cleanly; continuous trails just take the newest.
+      if (c && p && (c.kind === 'discrete' || c.kind === 'cloud') && c.kind === p.kind && p.points.length === c.points.length && p.observationId === c.observationId) {
         return { ...an, pos, projection: { ...c, points: c.points.map((x, i) => lerp(p.points[i], x, t)) } };
       }
       return { ...an, pos };

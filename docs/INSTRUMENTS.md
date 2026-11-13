@@ -74,6 +74,8 @@ object has appeared once, objects are picked by their entry's weight.
     appears, `sightingBasis`), so the same angles show two sightings of one kind differently,
     and a view learned on one says nothing about the next.
   - **Discrete objects:** projected points closer than 0.04 merge and are counted once.
+  - **Clouds** (shrinking maps): every point shows. Points of two different parts closer than
+    0.04 mark where the parts meet (`stacked`); which part a point is in never leaves the sim.
 - **Clarity** (0..1) is measured against the shadow's own spacing, so the same reading means
   the same thing for a 5-point shape and a 24-point one, and the meter says nothing about
   which object it is:
@@ -82,6 +84,10 @@ object has appeared once, objects are picked by their entry's weight.
   - **Continuous:** the closest strands (5th percentile), against the typical gap between
     strands. Only strands that are truly apart in ℝⁿ count, so a path that really retraces
     itself isn't blamed on the angle.
+  - **Clouds:** clear when every part stands apart (no two points of different parts within
+    0.04), from 0.8 up to 1 as the narrowest gap widens to 0.08; where parts meet, 0.8 × the share
+    of points standing clear of every other part, kept under 0.8, so the meter still warms and
+    cools. Found on a grid, so it costs the same for thousands of points.
   - A view at **0.8 or more** is clear (`CLEAR` in `src/sim/instruments/projection.ts`).
     About one random view in three gets there for every object; see the table below.
 - **Periodicity** uses only the trail watched since calibration began.
@@ -136,6 +142,7 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 |---|---|---|
 | Dimension | nothing sat at the edge of hearing and the scan could rule out a missed direction (any deep scan; a quick one on station) | "a direction sat at the edge of hearing … a deep scan can tell" / "a scan this noisy can't hear directions fainter than X%, nor rule them out" |
 | Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "some points overlap from this angle" (never how many) / "parts nearly overlap" |
+| Shadow, cloud | every part stands apart (clarity ≥ 0.8) | "its parts meet from this angle — one may hide in another" |
 | Shadow, continuous | clarity ≥ 0.8, watched ≥ 50 s, **and** not too close to call | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" / "the path almost closes: too close to call whether it returns" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
 
@@ -143,6 +150,12 @@ A discrete shadow is counted as seen: points that overlap are one corner. Length
 corners told apart (the pair's parallax gives depth): the edge lengths, whether every corner has
 the same edges of the same lengths, and every distance between corners (the shape's fingerprint).
 So a good shadow, where nothing overlaps, reads every corner, edge and distance exactly.
+
+A cloud's shadow is counted as seen too: its **parts** (the biggest copies of the whole), parts that
+meet counting as one. Where every part stands apart, none can hide in another, and parts seen apart
+are apart in truth (a shadow never moves points apart). So the pair reads each part's true size
+against the whole's, and the dimension the cloud fills follows exactly: log parts / log(1/size)
+(Moran 1946, Hutchinson 1981), which needn't be whole (5 parts at 0.4 fill 1.76 dimensions).
 
 A flow's shadow says whether its path **closes** (its closest self-repeat at or under 0.05) or
 **never repeats**. That number carries the pair's error, always upward and never more than 3σ
@@ -157,11 +170,13 @@ is good, provisional otherwise (with the reasons).
 | Facet | Value | From |
 |---|---|---|
 | dimensions | 0–8 | dimension |
-| form | rigid shape · shifting shape (corners that move against each other) · flow | shadow, motion |
+| form | rigid shape · shifting shape (corners that move against each other) · flow · cloud | shadow, motion |
 | corners, edges | counts as seen | shadow (discrete) |
 | edgeLengths | how many different edge lengths | shadow (discrete) |
 | sameCorners | every corner has the same edges, of the same lengths | shadow (discrete) |
 | distances | how many different distances between corners | shadow (discrete) |
+| parts | a cloud's parts, as seen | shadow (cloud) |
+| partSize, fillDimension | each part's size against the whole's, and the dimension it fills (only when the parts stand apart) | shadow (cloud) |
 | motion | turns rigidly · closes on itself · never repeats · chaotic · corners shift · too close to call | motion, and the shadow for flows |
 | divergence | λ | motion |
 
@@ -174,6 +189,7 @@ A verdict names facets only where a real name exists:
 | shifting-shape | corners that move against each other |
 | chaotic-flow · quasi-periodic-flow · periodic-orbit | a flow that is chaotic · calm and never repeats · calm and closes on itself |
 | described-flow | a flow whose motion was too close to call |
+| self-similar-cloud | a cloud of points: "Self-similar cloud · 4 dimensions · 5 parts at 0.40 · fills 1.76 dimensions" |
 | at-rest | no directions heard |
 
 - **Provisional:** some slot is weak. The verdict is plain words only ("a rigid 16-point shape"),
@@ -183,7 +199,9 @@ A verdict names facets only where a real name exists:
   reading is true, so **a confirmed verdict is never wrong**. If it overturns an earlier
   provisional reading, the discovery records `revisedFrom`.
 - **Kind:** a confirmed discovery's `kind` is what the instruments can tell apart, as one string
-  (for shapes: dimensions, counts, lengths, alike corners and the distances between corners). The
+  (for shapes: dimensions, counts, lengths, alike corners and the distances between corners; for
+  clouds: dimensions, parts and their size, so two clouds told apart only by their twist share a
+  kind). The
   first confirmation of a kind in the world is marked `firstOfKind`.
 - **Inconsistent:** readings that cannot all be true of one thing (rigid and chaotic at once). The
   event says which, and to measure again. A path that closed within the watch beside a chaotic

@@ -7,12 +7,15 @@
 //   npm run rulemap -- points      settling points, 3 to 5 dimensions, 4 to 24 points
 //   npm run rulemap -- triad       triad flows: 300 drawn with 4 parts and 300 with 5 over the lab's
 //                                  reach, each judged as the check at spawn judges it (src/sim/flowJudge.ts)
+//   npm run rulemap -- maps        shrinking-map clouds: every base, 3 to 6 dimensions, shrink 0.2 to 0.5,
+//                                  four twists, with and without edge midpoints; then 200 drawn in 4D and
+//                                  in 5D over the sector's reach, checked as the check at spawn checks them
 //   npm run rulemap -- all
 // Writes lab/rulemaps/<family>.json, .csv and .html (a table; open it on the dev server at
 // /lab/rulemaps/<family>.html).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { TRIADS, TRIAD_DRAW } from '../src/content/recipes';
+import { CLOUD_DRAW, CLOUD_SPIN, TRIADS, TRIAD_DRAW } from '../src/content/recipes';
 import type { Scenario } from '../src/shared/lab';
 import { TICK_DT } from '../src/shared/version';
 import { createModel } from '../src/sim/anomalies/create';
@@ -20,8 +23,8 @@ import { mirrorNormals } from '../src/sim/anomalies/mirrors';
 import type { AnomalyModel } from '../src/sim/anomalies/spec';
 import { flowProblem, judgeFlow } from '../src/sim/flowJudge';
 import { CLEAR, REPEAT_LINE, castShadow, periodicityResidual, readShadow, viewBasis, viewClarityOf } from '../src/sim/instruments/projection';
-import { identity } from '../src/sim/math/linalg';
-import { drawNumbers, triadNumbers, type RecipeEntry } from '../src/sim/recipe';
+import { covariance, identity, symmetricEigen } from '../src/sim/math/linalg';
+import { cloudNumbers, drawNumbers, triadNumbers, type RecipeEntry } from '../src/sim/recipe';
 import { forkRng, type Rng } from '../src/sim/rng';
 import { spawnProblem } from '../src/sim/spawnCheck';
 import { labTruth } from '../src/sim/labTruth';
@@ -239,6 +242,121 @@ function triadMap(): RuleMap {
   };
 }
 
+/** How many clouds the map draws in each size over the sector's reach. */
+const CLOUD_DRAWS = Number(process.env.DRAWS ?? 200);
+
+/** The ring of 5's mean energy over half a minute, at its middle drive: what the heaviest flows are weighed against. */
+function ringOf5Energy(): number {
+  const ring = createModel({ id: 'an-m', generator: 'ringFlow', params: { N: 5, F: 8.5 }, pos: [0, 0, 0], radius: 34 });
+  let e = 0;
+  for (let k = 0; k < 60; k++) {
+    for (let t = 0; t < 5; t++) ring.advance(TICK_DT);
+    e += ring.energy() / 60;
+  }
+  return e;
+}
+
+/** The faintest direction a cloud spreads in, against its strongest (what a deep scan has to hear). */
+function faintestOf(model: AnomalyModel): number {
+  const v = symmetricEigen(covariance(model.cloud())).values;
+  return Math.max(0, v[v.length - 1]) / Math.max(v[0], 1e-300);
+}
+
+/**
+ * Shrinking maps: a grid over every base shape, 3 to 6 dimensions, shrink 0.2 to 0.5 and four
+ * twists (and edge midpoints, untwisted), each with the share of 96 random views whose shadow shows
+ * its parts apart (where they can be counted). Then clouds drawn over the sector's reach in 4D and
+ * 5D, as the sector draws them, with the share that passes the check at spawn, and a base setting
+ * for each: one passing its check, clear from nearest the middle of 30–45% of 96 views.
+ * What each weighs is against the tesseract (the same radius and spins) and the ring of 5.
+ */
+function mapsMap(): RuleMap {
+  const f = familyOf('shrinkingMaps')!;
+  const spin = { omega1: 0.27, omega2: 0.19 };
+  const tesseract = createModel({ id: 'an-m', generator: 'mirrorShape', params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, ...spin }, pos: [0, 0, 0], radius: 24 }).energy();
+  const ring = ringOf5Energy();
+  const rows: Row[] = [];
+  const sets: Record<string, number>[] = [];
+  for (const base of [1, 2, 3])
+    for (const dims of [3, 4, 5, 6])
+      for (let i = 0; i <= 6; i++) {
+        const ratio = Math.round((0.2 + 0.05 * i) * 100) / 100;
+        const twists = dims >= 4 ? [[0, 0], [30, 0], [45, 45], [90, 30]] : [[0, 0], [30, 0], [45, 0], [90, 0]];
+        for (const [twist1, twist2] of twists) sets.push({ base, dims, ratio, twist1, ...(dims >= 4 ? { twist2 } : {}), midpoints: 0, ...spin });
+        sets.push({ base, dims, ratio, twist1: 0, ...(dims >= 4 ? { twist2: 0 } : {}), midpoints: 1, ...spin });
+      }
+  const started = Date.now();
+  const apartByShape = new Map<string, number[]>();
+  for (const [k, numbers] of sets.entries()) {
+    const t0 = performance.now();
+    const model = createModel({ id: 'an-m', generator: 'shrinkingMaps', params: numbers, pos: [0, 0, 0], radius: f.radius });
+    const built = performance.now() - t0;
+    const apart = clearShare(model, forkRng('rulemap-maps-views', JSON.stringify(numbers)), 96);
+    const s = model.structure();
+    const parts = s.kind === 'cloud' ? s.parts : 0;
+    const row = read('shrinkingMaps', numbers, 0);
+    row.extra = {
+      parts,
+      'log parts / log(1/r)': (Math.log(parts) / Math.log(1 / numbers.ratio)).toFixed(2),
+      'parts apart': pc(apart),
+      faintest: pc(faintestOf(model)),
+      'weight ÷ tesseract': (model.energy() / tesseract).toFixed(2),
+      'weight ÷ ring of 5': ((f.radius ** 3 * model.energy()) / (34 ** 3 * ring)).toPrecision(2),
+      'build ms': Math.round(built),
+    };
+    rows.push(row);
+    if (!numbers.midpoints) {
+      const key = `${['simplex', 'cross', 'cube'][numbers.base - 1]} ${numbers.dims}D, shrink ${numbers.ratio}`;
+      apartByShape.set(key, [...(apartByShape.get(key) ?? []), apart]);
+    }
+    if ((k + 1) % 25 === 0 || k + 1 === sets.length) console.log(`Shrinking maps: ${k + 1}/${sets.length} · ${Math.round((Date.now() - started) / 1000)} s`);
+  }
+  const summary: string[] = [];
+  const inBand = [...apartByShape].filter(([, xs]) => xs.every((x) => x >= 0.18 && x <= 0.55)).map(([k]) => k);
+  summary.push(`Parts apart in 18–55% of views at every twist on the grid: ${inBand.join('; ') || 'none'}.`);
+  // Drawn as the sector draws them.
+  const bases: string[] = [];
+  for (const d of [4, 5]) {
+    const entry: RecipeEntry = { label: `self-similar cloud, ${d}D`, family: 'shrinkingMaps', weight: 0.5, radius: f.radius, numbers: cloudNumbers(d, CLOUD_DRAW, CLOUD_SPIN), clearShare: [0.18, 0.55] };
+    const rng = forkRng('rulemap-maps-draw', String(d));
+    const passed: { numbers: Record<string, number>; weight: number; ring: number }[] = [];
+    let slowest = 0, total = 0;
+    const weights: number[] = [];
+    for (let k = 0; k < CLOUD_DRAWS; k++) {
+      const numbers = drawNumbers(entry, rng);
+      const t0 = performance.now();
+      const problem = spawnProblem({ id: 'x', generator: 'shrinkingMaps', params: numbers, radius: f.radius }, forkRng('check', entry.label), entry);
+      const ms = performance.now() - t0;
+      slowest = Math.max(slowest, ms);
+      total += ms;
+      const energy = createModel({ id: 'x', generator: 'shrinkingMaps', params: numbers, pos: [0, 0, 0], radius: f.radius }).energy();
+      weights.push(energy / tesseract);
+      if (!problem) passed.push({ numbers, weight: energy / tesseract, ring: (f.radius ** 3 * energy) / (34 ** 3 * ring) });
+    }
+    summary.push(
+      `Drawn in ${d}D over the sector's reach (${CLOUD_DRAWS}): ${passed.length} (${pc(passed.length / CLOUD_DRAWS)}) pass the check at spawn, parts apart in 18–55% of 24 views. ` +
+        `Weight ${median(weights).toFixed(2)}× the tesseract's at the same spins (median), heaviest ${Math.max(...weights).toFixed(2)}×; the heaviest passing ${Math.max(...passed.map((x) => x.ring)).toPrecision(2)}× the ring of 5's (a rigid shape is far lighter than a flow). ` +
+        `The check takes ${(total / CLOUD_DRAWS).toFixed(0)} ms (mean), ${slowest.toFixed(0)} ms at most.`,
+    );
+    const best = passed
+      .map((x) => ({ ...x, clear: clearShare(createModel({ id: 'an-m', generator: 'shrinkingMaps', params: x.numbers, pos: [0, 0, 0], radius: f.radius }), forkRng('pick-views', JSON.stringify(x.numbers)), 96) }))
+      .filter((x) => x.clear >= 0.3 && x.clear <= 0.45)
+      .sort((a, b) => Math.abs(a.clear - 0.375) - Math.abs(b.clear - 0.375))[0];
+    if (best) bases.push(`Base for a cloud in ${d}D (parts apart in ${pc(best.clear)} of 96 views, weight ${best.weight.toFixed(2)}× the tesseract's): ${JSON.stringify(best.numbers)}`);
+  }
+  for (const b of bases) console.log(b);
+  return {
+    family: 'shrinkingMaps',
+    label: f.label,
+    rule: f.rule,
+    settleSeconds: 0,
+    columns: ['base', 'dims', 'ratio', 'twist1', 'twist2', 'midpoints'],
+    extraColumns: ['parts', 'log parts / log(1/r)', 'parts apart', 'faintest', 'weight ÷ tesseract', 'weight ÷ ring of 5', 'build ms'],
+    summary: [...summary, ...bases],
+    rows,
+  };
+}
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 function report(m: RuleMap): string {
@@ -283,7 +401,7 @@ ${rows}
 `;
 }
 
-const ALIASES: Record<string, FamilyId> = { ring: 'ringFlow', rhythms: 'coupledRhythms', mirrors: 'mirrorShape', points: 'settlingPoints', triad: 'triadFlow' };
+const ALIASES: Record<string, FamilyId> = { ring: 'ringFlow', rhythms: 'coupledRhythms', mirrors: 'mirrorShape', points: 'settlingPoints', triad: 'triadFlow', maps: 'shrinkingMaps' };
 const arg = process.argv[2] ?? 'all';
 const families: FamilyId[] = arg === 'all' ? Object.values(ALIASES) : [ALIASES[arg] ?? (arg as FamilyId)];
 if (families.some((f) => !familyOf(f))) {
@@ -296,6 +414,7 @@ for (const family of families) {
   const f = familyOf(family)!;
   let map: RuleMap;
   if (family === 'triadFlow') map = triadMap();
+  else if (family === 'shrinkingMaps') map = mapsMap();
   else {
     const { sets, seconds, columns } = sweep(family);
     map = { family, label: f.label, rule: f.rule, settleSeconds: seconds, columns, rows: [] };

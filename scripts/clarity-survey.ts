@@ -2,7 +2,7 @@
 // sector's recipe, samples random views at many moments, advancing one tick at a time as in play, and
 // reads each one with the game's own instrument. Run: npx tsx scripts/clarity-survey.ts
 //   clear      share of views at or above the bar (the target is about one in three)
-//   misled     flows only: share of crowded views whose reading is wrong
+//   misled     flows and clouds: share of crowded views whose reading is wrong (a cloud's parts miscounted)
 //   close      flows only: share of clear views too close to call (graded weak)
 //   good-wrong views that would grade good yet read wrong (must always be 0)
 import { SECTOR_01_RECIPE } from '../src/content/recipes';
@@ -31,8 +31,12 @@ for (const entry of SECTOR_01_RECIPE) {
       total++;
       const isClear = r.clarity >= CLEAR && r.merged.length === 0;
       if (isClear) clear++;
-      if (r.reading.kind !== 'continuous') continue;
-      const wrong = r.reading.nonRepeating !== truth;
+      if (r.reading.kind === 'discrete') continue;
+      // A cloud: its parts and their size, against what it is made of.
+      const wrong =
+        r.reading.kind === 'cloud'
+          ? s.kind === 'cloud' && (r.reading.parts !== s.parts || (r.reading.apart && r.reading.partSize !== s.ratio))
+          : r.reading.nonRepeating !== truth;
       if (!isClear) {
         crowded++;
         if (wrong) misled++;
@@ -40,6 +44,9 @@ for (const entry of SECTOR_01_RECIPE) {
       else if (wrong) goodWrong++;
     }
   }
-  const flows = model.structure().kind === 'continuous';
-  console.log(`${entry.label.padEnd(30)} n=${model.n}  clear ${pct(clear, total)}` + (flows ? `  misled ${pct(misled, crowded)}  close ${pct(close, clear)}  good-wrong ${goodWrong}` : ''));
+  const kind = model.structure().kind;
+  console.log(
+    `${entry.label.padEnd(30)} n=${model.n}  clear ${pct(clear, total)}` +
+      (kind === 'continuous' ? `  misled ${pct(misled, crowded)}  close ${pct(close, clear)}  good-wrong ${goodWrong}` : kind === 'cloud' ? `  misled ${pct(misled, crowded)}  good-wrong ${goodWrong}` : ''),
+  );
 }

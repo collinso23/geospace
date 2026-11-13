@@ -64,7 +64,8 @@ The command log, together with the seed, is the save.
   out of the sector. Never sent: masses (only a Gravimeter's weighing, as evidence `mass`).
 - **Shadows carry only what can be seen,** live and captured alike: points that overlap from
   the view arrive as one point (listed in `stacked`), with edges re-pointed and doubles
-  dropped. Nothing the view hides leaves the sim.
+  dropped. A cloud (`kind: 'cloud'`) arrives as all its points, with `stacked` listing those
+  where its parts meet; never which part a point is in. Nothing the view hides leaves the sim.
 - **Every snapshot also carries the logbook:** entries (sightings the player filed as one
   thing) with pooled evidence, contradictions and state, plus counts seen / completed. Never
   how many sightings or objects exist.
@@ -76,7 +77,10 @@ The command log, together with the seed, is the save.
   discovery also has `kind` (what no reading can tell apart, as one string; confirmations of
   different kinds file apart) and `firstOfKind`, plus `foundAt`. A logbook entry carries
   `facets` from its pooled readings, always provisional. A discrete shadow reading carries
-  `lengths`, `sameCorners` and `spectrum` (every distance between the corners seen).
+  `lengths`, `sameCorners` and `spectrum` (every distance between the corners seen). A cloud's
+  reading carries `parts` (as seen), `apart`, and, only when its parts stand apart, `partSize`
+  and `dimension` (the dimension it fills); its facets add `parts`, `partSize` and
+  `fillDimension`.
 - **As things happen:** `event`, `observation`, `discovery` and `fieldNote` messages. The
   `welcome` says how many notes each field-guide page has; note text arrives only as notes
   unlock. Locked notes never leave the server.
@@ -106,7 +110,7 @@ contains none of it. See `lab/README.md`.
 `help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
 `discoveries()`, `findDiscoveries(filter)`, `plate(id)`, `logbook()`, `fieldGuide()`.
 
-`findDiscoveries({dimensions?, form?, motion?, corners?, edges?, edgeLengths?, sameCorners?,
+`findDiscoveries({dimensions?, form?, motion?, corners?, edges?, edgeLengths?, sameCorners?, parts?,
 confirmed?, firstOfKind?})` returns the discoveries holding every field given: the same rule as the
 logbook's filter row (`src/shared/facets.ts`).
 

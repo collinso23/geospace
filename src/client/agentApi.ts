@@ -59,7 +59,9 @@ Act (all orders are high-level and take game time):
                                                  a fresh survey. anomaly.pair shows its clarity and
                                                  watchedSeconds live.
   Shadows arrive as seen: points that overlap from a view are one point (shadow.stacked lists
-  those spots), in the live view and in captures alike. Clarity 0..1
+  those spots), in the live view and in captures alike. A cloud (shadow.kind 'cloud') arrives
+  as all its points; shadow.stacked lists the points where its parts meet. Its parts can be
+  counted, and their size read, only from a view where they stand apart. Clarity 0..1
   says how cleanly a view separates the parts, measured against the shadow's own spacing;
   0.8 or more shows as clear on the meter, and about one random view in three gets there.
   A crowded view can mislead: a moving path may seem to close when it doesn't. A path also
@@ -140,13 +142,15 @@ stronger reading: a new observation was kept if its id is now that slot's observ
 
 Facets: a discovery lists what was measured, property by property, each with its own tier
 (confirmed when every reading behind it is good): dimensions, form ('rigid shape' | 'shifting
-shape' | 'flow'), corners, edges, edgeLengths, sameCorners, distances, motion ('turns rigidly' |
+shape' | 'flow' | 'cloud'), corners, edges, edgeLengths, sameCorners, distances, parts, partSize
+and fillDimension (a cloud's parts, each part's size against the whole's, and the dimension it
+fills, log parts / log(1/size), which needn't be whole), motion ('turns rigidly' |
 'closes on itself' | 'never repeats' | 'chaotic' | 'corners shift' | 'too close to call'),
 divergence. Names are given only to regular shapes (in any dimension) and the kinds of flow;
 anything else is described. A confirmed discovery has a kind (what no reading can tell apart)
 and firstOfKind (the first confirmation of that kind in this world).
   findDiscoveries({dimensions?, form?, motion?, corners?, edges?, edgeLengths?, sameCorners?,
-                   confirmed?, firstOfKind?})   discoveries that hold every field given — the
+                   parts?, confirmed?, firstOfKind?})   discoveries that hold every field given — the
                    same rule as the logbook's filter row
 
 Recurrences: one object can be sighted more than once, each time with a new id, place, size

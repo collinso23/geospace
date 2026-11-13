@@ -90,6 +90,21 @@ export function triadNumbers(d: number, r: TriadReach): Record<string, number | 
   return out;
 }
 
+/** The reach a shrinking-map cloud's numbers are drawn over. */
+export interface CloudReach {
+  /** Which base shapes: 1 a simplex, 2 a cross, 3 a cube. */
+  base: readonly [number, number];
+  /** Each part's size against the whole's. */
+  ratio: readonly [number, number];
+  /** Each map's twist in each plane, degrees. */
+  twist: readonly [number, number];
+}
+
+/** A cloud's numbers in d dimensions, drawn over its reach: corners only (no edge midpoints), its spins as given. */
+export function cloudNumbers(d: number, r: CloudReach, spin: Record<'omega1' | 'omega2', number | readonly [number, number]>): Record<string, number | readonly [number, number]> {
+  return { base: r.base, dims: d, ratio: r.ratio, twist1: r.twist, ...(d >= 4 ? { twist2: r.twist } : {}), midpoints: 0, ...spin };
+}
+
 /** An entry as a body to place: its family, its middle numbers and its standard size. */
 export const settingOf = (e: RecipeEntry): { generator: GeneratorId; params: Record<string, number>; radius: number } => ({
   generator: e.family,

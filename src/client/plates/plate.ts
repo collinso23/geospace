@@ -104,6 +104,14 @@ function figure(p: ProjectionObservation | undefined, cx: number, cy: number, R:
     for (const q of [...pts].sort((u, v) => u.d - v.d)) {
       parts.push(`<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${f(3.6 + 2 * ((q.d + 1) / 2))}" fill="${accent}" stroke="${INK}" stroke-width="1"/>`);
     }
+  } else if (p.kind === 'cloud') {
+    // A cloud: dots, thinned evenly to about 1,200, the nearer darker and larger.
+    const step = Math.max(1, Math.ceil(pts.length / 1200));
+    const dots = pts.filter((_, i) => i % step === 0).sort((u, v) => u.d - v.d);
+    for (const q of dots) {
+      const o = 0.25 + 0.6 * ((q.d + 1) / 2);
+      parts.push(`<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${f(1.2 + 1.1 * ((q.d + 1) / 2), 2)}" fill="${INK}" opacity="${f(o, 2)}"/>`);
+    }
   } else {
     const chunk = 10;
     for (let i = 0; i < pts.length - 1; i += chunk) {
@@ -263,7 +271,18 @@ function shortName(d: Discovery): string {
 function invariantStrip(y: number, input: PlateInput, s?: SpatialObservation, p?: ProjectionObservation, d?: DynamicsObservation): string {
   const cells: [string, string][] = [
     ['Dimension', s ? String(s.dimension) : '—'],
-    ['Shadow', p ? (p.structure.kind === 'discrete' ? `${p.structure.vertexCount} V · ${p.structure.edgeCount} E · ${p.structure.lengths.length} len` : 'continuous') : '—'],
+    [
+      'Shadow',
+      !p
+        ? '—'
+        : p.structure.kind === 'discrete'
+          ? `${p.structure.vertexCount} V · ${p.structure.edgeCount} E · ${p.structure.lengths.length} len`
+          : p.structure.kind === 'cloud'
+            ? p.structure.apart
+              ? `${p.structure.parts} parts · ${(p.structure.partSize ?? 0).toFixed(2)}`
+              : `${p.structure.parts} parts seen`
+            : 'continuous',
+    ],
     ['Divergence', d ? `λ ${d.lambda.toFixed(2)}` : '—'],
     ['Rigidity', d ? (d.rigid ? 'rigid' : 'flowing') : '—'],
     ['Class', input.discovery ? shortName(input.discovery) : 'unresolved'],
@@ -314,7 +333,7 @@ export function buildPlateSvg(input: PlateInput): string {
 
   body.push(figure(p, 380, 545, 230, !!disc));
   if (p) {
-    const seen = p.stackedSpots > 0 ? 'some points overlapped' : 'every point distinct';
+    const seen = p.kind === 'cloud' ? (p.stackedSpots > 0 ? 'some parts overlapped' : 'parts seen apart') : p.stackedSpots > 0 ? 'some points overlapped' : 'every point distinct';
     body.push(text(380, 845, `shadow · clarity ${Math.round(p.clarity * 100)}% · ${seen} · baseline ${p.baseline.toFixed(0)} u · tick ${p.tick}`, 13, { anchor: 'middle', italic: true, fill: SOFT }));
   }
 

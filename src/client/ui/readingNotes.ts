@@ -22,7 +22,9 @@ export function notKeptLine(o: Observation, designation: string): string {
   if (o.instrument === 'projection') {
     const pct = Math.round(o.clarity * 100);
     const why =
-      o.stackedSpots > 0
+      o.kind === 'cloud' && o.stackedSpots > 0
+        ? `Its parts met in that view (clarity ${pct}%)`
+        : o.stackedSpots > 0
         ? `Some points overlapped in that view (clarity ${pct}%)`
         : o.clarity < CLEAR
           ? `Crowded view (clarity ${pct}%)`
