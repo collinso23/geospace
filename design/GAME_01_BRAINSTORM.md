@@ -243,6 +243,9 @@ The nine's close calls: 0%.
 for everything, and a chosen c, which also decides how much heat weighs (so tides can heat falls).
 Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
+**After the build order:** discuss energy as a resource (the operator, 2026-11-13): heat, fuel,
+slingshots, and the Tender as the fleet's battery. Claude's leanings are in *Energy as a resource*.
+
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
    logbook, the shadow puzzle (A + B + E, about 1 view in 3). Started a fresh world.
@@ -336,8 +339,8 @@ Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
     [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Next: step 8, relativistic
     motion.
 
-After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
-*Tabled* list below.
+After that: the future items (economy and upgrades as logistics only, with energy as the resource,
+to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
 
 **Build order (approved 2026-11-12; to-do item 21).** The operator agreed every recommendation so
 far; this puts them in order. The technical guide: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). The spine: read the world honestly, fill it with rules, make the physics
@@ -487,7 +490,7 @@ Built and playable in `GAME_DEV/geometrica-game-01/`. The full loop works end to
 | Rejected | **C** (player proposes a classification): it demands a math background. Pillar: *the game must be enjoyable without knowing what a Klein bottle or torus is.* |
 | Tone and pressure | Mostly meditative, with real pressure: anomalies **move and exist only for a limited time**, so success under a time crunch feels like the urgency of a fight, without combat. |
 | Misleading evidence | Accepted and intended: evidence can mislead, and skill means learning to gather clean evidence. |
-| Economy (future, not now) | Identifying shapes rewards resources, spent to upgrade instruments and build new ones. |
+| Economy (future, not now) | Identifying shapes rewards resources, spent to upgrade instruments and build new ones. **2026-11-13:** energy as the logistics resource; leanings in *Energy as a resource*. |
 
 | Recurring anomalies | The same anomaly recurs; the player must recognize it themselves. A provisional result should teach something actionable, so a better-planned observation next time earns more. |
 | Pause | Keep free pause in solo worlds. Juggling multiple anomalies still supplies the pressure; live servers won't have pause. |
@@ -1192,6 +1195,66 @@ harsh loss, hard on newcomers).
   either. The endless-frontier feel comes more from the gradient and the regions than from having
   no edge.
 
+## Energy as a resource (leanings, 2026-11-13; return after the build order)
+
+**The question** (the operator): could heat, the energy of an anomaly's own motion that tides now
+add to, be recorded by a unit and used as a resource? Ships would need energy, harvest it from
+anomalies, and bring it to storage or to other units (a Tender repowering an Anchor). Claude's
+leanings are below, noted at the operator's request, **to discuss once the build order is done.**
+Nothing is decided.
+
+**Background** (from the discussion):
+- **Heat is part of weight.** An anomaly's weight is the energy of its own motion (E = mc²,
+  `anomalyMass`). For a real object, heat is one small ingredient of its weight; for an anomaly it is
+  the only one.
+- **Tides move energy between columns:** from the motion of the whole body, which doesn't weigh,
+  into the motion of its parts, which does. So a heated body leaves slower and heavier.
+- **One gap with real physics:** in real physics the pair as a whole weighs the same after a pass,
+  since relativity counts their motion past each other too. In today's game, with no light speed,
+  the pair comes out a little heavier. The energy book still closes exactly; step 8's c could square
+  the weight too.
+
+**Leanings:**
+1. **Recording heat: yes, honestly, once something uses it.**
+   - **How it works out:** heat = weight × size² × how fast its parts move. The Gravimeter measures
+     the weight and the Flow Probe the motion, so a line like "holds about N units of motion
+     energy" would be derived, not decorated.
+   - **Astronomers do the same:** a star cluster's velocity spread and size give its mass and inner
+     energy (the virial theorem).
+2. **Harvesting heat directly: no.**
+   - **No real mechanism:** nothing pulls jumbled motion out of an object from a distance, so a
+     harvesting beam would be a second invented premise (the rule keeps one: the heavy Anchor).
+   - **Heat is the hardest energy to use:** only part of it can become power, and only by flowing
+     from hot to cold.
+   - **Gravity gives a ship almost nothing:** run the tides backwards and the energy a pass moves
+     grows with the square of the *other* body's weight, so a light ship barely touches a heavy
+     anomaly's heat.
+   - **One hopeful case:** a spinning shape's motion is orderly, like a flywheel, and tides can
+     drain spin (the Moon is slowly slowing Earth's spin). Even the Anchor might only get a trickle;
+     measure before ruling it out.
+   - **It spoils what you study:** a drained anomaly is lighter and slower, and your own readings
+     get marked "before the change".
+3. **Energy as the logistics resource: yes.** It fits *Economy* (future) and upgrades as
+   logistics only: energy *is* reach.
+   - **Today it costs nothing:** other ships' engines run free, and the Anchor and the Tender refill
+     on their own in 4 minutes.
+   - **Making it matter means fuel for engines,** already under *Later units and systems* (fuel and
+     flip-and-burn travel).
+4. **The Tender as the fleet's battery** (the operator's idea). It already beams power, and beaming
+   power to spacecraft is a real proposal. It would:
+   - top up ships;
+   - refill the Anchor's charge;
+   - itself refill from a slow source, such as sunlight or an onboard reactor.
+5. **The real harvest is slingshots.** A ship swinging past a moving anomaly can leave faster,
+   taking a sliver of the anomaly's motion; that is how Voyager reached the outer planets. The
+   gravity already does it, with nothing invented. With fuel, routing past moving sightings saves
+   charge: skill, and no maths.
+6. **Heat still counts, through weight:** a tide-heated anomaly is heavier, so it bends paths more
+   and gives a stronger slingshot.
+7. **When: after step 8.** A real light speed makes energy and weight one currency (E = mc²). A
+   ship's charge, an anomaly's heat and a slingshot's gain are then counted the same way, and the
+   energy book stays exact. It sits with the economy, after the build order.
+
 ## Open — must be decided together
 
 - **Readings that go stale (for later, 2026-11-05).** In the lab, changing a sighting clears what
@@ -1260,7 +1323,7 @@ harsh loss, hard on newcomers).
   **2026-11-08:** the operator chose to build it for real in game 01; see *Gravity at scale and
   the long-form world*.
 - **Later units and systems:** a gravity-detection unit (sensitivity upgrades); fuel and
-  flip-and-burn travel; a hull and damage system.
+  flip-and-burn travel (see *Energy as a resource*); a hull and damage system.
 - **Smarter ship movement** (parked 2026-10-30): ships now fly straight lines and hover against a
   pull. Real low-thrust craft (ion-drive probes) escape pulls far stronger than their thrust by
   building orbital speed and spiralling out. Automatic spiral-out steering would let slow ships
