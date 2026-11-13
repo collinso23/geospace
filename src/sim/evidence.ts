@@ -12,6 +12,16 @@ import type { ScanDepth } from './instruments/spatialAnalyzer';
 // the lab grades a perfect reading by exactly the game's bars.
 
 /** Why a scan's count is weak (none: good). The count is settled when nothing sat at the edge of hearing and that edge is fine enough to rule out any direction worth counting. */
+/** Evidence without the readings marked "before the change": what the rules may still use. */
+export function freshEvidence(e: Evidence): Evidence {
+  const out: Evidence = {};
+  if (e.dimension && e.dimension.changedSince === undefined) out.dimension = e.dimension;
+  if (e.structure && e.structure.changedSince === undefined) out.structure = e.structure;
+  if (e.dynamics && e.dynamics.changedSince === undefined) out.dynamics = e.dynamics;
+  if (e.mass && e.mass.changedSince === undefined) out.mass = e.mass;
+  return out;
+}
+
 export function scanReasons(r: { atEdge: boolean; rulesOut: boolean; threshold: number }, depth: ScanDepth): string[] {
   return r.atEdge
     ? [`a direction sat at the edge of hearing, too faint to tell from noise this time — there may be one more; ${depth === 'quick' ? 'a deep scan, closer and longer, can tell' : 'scan again later, as the object moves'}`]

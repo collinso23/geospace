@@ -7,6 +7,7 @@ import type {
   Evidence,
   Facet,
   FieldNote,
+  EvidenceSlot,
   GameEvent,
   GameEventType,
   Landmark,
@@ -24,7 +25,7 @@ import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
 import { classify } from './classify';
-import { captureReasons, discoveryOf, probeReasons, scanReasons } from './evidence';
+import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
@@ -732,6 +733,88 @@ export class World {
     for (const u of this.units) if (reached(u.id, u.pos)) this.emit('edge_bounce', `${u.name} reached the edge of the sector and is turning back.`, { unitIds: [u.id] });
   }
 
+  /** Is one of the player's ships near enough to see a sighting change: within its detection range of the surface, or at work on it? */
+  private seenBy(an: AnomalyRuntime): boolean {
+    return this.units.some(
+      (u) =>
+        (u.order && u.order.type !== 'move' && u.order.type !== 'follow' && u.order.anomalyId === an.def.id) ||
+        dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange,
+    );
+  }
+
+  /**
+   * A sighting changed during its life (tides; later, growth): `touches` are the readings it makes
+   * stale, `why` says what happened in plain words. The honest record keeps every change. The player
+   * learns of one only through their own ships: if one sees it, each touched reading is marked
+   * "before the change" (kept, not used by the rules, replaced by any fresh one), a confirmed
+   * discovery is dated (never cleared), and work in progress whose reading it would mix starts
+   * again. Unseen, nothing is said and nothing marked: readings keep their age.
+   */
+  noteChange(an: AnomalyRuntime, touches: readonly EvidenceSlot[], why: string): void {
+    this.log.push({ tick: this.tick, type: 'changed', data: { anomaly: an.def.id, touches: [...touches], why } });
+    if (an.faded || !an.detected || !this.seenBy(an)) return;
+    const marked: EvidenceSlot[] = [];
+    for (const k of touches) {
+      const s = an.evidence[k];
+      if (!s) continue;
+      an.evidence = { ...an.evidence, [k]: { ...s, changedSince: this.tick } };
+      marked.push(k);
+    }
+    if (an.discovery?.tier === 'confirmed') {
+      const discovery = { ...an.discovery, changedSince: this.tick };
+      an.discovery = discovery;
+      const i = this.discoveries.findIndex((d) => d.id === discovery.id);
+      if (i >= 0) this.discoveries[i] = discovery;
+      this.outbox.push({ kind: 'discovery', discovery });
+    }
+    const restarted = this.restartWork(an, touches);
+    const words: Record<EvidenceSlot, string> = { dimension: 'its scan', structure: 'its shadow', dynamics: 'its probe', mass: 'its weighing' };
+    const what = marked.map((k) => words[k]);
+    const list = what.length > 1 ? `${what.slice(0, -1).join(', ')} and ${what.at(-1)}` : what[0];
+    this.emit(
+      'anomaly_changed',
+      `${an.designation} changed: ${why}.${list ? ` ${list[0].toUpperCase() + list.slice(1)} from before ${marked.length > 1 ? 'are' : 'is'} marked.` : ''}${restarted.length ? ` ${names(restarted)} start${restarted.length > 1 ? '' : 's'} again.` : ''}`,
+      { anomalyId: an.def.id, unitIds: restarted.map((u) => u.id) },
+    );
+    this.evaluate(an);
+    this.checkLogbook();
+  }
+
+  /** Work in progress at a changed sighting, whose reading would mix before and after, starts again. */
+  private restartWork(an: AnomalyRuntime, touches: readonly EvidenceSlot[]): Unit[] {
+    const out: Unit[] = [];
+    for (const u of this.units) {
+      const o = u.order;
+      if (!o || o.type === 'move' || o.type === 'follow' || o.anomalyId !== an.def.id) continue;
+      if (o.type === 'weigh' && touches.includes('mass') && o.phase !== 'travel') {
+        o.phase = 'travel';
+        o.ticks = 0;
+        delete o.w;
+        out.push(u);
+      } else if (o.type === 'scan' && touches.includes('dimension') && o.phase === 'measuring') {
+        o.ticks = 0;
+        o.pushedTicks = 0;
+        out.push(u);
+      } else if (o.type === 'probe' && touches.includes('dynamics') && o.phase === 'measuring') {
+        o.ticks = 0;
+        o.pushedTicks = 0;
+        o.series = [];
+        o.energies = [];
+        o.partsBefore = an.model.parts();
+        out.push(u);
+      } else if (o.type === 'pair' && touches.includes('structure') && o.phase !== 'travel') {
+        // The pair starts its survey afresh from the view it holds, both scouts together.
+        const partner = this.unit(o.partnerId);
+        const po = partner?.order?.type === 'pair' && partner.order.partnerId === u.id ? partner.order : null;
+        const fresh = startSurvey(o.survey.depth, o.view);
+        for (const x of [o, po]) if (x) Object.assign(x, { survey: fresh, phase: 'travel', ticks: 0, pushedTicks: 0 });
+        out.push(u);
+        if (partner && po) out.push(partner);
+      }
+    }
+    return out;
+  }
+
   /** Work beside a sighting whose station is past the edge stops: the wall keeps the ship from it. Readings already taken stay. */
   private stopAtEdge(u: Unit, an: AnomalyRuntime): void {
     const o = u.order;
@@ -1419,7 +1502,8 @@ export class World {
    */
   private evaluate(an: AnomalyRuntime): void {
     if (an.discovery?.tier === 'confirmed') return;
-    const r = classify(an.evidence);
+    // Readings from before a change a ship saw are kept, but the rules no longer use them.
+    const r = classify(freshEvidence(an.evidence));
     if (r.status === 'inconsistent' && !an.inconsistentReported) {
       an.inconsistentReported = true;
       this.emit('evidence_inconsistent', `${an.designation}: the readings contradict each other — ${r.why}. Measure again.`, {

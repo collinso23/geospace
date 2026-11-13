@@ -70,6 +70,11 @@ The command log, together with the seed, is the save.
   inside. A `move` past it is refused; work whose station would be past it stops
   (`order_cancelled`). Sector 01's is 3,500 from the centre (sightings appear within 1,400); a
   sector without one of its own has it at 2.5 × its radius. Agents read it as `getView().edge`.
+- **Changes** (an anomaly can change during its life): when one of your ships sees one (within its
+  detection range of the surface, or at work on it), event `anomaly_changed`; every evidence slot
+  it touched gets `changedSince` (the tick): kept, no longer used by the rules, replaced by any fresh
+  reading; a confirmed discovery gets `changedSince` too, dated, never cleared; work in progress it
+  would mix starts again. A change no ship sees sends nothing: readings carry only their age.
 - **Shadows carry only what can be seen,** live and captured alike: points that overlap from
   the view arrive as one point (listed in `stacked`), with edges re-pointed and doubles
   dropped. A cloud (`kind: 'cloud'`) arrives as all its points, with `stacked` listing those

@@ -76,6 +76,11 @@ Act (all orders are high-level and take game time):
   its clock, not its motion. Instrument ships follow it. At the map's edge (getView().edge from
   the centre) a soft wall turns everything back, the heavier the deeper it sinks first (event
   edge_bounce); a move past it is refused, and work whose station would be past it stops.
+  Anomalies can change during their life. When one of your ships sees it (event anomaly_changed),
+  each evidence slot it touched gets changedSince (the tick): a reading from before the change,
+  kept but no longer used by the rules, and replaced by any fresh one; a confirmed discovery gets
+  changedSince too (it is never cleared). Work in progress it would mix starts again. A change no
+  ship sees leaves no mark: readings carry only their age.
   fading: true near the end; state 'faded' once gone (instruments are
   refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
   Gravity: everything with mass pulls everything else; nothing slows for free, so ships brake

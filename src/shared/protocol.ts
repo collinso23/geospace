@@ -201,7 +201,16 @@ interface Slot {
   observationId: string;
   grade: EvidenceGrade;
   reasons: string[];
+  /**
+   * The tick of a change one of your ships saw after this reading was taken, a change that touched
+   * what it measured: it is from before the change, kept but no longer used by the rules, and any
+   * fresh reading replaces it. Absent: nothing your ships saw has changed it.
+   */
+  changedSince?: number;
 }
+
+/** The evidence slots a change can touch. */
+export type EvidenceSlot = 'dimension' | 'structure' | 'dynamics' | 'mass';
 
 export interface Evidence {
   dimension?: Slot & { value: number };
@@ -413,6 +422,8 @@ export interface Discovery {
   foundAt: Vec3;
   /** Set when a confirmation overturned an earlier provisional reading. */
   revisedFrom?: string;
+  /** The tick of a change one of your ships saw after it was confirmed: it is kept, dated, never cleared ("it has changed since"). */
+  changedSince?: number;
   rulesVersion: number;
 }
 
@@ -495,6 +506,8 @@ export type GameEventType =
   | 'anomaly_fading'
   /** A sighting the player found is gone; work on it stopped. */
   | 'anomaly_faded'
+  /** A ship saw a sighting change: what it touched is marked "before the change", work in progress starts again. */
+  | 'anomaly_changed'
   /** A found sighting, or a ship, reached the edge of the sector: its wall turns it back. */
   | 'edge_bounce';
 

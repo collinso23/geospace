@@ -597,7 +597,7 @@ export class Hud {
     const identity = !d
       ? 'Unclassified · three kinds of evidence decide'
       : d.tier === 'confirmed'
-        ? `${d.title} — ${d.reveal?.label ?? ''}`
+        ? `${d.title} — ${d.reveal?.label ?? ''}${d.changedSince !== undefined ? ' · it has changed since' : ''}`
         : `Provisionally ${d.plainName} — some evidence could mislead`;
     p.querySelector('.identity')!.textContent = a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
     // What was measured, property by property: a confirmed facet is true; a provisional one says why it could mislead.
@@ -666,7 +666,7 @@ export class Hud {
       else status = this.rowNotes.get(noteKey) ?? (o ? activity(o, true) : '');
       row.querySelector('.ev-status')!.textContent = status;
       row.querySelector('.ev-why')!.textContent = earned ? r.why.join(' · ') : '';
-      row.querySelector('.ev-age')!.textContent = earned ? ageWords(store.readingSeconds(e[k]?.observationId)) : '';
+      row.querySelector('.ev-age')!.textContent = earned ? ageWords(store.readingSeconds(e[k]?.observationId)) + (e[k]?.changedSince !== undefined ? ' · before the change' : '') : '';
       (row.querySelector('.conf i') as HTMLElement).style.width = `${Math.round(r.conf * 100)}%`;
       const pooled = others.length && k !== 'mass' ? entry!.evidence[k] : undefined;
       const pooledAge = pooled ? ageWords(store.readingSeconds(pooled.observationId)) : '';

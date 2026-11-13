@@ -81,7 +81,7 @@ export const entryName = (store: ClientStore, e: EntryView) => e.anomalyIds.map(
 function sightingVerdict(store: ClientStore, anomalyId: string): string {
   const d = store.discoveryFor(anomalyId);
   if (!d) return 'no verdict yet';
-  return d.tier === 'confirmed' ? d.title : `provisionally ${d.plainName}`;
+  return d.tier === 'confirmed' ? `${d.title}${d.changedSince !== undefined ? ' (it has changed since)' : ''}` : `provisionally ${d.plainName}`;
 }
 
 /** What an entry has been shown to be: a confirmed title, the pooled plain words, or how far it got. */
@@ -125,6 +125,7 @@ function evidenceTable(e: Evidence, store: ClientStore): HTMLElement {
       age.dataset.tip = AGE_TIP;
       if (id) age.dataset.obs = id;
       cell.append(age);
+      if (e[k]?.changedSince !== undefined) cell.append(tip(h('span', 'ev-age', ' · before the change'), 'Taken before a change one of your ships saw: kept, but the rules no longer use it. A fresh reading replaces it.'));
     } else cell.append(h('span', 'lb-bar'));
     row.append(cell);
     t.append(row);

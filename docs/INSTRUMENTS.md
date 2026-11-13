@@ -142,6 +142,17 @@ Share of random views that are clear, and of crowded views that mislead
 - **Swing:** how much the energy of its motion swung through the watch, the 95th over the 5th
   percentile (1 for a rigid turn). Its weight doesn't swing with it; this is where that clue lives.
 
+## Readings from before a change
+
+An anomaly can change during its life (`World.noteChange`). The honest record keeps every change,
+but the player learns of one only through their own ships. If a ship sees it (within its detection
+range of the surface, or at work on it), each reading the change touched is marked `changedSince`:
+kept, shown "before the change", left out by the rules (`freshEvidence`), and replaced by any fresh
+reading whatever its confidence (`better`). A confirmed discovery is dated, never cleared. Work in
+progress that would mix before and after starts again: a weighing goes back to its approach, a scan
+or probe starts its watch again, a survey starts afresh. A change no ship sees leaves no mark: the
+readings keep their age, as every reading does.
+
 ## Evidence grades
 
 Each slot keeps its best reading: good beats weak, then higher confidence wins.

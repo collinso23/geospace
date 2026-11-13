@@ -1,4 +1,5 @@
 import type { Contradiction, EvidenceGrade, Evidence, EntryState, Facet } from '../shared/protocol';
+import { freshEvidence } from './evidence';
 import { classify, facetsOf } from './classify';
 
 /**
@@ -64,8 +65,10 @@ export class Logbook {
 }
 
 /** Good evidence always beats weak; between equals, the more confident reading wins. */
-export function better(next: { grade: EvidenceGrade; confidence: number }, current?: { grade: EvidenceGrade; confidence: number }): boolean {
+export function better(next: { grade: EvidenceGrade; confidence: number; changedSince?: number }, current?: { grade: EvidenceGrade; confidence: number; changedSince?: number }): boolean {
   if (!current) return true;
+  // A reading from before a change never beats one from after it, whatever its confidence.
+  if ((next.changedSince === undefined) !== (current.changedSince === undefined)) return next.changedSince === undefined;
   if (next.grade !== current.grade) return next.grade === 'good';
   return next.confidence >= current.confidence;
 }
@@ -131,7 +134,7 @@ export function contradictions(members: Member[]): Contradiction[] {
 
 /** Plain-words verdict from pooled readings. Never the real name: confirmation needs one sighting's own evidence. */
 export function pooledVerdict(pooled: Evidence): string | undefined {
-  const r = classify(pooled);
+  const r = classify(freshEvidence(pooled));
   return r.status === 'classified' ? r.plainName : undefined;
 }
 
