@@ -84,6 +84,9 @@ Act (all orders are high-level and take game time):
   harder than its engines can give, a ship slides off its station: readings taken while off
   station are weaker and say why. Sightings pull far harder than ships, and not all alike.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
+                                                 evidence.dynamics.swing: how much its motion's
+                                                 energy swung while watched (×; 1: steady). Weight
+                                                 follows the long-run average, so it doesn't swing.
   order({type:'stabilize', unitId:'anc-1', anomalyId, time?, place?})   Anchor · goes beside a
                                                  sighting and holds it while its charge lasts
                                                  (unit.charge 0..1). time (default true): its clock
@@ -103,7 +106,7 @@ Act (all orders are high-level and take game time):
                                                  timed orbit (Kepler's third law). An orbit slower than
                                                  4 minutes isn't flown (the fall's mass, weak); other
                                                  masses pulling there make it weak too. Result in
-                                                 evidence.mass {value, sigma, steady, orbits}: evidence
+                                                 evidence.mass {value, sigma, orbits}: evidence
                                                  to read and compare, not used to classify.
   order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
                                                  power (ion drives push harder with more power).

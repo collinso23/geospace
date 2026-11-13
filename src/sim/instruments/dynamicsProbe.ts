@@ -62,6 +62,20 @@ export function rigidity(before: number[][], after: number[][]): number {
   return count ? maxChange / (sum / count) : 0;
 }
 
+/**
+ * How much the energy of its motion swings through a watch: the 95th over the 5th percentile of
+ * what was sampled (1 for motion that never changes). What it weighs follows its long-run average
+ * instead, so its weight holds steady however much this swings.
+ */
+export function energySwing(samples: readonly number[]): number {
+  if (samples.length < 2) return 1;
+  const s = [...samples].sort((a, b) => a - b);
+  const at = (q: number) => s[Math.min(s.length - 1, Math.floor(q * s.length))];
+  const hi = at(0.95), lo = at(0.05);
+  if (!(hi > 0)) return 1;
+  return Math.min(999, Math.max(1, round(hi / Math.max(lo, hi * 1e-6), 2)));
+}
+
 export interface DynamicsReading {
   lambda: number;
   lambdaSigma: number;

@@ -61,7 +61,9 @@ The command log, together with the seed, is the save.
   much of its engines' thrust it spent last tick) and, when a Tender beams to it, `boost`
   (extra units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
   `holds {time, place}`. Sightings carry `vel`. Never sent: masses (only a Gravimeter's
-  weighing, as evidence `mass`).
+  weighing, as evidence `mass {value, sigma, orbits}`). A weight follows the long-run average of
+  its motion, so it holds steady; a Flow Probe's reading carries `swing` (in the observation and
+  `evidence.dynamics`): how much the energy of its motion swung while it watched (1: steady).
 - **The edge** (`welcome.layout.edge`, distance from the centre; absent: none): a soft wall that
   turns everything back, the heavier the deeper it sinks first. Event `edge_bounce` when a found
   sighting (`refs.anomalyId`) or a ship (`refs.unitIds`) reaches it, once until it is back

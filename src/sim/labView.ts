@@ -41,7 +41,7 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'laws': {
       const w = host.world();
       const now = w.laws;
-      w.laws = lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c });
+      w.labSetLaws(lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c }));
       return;
     }
     case 'step': {

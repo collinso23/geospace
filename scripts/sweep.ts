@@ -8,8 +8,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SECTOR_01_RECIPE } from '../src/content/recipes';
 import { LAWS_01, SECTOR_01 } from '../src/content/sector01';
-import { createModel } from '../src/sim/anomalies/create';
 import { objectTraits } from '../src/sim/lifecycle';
+import { meanEnergy } from '../src/sim/weight';
 import { len3, sub3 } from '../src/sim/math/vec';
 import { anomalyMass, type Laws } from '../src/sim/physics';
 import { PAIR_HALF_BASELINE, PAIR_STANDOFF } from '../src/sim/instruments/projection';
@@ -41,20 +41,13 @@ function quantile(xs: number[], q: number): number {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))];
 }
 
-/** Every object a world could hold, as it varies between worlds: its size and mean energy. */
+/** Every object a world could hold, as it varies between worlds: its size and the long-run energy it is weighed by. */
 function objects(): { generator: string; size: number; energy: number }[] {
   const out: { generator: string; size: number; energy: number }[] = [];
   for (let s = 0; s < 20; s++)
     SECTOR_01_RECIPE.forEach((e, i) => {
       const t = objectTraits(`stations-${s}`, i, e);
-      const m = createModel({ id: 'x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
-      let sum = 0;
-      const n = e.family === 'ringFlow' || e.family === 'triadFlow' ? 60 : 1;
-      for (let k = 0; k < n; k++) {
-        if (n > 1) for (let j = 0; j < 5; j++) m.advance(0.1);
-        sum += m.energy();
-      }
-      out.push({ generator: e.label, size: t.size, energy: sum / n });
+      out.push({ generator: e.label, size: t.size, energy: meanEnergy({ generator: t.generator, params: t.params }) });
     });
   return out;
 }

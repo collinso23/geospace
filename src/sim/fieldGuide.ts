@@ -273,7 +273,7 @@ const NOTES: NoteDef[] = [
       const how = o.orbits ? 'by timing one orbit round it, the way a moon weighs a planet' : 'by its fall alone';
       return {
         cites: [o.id],
-        text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}, ${how}.${o.steady === false ? ' Its pull rose and fell while it watched: whatever it is, its weight is not fixed.' : ''} What a thing weighs follows from what it is and how it moves.`,
+        text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}, ${how}. What a thing weighs follows from what it is and how it moves over the long run: a motion that surges and ebbs still weighs the same from one moment to the next.`,
       };
     },
   },

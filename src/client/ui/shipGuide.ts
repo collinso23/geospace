@@ -69,7 +69,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
   flow_probe: {
     title: 'Flow Probe',
     role: 'Dynamics probe',
-    purpose: 'Measures whether nearby paths drift apart (chaos) and whether the object keeps its shape (rigid).',
+    purpose: 'Measures whether nearby paths drift apart (chaos), whether the object keeps its shape (rigid), and how much its motion surges and ebbs.',
     facts: facts('flow_probe', [`Works 15 beyond the surface for ${UNIT_STATS.flow_probe.duration} s`]),
     how: ['Probe sends it in close and starts the measurement.'],
     mind: [
@@ -115,7 +115,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
   gravimeter: {
     title: 'Gravimeter',
     role: 'Weighing',
-    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it. It also tells whether its pull holds steady.',
+    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it.',
     facts: facts('gravimeter', [
       `Starts ${GRAVIMETER.standoff} beyond the surface · doesn’t fly an orbit slower than ${GRAVIMETER.maxOrbitSeconds / 60} minutes`,
     ]),

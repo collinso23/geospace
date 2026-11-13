@@ -19,13 +19,12 @@ const weigh = (w: World, id = 'an-t') => {
 };
 
 describe('the Gravimeter', () => {
-  it('weighs a lone shape by one orbit, within 2%, and says its pull held steady', () => {
+  it('weighs a lone shape by one orbit, within 2%', () => {
     const w = new World(sector([tesseract], heavy));
     const m = weigh(w);
     expect(m.orbits).toBe(1);
     expect(m.grade).toBe('good');
     expect(Math.abs(m.value - w.anomaly('an-t')!.mass) / w.anomaly('an-t')!.mass).toBeLessThan(0.02);
-    expect(m.steady).toBe(true);
     expect(w.observations[0]).toMatchObject({ instrument: 'gravimeter', orbits: 1 });
   });
 
@@ -36,10 +35,11 @@ describe('the Gravimeter', () => {
     expect(m.reasons.some((r) => r.startsWith('other masses pulled there too'))).toBe(true);
   });
 
-  it('finds a chaotic flow\'s pull rises and falls', () => {
+  it('weighs a chaotic flow as steadily as a shape: its weight follows its long-run motion', () => {
     const lorenz: AnomalyDef = { id: 'an-t', generator: 'ringFlow', params: { N: 5, F: 8 }, pos: [0, 0, 0], radius: 34 };
-    const m = weigh(new World(sector([lorenz], { G: 1, massScale: 0.5, c: Infinity })));
-    expect(m.steady).toBe(false);
+    const w = new World(sector([lorenz], { G: 1, massScale: 0.5, c: Infinity }));
+    const m = weigh(w);
+    expect(Math.abs(m.value - w.anomaly('an-t')!.mass) / w.anomaly('an-t')!.mass).toBeLessThan(0.02);
   });
 
   it('weighs something too light for an orbit by its fall alone, and says so', () => {

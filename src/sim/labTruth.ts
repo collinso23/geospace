@@ -4,7 +4,7 @@ import { TICK_DT, TICK_HZ } from '../shared/version';
 import { revealFor } from './anomalies/create';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, probeReasons, scanReasons } from './evidence';
-import { measureDynamics } from './instruments/dynamicsProbe';
+import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
 import { PAIR_HALF_BASELINE, WATCH_SECONDS, castShadow, readShadow, seenShadow, sightingBasis, viewClarityOf } from './instruments/projection';
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
 import { round } from './math/vec';
@@ -77,14 +77,17 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
   // probe can find drift and noise too close to call (its estimate's noise sits between 3σ and 4σ about
   // once in 370 probes); then it does as the game advises and probes again, up to five times.
   let series: number[] = [];
+  let energies: number[] = [];
   let d!: ReturnType<typeof measureDynamics>;
   for (let k = 0; k < RESCANS; k++) {
     const partsBefore = copy.parts();
     series = [];
+    energies = [];
     for (let t = 0; t < Math.round(UNIT_STATS.flow_probe.duration * TICK_HZ); t++) {
       copy.advance(TICK_DT);
       const p = copy.observable();
       series.push(round((p[0] - copy.center[0]) / copy.scale, 4));
+      energies.push(copy.energy());
     }
     d = measureDynamics(copy, partsBefore, Q, rng(k ? `probe/${k}` : 'probe'));
     if (d.regime !== 'ambiguous') break;
@@ -92,7 +95,7 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
   const dynamics: DynamicsObservation = {
     id: id('dynamics'), tick, anomalyId, unitIds: [], quality: Q,
     instrument: 'dynamics_probe', lambda: d.lambda, lambdaSigma: d.lambdaSigma, regime: d.regime,
-    rigidity: d.rigidity, rigid: d.rigid, divergence: d.divergence, series, seriesDt: TICK_DT,
+    rigidity: d.rigidity, rigid: d.rigid, divergence: d.divergence, series, seriesDt: TICK_DT, swing: energySwing(energies),
   };
   const dynReasons = probeReasons(d.regime);
 
@@ -100,7 +103,7 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
     dimension: { value: r.dimension, confidence: Q, observationId: spatial.id, grade: grade(dimReasons), reasons: dimReasons },
     structure: { reading: sr.reading, confidence: round(Q * (0.3 + 0.7 * sr.clarity), 3), observationId: projection.id, grade: grade(shadowReasons), reasons: shadowReasons },
     dynamics: {
-      regime: d.regime, lambda: d.lambda, rigid: d.rigid, rigidity: d.rigidity,
+      regime: d.regime, lambda: d.lambda, rigid: d.rigid, rigidity: d.rigidity, swing: dynamics.swing,
       confidence: d.regime === 'ambiguous' ? 0.3 : Q, observationId: dynamics.id, grade: grade(dynReasons), reasons: dynReasons,
     },
   };

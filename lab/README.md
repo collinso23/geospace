@@ -56,7 +56,8 @@ fields of pull shown. Then:
   Save as keep the laws exactly as they are otherwise):
   - **G:** gravity's strength.
   - **Mass scale:** how much an anomaly's motion energy weighs. Its mass is mass scale × size³ ×
-    the energy of its own motion.
+    the energy of its own motion, averaged over its first ten minutes (`src/sim/weight.ts`), so it
+    holds steady.
   - **Light speed:** tick **no light-speed effects** for the game's physics. Untick it to preview
     relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
     things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
@@ -124,7 +125,7 @@ says how many ("1 of 3"); **Remove** takes them all.
   ranges) or any rule family (at its default numbers), then **Change**. It makes the sighting that
   object, keeping its place, velocity, name and size, so you can run different kinds in exactly
   the same setup; its weight follows the new kind's motion (weight = mass scale × size³ × the
-  energy of its motion), and its dimension changes with it. What was learned about it is cleared
+  long-run energy of its motion), and its dimension changes with it. What was learned about it is cleared
   (below).
 - **Rule:** one control for each of its family's numbers, a chooser for whole numbers (mirrors'
   angles show as π/m and degrees), a slider for the rest, and a tick per mirror for which mirrors
@@ -169,7 +170,7 @@ says how many ("1 of 3"); **Remove** takes them all.
 - **Size** (anomalies):
   - **Size** sets its hidden size, from weight ×0.1 to ×10 against its standard size (the sector
     recipe's for one of its objects, else its family's). The game's rule is weight = mass scale ×
-    size³ × the energy of its own motion, so the weight follows the size (and its apparent size
+    size³ × the long-run energy of its own motion, so the weight follows the size (and its apparent size
     follows too, as the game keeps the two together): a heavier object is a wider ball. Beside it,
     its size (and against its standard size) and what that makes it weigh. While you drag it shows
     what it will be; it applies when you let go, and can be undone. Faster motion weighs more too
@@ -275,7 +276,6 @@ pair of bodies in a close pass steps finer (`src/sim/physics.ts`, `CLOSE_PASS`):
   heavy sighting's middle is not refined (it would hold station by thrust anyway).
 - **The finest step is 1/256 of a tick.** A pair that would need finer (far denser bodies than any
   the game makes) is stepped at that and loses a little energy.
-- **A chaotic flow's weight** is held for the whole tick, as before.
 
 ## Rule families
 
@@ -283,7 +283,7 @@ Bodies made by a rule and a few numbers, so what appears is whatever the rule ma
 operator's direction, 2026-11-11: no predefined shapes). Each family is real mathematics. They
 are what the game is made of: the sector's recipe (`src/content/recipes.ts`) draws mirrors, rings,
 winding paths and triad flows; the lab can make any family with any numbers.
-Their weight follows the energy of their motion, like every anomaly.
+Their weight follows the long-run energy of their motion, like every anomaly.
 
 - **Mirrors** (`mirrorShape`): reflect one point in a chain of mirrors through the centre; every
   reflection of a reflection is a corner (Wythoff's construction). Numbers: how many mirrors (3 to

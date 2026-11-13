@@ -28,7 +28,7 @@ import { captureReasons, discoveryOf, probeReasons, scanReasons } from './eviden
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
-import { measureDynamics } from './instruments/dynamicsProbe';
+import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
 import { NO_GRAVITY, accelAt, anomalyMass, clockRate as relativeClock, insideEdge, stepFree, wallPush, type Body, type Laws } from './physics';
 import {
   CLEAR,
@@ -49,6 +49,7 @@ import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
+import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -101,8 +102,15 @@ export interface AnomalyRuntime {
   pos: Vec3;
   /** Units a second. In a vacuum it keeps this; only gravity changes it. */
   vel: Vec3;
-  /** Hidden: what it weighs now (constant, or rising and falling for a chaotic flow). */
+  /**
+   * Hidden: what it weighs: mass scale × size³ × the long-run average energy of its motion
+   * (weight.ts) × pace². Steady: it changes only when something pays for it.
+   */
   mass: number;
+  /** Hidden: the long-run average energy of its motion, at its own pace (weight.ts meanEnergy). */
+  meanEnergy: number;
+  /** Hidden: how fast its own motion runs against its rule's (1 unless something has changed it). */
+  pace: number;
   /** Spin preview only (finite light speed): a rigid shape's angular momentum in our space. */
   spin?: Vec3;
   /** Hidden: how many steps it took last tick (1 in open space, more in a close pass; physics.ts CLOSE_PASS). */
@@ -272,12 +280,15 @@ export class World {
 
   private runtime(def: AnomalyDef, life: number, vel: Vec3): AnomalyRuntime {
     const model = createModel(def);
+    const mean = meanEnergy(def);
     return {
       def,
       model,
       pos: [...def.pos] as Vec3,
       vel,
-      mass: anomalyMass(model.energy(), def.size ?? def.radius, this.laws),
+      meanEnergy: mean,
+      pace: 1,
+      mass: anomalyMass(mean, def.size ?? def.radius, this.laws),
       life,
       lifeMax: life,
       rate: 1,
@@ -679,12 +690,11 @@ export class World {
 
   /**
    * Sightings coast through the vacuum, each pulled by every other's gravity, in world time:
-   * watching slows a clock, not motion. What a chaotic flow weighs rises and falls with its
-   * energy. At the edge a soft wall turns them back, so none is lost.
+   * watching slows a clock, not motion. Each weighs what its long-run motion gives it, steady from
+   * tick to tick. At the edge a soft wall turns them back, so none is lost.
    */
   private moveSightings(): void {
     const live = this.anomalies.filter((a) => !a.faded);
-    for (const an of live) an.mass = anomalyMass(an.model.energy(), an.def.size ?? an.def.radius, this.laws);
     for (const an of live) an.spin = Number.isFinite(this.laws.c) ? this.spinOf(an) : undefined;
     const bodies = this.sightingBodies();
     // Ships pull on sightings too: slightly, unless one is built heavy.
@@ -1037,6 +1047,7 @@ export class World {
           if (o.type === 'probe') {
             o.partsBefore = an.model.parts();
             o.series = [];
+            o.energies = [];
           }
         }
       }
@@ -1092,6 +1103,7 @@ export class World {
     if (o.type === 'probe') {
       const p = an.model.observable();
       o.series.push(round((p[0] - an.model.center[0]) / an.model.scale, 4));
+      (o.energies ??= []).push(an.model.energy());
     }
     if (o.ticks >= need) {
       if (o.type === 'scan') this.finishScan(u, an, o);
@@ -1232,12 +1244,11 @@ export class World {
     const s = [...w.samples].sort((a, b) => a - b);
     const at = (q: number) => s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? mass;
     const spread = s.length ? (at(0.9) - at(0.1)) / Math.max(at(0.5), 1e-12) : 0;
-    const steady = s.length >= 50 ? spread < 0.12 : null;
     const sigma = Math.max(0.005 * mass, (mass * spread) / 2);
     const id = this.nextObservationId();
     const obs: GravimeterObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: 1,
-      instrument: 'gravimeter', mass: round(mass, 2), sigma: round(sigma, 2), steady, orbits,
+      instrument: 'gravimeter', mass: round(mass, 2), sigma: round(sigma, 2), orbits,
       perturbation: round(Math.max(w.worst, w.walled ?? 0), 4), seconds: round(seconds, 1), radius: round(radius, 1),
     };
     u.order = null;
@@ -1247,14 +1258,13 @@ export class World {
     if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
     if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the edge pushed on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther from the edge`);
     const slot = {
-      value: obs.mass, sigma: obs.sigma, steady, orbits, observationId: id,
+      value: obs.mass, sigma: obs.sigma, orbits, observationId: id,
       confidence: round(Math.max(0.3, 1 - Math.min(0.7, Math.max(w.worst, w.walled ?? 0) * 5) - (orbits ? 0 : 0.3)), 3),
       grade: reasons.length ? ('weak' as const) : ('good' as const), reasons,
     };
     if (better(slot, an.evidence.mass)) an.evidence = { ...an.evidence, mass: slot };
     const how = orbits ? `one orbit in ${round(w.orbitTicks * TICK_DT, 0)} s` : 'its fall alone';
-    const hold = steady === null ? '' : steady ? '; its pull held steady' : '; its pull rose and fell';
-    this.record(obs, an, `Gravimeter → ${an.designation}: mass ≈ ${fmtMass(obs.mass)} ± ${fmtMass(obs.sigma)} (${how}${hold}).`);
+    this.record(obs, an, `Gravimeter → ${an.designation}: mass ≈ ${fmtMass(obs.mass)} ± ${fmtMass(obs.sigma)} (${how}).`);
   }
 
   /** 0.5..1 from distance to the surface; `onStation` is the distance that already counts as ideal. */
@@ -1370,10 +1380,11 @@ export class World {
     const q = round(this.quality(u, an) * push.factor, 3);
     const id = this.nextObservationId();
     const r = measureDynamics(an.model, o.partsBefore ?? an.model.parts(), q, forkRng(this.seed, 'obs/' + id));
+    const swing = energySwing(o.energies ?? []);
     const obs: DynamicsObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: q,
       instrument: 'dynamics_probe', lambda: r.lambda, lambdaSigma: r.lambdaSigma, regime: r.regime,
-      rigidity: r.rigidity, rigid: r.rigid, divergence: r.divergence, series: o.series, seriesDt: TICK_DT,
+      rigidity: r.rigidity, rigid: r.rigid, divergence: r.divergence, series: o.series, seriesDt: TICK_DT, swing,
     };
     u.order = null;
     const ambiguous = r.regime === 'ambiguous';
@@ -1383,13 +1394,13 @@ export class World {
       this.pulledOff.push({ anomalyId: an.def.id, observationId: id, seconds: round((o.pushedTicks ?? 0) / TICK_HZ, 1) });
     }
     const slot = {
-      regime: r.regime, lambda: r.lambda, rigid: r.rigid, rigidity: r.rigidity,
+      regime: r.regime, lambda: r.lambda, rigid: r.rigid, rigidity: r.rigidity, swing,
       confidence: ambiguous ? 0.3 : q, observationId: id,
       grade: reasons.length ? ('weak' as const) : ('good' as const),
       reasons,
     };
     if (better(slot, an.evidence.dynamics)) an.evidence = { ...an.evidence, dynamics: slot };
-    this.record(obs, an, `Flow Probe → ${an.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}.`);
+    this.record(obs, an, `Flow Probe → ${an.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}; ${swing >= 1.05 ? `its motion swings ×${swing}` : 'its motion holds steady'}.`);
   }
 
   private record(obs: Observation, an: AnomalyRuntime, text: string): void {
@@ -1724,20 +1735,20 @@ export class World {
 
   /**
    * Lab: a sighting's hidden size and apparent radius. What it weighs follows: mass scale × size³ ×
-   * its motion energy. It is no longer what was measured, so what was learned about it goes.
+   * its long-run motion energy. It is no longer what was measured, so what was learned about it goes.
    */
   labResize(id: string, size: number, radius: number): void {
     const an = this.anomaly(id);
     if (!an) return;
     an.def = { ...an.def, size, radius };
-    an.mass = anomalyMass(an.model.energy(), size, this.laws);
+    this.reweigh(an);
     this.labForget(an);
   }
 
   /**
    * Lab: new rates for a sighting's own motion, carrying on from where it is in its motion. The change
    * is recorded at its step, so a world picked up again replays it exactly (createModel). What it
-   * weighs follows its new motion energy; it is another object now, so what was learned goes.
+   * weighs follows its new motion's long-run energy; it is another object now, so what was learned goes.
    */
   labSetMotion(id: string, rates: Record<string, number>): void {
     const an = this.anomaly(id);
@@ -1747,7 +1758,7 @@ export class World {
     const was = an.def.motion ?? { start: { ...an.def.params }, edits: [] };
     an.def = { ...an.def, params, motion: { start: was.start, edits: [...was.edits, { step, params }] } };
     an.model = withRates(an.model, an.def, params);
-    an.mass = anomalyMass(an.model.energy(), an.def.size ?? an.def.radius, this.laws);
+    this.reweigh(an);
     this.labForget(an);
   }
 
@@ -1764,7 +1775,7 @@ export class World {
     delete def.motion;
     an.def = def;
     an.model = createModel(def);
-    an.mass = anomalyMass(an.model.energy(), def.size ?? def.radius, this.laws);
+    this.reweigh(an);
     an.embedding = randomOrthonormalColumns(SENSOR_DIM, an.model.n, forkRng(this.seed, 'embed/' + id));
     an.frame = randomOrthonormalColumns(an.model.n, an.model.n, forkRng(this.seed, 'frame/' + id));
     an.orientation = undefined;
@@ -1788,6 +1799,18 @@ export class World {
     this.startSpawning(life);
     // Found at once, even while paused (a lab sector finds everything).
     if (this.sector.revealAll) this.detect();
+  }
+
+  /** What a sighting weighs, from its long-run motion, its size, the laws and its pace. */
+  private reweigh(an: AnomalyRuntime): void {
+    an.meanEnergy = meanEnergy(an.def);
+    an.mass = anomalyMass(an.meanEnergy, an.def.size ?? an.def.radius, this.laws) * an.pace * an.pace;
+  }
+
+  /** Lab: new laws, live; every sighting is weighed again under them. */
+  labSetLaws(laws: Laws): void {
+    this.laws = laws;
+    for (const an of this.anomalies) this.reweigh(an);
   }
 
   /** Lab: move the map's edge. Bodies already past the new edge are pushed back hard. */

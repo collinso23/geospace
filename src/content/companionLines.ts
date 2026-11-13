@@ -40,6 +40,8 @@ export const LINES = {
   probeNeutral: (rigidity: number) =>
     `Nothing diverges, and the distances between its parts held to within ${rigidity}. It moves without changing.`,
   probeAmbiguous: 'The probe could not separate drift from noise. Bring it closer and try again.',
+  probeSwing: (swing: number) =>
+    `Its motion surges and ebbs: the energy of its moving swung ×${swing.toFixed(1)} while the probe watched. What it weighs holds steady all the same, for weight follows how a thing moves over the long run, not moment to moment.`,
   progress: (designation: string, n: number, missing: string[]) =>
     `${designation}: ${numberWord(n)} of three kinds of evidence. Still missing: ${missing.join(', ')}.`,
   classified: (designation: string, title: string) => `Proof decides. ${designation} is a ${title}.`,
@@ -73,9 +75,8 @@ export const LINES = {
     'The Anchor holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. Once the sighting is at rest it circles far out, because a pull that keeps turning mostly cancels. It can only pull, so it keeps a sighting slow, not perfectly still.',
   beam:
     "The Tender is beaming power. Your ships' drives push harder with it (hover a strain bar to see by how much), and they draw only what they need beyond their own engines.",
-  weighed: (designation: string, orbit: boolean, steady: boolean | null) =>
+  weighed: (designation: string, orbit: boolean) =>
     `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
-    (steady === false ? ' Its pull rose and fell while weighed: its weight is not fixed.' : steady ? ' Its pull held steady.' : '') +
     ' Weighing isn\'t needed to classify; it tells you what it would do to your ships.',
   edge: (designation: string) =>
     `${designation} has reached the edge of the sector. Nothing slows it out here, but the edge turns everything back: the heavier it is, the deeper it sinks first.`,

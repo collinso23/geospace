@@ -116,8 +116,10 @@ export class Companion {
         if (o.instrument === 'dynamics_probe') {
           const text = o.regime === 'chaotic' ? LINES.probeChaotic(o.lambda) : o.regime === 'neutral' ? LINES.probeNeutral(o.rigidity) : LINES.probeAmbiguous;
           this.say(text, [o.id], o.regime === 'ambiguous' ? undefined : key);
+          // Once: a motion that surges and ebbs, yet a weight that holds.
+          if ((o.swing ?? 1) >= 1.2) this.say(LINES.probeSwing(o.swing!), [o.id], 'tip:swing');
         }
-        if (o.instrument === 'gravimeter') this.say(LINES.weighed(s.latest?.anomalies.find((a) => a.id === o.anomalyId)?.designation ?? 'It', o.orbits > 0, o.steady), [o.id], key);
+        if (o.instrument === 'gravimeter') this.say(LINES.weighed(s.latest?.anomalies.find((a) => a.id === o.anomalyId)?.designation ?? 'It', o.orbits > 0), [o.id], key);
         // The three kinds of evidence that classify; weighing isn't one of them.
         const have = new Set(s.observationsFor(o.anomalyId).filter((x) => x.instrument !== 'gravimeter').map((x) => x.instrument));
         if (have.size < 3 && !s.discoveryFor(o.anomalyId)) {

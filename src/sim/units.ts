@@ -131,7 +131,7 @@ export type Order =
   /** `station` rides with the sighting: it is the sighting's position plus `offset`, every tick. */
   /** `pushedTicks`: ticks spent pulled off its station since the work began (gravity it couldn't hold against). */
   | { type: 'scan'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; depth: 'quick' | 'deep'; seconds: number; pushedTicks?: number }
-  | { type: 'probe'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[]; pushedTicks?: number }
+  | { type: 'probe'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; partsBefore?: number[][]; series: number[]; energies?: number[]; pushedTicks?: number }
   /**
    * The Anchor with a sighting: to a station beside it (riding along), then holding its clock
    * (`time`) and its motion (`place`) while its charge lasts, or following it with both off.

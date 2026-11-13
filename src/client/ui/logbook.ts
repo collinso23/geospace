@@ -45,7 +45,7 @@ export function slotText(e: Evidence, k: Slot): string | null {
       : `continuous path · ${r.nonRepeating ? 'never repeats' : 'closes on itself'}`;
   }
   const d = e.dynamics;
-  return d ? `λ ≈ ${d.lambda.toFixed(3)} · ${d.regime} · ${d.rigid ? 'rigid' : 'flowing'}` : null;
+  return d ? `λ ≈ ${d.lambda.toFixed(3)} · ${d.regime} · ${d.rigid ? 'rigid' : 'flowing'}${(d.swing ?? 1) >= 1.05 ? ` · its motion swings ×${d.swing}` : ''}` : null;
 }
 
 /** A small drawing of a captured shadow, seen from the front: the player's own observation. */

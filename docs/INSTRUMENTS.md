@@ -127,8 +127,11 @@ Share of random views that are clear, and of crowded views that mislead
 - **Method:** from 40 beyond the surface it cuts its engines and falls a twentieth of the way
   in, or for 10 s (a rough mass from ½at²), then burns once into a circular orbit for that mass
   and times one whole orbit: M = 4π²a³ / (G T²), a the mean of its nearest and farthest.
-- **Steady:** it ranges the sighting every tick (acceleration from three positions in a row,
-  G·M = a·r²); a spread over 12% means the pull rose and fell.
+- **Ranging:** it ranges the sighting every tick (acceleration from three positions in a row,
+  G·M = a·r²); the spread of those sets the reading's ±.
+- **What it weighs:** mass scale × size³ × the energy of its motion averaged over its first ten
+  minutes (`src/sim/weight.ts`), so a weight holds steady however the motion surges and ebbs (a
+  chaotic flow's energy swings ×1.5 to ×39), and every sighting of one object weighs the same.
 - **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
   lost, or other masses pulled there at over 5% of the sighting's own pull.
 
@@ -136,6 +139,8 @@ Share of random views that are clear, and of crowded views that mislead
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
 - **Regime:** chaotic if λ̂ > 4σ, neutral if |λ̂| < 3σ, ambiguous otherwise.
 - **Rigidity:** the change in pairwise distances between parts.
+- **Swing:** how much the energy of its motion swung through the watch, the 95th over the 5th
+  percentile (1 for a rigid turn). Its weight doesn't swing with it; this is where that clue lives.
 
 ## Evidence grades
 

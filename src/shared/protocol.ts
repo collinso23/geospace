@@ -211,9 +211,11 @@ export interface Evidence {
     lambda: number;
     rigid: boolean;
     rigidity: number;
+    /** How much the energy of its motion swung while watched (×; 1: it held steady). */
+    swing?: number;
   };
   /** What it weighs (the Gravimeter). Evidence to read and compare; the rules don't use it. */
-  mass?: Slot & { value: number; sigma: number; steady: boolean | null; orbits: number };
+  mass?: Slot & { value: number; sigma: number; orbits: number };
 }
 
 /** The measured properties the rules read (`src/sim/classify.ts`), each one a facet you can filter by. */
@@ -349,6 +351,11 @@ export interface DynamicsObservation extends ObservationBase {
   /** One normalized coordinate sampled every tick of the measuring window. */
   series: number[];
   seriesDt: number;
+  /**
+   * How much the energy of its motion swung through the watch: its 95th over its 5th percentile
+   * (1: it held steady). Its weight follows the long-run average, so it holds steady regardless.
+   */
+  swing?: number;
 }
 
 export interface GravimeterObservation extends ObservationBase {
@@ -356,8 +363,6 @@ export interface GravimeterObservation extends ObservationBase {
   /** What it weighs, ± how far its readings spread. */
   mass: number;
   sigma: number;
-  /** Did its pull hold steady while weighed (null: not watched long enough to say)? */
-  steady: boolean | null;
   /** Whole orbits timed (0: weighed by its fall alone). */
   orbits: number;
   /** How hard other masses pulled there, against this one's pull (0..). */
