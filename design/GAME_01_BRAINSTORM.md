@@ -198,8 +198,16 @@ The nine's close calls: 0%.
   - over two hours a sealed lab world doesn't settle: heavy and light bodies stay spread evenly
     through the ball.
 
-**Next:** **build order step 6,** per-body steps: the fast-pass fix (its plan when asked). Calm triad
-flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
+**Next:** **building build order step 6,** per-body steps, planned in
+[GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md) (approved 2026-11-13):
+- **the fast-pass fix:** a pair of bodies in a close pass steps in halves, quarters, … of a tick
+  (down to 1/256), from its own free-fall time; everything else keeps 0.1 s;
+- **by pairs,** so momentum stays exact; levels chosen from both ends of the tick, so a run
+  reversed retraces itself;
+- **measured:** `falls-from-above` keeps its energy within 0.001% (today 2%), and a pair is refined
+  in about 4% of the live sector's ticks (rules v32).
+
+Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -287,7 +295,8 @@ flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
     shrinking maps, clouds whose parts give a dimension that isn't whole, a 4D and a 5D one in the
     sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Step 5 done (2026-11-13, rules v31):
     the map edge, a soft wall that turns everything back, in
-    [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Next: step 6, per-body steps.
+    [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Building: step 6, per-body
+    steps, in [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -331,6 +340,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md), from
+  `step6-per-body-steps.md`: build order step 6, per-body steps (rules v32).
 - Done: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
   order step 5, the map edge (rules v31).
 - Done: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
