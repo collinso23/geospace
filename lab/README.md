@@ -272,10 +272,10 @@ pair of bodies in a close pass steps finer (`src/sim/physics.ts`, `CLOSE_PASS`):
 
 ## Known limits
 
-- **Tides heat fly-bys only.** A body falling to and fro through another, or in orbit, isn't heated:
-  the weight law makes motion energy heavy, so weight gained deep in a pull would feed itself. That
-  waits for relativistic motion (build order step 8). A heated body's pace is saved with it, so Save
-  as and Undo pick it up exactly.
+- **Tides can be switched off in a scenario** (`"tides": false`), to check the stepping alone, as
+  `falls-from-above` and `dense-pass` do: with tides on, a falling body loses its swing to heat and
+  never climbs all the way back. The game always has them. A heated body's pace is saved with it, so
+  Save as and Undo pick it up exactly.
 
 - **Ships keep whole ticks.** They steer by their engines at 0.1 s, so a ship whipping through a
   heavy sighting's middle is not refined (it would hold station by thrust anyway).
@@ -372,9 +372,11 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `anchor-neighbour` | An Anchor holds a flow while a free flow 1,500 out pulls on it (and slowly falls toward it). | under 0.1 units/s from 60 s; still holding at 300 s; the two close by 100+ |
 | `anchors-apart` | Two Anchors each hold a flow, 2,000 apart: each allows for the other flow's weak pull. | both under 0.1 units/s from 60 s; both still holding at 300 s |
 | `anchors-pull` | Two Anchors each hold a flow, 1,000 apart, pulling hard on each other: holding costs more, but lasts. | both under 0.1 units/s from 60 s; both still holding at 300 s |
-| `falls-from-above` | A light 5-cell at rest 300 above a heavy 24-cell falls straight to its centre, slides through, swings as far below and back (about 90 s a round trip). While it passes through, the pair takes up to 16 steps a tick, so its swings keep their height (with one step they ran 2% high). | never strays sideways; back within 0.1 units of its start after a swing; the heavy one ends within 1 unit |
-| `tidal-pass` | A light 5-cell flies past a heavy ring of 5 at 25 units/s, 9 units from its centre: the tide heats it, its motion runs 21% faster and it weighs 1.47× as much, and it leaves at 19.5 units/s, having paid for the heat. | weighs at least 1.2× what it began with; flies on |
-| `dense-pass` | The same fall into a heavy body shrunk to radius 10 at the same weight: the light one whips through its steep middle. With one step a tick it was flung away; now the pair takes up to 64 steps a tick while close. | never strays sideways; back within 0.5 units of its start after a swing; the heavy one ends within 1 unit |
+| `falls-from-above` | A light 5-cell at rest 300 above a heavy 24-cell falls straight to its centre, slides through, swings as far below and back (about 90 s a round trip). While it passes through, the pair takes up to 16 steps a tick, so its swings keep their height (with one step they ran 2% high). Tides off, to check the stepping alone. | never strays sideways; back within 0.1 units of its start after a swing; the heavy one ends within 1 unit |
+| `tidal-pass` | A light 5-cell flies past a heavy ring of 5 at 25 units/s, 9 units from its centre: the tide heats it, its motion runs 51% faster and it weighs 0.2% more (heat weighs ΔE/c²), and it leaves at 22.9 units/s, having paid for the heat. | its motion at least 1.4× as fast, its weight under 1.01×; flies on |
+| `deep-fall` | Tidal capture: a light 5-cell at rest 300 from a heavy ring of 5 falls through it again and again, losing its swing to heat, until after about 10 minutes it swings 14 units out, wholly inside, where the tide no longer changes. Its motion runs 5.7× as fast; it weighs 5% more. | its motion at least 5× as fast, its weight under 1.1×; ends within 16 of the centre |
+| `light-limit` | A light 5-cell flung at 95 units/s through a heavy ring of 5, under light speed 100: Newton's motion would pass light speed at the centre; it reaches about 95.15 and no more. | stays under light speed, and reaches at least 0.951 of it; the heavy one stays put |
+| `dense-pass` | The same fall into a heavy body shrunk to radius 10 at the same weight: the light one whips through its steep middle. With one step a tick it was flung away; now the pair takes up to 64 steps a tick while close. Tides off, to check the stepping alone. | never strays sideways; back within 0.5 units of its start after a swing; the heavy one ends within 1 unit |
 | `tilted-orbit` | The two-body orbit stood on its edge, over the top and back under. | period within 2% of Kepler's third law; its plane stays upright within 1° |
 | `scatter` | Twelve random objects (seed `scatter-1`, ×0.5 to ×4) through the whole sector, at rest, under the sector's own laws: they slowly fall together, the heavy flows pulling hardest. Best at 16× or 32×. | runs clean |
 | `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |
@@ -389,7 +391,7 @@ deterministic and finite, and meet each of its `expect` entries.
 
 - **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
   more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `weighs`, `separation`,
-  `clockRate`, `nodePrecession`, `turns`, `near`, `stays`, `slows`, `staysSlow`, `holds`, `heated`,
+  `clockRate`, `nodePrecession`, `turns`, `near`, `stays`, `slows`, `staysSlow`, `holds`, `heated`, `under`,
   `staysOnLine`, `returns`, `orbitPlane`).
 - **To give orders during a run,** add `commands` with the tick each is given at. See
   `probe-holds.json`.

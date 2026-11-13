@@ -119,7 +119,7 @@ describe('light speed in the game', () => {
 
   it('a tidal fly-by at two thirds of light speed balances its book and keeps its momentum exactly', () => {
     const l: Laws = { G: 1, massScale: 0.15, c: 60 };
-    const tb = (id: string, pos: Vec3, vel: Vec3, mass: number, radius: number, e: number): TidalBody => ({ id, pos, vel, mass, radius, size: radius, energy: e, pace: 1 });
+    const tb = (id: string, pos: Vec3, vel: Vec3, mass: number, radius: number, e: number): TidalBody => ({ id, pos, vel, mass, radius, size: radius, energy: e, pace: 1, rest: mass });
     const a = tb('l', [0, 15, 0], [40, 0, 0], 50, 20, 0.03), b = tb('h', [0, 0, 0], [0, 0, 0], 13000, 34, 6.3);
     const others: Body[] = [body('far', [500, 0, 0], [0, 0, 0], 5000, 30)];
     const book = (x: TidalBody, y: TidalBody) =>

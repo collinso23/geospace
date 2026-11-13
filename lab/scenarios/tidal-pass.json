@@ -1,7 +1,7 @@
 {
   "name": "tidal-pass",
-  "note": "A light 5-cell flies past a heavy ring of 5 at 25 units/s, skimming 9 units from its centre: a fly-by, so it doesn't stay. The tide stretches it, and the heat goes into its own motion: its motion runs 21% faster and it weighs 1.47 times what it did. The heat came out of the pair's motion past each other, so it leaves at 19.5 units/s instead of 25. The heavy flow barely changes: its own fast motion answers a pass smoothly. Gravity stays on, as in the game.",
-  "laws": { "G": 1, "massScale": 0.15, "c": null },
+  "note": "A light 5-cell flies past a heavy ring of 5 at 25 units/s, skimming 9 units from its centre: a fly-by, so it doesn't stay. The tide stretches it, and the heat goes into its own motion, which runs 51% faster. Heat weighs its energy over light speed squared, so it weighs only 0.2% more. The heat came out of the pair's motion past each other, so it leaves at 22.9 units/s instead of 25. The heavy flow barely changes: its own fast motion answers a pass smoothly. The game's laws, light speed 100.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
   "anomalies": [
     { "id": "an-h", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [0, 0, 0] },
     { "id": "an-l", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [-300, 0, 15], "vel": [25, 0, 0] }
@@ -9,7 +9,7 @@
   "units": [],
   "ticks": 400,
   "expect": [
-    { "type": "heated", "anomaly": "an-l", "atLeast": 1.2 },
+    { "type": "heated", "anomaly": "an-l", "atLeast": 1.4, "weighsUnder": 1.01 },
     { "type": "separation", "a": "an-l", "b": "an-h", "change": "grows", "by": 200 }
   ]
 }

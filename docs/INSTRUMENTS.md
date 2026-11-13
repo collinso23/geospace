@@ -144,26 +144,32 @@ Share of random views that are clear, and of crowded views that mislead
 
 ## Tides
 
-A close fly-by heats both bodies (`src/sim/physics.ts` `tidalPass`): passing near another, a body's
-near side is pulled harder than its far side, and the stretch puts heat into its own motion.
+A close pass heats both bodies (`src/sim/physics.ts` `tidalPass`), a fly-by or a body falling to and
+fro through another: passing near another, a body's near side is pulled harder than its far side,
+and the stretch puts heat into its own motion.
 - **How much:** Spitzer's tidal shock, (4/3)·G²·M²·m·⟨r²⟩ / ((b² + R²)²·V²), with ⟨r²⟩ = 3/5·size²,
   less for a slow pass past a body whose own motion is fast: × (1 + x²)^(−3/2) (Weinberg 1994; Gnedin
   and Ostriker 1999).
-- **Where it goes:** its internal energy (weight × size² × the energy of its motion × pace²) grows by
-  the heat, so its own motion runs faster, its pace up by the fourth root, and it weighs more, by the
-  square root. What it is and how it reads stay the same: its dimension, shadow and chaos rate (in
-  its own time) don't change; its weight and how fast it visibly moves do.
-- **Who pays:** the pair's motion past each other. Momentum is kept, and the motion, every pull and
-  both internal energies add up to what they were; heat the motion can't pay for is cut to fit.
-- **Fly-bys only:** a pair that stays together (an orbit, a body falling to and fro through another)
-  is left alone. The game's weight law makes motion energy heavy, so weight gained deep in a pull
-  would feed itself; heating those falls waits for relativistic motion (build order step 8), when
-  light speed sets how much heat weighs.
-- **Counted as a change** once a body's weight has moved 1% since its last change (below that it is
-  within a weighing's own error). It names the other body only if that one has been found.
-- **How often:** in today's sector, rarely (about 14 heated fly-bys in 3 hours, none changing a
-  weight by 1%); a light body skimming a heavy flow fast can come out half again as heavy
-  (`tidal-pass`).
+- **Where it goes:** its internal energy (its weight by the weight law × size² × the energy of its
+  motion × pace²) grows by the heat, so its own motion runs faster, its pace up by the square root.
+  The heat weighs ΔE/c² (`heatedMass`): at light speed 100 a light body whose motion runs twice as
+  fast weighs a few percent more. What it is and how it reads stay the same: its dimension, shadow
+  and chaos rate (in its own time) don't change; how fast it visibly moves does, and its weight a
+  little.
+- **Who pays:** the pair's motion past each other. Momentum (m·γv) is kept, and the motion's energy,
+  every pull and both internal energies add up to what they were; heat the motion can't pay for is
+  cut to fit. Since heat weighs only ΔE/c², and light speed is kept well above the deepest pull,
+  weight gained deep in a pull never pays for more heat than it cost: nothing runs away.
+- **Falls are caught:** a body falling to and fro through a heavier one loses a little of its swing
+  to heat on every pass (tidal capture: Fabian, Pringle and Rees 1975). Once its whole swing stays
+  inside the other, it is heated no more: inside a uniform ball the tide is the same everywhere
+  (`deep-fall`: caught in about 10 minutes, swinging 14 units out, its motion 5.7× as fast).
+- **Counted as a change** once its own motion runs 5% faster, or its weight has moved 1% (beyond a
+  weighing's own error), since its last change. Only a weight change marks a reading; no other
+  depends on how fast its motion runs. It names the other body only if that one has been found.
+- **How often:** in today's sector (6 worlds × 30 minutes), 171 heated passes and 20 changes an
+  hour in the honest record; of 75 light sightings, 12 ran 10% faster or more, 8 twice as fast or
+  more (the most 6×, weighing 7% more), and 1 was caught inside a heavy flow.
 
 ## Readings from before a change
 

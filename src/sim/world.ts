@@ -30,7 +30,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, TIDES, accelAt, anomalyMass, circularSpeed, clockRate as relativeClock, insideEdge, kickVelocity, lorentzFactor, stepFree, tidalPass, wallPush, type Body, type Laws, type TidalBody } from './physics';
+import { NO_GRAVITY, TIDES, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, insideEdge, kickVelocity, lorentzFactor, stepFree, tidalPass, wallPush, type Body, type Laws, type TidalBody } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -76,6 +76,8 @@ export interface SectorDef {
    * Absent: EDGE_FACTOR × `radius`.
    */
   edge?: number;
+  /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
+  tides?: false;
   units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3 }[];
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
@@ -104,16 +106,21 @@ export interface AnomalyRuntime {
   /** Units a second. In a vacuum it keeps this; only gravity changes it. */
   vel: Vec3;
   /**
-   * Hidden: what it weighs: mass scale × size³ × the long-run average energy of its motion
-   * (weight.ts) × pace². Steady: it changes only when something pays for it.
+   * Hidden: what it weighs: its weight by the weight law (restMass), plus the heat tides have put
+   * into its own motion, which weighs ΔE/c² (physics.ts heatedMass). Steady: it changes only when
+   * something pays for it.
    */
   mass: number;
+  /** Hidden: its weight by the weight law alone: mass scale × size³ × the long-run average energy of its motion (weight.ts, physics.ts anomalyMass). */
+  restMass: number;
   /** Hidden: the long-run average energy of its motion, at its own pace (weight.ts meanEnergy). */
   meanEnergy: number;
   /** Hidden: how fast its own motion runs against its rule's (1 unless tides have heated it). */
   pace: number;
-  /** Hidden: what it weighed at its last noted change (a change counts once its weight moves TIDES.notice from this). */
+  /** Hidden: what it weighed at its last noted change (a change counts once its weight moves TIDES.notice.weight from this). */
   notedMass: number;
+  /** Hidden: its pace at its last noted change (a change counts once its pace moves TIDES.notice.pace from this). */
+  notedPace: number;
   /** Spin preview only (finite light speed): a rigid shape's angular momentum in our space. */
   spin?: Vec3;
   /** Hidden: how many steps it took last tick (1 in open space, more in a close pass; physics.ts CLOSE_PASS). */
@@ -287,7 +294,9 @@ export class World {
     const model = createModel(def);
     const mean = meanEnergy(def);
     const pace = def.paces?.at(-1)?.pace ?? 1;
-    const mass = anomalyMass(mean, def.size ?? def.radius, this.laws) * pace * pace;
+    const size = def.size ?? def.radius;
+    const restMass = anomalyMass(mean, size, this.laws);
+    const mass = heatedMass(restMass, size, mean, pace, this.laws.c);
     return {
       def,
       model,
@@ -296,6 +305,8 @@ export class World {
       meanEnergy: mean,
       pace,
       notedMass: mass,
+      notedPace: pace,
+      restMass,
       mass,
       life,
       lifeMax: life,
@@ -720,17 +731,19 @@ export class World {
 
   /** A sighting as tides see it: its weight, size, long-run motion and pace. */
   private tidalBody(an: AnomalyRuntime): TidalBody {
-    return { id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace };
+    return { id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass };
   }
 
   /**
-   * Close fly-bys heat both bodies (physics.ts tidalPass), paid for by their motion past each other.
-   * A pass is taken in the tick its closest approach falls in, judged from where things are now, so a
-   * world picked up again finds the same passes. A body whose weight has moved TIDES.notice since its
-   * last noted change has changed: in the honest record, and said if a ship sees it.
+   * Close passes heat both bodies (physics.ts tidalPass), fly-bys and falls alike, paid for by their
+   * motion past each other. A pass is taken in the tick its closest approach falls in, judged from
+   * where things are now, so a world picked up again finds the same passes. A body whose own motion
+   * runs TIDES.notice.pace faster, or whose weight has moved TIDES.notice.weight, since its last noted
+   * change has changed: in the honest record, and said if a ship sees it. Only a weight change marks
+   * a reading: no other depends on how fast its motion runs.
    */
   private tides(live: readonly AnomalyRuntime[]): void {
-    if (!(this.laws.G > 0)) return;
+    if (!(this.laws.G > 0) || this.sector.tides === false) return;
     for (let i = 0; i < live.length; i++)
       for (let j = i + 1; j < live.length; j++) {
         const a = live[i], b = live[j];
@@ -750,11 +763,14 @@ export class World {
           // From its next step on: a world picked up again replays it (createModel).
           const step = Math.round((an.def.phase ?? 0) * 10) + this.tick - an.born + 1;
           an.def = { ...an.def, paces: [...(an.def.paces ?? []), { step, pace: an.pace }] };
-          an.mass = anomalyMass(an.meanEnergy, an.def.size ?? an.def.radius, this.laws) * an.pace * an.pace;
+          an.mass = heatedMass(an.restMass, an.def.size ?? an.def.radius, an.meanEnergy, an.pace, this.laws.c);
           an.vel = out.vel;
-          if (Math.abs(an.mass / an.notedMass - 1) < TIDES.notice) continue;
-          an.notedMass = an.mass;
-          this.noteChange(an, ['mass'], `its motion sped up in a close pass${other.detected ? ` with ${other.designation}` : ''}, and it weighs more`);
+          const weighs = Math.abs(an.mass / an.notedMass - 1) >= TIDES.notice.weight;
+          const by = an.pace / an.notedPace;
+          if (!weighs && Math.abs(by - 1) < TIDES.notice.pace) continue;
+          an.notedPace = an.pace;
+          if (weighs) an.notedMass = an.mass;
+          this.noteChange(an, weighs ? ['mass'] : [], `its motion sped up ×${by.toFixed(2)} in a close pass${other.detected ? ` with ${other.designation}` : ''}${weighs ? ', and it weighs more' : ''}`);
         }
       }
   }
@@ -1945,11 +1961,14 @@ export class World {
     if (this.sector.revealAll) this.detect();
   }
 
-  /** What a sighting weighs, from its long-run motion, its size, the laws and its pace. */
+  /** What a sighting weighs, from its long-run motion, its size, the laws and its pace (the heat in it). */
   private reweigh(an: AnomalyRuntime): void {
     an.meanEnergy = meanEnergy(an.def);
-    an.mass = anomalyMass(an.meanEnergy, an.def.size ?? an.def.radius, this.laws) * an.pace * an.pace;
+    const size = an.def.size ?? an.def.radius;
+    an.restMass = anomalyMass(an.meanEnergy, size, this.laws);
+    an.mass = heatedMass(an.restMass, size, an.meanEnergy, an.pace, this.laws.c);
     an.notedMass = an.mass;
+    an.notedPace = an.pace;
   }
 
   /** Lab: new laws, live; every sighting is weighed again under them. */

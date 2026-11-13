@@ -281,9 +281,13 @@ export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: L
 }
 
 /**
- * What an anomaly weighs. Energy has weight (E = mc²): its mass is the energy of its own motion,
- * per unit size, times its size³ (how much of it there is), times one law. The whole object
- * counts, hidden directions included.
+ * What an anomaly weighs, from its own motion: the energy of its motion per unit size, times its
+ * size³, times one law. Its parts move at its size × their speed at size 1, so this is its size ×
+ * the speed of its parts², the form astronomers use to weigh a star cluster from how fast its stars
+ * move and how big it is (the virial mass), scaled down by `massScale`: about 1/22 of what would
+ * hold it together by its own gravity, since its rule holds it, not its weight. The whole object
+ * counts, hidden directions included. This is the game's rule for how much there is of it; heat
+ * added later weighs ΔE/c² on top (heatedMass).
  */
 export function anomalyMass(energy: number, size: number, laws: Laws): number {
   return laws.massScale * size * size * size * energy;
@@ -338,22 +342,35 @@ export function insideEdge(pos: Vec3, edge: number, margin = 0): Vec3 {
 /**
  * Tides in a close fly-by. Passing near another, a body's near side is pulled harder than its far
  * side; the stretch puts heat into its own motion, taken from the two bodies' motion past each other
- * (tidal shocks: Spitzer 1958). `reach`: fly-bys farther than this heat nothing worth working out.
- * `notice`: a change in weight smaller than this share stays within a weighing's own error, so it
- * isn't counted as a change.
+ * (tidal shocks: Spitzer 1958). `reach`: passes farther than this heat nothing worth working out.
+ * `notice`: a change counts once its own motion runs `pace` faster, or its weight has moved
+ * `weight` (beyond a weighing's own error), since the last change counted.
  */
-export const TIDES = { reach: 600, notice: 0.01 } as const;
+export const TIDES = { reach: 600, notice: { pace: 0.05, weight: 0.01 } } as const;
 
 /** What a body's tides depend on: its weight and radius (Body), its hidden size, the long-run energy of its motion per unit size, and its pace. */
 export interface TidalBody extends Body {
   size: number;
   energy: number;
   pace: number;
+  /** Its weight by the weight law alone, before any heat (anomalyMass; absent: its weight). */
+  rest?: number;
 }
 
-/** The energy of a body's own motion in game units: its weight × size² × the energy of its motion per unit size, at its pace. */
-export function internalEnergy(b: Pick<TidalBody, 'mass' | 'size' | 'energy' | 'pace'>): number {
-  return b.mass * b.size * b.size * b.energy * b.pace * b.pace;
+/** The energy of a body's own motion in game units: its weight by the weight law × size² × the energy of its motion per unit size, at its pace. */
+export function internalEnergy(b: Pick<TidalBody, 'mass' | 'size' | 'energy' | 'pace' | 'rest'>): number {
+  return (b.rest ?? b.mass) * b.size * b.size * b.energy * b.pace * b.pace;
+}
+
+/**
+ * What a sighting weighs once tides have heated it: its weight by the weight law (`rest`), plus the
+ * heat in its own motion, which weighs ΔE/c² (energy has weight, E = mc²). Its motion's energy is
+ * rest × size² × energy × pace², so the heat is that less its value at pace 1. With no light speed
+ * heat weighs nothing; at the game's (100) a light body whose motion runs twice as fast weighs a
+ * few percent more.
+ */
+export function heatedMass(rest: number, size: number, energy: number, pace: number, c: number): number {
+  return rest * (1 + (size * size * energy * (pace * pace - 1)) / (c * c));
 }
 
 /**
@@ -378,22 +395,28 @@ export interface TidalOutcome {
 }
 
 /**
- * A close fly-by between two moving bodies, at its closest (`minDist`). Each takes its tidal heat
- * into its own motion: its internal energy E grows by ΔE, so its pace rises by (1 + ΔE/E)^(1/4) and
- * its weight, which follows the energy of its motion, by (1 + ΔE/E)^(1/2). The book stays closed:
- * the pair's momentum is kept, and their relative speed is set so that the motion, every pull (with
- * the new weights, `others` included) and both internal energies add up to what they were. Heat
- * the motion can't pay for is cut to fit. Only an unbound pass (a fly-by) is heated: a pair that
- * stays together (an orbit, a body bobbing through another) is left alone. Null when nothing changes.
+ * A close pass between two moving bodies, at its closest (`minDist`): a fly-by, or one body falling
+ * to and fro through another. Each takes its tidal heat into its own motion: its internal energy E
+ * grows by ΔE, so its pace rises by √(1 + ΔE/E), and it weighs ΔE/c² more (heatedMass). The book
+ * stays closed: the pair's momentum is kept, and their motion past each other is set so that the
+ * motion, every pull (with the new weights, `others` included) and both internal energies add up to
+ * what they were. Heat the motion can't pay for is cut to fit. Since heat weighs ΔE/c² and light
+ * speed is kept well above the deepest pull, weight gained deep in a pull can't pay for more heat
+ * than it costs, so falls don't run away. A body falling to and fro does lose its swing to heat, pass
+ * by pass, until the swing stays inside the other, where the tide no longer changes: tidal capture
+ * (Fabian, Pringle and Rees 1975). Null when nothing changes.
  */
 export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], laws: Laws, minDist: number): TidalOutcome | null {
   const rel = sub3(a.vel, b.vel);
   const speed = len3(rel);
   if (!(laws.G > 0) || !(speed > 0) || !(a.mass > 0) || !(b.mass > 0)) return null;
-  const mu = (a.mass * b.mass) / (a.mass + b.mass);
   const Uab = -a.mass * potentialAt(a.pos, [b], laws, { radius: a.radius });
-  if (0.5 * mu * speed * speed + Uab <= 0) return null;
   const R = Math.max(a.radius, b.radius);
+  // Inside a uniform ball the pull grows straight with distance, so its tide is the same everywhere
+  // there: a body whose whole swing stays inside the larger one feels no change, and isn't heated.
+  // Inside, their motion is a swing at ω² = G·(M + m)/R³, reaching V/ω from the centre.
+  const small = Math.min(a.radius, b.radius);
+  if (Math.max(minDist, speed / Math.sqrt((laws.G * (a.mass + b.mass)) / (R * R * R))) + small <= R) return null;
   const heatA = tidalHeat(a, b, minDist, speed, R, laws.G), heatB = tidalHeat(b, a, minDist, speed, R, laws.G);
   const Ea = internalEnergy(a), Eb = internalEnergy(b);
   if (!(Ea > 0 && Eb > 0) || heatA + heatB <= 1e-12 * (Ea + Eb)) return null;
@@ -414,13 +437,14 @@ export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], l
     const m = motion(ma, mb, q);
     return kineticEnergy(ma, m.va, c) + kineticEnergy(mb, m.vb, c);
   };
+  const c2 = c * c;
   const at = (k: number) => {
-    const fa = (k * heatA) / Ea, fb = (k * heatB) / Eb;
-    const ra = Math.sqrt(1 + fa), rb = Math.sqrt(1 + fb);
-    const ma = a.mass * ra, mb = b.mass * rb;
+    // Heat weighs ΔE/c² (nothing with no light speed); its own motion carries it, its pace up by √(1 + ΔE/E).
+    const ma = a.mass + (k * heatA) / c2, mb = b.mass + (k * heatB) / c2;
+    const ra = ma / a.mass, rb = mb / b.mass;
     const left = before - (Uab * ra * rb + Ua * ra + Ub * rb + Ea + k * heatA + Eb + k * heatB);
     // What is left for their motion past each other, beyond moving together (the least motion that keeps the momentum).
-    return { k, ma, mb, pa: a.pace * (1 + fa) ** 0.25, pb: b.pace * (1 + fb) ** 0.25, left, spare: left - kinetic(ma, mb, 0) };
+    return { k, ma, mb, pa: a.pace * Math.sqrt(1 + (k * heatA) / Ea), pb: b.pace * Math.sqrt(1 + (k * heatB) / Eb), left, spare: left - kinetic(ma, mb, 0) };
   };
   let s = at(1);
   if (s.spare < 0) {

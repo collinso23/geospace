@@ -123,7 +123,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     mind: [
       'Other masses nearby spoil a weighing: weigh a sighting away from the others.',
       'Something very light takes too long to orbit: it is weighed by its fall alone, and the reading says so.',
-      'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, unless tides have heated it in a close pass.',
+      'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds.',
     ],
   },
 };

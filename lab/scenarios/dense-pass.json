@@ -1,6 +1,7 @@
 {
   "name": "dense-pass",
-  "note": "The same fall as falls-from-above, but the heavy body is shrunk to radius 10 at the same weight: dense, so the light 5-cell whips through its middle fast, and inside it the pull is steep. With one step a tick it came out far too fast and was flung away (its energy up 30% in 3 minutes). Now the pair takes smaller steps while close (up to 64 a tick), and it swings back to where it began.",
+  "note": "The same fall as falls-from-above, but the heavy body is shrunk to radius 10 at the same weight: dense, so the light 5-cell whips through its middle fast, and inside it the pull is steep. With one step a tick it came out far too fast and was flung away (its energy up 30% in 3 minutes). Now the pair takes smaller steps while close (up to 64 a tick), and it swings back to where it began. Tides are off here, to check the stepping alone: with them, each pass heats the light body, paid for by its fall, so it no longer climbs all the way back (see deep-fall).",
+  "tides": false,
   "laws": { "G": 1, "massScale": 10, "c": null },
   "anomalies": [
     { "id": "an-h", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.31, "omega2": 0.17 }, "radius": 10, "size": 60, "pos": [0, 0, 0] },

@@ -23,8 +23,8 @@ export interface SweepResult {
     edgeShare: number;
     /** How far past the edge any sighting went, units. */
     deepest: number;
-    /** Fly-bys that raised a sighting's weight by 10% or more, per hour. */
-    bigTidesPerHour: number;
+    /** Changes in the honest record per hour (tides: a sighting's motion 5% faster, or its weight 1% more, since its last), seen or not. */
+    changesPerHour: number;
     medianSpeed: number;
     p95Speed: number;
     maxSpeed: number;
@@ -108,11 +108,11 @@ function table(r: SweepResult): string {
       r.arrivals.map((a) => {
         const xs = r.runs.filter((x) => x.massScale === m && x.arrival === a);
         const avg = (k: Metric | 'maxSpeed') => mean(xs.map((x) => x[k]));
-        return `<tr><td>${m}</td><td>${a}</td><td>${fmt(avg('edgeShare') * 100, 0)}%</td><td>${fmt(Math.max(...xs.map((x) => x.deepest)), 0)}</td><td>${fmt(avg('medianSpeed'), 2)}</td><td>${fmt(avg('p95Speed'), 2)}</td><td>${fmt(Math.max(...xs.map((x) => x.maxSpeed)), 1)} (${fmt(Math.max(...xs.map((x) => x.maxSpeed)) / r.lightSpeed, 2)} c)</td><td>${fmt(Math.min(...xs.map((x) => x.slowestClock)), 3)}</td><td>${fmt(avg('closePassesPerHour'), 1)}</td><td>${fmt(mean(xs.map((x) => x.bigTidesPerHour)), 1)}</td></tr>`;
+        return `<tr><td>${m}</td><td>${a}</td><td>${fmt(avg('edgeShare') * 100, 0)}%</td><td>${fmt(Math.max(...xs.map((x) => x.deepest)), 0)}</td><td>${fmt(avg('medianSpeed'), 2)}</td><td>${fmt(avg('p95Speed'), 2)}</td><td>${fmt(Math.max(...xs.map((x) => x.maxSpeed)), 1)} (${fmt(Math.max(...xs.map((x) => x.maxSpeed)) / r.lightSpeed, 2)} c)</td><td>${fmt(Math.min(...xs.map((x) => x.slowestClock)), 3)}</td><td>${fmt(avg('closePassesPerHour'), 1)}</td><td>${fmt(mean(xs.map((x) => x.changesPerHour)), 1)}</td></tr>`;
       }),
     )
     .join('');
-  return `<table class="data"><thead><tr><th>mass scale</th><th>arrival</th><th>reached the edge</th><th>deepest past it</th><th>median speed</th><th>95th pct speed</th><th>fastest (share of light)</th><th>slowest clock</th><th>close passes / h</th><th>big tidal changes / h</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="data"><thead><tr><th>mass scale</th><th>arrival</th><th>reached the edge</th><th>deepest past it</th><th>median speed</th><th>95th pct speed</th><th>fastest (share of light)</th><th>slowest clock</th><th>close passes / h</th><th>tidal changes / h</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function report(r: SweepResult): string {

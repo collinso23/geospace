@@ -188,8 +188,9 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       return;
     }
     case 'heated': {
-      const now = world.anomaly(e.anomaly)!.mass, then = start.anomaly(e.anomaly)!.mass;
-      expect(now / then, `${e.anomaly} heated`).toBeGreaterThanOrEqual(e.atLeast);
+      const a = world.anomaly(e.anomaly)!, b = start.anomaly(e.anomaly)!;
+      expect(a.pace / b.pace, `${e.anomaly}'s motion sped up`).toBeGreaterThanOrEqual(e.atLeast);
+      if (e.weighsUnder !== undefined) expect(a.mass / b.mass, `${e.anomaly}'s weight`).toBeLessThan(e.weighsUnder);
       return;
     }
     case 'returns': {

@@ -104,8 +104,10 @@ Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every 
 coast and nothing slows for free. An anomaly's mass comes from the energy of its own motion,
 averaged over the long run, × its size³ (energy has weight), so it holds steady; the chaotic flows
 are the heavyweights, and the Flow Probe reads how much their motion surges and ebbs. A close
-fly-by heats both bodies through tides, paid for by their motion: a heated one weighs more and moves
-faster in itself, and a ship that sees it marks earlier weighings "before the change". Ships fly, brake and hold
+pass heats both bodies through tides, paid for by their motion: a heated one's own motion runs
+faster, and the heat weighs a little (its energy over light speed squared). Something falling to and
+fro through a heavier body is caught by its tides in time. A ship that sees a change hears of it,
+and one big enough to move a weight marks earlier weighings "before the change". Ships fly, brake and hold
 by thrust: a pull stronger than their engines carries them off station, and readings say so.
 Sightings coast in slowly and are curved by each other's gravity. The map has an edge, 3,500 from
 the centre (sightings appear within 1,400): a soft wall that turns everything back, the heavier

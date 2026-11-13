@@ -24,6 +24,8 @@ export interface Scenario {
   radius?: number;
   /** The map's edge, from the centre (default 2.5 × `radius`): a soft wall there turns everything back. */
   edge?: number;
+  /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
+  tides?: false;
   /** A world picked up again (Undo, Save as): the tick its clock starts at. Absent: 0, and the lab runs one tick to place everything. */
   tick?: number;
   /** Sightings come and go, as in the game (the sector's own spawner, counting only its own sightings). */
@@ -88,8 +90,8 @@ export type Expectation =
   | { type: 'staysOnLine'; body: string; within: number }
   /** Through the run `body` stays under `share` of light speed, and at its fastest reaches at least `reaches` of it, if given. */
   | { type: 'under'; body: string; share: number; reaches?: number }
-  /** A sighting ends weighing at least this many times what it began with (tides heated it). */
-  | { type: 'heated'; anomaly: string; atLeast: number }
+  /** A sighting's own motion ends running at least `atLeast` times as fast as it began (tides heated it), and, if given, it weighs less than `weighsUnder` times what it did. */
+  | { type: 'heated'; anomaly: string; atLeast: number; weighsUnder?: number }
   /** Some tick after `after` seconds brings `body` back within `within` of where it began. */
   | { type: 'returns'; body: string; after: number; within: number }
   /** Through the run, `body`'s orbit about `around` keeps its plane: its angular momentum stays within `within` degrees of `normal` (either way round). */

@@ -287,7 +287,7 @@ const NOTES: NoteDef[] = [
       const seen = c.observations.filter((o) => o.anomalyId === ch.anomalyId).map((o) => o.id);
       return {
         cites: seen.slice(-3),
-        text: `${c.designation(ch.anomalyId)} changed in a close pass. Passing near something heavy, its near side was pulled harder than its far side: a tide. The stretch put heat into its own motion, which sped up; and motion has weight, so it weighs more now. The energy came out of the two bodies' motion past each other, so nothing came from nowhere. What you measured before the change is marked: measure it again to know it as it is.`,
+        text: `${c.designation(ch.anomalyId)} changed in a close pass. Passing near something heavy, its near side was pulled harder than its far side: a tide. The stretch put heat into its own motion, which sped up. Energy has weight, so it weighs a little more, but only a little: the heat over light speed squared. The energy came out of the two bodies' motion past each other, so nothing came from nowhere. Something falling to and fro through a heavier body loses a little of its swing to heat on every pass, until it is caught, swinging inside it. If its weight moved enough to matter, your weighing from before is marked: weigh it again to know it as it is.`,
       };
     },
   },
