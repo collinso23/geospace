@@ -62,6 +62,54 @@ export function sightingBasis(frame: number[][], view: ViewAngles): number[][] {
   return v.map((row) => frame[0].map((_, j) => row.reduce((acc, x, k) => acc + x * frame[k][j], 0)));
 }
 
+/**
+ * Whether a view of a sighting is clear now (the meter at CLEAR or more): the same answer as
+ * `viewClarityOf`, found faster for a cloud, which is clear exactly when none of its parts meet, so
+ * the search stops at the first place they do (the check at spawn asks it of many views).
+ */
+export function viewIsClear(model: AnomalyModel, frame: number[][], view: ViewAngles): boolean {
+  const s = model.structure();
+  if (s.kind !== 'cloud') return viewClarityOf(model, frame, view).clarity >= CLEAR;
+  const shadow = castShadow(model, sightingBasis(frame, view));
+  return !partsMeet(shadow.points, s.part);
+}
+
+/** Do two points of different parts stand closer than the merge distance? On a grid of cells that wide, stopping at the first pair. */
+function partsMeet(points: readonly number[], part: readonly number[]): boolean {
+  const n = points.length / 3;
+  const cell = MERGE_EPS;
+  const side = Math.ceil(2.2 / cell) + 2;
+  const half = Math.floor(side / 2);
+  const at = (v: number) => Math.min(side - 2, Math.max(1, Math.floor(v / cell) + half));
+  const cellOf = new Int32Array(n);
+  const count = new Int32Array(side * side * side + 1);
+  for (let i = 0; i < n; i++) {
+    const c = (at(points[i * 3]) * side + at(points[i * 3 + 1])) * side + at(points[i * 3 + 2]);
+    cellOf[i] = c;
+    count[c + 1]++;
+  }
+  for (let c = 0; c < side * side * side; c++) count[c + 1] += count[c];
+  const order = new Int32Array(n);
+  const fill = count.slice(0, side * side * side);
+  for (let i = 0; i < n; i++) order[fill[cellOf[i]]++] = i;
+  const merge2 = MERGE_EPS * MERGE_EPS;
+  const meet = (i: number, j: number) =>
+    part[i] !== part[j] && (points[i * 3] - points[j * 3]) ** 2 + (points[i * 3 + 1] - points[j * 3 + 1]) ** 2 + (points[i * 3 + 2] - points[j * 3 + 2]) ** 2 < merge2;
+  const forward: number[] = [];
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dz = -1; dz <= 1; dz++) {
+        const d = (dx * side + dy) * side + dz;
+        if (d > 0) forward.push(d);
+      }
+  for (let i = 0; i < n; i++) {
+    const c = cellOf[i];
+    for (let q = count[c]; q < count[c + 1]; q++) if (order[q] > i && meet(i, order[q])) return true;
+    for (const d of forward) for (let q = count[c + d]; q < count[c + d + 1]; q++) if (meet(i, order[q])) return true;
+  }
+  return false;
+}
+
 /** How clear a view of a sighting is now, as the meter shows it, and whether its shadow shows points or a path. */
 export function viewClarityOf(model: AnomalyModel, frame: number[][], view: ViewAngles): { clarity: number; kind: Shadow['kind'] } {
   const s = model.structure();
@@ -108,7 +156,20 @@ export function castShadow(model: AnomalyModel, basis: number[][]): Shadow {
   if (s.kind === 'discrete') {
     return { kind: 'discrete', points: s.vertices.flatMap(project), edges: s.edges.flat() };
   }
-  if (s.kind === 'cloud') return { kind: 'cloud', points: s.points.flatMap(project), part: s.part };
+  if (s.kind === 'cloud') {
+    // Thousands of points: one flat array, rounded exactly as `project` rounds.
+    const out = new Array<number>(s.points.length * 3);
+    for (let i = 0; i < s.points.length; i++) {
+      const p = s.points[i];
+      for (let r = 0; r < 3; r++) {
+        const row = basis[r];
+        let acc = 0;
+        for (let j = 0; j < row.length; j++) acc += row[j] * (p[j] - model.center[j]);
+        out[i * 3 + r] = round(acc / model.scale, 4);
+      }
+    }
+    return { kind: 'cloud', points: out, part: s.part };
+  }
   return { kind: 'continuous', points: s.trail.flatMap(project) };
 }
 
@@ -216,42 +277,59 @@ export function castSeen(model: AnomalyModel, basis: number[][]): SeenShadow {
  * Where a cloud's parts come near one another in its shadow: the closest two points of different
  * parts (as far as twice the merge distance; anything farther counts as that), every point within the
  * merge distance of another part (where parts meet), and how many parts are seen, parts that meet
- * counting as one. On a grid of cells twice the merge distance wide, so it is linear in the points.
+ * counting as one. On a fixed grid of cells twice the merge distance wide (a shadow has unit radius),
+ * each pair of neighbouring cells compared once, so it is linear in the points.
  */
 export function cloudGap(points: readonly number[], part: readonly number[]): { gap: number; stacked: number[]; partsSeen: number } {
   const n = points.length / 3;
   const cell = 2 * MERGE_EPS;
-  const key = (x: number, y: number, z: number) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
-  const grid = new Map<number, number[]>();
-  const labels = Math.max(0, ...part) + 1;
+  // Cells across the unit ball and a margin, so every neighbour of a point's cell is on the grid.
+  const side = Math.ceil(2.2 / cell) + 2;
+  const half = Math.floor(side / 2);
+  const at = (v: number) => Math.min(side - 2, Math.max(1, Math.floor(v / cell) + half));
+  const cellOf = new Int32Array(n);
+  const count = new Int32Array(side * side * side + 1);
+  for (let i = 0; i < n; i++) {
+    const c = (at(points[i * 3]) * side + at(points[i * 3 + 1])) * side + at(points[i * 3 + 2]);
+    cellOf[i] = c;
+    count[c + 1]++;
+  }
+  for (let c = 0; c < side * side * side; c++) count[c + 1] += count[c];
+  const order = new Int32Array(n);
+  const fill = count.slice(0, side * side * side);
+  for (let i = 0; i < n; i++) order[fill[cellOf[i]]++] = i;
+  const labels = part.reduce((m, p) => Math.max(m, p), 0) + 1;
   const parent = Array.from({ length: labels }, (_, i) => i);
   const find = (a: number): number => (parent[a] === a ? a : (parent[a] = find(parent[a])));
   const near = new Uint8Array(n);
   let gap2 = cell * cell;
   const merge2 = MERGE_EPS * MERGE_EPS;
-  for (let i = 0; i < n; i++) {
-    const x = points[i * 3], y = points[i * 3 + 1], z = points[i * 3 + 2];
-    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dz = -1; dz <= 1; dz++) {
-          const list = grid.get(key(cx + dx, cy + dy, cz + dz));
-          if (!list) continue;
-          for (const j of list) {
-            if (part[j] === part[i]) continue;
-            const d2 = (x - points[j * 3]) ** 2 + (y - points[j * 3 + 1]) ** 2 + (z - points[j * 3 + 2]) ** 2;
-            if (d2 < gap2) gap2 = d2;
-            if (d2 < merge2) {
-              near[i] = 1;
-              near[j] = 1;
-              parent[find(part[i])] = find(part[j]);
-            }
-          }
-        }
-    const k = key(cx, cy, cz);
-    const list = grid.get(k);
-    if (list) list.push(i);
-    else grid.set(k, [i]);
+  const compare = (i: number, j: number) => {
+    if (part[j] === part[i]) return;
+    const d2 = (points[i * 3] - points[j * 3]) ** 2 + (points[i * 3 + 1] - points[j * 3 + 1]) ** 2 + (points[i * 3 + 2] - points[j * 3 + 2]) ** 2;
+    if (d2 < gap2) gap2 = d2;
+    if (d2 < merge2) {
+      near[i] = 1;
+      near[j] = 1;
+      parent[find(part[i])] = find(part[j]);
+    }
+  };
+  // Half the neighbours (each pair of cells once): the cell itself, then the 13 that come after it.
+  const forward: number[] = [];
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dz = -1; dz <= 1; dz++) {
+        const d = (dx * side + dy) * side + dz;
+        if (d > 0) forward.push(d);
+      }
+  for (let c = 0; c < side * side * side; c++) {
+    const a0 = count[c], a1 = count[c + 1];
+    if (a0 === a1) continue;
+    for (let p = a0; p < a1; p++) for (let q = p + 1; q < a1; q++) compare(order[p], order[q]);
+    for (const d of forward) {
+      const b0 = count[c + d], b1 = count[c + d + 1];
+      for (let p = a0; p < a1; p++) for (let q = b0; q < b1; q++) compare(order[p], order[q]);
+    }
   }
   const stacked: number[] = [];
   for (let i = 0; i < n; i++) if (near[i]) stacked.push(i);

@@ -15,7 +15,7 @@ import { PeriodicOrbit, TorusFlow } from '../src/sim/anomalies/flows';
 import { lorenz96Deriv } from '../src/sim/anomalies/lorenz96';
 import { driveKey, pairKey, pairsOf, triadDeriv, triadKey, triadRule, triadsOf } from '../src/sim/anomalies/triad';
 import { lyapunovBenettin } from '../src/sim/instruments/dynamicsProbe';
-import { CLEAR, MERGE_EPS, castSeen, castShadow, cloudGap, readShadow, seenShadow, shadowClarity, sightingBasis } from '../src/sim/instruments/projection';
+import { CLEAR, MERGE_EPS, castSeen, castShadow, cloudGap, readShadow, seenShadow, shadowClarity, sightingBasis, viewClarityOf, viewIsClear } from '../src/sim/instruments/projection';
 import { captureReasons } from '../src/sim/evidence';
 import { identity } from '../src/sim/math/linalg';
 import { CLOUD_POINTS, chaosGame } from '../src/sim/anomalies/shrinkingMaps';
@@ -452,6 +452,18 @@ describe('rule families: shrinking maps (clouds of copies of themselves)', () =>
       expect(got.gap).toBeCloseTo(gap, 12);
       expect(got.stacked).toEqual([...near].sort((a, b) => a - b));
       expect(got.partsSeen).toBe(new Set(part.map(find)).size);
+    }
+  });
+
+  it('whether a view is clear, asked of many views at spawn, is the meter’s answer, found faster', () => {
+    const settings: Record<string, number>[] = [{ ratio: 0.35 }, { ratio: 0.4, twist1: 30 }, { base: 2, dims: 5, ratio: 0.25, twist1: 60, twist2: 60 }, { base: 3, ratio: 0.3 }];
+    for (const p of settings) {
+      const m = createModel(def('shrinkingMaps', cloud(p)));
+      const rng = new Rng('clear-views');
+      for (let k = 0; k < 40; k++) {
+        const view = { azimuth: rng.range(-Math.PI, Math.PI), elevation: rng.range(-1.4, 1.4), roll: rng.range(-Math.PI, Math.PI) };
+        expect(viewIsClear(m, identity(m.n), view)).toBe(viewClarityOf(m, identity(m.n), view).clarity >= CLEAR);
+      }
     }
   });
 

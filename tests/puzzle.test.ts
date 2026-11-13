@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECTOR_01_RECIPE, TRIADS } from '../src/content/recipes';
+import { CLOUDS, SECTOR_01_RECIPE, TRIADS } from '../src/content/recipes';
 import { settingOf } from '../src/sim/recipe';
 import type { ProjectionObservation } from '../src/shared/protocol';
 import { TICK_DT } from '../src/shared/version';
@@ -20,7 +20,7 @@ function survey(index: number, moments = 8, views = 20) {
   return surveyOf(createModel({ id: 'x', generator: c.generator, params: c.params, pos: [0, 0, 0], radius: c.radius }), String(index), moments, views);
 }
 
-/** Random views of a model at several moments: how often clear, how often a crowded view misleads, and any good reading that is wrong. */
+/** Random views of a model at several moments: how often clear, how often a crowded view misleads, and any good reading that is wrong (a path's return, or a cloud's parts and their size). */
 function surveyOf(model: AnomalyModel, seed: string, moments = 8, views = 20, quality = 1) {
   const rng = forkRng('puzzle-test', seed);
   let clear = 0, total = 0, crowded = 0, misled = 0, goodWrong = 0;
@@ -34,8 +34,11 @@ function surveyOf(model: AnomalyModel, seed: string, moments = 8, views = 20, qu
       total++;
       const isClear = r.clarity >= CLEAR && r.merged.length === 0;
       if (isClear) clear++;
-      if (r.reading.kind !== 'continuous') continue;
-      const wrong = r.reading.nonRepeating !== truth;
+      if (r.reading.kind === 'discrete') continue;
+      const wrong =
+        r.reading.kind === 'cloud'
+          ? s.kind === 'cloud' && (r.reading.parts !== s.parts || (r.reading.apart && (r.reading.partSize !== s.ratio || r.reading.dimension !== Math.round((Math.log(s.parts) / Math.log(1 / s.ratio)) * 100) / 100)))
+          : r.reading.nonRepeating !== truth;
       if (!isClear) {
         crowded++;
         if (wrong) misled++;
@@ -83,6 +86,19 @@ describe('the shadow puzzle', () => {
         const m = createModel({ id: 'x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
         expect(surveyOf(m, `${e.label}-${seed}`).goodWrong, `${e.label} in ${seed}`).toBe(0);
       }
+  });
+
+  it('a good reading never miscounts a cloud’s parts nor misreads their size, for the clouds two worlds drew; a crowded one can', () => {
+    let misled = 0;
+    for (const e of [CLOUDS.cloud4, CLOUDS.cloud5])
+      for (const seed of ['puzzle-0', 'puzzle-1']) {
+        const t = objectTraits(seed, SECTOR_01_RECIPE.indexOf(e), e);
+        const m = createModel({ id: 'x', generator: t.generator, params: t.params, pos: [0, 0, 0], radius: t.size });
+        const s = surveyOf(m, `${e.label}-${seed}`);
+        expect(s.goodWrong, `${e.label} in ${seed}`).toBe(0);
+        misled += s.misled;
+      }
+    expect(misled).toBeGreaterThan(0);
   });
 
   it('a crowded view can make a calm flow seem to close', () => {

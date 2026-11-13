@@ -405,7 +405,9 @@ four twists, and each base untwisted with its edge midpoints. For each the map a
 log parts / log(1/r), the share of 96 random views whose shadow shows its parts apart, the faintest
 direction a deep scan must hear, and what it weighs against the tesseract (same radius and spins)
 and the ring of 5. Then it draws 200 clouds in 4D and 200 in 5D over the sector's reach
-(`CLOUD_DRAW`), checks each as the check at spawn does, and picks a base setting for each size.
+(`CLOUD_REACH`: parts 0.35–0.4 the size in 4D, 0.25–0.3 in 5D), checks each as the check at spawn
+does (parts apart in 18–55% of 96 views), and picks a base setting for each size. Draw another in the
+lab draws over the same reach in 4D and 5D, and over parts 0.25–0.45 the size in other dimensions.
 
 ## The probe: one world, body by body
 

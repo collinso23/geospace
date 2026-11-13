@@ -2,7 +2,7 @@
 // their grid, and every rule still reads it right.
 
 import { describe, expect, it } from 'vitest';
-import { CLASSIC, SECTOR_01_RECIPE, TRIADS } from '../src/content/recipes';
+import { CLASSIC, CLOUDS, SECTOR_01_RECIPE, TRIADS } from '../src/content/recipes';
 import { createModel } from '../src/sim/anomalies/create';
 import type { AnomalyModel } from '../src/sim/anomalies/spec';
 import { flowProblem, judgeFlow } from '../src/sim/flowJudge';
@@ -10,7 +10,8 @@ import { lyapunovBenettin } from '../src/sim/instruments/dynamicsProbe';
 import { labTruth } from '../src/sim/labTruth';
 import { scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
-import { WATCH_SECONDS, castShadow, periodicityResidual, readShadow, viewBasis } from '../src/sim/instruments/projection';
+import { CLEAR, WATCH_SECONDS, castShadow, periodicityResidual, readShadow, viewBasis, viewClarityOf } from '../src/sim/instruments/projection';
+import { identity } from '../src/sim/math/linalg';
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from '../src/sim/instruments/spatialAnalyzer';
 import { SightingSource, objectTraits } from '../src/sim/lifecycle';
 import { randomOrthonormalColumns } from '../src/sim/math/linalg';
@@ -151,6 +152,40 @@ describe('natural variation', () => {
         expect(labTruth(w, 'an-v')!.discovery, `${e.label} in ${seed}`).toMatchObject({ tier: 'confirmed', ruleId: 'chaotic-flow', kind: `flow/chaotic/${t.params.dims}D` });
       }
     }
+  });
+
+  it('every cloud a world draws shows its parts apart from about 18–55% of views, and perfect readings confirm it with its exact parts and size', () => {
+    for (const e of [CLOUDS.cloud4, CLOUDS.cloud5]) {
+      const i = index(e);
+      const kinds = new Set<string>();
+      for (const seed of SEEDS) {
+        const t = objectTraits(seed, i, e);
+        const m = model(i, seed);
+        const rng = new Rng(`clouds-${seed}`);
+        // The check at spawn kept it on 24 views of its own, so its true share can stray past the band a little; 96 others.
+        let clear = 0;
+        for (let k = 0; k < 96; k++) if (viewClarityOf(m, identity(m.n), { azimuth: rng.range(-Math.PI, Math.PI), elevation: rng.range(-1.4, 1.4), roll: rng.range(-Math.PI, Math.PI) }).clarity >= CLEAR) clear++;
+        expect(clear / 96, `${e.label} in ${seed}`).toBeGreaterThanOrEqual(0.1);
+        expect(clear / 96, `${e.label} in ${seed}`).toBeLessThanOrEqual(0.75);
+        const w = new World(scenarioSector({ name: 'v', laws: { G: 1, massScale: 0.15, c: null }, units: [], anomalies: [{ id: 'an-v', generator: t.generator, params: t.params, radius: t.size, pos: [0, 0, 0] }] }));
+        w.step();
+        const s = m.structure();
+        if (s.kind !== 'cloud') throw new Error('expected a cloud');
+        const size = t.params.ratio.toFixed(2);
+        const d = labTruth(w, 'an-v')!.discovery;
+        expect(d, `${e.label} in ${seed}`).toMatchObject({ tier: 'confirmed', ruleId: 'self-similar-cloud', kind: `cloud/${t.params.dims}D/${s.parts}p/${size}` });
+        expect(d!.facets.find((f) => f.key === 'fillDimension')!.value).toBe(Math.round((Math.log(s.parts) / Math.log(1 / t.params.ratio)) * 100) / 100);
+        kinds.add(d!.kind!);
+      }
+      // Each world draws its own: more than one kind among ten worlds.
+      expect(kinds.size, e.label).toBeGreaterThan(1);
+    }
+  }, 40_000); // ten worlds each, every draw checked on 96 views and read perfectly: several seconds
+
+  it('a world draws both its clouds in well under 2 s', () => {
+    const started = performance.now();
+    for (const e of [CLOUDS.cloud4, CLOUDS.cloud5]) objectTraits('variation-speed', index(e), e);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 
   it('a world draws both its triad flows in well under 2 s', () => {

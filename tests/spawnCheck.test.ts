@@ -2,7 +2,7 @@
 // always pass. And after the opening, objects are picked by weight.
 
 import { describe, expect, it } from 'vitest';
-import { NEWER, SECTOR_01_RECIPE, TRIADS, TRIAD_BASES } from '../src/content/recipes';
+import { CLOUDS, CLOUD_BASES, NEWER, SECTOR_01_RECIPE, TRIADS, TRIAD_BASES } from '../src/content/recipes';
 import { SightingSource, objectTraits } from '../src/sim/lifecycle';
 import { baseNumbers, recipeEntryFor, settingOf, type RecipeEntry } from '../src/sim/recipe';
 import { forkRng } from '../src/sim/rng';
@@ -24,6 +24,13 @@ describe('the check at spawn', () => {
 
   it('passes every object the sector draws', () => {
     for (const e of SECTOR_01_RECIPE) expect(spawnProblem({ id: 'x', ...settingOf(e) }, forkRng('check', e.label), e), e.label).toBeNull();
+  });
+
+  it('asks a cloud for its parts apart from as many views as the rest are clear from: its bases pass, a cube’s crowded parts never do', () => {
+    const cloud = (params: Record<string, number>) => ({ id: 'x', generator: 'shrinkingMaps' as const, params, radius: 24 });
+    expect(spawnProblem(cloud(CLOUD_BASES.cloud4), forkRng('check', 'c'), CLOUDS.cloud4)).toBeNull();
+    expect(spawnProblem(cloud(CLOUD_BASES.cloud5), forkRng('check', 'c'), CLOUDS.cloud5)).toBeNull();
+    expect(spawnProblem(cloud({ ...CLOUD_BASES.cloud4, base: 3 }), forkRng('check', 'c'), CLOUDS.cloud4)).toMatch(/too few/);
   });
 
   it('asks a triad flow for chaos at every moment, clear views like the rest’s, and no more weight than the ring of 5', () => {
@@ -59,7 +66,7 @@ describe('picking by weight', () => {
       const of = SECTOR_01_RECIPE.flatMap((e, i) => (e.weight === w ? [i] : []));
       return of.reduce((s, i) => s + (count.get(i) ?? 0), 0) / of.length;
     };
-    expect([NEWER.rectifiedTesseract.weight, TRIADS.chaos4.weight, TRIADS.chaos5.weight]).toEqual([0.5, 0.5, 0.5]);
+    expect([NEWER.rectifiedTesseract.weight, TRIADS.chaos4.weight, TRIADS.chaos5.weight, CLOUDS.cloud4.weight, CLOUDS.cloud5.weight]).toEqual([0.5, 0.5, 0.5, 0.5, 0.5]);
     expect(often(0.5) / often(1)).toBeGreaterThan(0.4);
     expect(often(0.5) / often(1)).toBeLessThan(0.6);
   });

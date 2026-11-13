@@ -20,6 +20,7 @@ the rule and its numbers. Sector 01's recipe:
 | Winding paths, two phases | a torus in ℝ⁵, and in ℝ⁶ with a faint sixth direction (~2% of the strongest) | a **deep** scan hears the sixth direction |
 | Winding paths, one phase | a loop (a knot lifted into ℝ⁵), period 36–44 s | watching **longer than 44 s** before capturing |
 | Triad flows (energy traded three at a time) | chaos with 4 parts and with 5, each world drawing its own numbers; half as likely | dimension; divergence (chaos in 5D is also the ring of 5: only a confirmed discovery's revealed rule tells them apart) |
+| Shrinking maps (the chaos game), turning in two planes | a self-similar cloud in 4D and one in 5D, each world drawing its own (a simplex or a cross, parts 0.35–0.4 the size in 4D and 0.25–0.3 in 5D, twisted 0–90°); half as likely | dimension; its parts and their size, from a shadow where they stand apart, and so the dimension it fills |
 
 **The check at spawn** (`src/sim/spawnCheck.ts`): an object's numbers are drawn again (up to 8
 times, then its entry's middle numbers) unless it holds together, moves (so it has weight), spans no
@@ -27,7 +28,9 @@ more than 8 directions, and shows a clear view from one of 24 angles. A triad fl
 (`src/sim/flowJudge.ts`), drawn up to 100 times, then its entry's base: chaos at every probe over the
 next 10 minutes (λ above 0.25; the probe's line is 0.12), every direction at least 2.5% of the
 strongest (a deep scan hears 1%), settled, a path that comes near itself at no more than one of 11
-moments, clear from 18–55% of 24 angles like the rest, and no heavier than the ring of 5. After every
+moments, clear from 18–55% of 24 angles like the rest, and no heavier than the ring of 5. A cloud is
+drawn again (up to 24 times, then its entry's base) until its parts stand apart from 18–55% of 96
+angles: a cloud never changes shape, so its share is measured closely. After every
 object has appeared once, objects are picked by their entry's weight.
 
 ## Instruments

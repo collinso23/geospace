@@ -6,7 +6,7 @@ import type { Panel, PanelManager } from '../ui/framework/panels';
 import { button as tipButton, tip } from '../ui/framework/tooltips';
 import { fmt } from './fmt';
 import { circularOrbit, orbitCentre, orbitLine } from './orbit';
-import { CLOUD_DRAW, SECTOR_01_RECIPE, TRIAD_DRAW } from '../../content/recipes';
+import { CLOUD_DRAW, CLOUD_REACH, SECTOR_01_RECIPE, TRIAD_DRAW } from '../../content/recipes';
 import { BASE_SHAPE_NAMES } from '../../sim/anomalies/shrinkingMaps';
 import { kindLabel, turnTime } from '../../sim/labRates';
 import { baseNumbers, cloudNumbers, drawNumbers, recipeEntryFor, triadNumbers } from '../../sim/recipe';
@@ -368,12 +368,14 @@ export class SelectedPanel {
         }
         if (cloud) {
           const d = params.dims ?? 4;
+          // The sector's own reach in 4D and 5D; elsewhere the lab's wider one.
+          const reach = d === 4 || d === 5 ? CLOUD_REACH[d] : CLOUD_DRAW;
           const again = button(
             'Draw another',
-            `A new cloud in ${d} dimensions, drawn as the sector draws them: a simplex or a cross, each part ${CLOUD_DRAW.ratio[0]} to ${CLOUD_DRAW.ratio[1]} the size, twisted ${CLOUD_DRAW.twist[0]} to ${CLOUD_DRAW.twist[1]}° in steps of 15 (its spins kept). Show hidden truth (View) shows whether its parts can stand apart. One Undo step.`,
+            `A new cloud in ${d} dimensions, drawn as ${d === 4 || d === 5 ? 'the sector draws them' : 'the lab draws them'}: a simplex or a cross, each part ${reach.ratio[0]} to ${reach.ratio[1]} the size, twisted ${reach.twist[0]} to ${reach.twist[1]}° in steps of 15 (its spins kept). Show hidden truth (View) shows whether its parts can stand apart. One Undo step.`,
           );
           again.onclick = () =>
-            apply(drawNumbers({ label: 'drawn in the lab', family: 'shrinkingMaps', weight: 0, radius: family.radius, numbers: cloudNumbers(d, CLOUD_DRAW, { omega1: params.omega1 ?? 0.27, omega2: params.omega2 ?? 0.19 }) }, forkRng('lab-draw', String(++labDraws))));
+            apply(drawNumbers({ label: 'drawn in the lab', family: 'shrinkingMaps', weight: 0, radius: family.radius, numbers: cloudNumbers(d, reach, { omega1: params.omega1 ?? 0.27, omega2: params.omega2 ?? 0.19 }) }, forkRng('lab-draw', String(++labDraws))));
           row(again);
         }
         row(tip(el('span', 'lab-note', ruleLabel(family.id, params)), 'What this rule makes with these numbers. Show hidden truth (View) shows what perfect instruments read from it.'));

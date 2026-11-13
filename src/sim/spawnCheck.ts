@@ -1,7 +1,7 @@
 import { createModel } from './anomalies/create';
 import type { AnomalyDef } from './anomalies/spec';
 import { flowProblem, judgeFlow } from './flowJudge';
-import { CLEAR, viewClarityOf } from './instruments/projection';
+import { viewIsClear } from './instruments/projection';
 import { SENSOR_DIM } from './instruments/spatialAnalyzer';
 import { identity } from './math/linalg';
 import type { RecipeEntry } from './recipe';
@@ -16,11 +16,11 @@ import type { Rng } from './rng';
 
 /** Below this motion energy it barely moves, and weighs almost nothing. */
 export const ENERGY_FLOOR = 1e-4;
-/** How many angles the check tries for a clear view. */
+/** How many angles the check tries for a clear view (unless its entry asks for more). */
 export const CHECK_VIEWS = 24;
 
 /** What an entry asks of its objects beyond holding together, moving and being seen. */
-export type SpawnChecks = Pick<RecipeEntry, 'hard' | 'want' | 'clearShare' | 'energy'>;
+export type SpawnChecks = Pick<RecipeEntry, 'hard' | 'want' | 'clearShare' | 'clearViews' | 'energy'>;
 
 /** Why a drawn object can't be sighted, in plain words; null when it can. */
 export function spawnProblem(def: Pick<AnomalyDef, 'id' | 'generator' | 'params' | 'radius'>, rng: Rng, check: SpawnChecks = {}): string | null {
@@ -47,16 +47,17 @@ export function spawnProblem(def: Pick<AnomalyDef, 'id' | 'generator' | 'params'
   }
   if (check.hard) return null;
   const frame = identity(model.n);
+  const views = check.clearViews ?? CHECK_VIEWS;
   let clear = 0;
-  for (let k = 0; k < CHECK_VIEWS; k++) {
+  for (let k = 0; k < views; k++) {
     const view = { azimuth: rng.range(-Math.PI, Math.PI), elevation: rng.range(-1.4, 1.4), roll: rng.range(-Math.PI, Math.PI) };
-    if (viewClarityOf(model, frame, view).clarity >= CLEAR) {
+    if (viewIsClear(model, frame, view)) {
       if (!check.clearShare) return null;
       clear++;
     }
   }
-  if (!check.clearShare) return `no clear view from ${CHECK_VIEWS} angles`;
-  if (clear < check.clearShare[0] * CHECK_VIEWS) return `clear from too few angles (${clear} of ${CHECK_VIEWS})`;
-  if (clear > check.clearShare[1] * CHECK_VIEWS) return `clear from too many angles (${clear} of ${CHECK_VIEWS})`;
+  if (!check.clearShare) return `no clear view from ${views} angles`;
+  if (clear < check.clearShare[0] * views) return `clear from too few angles (${clear} of ${views})`;
+  if (clear > check.clearShare[1] * views) return `clear from too many angles (${clear} of ${views})`;
   return null;
 }

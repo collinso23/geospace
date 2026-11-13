@@ -166,6 +166,7 @@ describe('auto-linking', () => {
       const m = createModel({ id: 'x', ...c, pos: [0, 0, 0] });
       const s = m.structure();
       const flow = e.family === 'ringFlow' || e.want === 'chaotic' ? 'chaotic' : c.params.paths === 1 ? 'periodic' : 'quasi-periodic';
+      if (s.kind === 'cloud') return `cloud of ${s.parts} parts at ${s.ratio} in ${m.n} dimensions`;
       return s.kind === 'discrete' ? `polytope with ${s.vertices.length} points` : `${flow} in ${m.n} dimensions`;
     });
     expect(verdicts.filter((v, i) => verdicts.indexOf(v) !== i)).toEqual(['chaotic in 5 dimensions']);

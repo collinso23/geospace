@@ -27,8 +27,10 @@ export interface RecipeEntry {
   base?: Readonly<Record<string, number>>;
   /** How many times its numbers may be drawn again before it falls back (otherwise 8). */
   redraws?: number;
-  /** The share of 24 random views that must be clear (otherwise one is enough). */
+  /** The share of random views that must be clear (otherwise one is enough). */
   clearShare?: readonly [number, number];
+  /** How many random views the check at spawn tries (otherwise 24): more, where its share must be measured closely. */
+  clearViews?: number;
   /** The reach of its motion's mean energy over the next ten minutes, which what it weighs follows (with `want` only). */
   energy?: readonly [number, number];
 }

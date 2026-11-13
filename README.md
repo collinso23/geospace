@@ -28,7 +28,7 @@ npm run build
 
 ## What's in it
 
-- **A seeded 3D sector.** Twelve hidden objects in a 1,400-unit ball, plus distant landmarks for
+- **A seeded 3D sector.** Fourteen hidden objects in a 1,400-unit ball, plus distant landmarks for
   orientation. Sightings come and go: three to five at a time, each lasting about eight minutes
   unwatched and drifting slowly; ships at work on one slow its clock, and when it runs out it
   fades (the logbook keeps it). A ring round each shows the time it has left, coloured by how

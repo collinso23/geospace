@@ -10,12 +10,13 @@
 //   npm run rulemap -- maps        shrinking-map clouds: every base, 3 to 6 dimensions, shrink 0.2 to 0.5,
 //                                  four twists, with and without edge midpoints; then 200 drawn in 4D and
 //                                  in 5D over the sector's reach, checked as the check at spawn checks them
+//                                  (parts apart in 18–55% of 96 views)
 //   npm run rulemap -- all
 // Writes lab/rulemaps/<family>.json, .csv and .html (a table; open it on the dev server at
 // /lab/rulemaps/<family>.html).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CLOUD_DRAW, CLOUD_SPIN, TRIADS, TRIAD_DRAW } from '../src/content/recipes';
+import { CLOUD_REACH, CLOUD_SPIN, TRIADS, TRIAD_DRAW } from '../src/content/recipes';
 import type { Scenario } from '../src/shared/lab';
 import { TICK_DT } from '../src/shared/version';
 import { createModel } from '../src/sim/anomalies/create';
@@ -316,8 +317,8 @@ function mapsMap(): RuleMap {
   summary.push(`Parts apart in 18–55% of views at every twist on the grid: ${inBand.join('; ') || 'none'}.`);
   // Drawn as the sector draws them.
   const bases: string[] = [];
-  for (const d of [4, 5]) {
-    const entry: RecipeEntry = { label: `self-similar cloud, ${d}D`, family: 'shrinkingMaps', weight: 0.5, radius: f.radius, numbers: cloudNumbers(d, CLOUD_DRAW, CLOUD_SPIN), clearShare: [0.18, 0.55] };
+  for (const d of [4, 5] as const) {
+    const entry: RecipeEntry = { label: `self-similar cloud, ${d}D`, family: 'shrinkingMaps', weight: 0.5, radius: f.radius, numbers: cloudNumbers(d, CLOUD_REACH[d], CLOUD_SPIN), clearShare: [0.18, 0.55], clearViews: 96 };
     const rng = forkRng('rulemap-maps-draw', String(d));
     const passed: { numbers: Record<string, number>; weight: number; ring: number }[] = [];
     let slowest = 0, total = 0;
@@ -334,7 +335,7 @@ function mapsMap(): RuleMap {
       if (!problem) passed.push({ numbers, weight: energy / tesseract, ring: (f.radius ** 3 * energy) / (34 ** 3 * ring) });
     }
     summary.push(
-      `Drawn in ${d}D over the sector's reach (${CLOUD_DRAWS}): ${passed.length} (${pc(passed.length / CLOUD_DRAWS)}) pass the check at spawn, parts apart in 18–55% of 24 views. ` +
+      `Drawn in ${d}D over the sector's reach (${CLOUD_DRAWS}): ${passed.length} (${pc(passed.length / CLOUD_DRAWS)}) pass the check at spawn, parts apart in 18–55% of 96 views. ` +
         `Weight ${median(weights).toFixed(2)}× the tesseract's at the same spins (median), heaviest ${Math.max(...weights).toFixed(2)}×; the heaviest passing ${Math.max(...passed.map((x) => x.ring)).toPrecision(2)}× the ring of 5's (a rigid shape is far lighter than a flow). ` +
         `The check takes ${(total / CLOUD_DRAWS).toFixed(0)} ms (mean), ${slowest.toFixed(0)} ms at most.`,
     );

@@ -73,15 +73,22 @@ export function labTruth(world: World, anomalyId: string): LabTruth | null {
   };
   const shadowReasons = captureReasons(sr.reading.kind, seen.stacked.length, sr.clarity, WATCH_SECONDS, sr.closeCall);
 
-  // Dynamics: a full probe at full quality, its x₁ traced as the Flow Probe traces it.
-  const partsBefore = copy.parts();
-  const series: number[] = [];
-  for (let t = 0; t < Math.round(UNIT_STATS.flow_probe.duration * TICK_HZ); t++) {
-    copy.advance(TICK_DT);
-    const p = copy.observable();
-    series.push(round((p[0] - copy.center[0]) / copy.scale, 4));
+  // Dynamics: a full probe at full quality, its x₁ traced as the Flow Probe traces it. Even a perfect
+  // probe can find drift and noise too close to call (its estimate's noise sits between 3σ and 4σ about
+  // once in 370 probes); then it does as the game advises and probes again, up to five times.
+  let series: number[] = [];
+  let d!: ReturnType<typeof measureDynamics>;
+  for (let k = 0; k < RESCANS; k++) {
+    const partsBefore = copy.parts();
+    series = [];
+    for (let t = 0; t < Math.round(UNIT_STATS.flow_probe.duration * TICK_HZ); t++) {
+      copy.advance(TICK_DT);
+      const p = copy.observable();
+      series.push(round((p[0] - copy.center[0]) / copy.scale, 4));
+    }
+    d = measureDynamics(copy, partsBefore, Q, rng(k ? `probe/${k}` : 'probe'));
+    if (d.regime !== 'ambiguous') break;
   }
-  const d = measureDynamics(copy, partsBefore, Q, rng('probe'));
   const dynamics: DynamicsObservation = {
     id: id('dynamics'), tick, anomalyId, unitIds: [], quality: Q,
     instrument: 'dynamics_probe', lambda: d.lambda, lambdaSigma: d.lambdaSigma, regime: d.regime,

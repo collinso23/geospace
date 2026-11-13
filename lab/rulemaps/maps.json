@@ -22,10 +22,10 @@
  ],
  "summary": [
   "Parts apart in 18–55% of views at every twist on the grid: simplex 4D, shrink 0.4; simplex 5D, shrink 0.3; simplex 6D, shrink 0.2; cross 5D, shrink 0.25; cross 6D, shrink 0.2; cube 4D, shrink 0.2.",
-  "Drawn in 4D over the sector's reach (200): 41 (21%) pass the check at spawn, parts apart in 18–55% of 24 views. Weight 0.52× the tesseract's at the same spins (median), heaviest 0.92×; the heaviest passing 0.0033× the ring of 5's (a rigid shape is far lighter than a flow). The check takes 74 ms (mean), 100 ms at most.",
-  "Drawn in 5D over the sector's reach (200): 58 (29%) pass the check at spawn, parts apart in 18–55% of 24 views. Weight 0.43× the tesseract's at the same spins (median), heaviest 0.70×; the heaviest passing 0.0030× the ring of 5's (a rigid shape is far lighter than a flow). The check takes 91 ms (mean), 181 ms at most.",
+  "Drawn in 4D over the sector's reach (200): 83 (42%) pass the check at spawn, parts apart in 18–55% of 96 views. Weight 0.50× the tesseract's at the same spins (median), heaviest 0.79×; the heaviest passing 0.0035× the ring of 5's (a rigid shape is far lighter than a flow). The check takes 60 ms (mean), 98 ms at most.",
+  "Drawn in 5D over the sector's reach (200): 118 (59%) pass the check at spawn, parts apart in 18–55% of 96 views. Weight 0.49× the tesseract's at the same spins (median), heaviest 0.75×; the heaviest passing 0.0034× the ring of 5's (a rigid shape is far lighter than a flow). The check takes 77 ms (mean), 112 ms at most.",
   "Base for a cloud in 4D (parts apart in 38% of 96 views, weight 0.34× the tesseract's): {\"base\":1,\"dims\":4,\"ratio\":0.4,\"twist1\":45,\"twist2\":60,\"midpoints\":0,\"omega1\":0.24,\"omega2\":0.16}",
-  "Base for a cloud in 5D (parts apart in 38% of 96 views, weight 0.55× the tesseract's): {\"base\":2,\"dims\":5,\"ratio\":0.25,\"twist1\":60,\"twist2\":60,\"midpoints\":0,\"omega1\":0.29,\"omega2\":0.16}"
+  "Base for a cloud in 5D (parts apart in 38% of 96 views, weight 0.45× the tesseract's): {\"base\":1,\"dims\":5,\"ratio\":0.3,\"twist1\":0,\"twist2\":30,\"midpoints\":0,\"omega1\":0.25,\"omega2\":0.22}"
  ],
  "rows": [
   {
@@ -52,7 +52,7 @@
     "faintest": "94%",
     "weight ÷ tesseract": "0.57",
     "weight ÷ ring of 5": "0.0026",
-    "build ms": 3
+    "build ms": 5
    }
   },
   {
@@ -214,7 +214,7 @@
     "faintest": "90%",
     "weight ÷ tesseract": "0.58",
     "weight ÷ ring of 5": "0.0026",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -241,7 +241,7 @@
     "faintest": "73%",
     "weight ÷ tesseract": "0.58",
     "weight ÷ ring of 5": "0.0026",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -268,7 +268,7 @@
     "faintest": "49%",
     "weight ÷ tesseract": "0.60",
     "weight ÷ ring of 5": "0.0027",
-    "build ms": 1
+    "build ms": 3
    }
   },
   {
@@ -322,7 +322,7 @@
     "faintest": "89%",
     "weight ÷ tesseract": "0.45",
     "weight ÷ ring of 5": "0.0020",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -430,7 +430,7 @@
     "faintest": "91%",
     "weight ÷ tesseract": "0.29",
     "weight ÷ ring of 5": "0.0013",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -538,7 +538,7 @@
     "faintest": "41%",
     "weight ÷ tesseract": "0.50",
     "weight ÷ ring of 5": "0.0022",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -646,7 +646,7 @@
     "faintest": "60%",
     "weight ÷ tesseract": "0.47",
     "weight ÷ ring of 5": "0.0021",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -998,7 +998,7 @@
     "faintest": "94%",
     "weight ÷ tesseract": "0.65",
     "weight ÷ ring of 5": "0.0029",
-    "build ms": 12
+    "build ms": 10
    }
   },
   {
@@ -1082,7 +1082,7 @@
     "faintest": "66%",
     "weight ÷ tesseract": "0.66",
     "weight ÷ ring of 5": "0.0030",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -1222,7 +1222,7 @@
     "faintest": "57%",
     "weight ÷ tesseract": "0.61",
     "weight ÷ ring of 5": "0.0027",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -1726,7 +1726,7 @@
     "faintest": "67%",
     "weight ÷ tesseract": "0.43",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 1
+    "build ms": 3
    }
   },
   {
@@ -1978,7 +1978,7 @@
     "faintest": "94%",
     "weight ÷ tesseract": "0.53",
     "weight ÷ ring of 5": "0.0024",
-    "build ms": 3
+    "build ms": 1
    }
   },
   {
@@ -2090,7 +2090,7 @@
     "faintest": "88%",
     "weight ÷ tesseract": "0.30",
     "weight ÷ ring of 5": "0.0014",
-    "build ms": 1
+    "build ms": 3
    }
   },
   {
@@ -2146,7 +2146,7 @@
     "faintest": "88%",
     "weight ÷ tesseract": "0.50",
     "weight ÷ ring of 5": "0.0023",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -2174,7 +2174,7 @@
     "faintest": "75%",
     "weight ÷ tesseract": "0.55",
     "weight ÷ ring of 5": "0.0025",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -2454,7 +2454,7 @@
     "faintest": "61%",
     "weight ÷ tesseract": "0.45",
     "weight ÷ ring of 5": "0.0020",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -2790,7 +2790,7 @@
     "faintest": "89%",
     "weight ÷ tesseract": "0.21",
     "weight ÷ ring of 5": "0.00096",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -3294,7 +3294,7 @@
     "faintest": "67%",
     "weight ÷ tesseract": "0.43",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -3518,7 +3518,7 @@
     "faintest": "91%",
     "weight ÷ tesseract": "0.29",
     "weight ÷ ring of 5": "0.0013",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -3630,7 +3630,7 @@
     "faintest": "85%",
     "weight ÷ tesseract": "0.18",
     "weight ÷ ring of 5": "0.00079",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -4939,7 +4939,7 @@
     "faintest": "91%",
     "weight ÷ tesseract": "0.74",
     "weight ÷ ring of 5": "0.0033",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -5107,7 +5107,7 @@
     "faintest": "56%",
     "weight ÷ tesseract": "0.65",
     "weight ÷ ring of 5": "0.0029",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -5303,7 +5303,7 @@
     "faintest": "90%",
     "weight ÷ tesseract": "0.49",
     "weight ÷ ring of 5": "0.0022",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -5443,7 +5443,7 @@
     "faintest": "90%",
     "weight ÷ tesseract": "0.42",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -5751,7 +5751,7 @@
     "faintest": "63%",
     "weight ÷ tesseract": "0.39",
     "weight ÷ ring of 5": "0.0018",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -5975,7 +5975,7 @@
     "faintest": "88%",
     "weight ÷ tesseract": "0.34",
     "weight ÷ ring of 5": "0.0015",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -6311,7 +6311,7 @@
     "faintest": "75%",
     "weight ÷ tesseract": "0.43",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -6871,7 +6871,7 @@
     "faintest": "88%",
     "weight ÷ tesseract": "0.45",
     "weight ÷ ring of 5": "0.0020",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -6927,7 +6927,7 @@
     "faintest": "62%",
     "weight ÷ tesseract": "0.47",
     "weight ÷ ring of 5": "0.0021",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -6955,7 +6955,7 @@
     "faintest": "88%",
     "weight ÷ tesseract": "0.27",
     "weight ÷ ring of 5": "0.0012",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7067,7 +7067,7 @@
     "faintest": "49%",
     "weight ÷ tesseract": "0.45",
     "weight ÷ ring of 5": "0.0020",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -7095,7 +7095,7 @@
     "faintest": "89%",
     "weight ÷ tesseract": "0.25",
     "weight ÷ ring of 5": "0.0011",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7151,7 +7151,7 @@
     "faintest": "78%",
     "weight ÷ tesseract": "0.40",
     "weight ÷ ring of 5": "0.0018",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7179,7 +7179,7 @@
     "faintest": "64%",
     "weight ÷ tesseract": "0.43",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7207,7 +7207,7 @@
     "faintest": "42%",
     "weight ÷ tesseract": "0.41",
     "weight ÷ ring of 5": "0.0018",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7291,7 +7291,7 @@
     "faintest": "75%",
     "weight ÷ tesseract": "0.36",
     "weight ÷ ring of 5": "0.0016",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7375,7 +7375,7 @@
     "faintest": "86%",
     "weight ÷ tesseract": "0.24",
     "weight ÷ ring of 5": "0.0011",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7487,7 +7487,7 @@
     "faintest": "28%",
     "weight ÷ tesseract": "0.35",
     "weight ÷ ring of 5": "0.0016",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7571,7 +7571,7 @@
     "faintest": "68%",
     "weight ÷ tesseract": "0.30",
     "weight ÷ ring of 5": "0.0013",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -7683,7 +7683,7 @@
     "faintest": "81%",
     "weight ÷ tesseract": "0.26",
     "weight ÷ ring of 5": "0.0012",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -7957,7 +7957,7 @@
     "faintest": "96%",
     "weight ÷ tesseract": "0.52",
     "weight ÷ ring of 5": "0.0024",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -8880,7 +8880,7 @@
     "faintest": "90%",
     "weight ÷ tesseract": "0.56",
     "weight ÷ ring of 5": "0.0025",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -9328,7 +9328,7 @@
     "faintest": "93%",
     "weight ÷ tesseract": "0.44",
     "weight ÷ ring of 5": "0.0020",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -9356,7 +9356,7 @@
     "faintest": "76%",
     "weight ÷ tesseract": "0.49",
     "weight ÷ ring of 5": "0.0022",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -10084,7 +10084,7 @@
     "faintest": "70%",
     "weight ÷ tesseract": "0.52",
     "weight ÷ ring of 5": "0.0023",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10140,7 +10140,7 @@
     "faintest": "89%",
     "weight ÷ tesseract": "0.42",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10280,7 +10280,7 @@
     "faintest": "91%",
     "weight ÷ tesseract": "0.38",
     "weight ÷ ring of 5": "0.0017",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -10504,7 +10504,7 @@
     "faintest": "52%",
     "weight ÷ tesseract": "0.41",
     "weight ÷ ring of 5": "0.0018",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10560,7 +10560,7 @@
     "faintest": "85%",
     "weight ÷ tesseract": "0.29",
     "weight ÷ ring of 5": "0.0013",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10588,7 +10588,7 @@
     "faintest": "84%",
     "weight ÷ tesseract": "0.35",
     "weight ÷ ring of 5": "0.0016",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10644,7 +10644,7 @@
     "faintest": "45%",
     "weight ÷ tesseract": "0.38",
     "weight ÷ ring of 5": "0.0017",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -10784,7 +10784,7 @@
     "faintest": "80%",
     "weight ÷ tesseract": "0.50",
     "weight ÷ ring of 5": "0.0022",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10812,7 +10812,7 @@
     "faintest": "61%",
     "weight ÷ tesseract": "0.53",
     "weight ÷ ring of 5": "0.0024",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -10868,7 +10868,7 @@
     "faintest": "86%",
     "weight ÷ tesseract": "0.42",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -11036,7 +11036,7 @@
     "faintest": "80%",
     "weight ÷ tesseract": "0.41",
     "weight ÷ ring of 5": "0.0019",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
@@ -11372,7 +11372,7 @@
     "faintest": "29%",
     "weight ÷ tesseract": "0.47",
     "weight ÷ ring of 5": "0.0021",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -11428,7 +11428,7 @@
     "faintest": "86%",
     "weight ÷ tesseract": "0.29",
     "weight ÷ ring of 5": "0.0013",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -11540,7 +11540,7 @@
     "faintest": "86%",
     "weight ÷ tesseract": "0.30",
     "weight ÷ ring of 5": "0.0013",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -11568,7 +11568,7 @@
     "faintest": "83%",
     "weight ÷ tesseract": "0.27",
     "weight ÷ ring of 5": "0.0012",
-    "build ms": 2
+    "build ms": 1
    }
   },
   {
@@ -11652,7 +11652,7 @@
     "faintest": "19%",
     "weight ÷ tesseract": "0.40",
     "weight ÷ ring of 5": "0.0018",
-    "build ms": 1
+    "build ms": 2
    }
   },
   {
