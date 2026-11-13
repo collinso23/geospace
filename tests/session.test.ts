@@ -142,7 +142,7 @@ describe('look-alikes: rushed evidence can mislead, careful evidence confirms', 
     const d = a.discovery('an-f')!;
     expect(d.tier).toBe('confirmed');
     expect(d.name).toBe('six-dimensional quasi-periodic flow');
-  });
+  }, 20_000); // about 3 s alone; more while the whole suite runs
 
   it('a clean view of the tesseract confirms it; nothing is revealed before that', () => {
     const a = new Agent('fixture-02');

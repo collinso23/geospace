@@ -55,7 +55,7 @@ describe('natural variation', () => {
       }
       expect(seen.size).toBe(seedsFor(e).length);
     });
-  });
+  }, 20_000); // about 3 s alone (each world draws and checks its flows); more while the whole suite runs
 
   it('every sighting of one object shares its nature, and its identity is its family and numbers', () => {
     const src = new SightingSource('variation-recur', SECTOR_01_RECIPE);
