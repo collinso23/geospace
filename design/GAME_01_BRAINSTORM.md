@@ -180,7 +180,14 @@ The nine's close calls: 0%.
    already has calm flows: the tori and the loop). Later, a probe that watches longer would let them
    in (over 200 units of model time instead of 40, the wander shrinks to about 0.02). A longer watch
    could be a technology to discover.
-2. **Build order step 5,** the map edge (a spring wall; its plan when asked).
+2. **Building build order step 5,** the map edge, planned in
+   [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md) (approved 2026-11-13):
+   - **a soft wall at 3,500** from the centre (sightings still spawn within 1,400) turns everything
+     back instead of losing what coasts out; the heavier a thing, the deeper it sinks and the longer
+     it takes;
+   - **ships:** moves past the edge are refused, and work whose station would be past it stops;
+     a found sighting or a ship that reaches it is announced;
+   - **in the lab first,** with an Edge slider and an `edge-bounce` scenario (rules v31).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -266,8 +273,8 @@ The nine's close calls: 0%.
     polynomial flows as triad flows, two chaotic ones in the sector and the calm one left out, in
     [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Step 4 done (2026-11-13, rules v30):
     shrinking maps, clouds whose parts give a dimension that isn't whole, a 4D and a 5D one in the
-    sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Next: step 5, the map
-    edge.
+    sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Building: step 5, the map
+    edge, in [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -311,6 +318,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
+  order step 5, the map edge (rules v31).
 - Done: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
   `step4-shrinking-maps.md`: build order step 4, shrinking maps and clouds (rules v30).
 - Done: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
