@@ -248,15 +248,32 @@ wall that turns everything back, sightings and ships alike (`src/sim/physics.ts`
   stops, with a line saying so; a ship with no orders that drifts past it heads back to just
   inside.
 
+## Close passes take smaller steps
+
+The world moves in 0.1 s ticks at every speed (speed is only how many run each real second). A
+pair of bodies in a close pass steps finer (`src/sim/physics.ts`, `CLOSE_PASS`):
+- **How fine:** at most 0.005 of the pair's own free-fall time, √(r³ / (G·(m₁ + m₂))) with r at least
+  the larger radius, in halves of the tick, down to 1/256. Everything else keeps the whole tick.
+- **Why so fine:** crossing a body's surface, where its pull changes slope, used to cost about
+  0.2% of the energy each time in `falls-from-above` (2% over four swings), and a small, dense
+  heavy body flung a light one away. Now `falls-from-above` keeps its energy within 0.001% for
+  30 minutes, and `dense-pass` within 0.05%.
+- **By pairs:** each pair's pull is kicked at its own rate inside the coarser steps, everything
+  drifting at the finest rate present (r-RESPA). Every kick is equal and opposite, so momentum stays
+  exact; with no pair close, a tick is exactly one step as before.
+- **Chosen from both ends of the tick:** a pair's level comes from the closer of where it is and
+  where drifting takes it, so a run reversed retraces itself.
+- **In the live sector:** a pair is refined in about 4% of ticks, never past 32 steps a tick. In
+  those ticks the worst speed error, against 1,024 steps, fell from 0.21% to 0.0005%. Stepping costs
+  1.7× what it did, about 3 µs a tick.
+
 ## Known limits
 
-- **Fast passes through a body.** The world moves in fixed 0.1 s ticks, at every speed. A body
-  that crosses another's middle in only a few ticks comes out slightly too fast or too slow: in
-  `falls-from-above` its swings run up to about 2% high, and a small, very heavy body can fling a
-  light one toward the edge. In the live sector each pass is off by under 0.25%, either way.
-  The fix (only bodies in a close pass take smaller steps) is part of the *gravity at scale*
-  design in the brainstorm. Until then, when testing a rule that trades energy, keep passes slow
-  or allow for this.
+- **Ships keep whole ticks.** They steer by their engines at 0.1 s, so a ship whipping through a
+  heavy sighting's middle is not refined (it would hold station by thrust anyway).
+- **The finest step is 1/256 of a tick.** A pair that would need finer (far denser bodies than any
+  the game makes) is stepped at that and loses a little energy.
+- **A chaotic flow's weight** is held for the whole tick, as before.
 
 ## Rule families
 
@@ -348,7 +365,8 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `anchor-neighbour` | An Anchor holds a flow while a free flow 1,500 out pulls on it (and slowly falls toward it). | under 0.1 units/s from 60 s; still holding at 300 s; the two close by 100+ |
 | `anchors-apart` | Two Anchors each hold a flow, 2,000 apart: each allows for the other flow's weak pull. | both under 0.1 units/s from 60 s; both still holding at 300 s |
 | `anchors-pull` | Two Anchors each hold a flow, 1,000 apart, pulling hard on each other: holding costs more, but lasts. | both under 0.1 units/s from 60 s; both still holding at 300 s |
-| `falls-from-above` | A light 5-cell at rest 300 above a heavy 24-cell falls straight to its centre, slides through, swings as far below and back (about 90 s a round trip). At 10 ticks a second each fast pass adds a little energy: its swings run up to about 2% high. | never strays sideways; back within 8 units of its start after a swing; the heavy one ends within 1 unit |
+| `falls-from-above` | A light 5-cell at rest 300 above a heavy 24-cell falls straight to its centre, slides through, swings as far below and back (about 90 s a round trip). While it passes through, the pair takes up to 16 steps a tick, so its swings keep their height (with one step they ran 2% high). | never strays sideways; back within 0.1 units of its start after a swing; the heavy one ends within 1 unit |
+| `dense-pass` | The same fall into a heavy body shrunk to radius 10 at the same weight: the light one whips through its steep middle. With one step a tick it was flung away; now the pair takes up to 64 steps a tick while close. | never strays sideways; back within 0.5 units of its start after a swing; the heavy one ends within 1 unit |
 | `tilted-orbit` | The two-body orbit stood on its edge, over the top and back under. | period within 2% of Kepler's third law; its plane stays upright within 1° |
 | `scatter` | Twelve random objects (seed `scatter-1`, ×0.5 to ×4) through the whole sector, at rest, under the sector's own laws: they slowly fall together, the heavy flows pulling hardest. Best at 16× or 32×. | runs clean |
 | `stack` | Three in a vertical line: the middle one, pulled equally up and down, holds still while the outer two fall in. | the middle one doesn't move; the outer pair closes by 300+; none strays sideways |

@@ -28,6 +28,8 @@ export interface Body {
   radius: number;
   /** Its angular momentum, for the Spin preview (rigid shapes, finite light speed only). */
   spin?: Vec3;
+  /** Set by stepFree: how many steps it took in the last one (1 in open space, more in a close pass). */
+  steps?: number;
 }
 
 const relativity = (laws: Laws) => Number.isFinite(laws.c) && laws.c > 0;
@@ -116,19 +118,97 @@ export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who:
 }
 
 /**
- * One step for bodies that move under gravity alone (sightings), by velocity Verlet: half a kick,
- * a drift, half a kick. It keeps orbits from creeping (energy stays bounded). `sources` pull on
- * them but are moved elsewhere (ships fly by thrust). Past `edge` the wall pushes them back.
+ * Close passes, stepped finer. A pair of moving bodies steps at most `share` of its own free-fall
+ * time √(r³ / (G·(m₁ + m₂))), with r at least the larger radius, in halves of the step, never finer
+ * than 2^-`finest` of it. Everything else keeps the whole step.
+ *
+ * Why so fine: crossing a body's surface, where its pull changes slope (it grows with distance
+ * inside, falls off outside), costs about (ω·dt)²/2 of the energy, with ω = √(G·M/R³) the body's own
+ * inner rhythm. At one 0.1 s step that was 0.2% a crossing for a heavy body; at this share it is
+ * about 0.00001. In the live sector a pair is refined in about 4% of ticks.
+ */
+export const CLOSE_PASS = { share: 0.005, finest: 8 } as const;
+
+const dist2 = (p: Vec3, q: Vec3) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+
+/**
+ * The level a pair of moving bodies steps at over a step of `dt`: 0 for the whole step, ℓ for
+ * 2^-ℓ of it. From the closer of where they are and where drifting `dt` would take them, so a run
+ * reversed chooses the same levels and retraces itself (the time-symmetric choice: Hut, Makino and
+ * McMillan 1995). A pair farther than its reach, where its free-fall time is long enough for the
+ * whole step, is found by distance alone.
+ */
+export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
+  const M = a.mass + b.mass;
+  if (!(laws.G > 0) || !(M > 0)) return 0;
+  const { share, finest } = CLOSE_PASS;
+  // Its free-fall time reaches the whole step at r³ = G·M·(dt/share)².
+  const reach2 = Math.cbrt(laws.G * M * (dt / share) ** 2) ** 2;
+  const R = Math.max(a.radius, b.radius);
+  const r2 = Math.max(Math.min(dist2(a.pos, b.pos), dist2(add3(a.pos, scale3(a.vel, dt)), add3(b.pos, scale3(b.vel, dt)))), R * R);
+  if (r2 >= reach2) return 0;
+  const step = share * Math.sqrt((r2 * Math.sqrt(r2)) / (laws.G * M));
+  return Math.min(finest, Math.max(1, Math.ceil(Math.log2(dt / step))));
+}
+
+/**
+ * One step for bodies that move under gravity alone (sightings): kick, drift, kick (velocity
+ * Verlet), which keeps orbits from creeping. `sources` pull on them but are moved elsewhere (ships
+ * fly by thrust, in whole steps). Past `edge` the wall pushes them back.
+ *
+ * A pair in a close pass steps finer (CLOSE_PASS): the pull is split into groups by each pair's
+ * level, and each group is kicked at its own rate inside the coarser ones' steps, everything drifting
+ * at the finest rate present (multiple time steps by pairs, r-RESPA: Tuckerman, Berne and Martyna
+ * 1992; Pelupessy, Jänes and Portegies Zwart 2012). Every kick is between two bodies, equal and
+ * opposite, so momentum stays exact. Level 0 holds the far pairs, the ships' pulls, the edge's wall
+ * and the Spin preview's drag. With no pair close, it is exactly one Verlet step.
  */
 export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number, edge = Infinity): void {
   const all = [...bodies, ...sources];
-  const kick = (h: number) => {
-    const a = bodies.map((b) => add3(accelAt(b.pos, all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, edge)));
-    bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
+  const close: { a: Body; b: Body; level: number }[] = [];
+  const partners = new Map<Body, Set<Body>>();
+  let deepest = 0;
+  for (let i = 0; i < bodies.length; i++)
+    for (let j = i + 1; j < bodies.length; j++) {
+      const level = pairLevel(bodies[i], bodies[j], laws, dt);
+      if (level === 0) continue;
+      close.push({ a: bodies[i], b: bodies[j], level });
+      for (const [x, y] of [[bodies[i], bodies[j]], [bodies[j], bodies[i]]]) {
+        const s = partners.get(x) ?? new Set<Body>();
+        s.add(y);
+        partners.set(x, s);
+      }
+      deepest = Math.max(deepest, level);
+    }
+  for (const b of bodies) b.steps = 1;
+  for (const p of close) p.a.steps = Math.max(p.a.steps!, 2 ** p.level), (p.b.steps = Math.max(p.b.steps!, 2 ** p.level));
+  const kick = (level: number, h: number) => {
+    if (level === 0) {
+      // Everything but each body's close partners: for a body in no close pass, all of it, as ever.
+      const a = bodies.map((b) => {
+        const near = partners.get(b);
+        return add3(accelAt(b.pos, near ? all.filter((o) => !near.has(o)) : all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, edge));
+      });
+      bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
+      return;
+    }
+    for (const p of close) {
+      if (p.level !== level) continue;
+      const pa = accelAt(p.a.pos, [p.b], laws, { radius: p.a.radius, vel: p.a.vel });
+      const pb = accelAt(p.b.pos, [p.a], laws, { radius: p.b.radius, vel: p.b.vel });
+      p.a.vel = add3(p.a.vel, scale3(pa, h));
+      p.b.vel = add3(p.b.vel, scale3(pb, h));
+    }
   };
-  kick(dt / 2);
-  for (const b of bodies) b.pos = add3(b.pos, scale3(b.vel, dt));
-  kick(dt / 2);
+  const advance = (level: number, h: number): void => {
+    kick(level, h / 2);
+    if (level < deepest) {
+      advance(level + 1, h / 2);
+      advance(level + 1, h / 2);
+    } else for (const b of bodies) b.pos = add3(b.pos, scale3(b.vel, h));
+    kick(level, h / 2);
+  };
+  advance(0, dt);
 }
 
 /**

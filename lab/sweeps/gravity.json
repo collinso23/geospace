@@ -479,9 +479,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.5450464688577833,
+   "medianSpeed": 0.5450466431487544,
    "p95Speed": 3.063556402819872,
-   "maxSpeed": 6.627007562292452,
+   "maxSpeed": 6.6269560451100356,
    "closePassesPerHour": 0
   },
   {
@@ -884,7 +884,7 @@
    "deepest": 0,
    "medianSpeed": 0.5252350109749343,
    "p95Speed": 2.164893017068248,
-   "maxSpeed": 12.909363090389315,
+   "maxSpeed": 12.91020546376112,
    "closePassesPerHour": 4
   },
   {
@@ -895,9 +895,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.7131932181387804,
-   "p95Speed": 4.504085225252172,
-   "maxSpeed": 13.463278720120346,
+   "medianSpeed": 0.713200368784606,
+   "p95Speed": 4.502400362445943,
+   "maxSpeed": 13.463055133662404,
    "closePassesPerHour": 4
   },
   {
@@ -923,7 +923,7 @@
    "deepest": 0,
    "medianSpeed": 0.4120978970510176,
    "p95Speed": 1.739799020181925,
-   "maxSpeed": 6.021082956134366,
+   "maxSpeed": 6.0211069909686055,
    "closePassesPerHour": 4
   },
   {
@@ -999,9 +999,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.0962867177032083,
-   "p95Speed": 4.955400220160468,
-   "maxSpeed": 11.211230649158766,
+   "medianSpeed": 1.0962873726363631,
+   "p95Speed": 4.956651500055068,
+   "maxSpeed": 11.212689423585866,
    "closePassesPerHour": 4
   },
   {
@@ -1310,10 +1310,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 161.87824850330117,
-   "medianSpeed": 1.461860979288794,
-   "p95Speed": 12.083026133967387,
-   "maxSpeed": 30.078769136729328,
+   "deepest": 161.9053894330723,
+   "medianSpeed": 1.4622759145458926,
+   "p95Speed": 12.082633155499591,
+   "maxSpeed": 30.09358358683496,
    "closePassesPerHour": 16
   },
   {
@@ -1338,8 +1338,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 0.4346249893574611,
-   "p95Speed": 6.8607063719660015,
-   "maxSpeed": 19.055849421085032,
+   "p95Speed": 6.861640629856445,
+   "maxSpeed": 19.059835186883273,
    "closePassesPerHour": 12
   },
   {
@@ -1402,9 +1402,9 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.0971623244061304,
-   "p95Speed": 16.594991025943184,
-   "maxSpeed": 23.266646229072848,
+   "medianSpeed": 1.0971626621976307,
+   "p95Speed": 16.596586242751545,
+   "maxSpeed": 23.273884145978066,
    "closePassesPerHour": 8
   },
   {
@@ -1414,11 +1414,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 622.9310464482469,
-   "medianSpeed": 1.8321705976044342,
-   "p95Speed": 20.229242587809182,
-   "maxSpeed": 63.25431504935272,
-   "closePassesPerHour": 36
+   "deepest": 423.9505249537747,
+   "medianSpeed": 1.9931103373099084,
+   "p95Speed": 18.5131589796924,
+   "maxSpeed": 50.49421008580994,
+   "closePassesPerHour": 20
   },
   {
    "massScale": 0.083,
@@ -1441,9 +1441,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.7736810925909805,
-   "p95Speed": 4.028169271611136,
-   "maxSpeed": 15.423660435159448,
+   "medianSpeed": 0.7736810232306579,
+   "p95Speed": 4.0281692715059165,
+   "maxSpeed": 15.424995364616656,
    "closePassesPerHour": 4
   },
   {
@@ -1495,7 +1495,7 @@
    "deepest": 0,
    "medianSpeed": 1.7612011823131886,
    "p95Speed": 3.5798633233803017,
-   "maxSpeed": 15.742959576912801,
+   "maxSpeed": 15.746700991806817,
    "closePassesPerHour": 4
   },
   {
@@ -1506,9 +1506,9 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.6856985981955674,
-   "p95Speed": 10.378812358623602,
-   "maxSpeed": 16.08667855746133,
+   "medianSpeed": 1.6856988146188123,
+   "p95Speed": 10.378893863971706,
+   "maxSpeed": 16.087585684278295,
    "closePassesPerHour": 4
   },
   {
@@ -1519,9 +1519,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.3619849040187573,
-   "p95Speed": 7.386440015407464,
-   "maxSpeed": 20.42225229676752,
+   "medianSpeed": 2.3619505503331495,
+   "p95Speed": 7.38676720313218,
+   "maxSpeed": 20.41955092286,
    "closePassesPerHour": 4
   },
   {
@@ -1703,7 +1703,7 @@
    "deepest": 0,
    "medianSpeed": 0.5274023202500138,
    "p95Speed": 8.431245488262153,
-   "maxSpeed": 31.1659984267684,
+   "maxSpeed": 31.160458088504203,
    "closePassesPerHour": 8
   },
   {
@@ -1715,8 +1715,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 1.212251175036309,
-   "p95Speed": 7.5925937431421175,
-   "maxSpeed": 32.41413473434065,
+   "p95Speed": 7.590902862060095,
+   "maxSpeed": 32.455622756951755,
    "closePassesPerHour": 12
   },
   {
@@ -1726,10 +1726,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 608.0997654178327,
-   "medianSpeed": 1.6422478061604697,
-   "p95Speed": 23.59744467842196,
-   "maxSpeed": 40.02104544248972,
+   "deepest": 611.2052774455406,
+   "medianSpeed": 1.6419973900737908,
+   "p95Speed": 23.597743551059903,
+   "maxSpeed": 40.08309584450768,
    "closePassesPerHour": 4
   },
   {
@@ -1753,10 +1753,10 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.5338185600197719,
-   "p95Speed": 7.908475646068233,
-   "maxSpeed": 25.64947905844943,
-   "closePassesPerHour": 28
+   "medianSpeed": 0.5299166170010057,
+   "p95Speed": 7.671074582805817,
+   "maxSpeed": 25.648624307989998,
+   "closePassesPerHour": 16
   },
   {
    "massScale": 0.15,
@@ -1792,9 +1792,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.960656911037972,
-   "p95Speed": 5.380330218975593,
-   "maxSpeed": 23.670642837288884,
+   "medianSpeed": 0.9607467142986204,
+   "p95Speed": 5.357150118080497,
+   "maxSpeed": 23.683590422212657,
    "closePassesPerHour": 4
   },
   {
@@ -1806,8 +1806,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 0.9411294396104861,
-   "p95Speed": 4.948970828522319,
-   "maxSpeed": 27.508244228378103,
+   "p95Speed": 4.951502126976222,
+   "maxSpeed": 27.518735055545903,
    "closePassesPerHour": 8
   },
   {
@@ -1818,9 +1818,9 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.5987247865084204,
-   "p95Speed": 7.395882787069558,
-   "maxSpeed": 30.608099422511025,
+   "medianSpeed": 1.5987217596092793,
+   "p95Speed": 7.399196915882697,
+   "maxSpeed": 30.62066062251536,
    "closePassesPerHour": 8
   },
   {
@@ -1830,10 +1830,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 991.5254933880733,
-   "medianSpeed": 3.2350252904539794,
-   "p95Speed": 22.088811379330668,
-   "maxSpeed": 39.86966067348786,
+   "deepest": 991.0433004994638,
+   "medianSpeed": 3.236105593478983,
+   "p95Speed": 22.1135555322341,
+   "maxSpeed": 39.89963497791431,
    "closePassesPerHour": 8
   },
   {
@@ -1857,9 +1857,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.8317542879179836,
-   "p95Speed": 7.707689403180216,
-   "maxSpeed": 26.200480864226584,
+   "medianSpeed": 0.8317539626548447,
+   "p95Speed": 7.709535502654202,
+   "maxSpeed": 26.211961647536224,
    "closePassesPerHour": 20
   },
   {
@@ -1896,9 +1896,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.2092198368217955,
-   "p95Speed": 5.409905898896853,
-   "maxSpeed": 23.88633223771384,
+   "medianSpeed": 1.2096719745838242,
+   "p95Speed": 5.391702013268639,
+   "maxSpeed": 23.892632987290003,
    "closePassesPerHour": 4
   },
   {
@@ -1910,8 +1910,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 1.7862249395509262,
-   "p95Speed": 8.02295722191706,
-   "maxSpeed": 17.005262171312676,
+   "p95Speed": 8.025853671138806,
+   "maxSpeed": 17.008374386011244,
    "closePassesPerHour": 4
   },
   {
@@ -1922,10 +1922,10 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.927170744754609,
-   "p95Speed": 9.058982886717876,
-   "maxSpeed": 28.855399163462955,
-   "closePassesPerHour": 20
+   "medianSpeed": 1.9271705704977566,
+   "p95Speed": 9.06029510001897,
+   "maxSpeed": 28.86307786735195,
+   "closePassesPerHour": 24
   },
   {
    "massScale": 0.15,
@@ -1935,9 +1935,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.9548964122930585,
-   "p95Speed": 9.923558720075262,
-   "maxSpeed": 32.547032818748164,
+   "medianSpeed": 2.954940233896014,
+   "p95Speed": 9.926393852424514,
+   "maxSpeed": 32.55424694289625,
    "closePassesPerHour": 12
   },
   {
@@ -1961,9 +1961,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.4771331793145883,
-   "p95Speed": 5.751469070454349,
-   "maxSpeed": 11.54111735748455,
+   "medianSpeed": 1.4771331780386205,
+   "p95Speed": 5.7514689858944985,
+   "maxSpeed": 11.541218995379657,
    "closePassesPerHour": 0
   },
   {
@@ -1974,9 +1974,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.9690419594165967,
-   "p95Speed": 10.27842139952406,
-   "maxSpeed": 13.911124593896684,
+   "medianSpeed": 1.969042026497333,
+   "p95Speed": 10.27854802824025,
+   "maxSpeed": 13.91123587588521,
    "closePassesPerHour": 0
   },
   {
@@ -1999,10 +1999,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.09090909090909091,
-   "deepest": 230.51157386527166,
-   "medianSpeed": 1.6987259442823697,
-   "p95Speed": 8.550383985484586,
-   "maxSpeed": 12.242070956979445,
+   "deepest": 230.51104414699876,
+   "medianSpeed": 1.698726045123714,
+   "p95Speed": 8.550377282124419,
+   "maxSpeed": 12.242077326459961,
    "closePassesPerHour": 0
   },
   {
@@ -2026,9 +2026,9 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.5747083603555487,
-   "p95Speed": 8.639328741873472,
-   "maxSpeed": 14.79320257423659,
+   "medianSpeed": 2.574708364415779,
+   "p95Speed": 8.639354480507011,
+   "maxSpeed": 14.793329579663649,
    "closePassesPerHour": 0
   },
   {
@@ -2039,9 +2039,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 3.5091838303660374,
-   "p95Speed": 8.389569479419942,
-   "maxSpeed": 16.774732018327075,
+   "medianSpeed": 3.509181935018309,
+   "p95Speed": 8.389569560689182,
+   "maxSpeed": 16.774894497499986,
    "closePassesPerHour": 0
   },
   {
@@ -2078,9 +2078,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 3.577653450993386,
-   "p95Speed": 6.81953785678597,
-   "maxSpeed": 9.544309772743828,
+   "medianSpeed": 3.5776534534971245,
+   "p95Speed": 6.81954170269714,
+   "maxSpeed": 9.544316852442737,
    "closePassesPerHour": 0
   },
   {
@@ -2118,8 +2118,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 0.8267597072050449,
-   "p95Speed": 9.272650075940092,
-   "maxSpeed": 41.61607293589937,
+   "p95Speed": 9.1707317958593,
+   "maxSpeed": 41.63348766504984,
    "closePassesPerHour": 8
   },
   {
@@ -2130,10 +2130,10 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.3263311453863142,
-   "p95Speed": 17.97090385454253,
-   "maxSpeed": 46.52880567713901,
-   "closePassesPerHour": 72
+   "medianSpeed": 2.318125720971843,
+   "p95Speed": 16.786420298462506,
+   "maxSpeed": 46.50267926639652,
+   "closePassesPerHour": 56
   },
   {
    "massScale": 0.3,
@@ -2142,10 +2142,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 1516.5261866249975,
-   "medianSpeed": 3.0685261447905843,
-   "p95Speed": 27.199754996699895,
-   "maxSpeed": 36.73784795827906,
+   "deepest": 1513.8088359233334,
+   "medianSpeed": 3.070802667585173,
+   "p95Speed": 27.166490650438693,
+   "maxSpeed": 36.74348518814542,
    "closePassesPerHour": 4
   },
   {
@@ -2156,9 +2156,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.8846512350541056,
-   "p95Speed": 15.708546641993882,
-   "maxSpeed": 46.255069081724876,
+   "medianSpeed": 1.8845061650332045,
+   "p95Speed": 15.708066357243101,
+   "maxSpeed": 46.169484555416474,
    "closePassesPerHour": 8
   },
   {
@@ -2169,10 +2169,10 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 0.8790038676466537,
-   "p95Speed": 12.556909487427609,
-   "maxSpeed": 38.43845383259592,
-   "closePassesPerHour": 56
+   "medianSpeed": 1.095794260193405,
+   "p95Speed": 14.326902466557597,
+   "maxSpeed": 41.680249210573855,
+   "closePassesPerHour": 72
   },
   {
    "massScale": 0.3,
@@ -2181,10 +2181,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 856.8855218454246,
+   "deepest": 856.1046608826946,
    "medianSpeed": 1.641527155802658,
-   "p95Speed": 6.386369276050376,
-   "maxSpeed": 32.20483631163521,
+   "p95Speed": 6.386413231324151,
+   "maxSpeed": 32.19589680123616,
    "closePassesPerHour": 4
   },
   {
@@ -2195,9 +2195,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.3714655349046871,
-   "p95Speed": 13.58827831976026,
-   "maxSpeed": 58.03157465014273,
+   "medianSpeed": 1.371464531333096,
+   "p95Speed": 13.60072460611372,
+   "maxSpeed": 58.15027455094575,
    "closePassesPerHour": 12
   },
   {
@@ -2207,10 +2207,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.09090909090909091,
-   "deepest": 339.45041430245556,
-   "medianSpeed": 1.663782074338826,
-   "p95Speed": 9.459004173721858,
-   "maxSpeed": 38.14029128085485,
+   "deepest": 379.8790678533487,
+   "medianSpeed": 1.6715446002176995,
+   "p95Speed": 9.528705442865308,
+   "maxSpeed": 38.200660080666005,
    "closePassesPerHour": 4
   },
   {
@@ -2220,10 +2220,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 41.87963900716841,
+   "deepest": 41.42583317519711,
    "medianSpeed": 1.010706282666218,
-   "p95Speed": 12.323530658301271,
-   "maxSpeed": 43.19156152554465,
+   "p95Speed": 12.277532241641623,
+   "maxSpeed": 43.182635410071235,
    "closePassesPerHour": 12
   },
   {
@@ -2233,10 +2233,10 @@
    "sightings": 10,
    "ended": 7,
    "edgeShare": 0.2,
-   "deepest": 89.84116424902368,
-   "medianSpeed": 2.9440119754062186,
-   "p95Speed": 17.375423932207987,
-   "maxSpeed": 51.24452183110394,
+   "deepest": 89.7590430946525,
+   "medianSpeed": 2.948406684301362,
+   "p95Speed": 17.24512374546763,
+   "maxSpeed": 51.28865481422876,
    "closePassesPerHour": 24
   },
   {
@@ -2246,10 +2246,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 1427.363701762035,
-   "medianSpeed": 2.8280933846236387,
-   "p95Speed": 26.30388308648511,
-   "maxSpeed": 36.33501612693205,
+   "deepest": 1425.5190647771333,
+   "medianSpeed": 2.8292446713281634,
+   "p95Speed": 26.285943972282666,
+   "maxSpeed": 36.357825387965704,
    "closePassesPerHour": 4
   },
   {
@@ -2260,9 +2260,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.8561231256253028,
-   "p95Speed": 12.588314165656293,
-   "maxSpeed": 23.79560879818203,
+   "medianSpeed": 1.856138388275368,
+   "p95Speed": 12.588370470667966,
+   "maxSpeed": 23.804313570008745,
    "closePassesPerHour": 4
   },
   {
@@ -2273,9 +2273,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.0546595404685393,
-   "p95Speed": 10.886096585917624,
-   "maxSpeed": 33.025081837009836,
+   "medianSpeed": 1.06328774946497,
+   "p95Speed": 10.931333350124804,
+   "maxSpeed": 33.03255436286829,
    "closePassesPerHour": 24
   },
   {
@@ -2287,8 +2287,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 1.9112000838774423,
-   "p95Speed": 7.317405377859247,
-   "maxSpeed": 17.99547893558507,
+   "p95Speed": 7.317403436775657,
+   "maxSpeed": 17.995380173417875,
    "closePassesPerHour": 0
   },
   {
@@ -2299,9 +2299,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 1.2693191257510916,
-   "p95Speed": 16.32355176520385,
-   "maxSpeed": 40.35858210748812,
+   "medianSpeed": 1.2693181228062944,
+   "p95Speed": 16.33148710446682,
+   "maxSpeed": 40.4049434601327,
    "closePassesPerHour": 8
   },
   {
@@ -2311,10 +2311,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.09090909090909091,
-   "deepest": 418.5496338923922,
-   "medianSpeed": 1.9175183614253046,
-   "p95Speed": 10.202629092292927,
-   "maxSpeed": 36.16739682734261,
+   "deepest": 411.67337670335064,
+   "medianSpeed": 1.9177533366202357,
+   "p95Speed": 10.166886742415759,
+   "maxSpeed": 36.194179441415066,
    "closePassesPerHour": 4
   },
   {
@@ -2326,8 +2326,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 1.8899358749721535,
-   "p95Speed": 8.286698614265088,
-   "maxSpeed": 37.83203043895416,
+   "p95Speed": 8.278186818490381,
+   "maxSpeed": 37.8494567790544,
    "closePassesPerHour": 8
   },
   {
@@ -2338,9 +2338,9 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.6690254752473495,
-   "p95Speed": 15.73083677429248,
-   "maxSpeed": 42.66582896851969,
+   "medianSpeed": 2.68544405599904,
+   "p95Speed": 15.733890180030674,
+   "maxSpeed": 42.6621506902816,
    "closePassesPerHour": 12
   },
   {
@@ -2349,11 +2349,11 @@
    "seed": "sweep-c",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.2,
-   "deepest": 959.360725081011,
-   "medianSpeed": 5.150670080845851,
-   "p95Speed": 20.300395168836616,
-   "maxSpeed": 50.638106567115756,
+   "edgeShare": 0.1,
+   "deepest": 959.2302447481679,
+   "medianSpeed": 5.11890577485179,
+   "p95Speed": 20.27618578843578,
+   "maxSpeed": 52.80324558722803,
    "closePassesPerHour": 32
   },
   {
@@ -2364,9 +2364,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.219879174082469,
-   "p95Speed": 8.880732178786088,
-   "maxSpeed": 37.92945652783631,
+   "medianSpeed": 2.2198776346476294,
+   "p95Speed": 8.880447838088934,
+   "maxSpeed": 37.94431839346994,
    "closePassesPerHour": 4
   },
   {
@@ -2378,8 +2378,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 1.6621697772422774,
-   "p95Speed": 13.062280654134142,
-   "maxSpeed": 32.39911477503252,
+   "p95Speed": 13.062509760544375,
+   "maxSpeed": 32.413696400721264,
    "closePassesPerHour": 12
   },
   {
@@ -2389,10 +2389,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 38.9371569030086,
+   "deepest": 38.937194918622936,
    "medianSpeed": 2.720220186640894,
-   "p95Speed": 10.190413355684932,
-   "maxSpeed": 27.372549212389483,
+   "p95Speed": 10.190427547686873,
+   "maxSpeed": 27.380060880839647,
    "closePassesPerHour": 4
   },
   {
@@ -2415,10 +2415,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.09090909090909091,
-   "deepest": 710.5823627902901,
-   "medianSpeed": 2.2686021642044625,
-   "p95Speed": 17.023260990296002,
-   "maxSpeed": 35.232462052731854,
+   "deepest": 714.3820032370959,
+   "medianSpeed": 2.269197704013261,
+   "p95Speed": 17.107890818812706,
+   "maxSpeed": 35.22717801391065,
    "closePassesPerHour": 4
   },
   {
@@ -2430,8 +2430,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 3.5042537237914635,
-   "p95Speed": 8.756727030064,
-   "maxSpeed": 22.029714420143232,
+   "p95Speed": 8.75671381361133,
+   "maxSpeed": 22.03566378641369,
    "closePassesPerHour": 4
   },
   {
@@ -2442,9 +2442,9 @@
    "ended": 7,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 3.4943558844908678,
-   "p95Speed": 13.103035205901287,
-   "maxSpeed": 34.899548229378205,
+   "medianSpeed": 3.4943565125539546,
+   "p95Speed": 13.104957954851397,
+   "maxSpeed": 34.911237914591,
    "closePassesPerHour": 4
   },
   {
@@ -2454,11 +2454,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 124.0756222407249,
-   "medianSpeed": 4.754977219829267,
-   "p95Speed": 28.14504034758076,
-   "maxSpeed": 41.354351101171495,
-   "closePassesPerHour": 0
+   "deepest": 124.0771869840637,
+   "medianSpeed": 4.753738897288489,
+   "p95Speed": 28.77820814719269,
+   "maxSpeed": 41.35707333166011,
+   "closePassesPerHour": 4
   },
   {
    "massScale": 0.3,
@@ -2469,8 +2469,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 3.4322376737690425,
-   "p95Speed": 9.754513872591726,
-   "maxSpeed": 22.131888655975835,
+   "p95Speed": 9.754503900764066,
+   "maxSpeed": 22.1324245064705,
    "closePassesPerHour": 0
   },
   {
@@ -2481,9 +2481,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.6011500952047273,
-   "p95Speed": 5.960932074894514,
-   "maxSpeed": 11.569881512133978,
+   "medianSpeed": 2.6011500952459845,
+   "p95Speed": 5.960932088246969,
+   "maxSpeed": 11.569882701843724,
    "closePassesPerHour": 0
   },
   {
@@ -2493,10 +2493,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 34.100054333930984,
-   "medianSpeed": 4.1013844839385,
-   "p95Speed": 12.237330195890781,
-   "maxSpeed": 17.944229016134273,
+   "deepest": 34.101224278657355,
+   "medianSpeed": 4.101387776654407,
+   "p95Speed": 12.237555506218342,
+   "maxSpeed": 17.944456451562896,
    "closePassesPerHour": 0
   },
   {
@@ -2508,8 +2508,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 2.980090596045333,
-   "p95Speed": 13.06367884251016,
-   "maxSpeed": 26.259415401750196,
+   "p95Speed": 13.06413484362166,
+   "maxSpeed": 26.260805545711975,
    "closePassesPerHour": 0
   },
   {
@@ -2531,12 +2531,12 @@
    "seed": "sweep-a",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.1,
-   "deepest": 150.76465629011955,
-   "medianSpeed": 1.533340962500104,
-   "p95Speed": 21.211536853850046,
-   "maxSpeed": 58.51439555574482,
-   "closePassesPerHour": 16
+   "edgeShare": 0,
+   "deepest": 0,
+   "medianSpeed": 1.5339963994895842,
+   "p95Speed": 19.42739211696016,
+   "maxSpeed": 58.631324927896415,
+   "closePassesPerHour": 28
   },
   {
    "massScale": 0.6,
@@ -2545,11 +2545,11 @@
    "sightings": 10,
    "ended": 7,
    "edgeShare": 0.1,
-   "deepest": 99.03584093325026,
-   "medianSpeed": 3.5487888474726392,
-   "p95Speed": 15.604518258007658,
-   "maxSpeed": 66.25651666580873,
-   "closePassesPerHour": 20
+   "deepest": 95.85252241999842,
+   "medianSpeed": 3.6365124550542816,
+   "p95Speed": 15.485068664466358,
+   "maxSpeed": 65.33365301040413,
+   "closePassesPerHour": 24
   },
   {
    "massScale": 0.6,
@@ -2557,12 +2557,12 @@
    "seed": "sweep-c",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.4,
-   "deepest": 1644.273905073962,
-   "medianSpeed": 7.004576078277171,
-   "p95Speed": 30.420447729235008,
-   "maxSpeed": 67.29249373523712,
-   "closePassesPerHour": 16
+   "edgeShare": 0.3,
+   "deepest": 623.5087504921994,
+   "medianSpeed": 3.868797127468501,
+   "p95Speed": 39.785296813235895,
+   "maxSpeed": 86.75673891822031,
+   "closePassesPerHour": 20
   },
   {
    "massScale": 0.6,
@@ -2571,11 +2571,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 1787.607824913919,
-   "medianSpeed": 2.4325709849778554,
-   "p95Speed": 22.25891885145215,
-   "maxSpeed": 50.19182794487032,
-   "closePassesPerHour": 16
+   "deepest": 63.88764519813867,
+   "medianSpeed": 3.916717349030401,
+   "p95Speed": 16.062947598034434,
+   "maxSpeed": 59.16941915823823,
+   "closePassesPerHour": 20
   },
   {
    "massScale": 0.6,
@@ -2584,11 +2584,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 90.68198287227005,
-   "medianSpeed": 1.4076596676952173,
-   "p95Speed": 23.991000813348066,
-   "maxSpeed": 58.06525683853738,
-   "closePassesPerHour": 36
+   "deepest": 92.98626069414513,
+   "medianSpeed": 1.4213544242078064,
+   "p95Speed": 24.712526901430113,
+   "maxSpeed": 59.66675037046006,
+   "closePassesPerHour": 64
   },
   {
    "massScale": 0.6,
@@ -2596,12 +2596,12 @@
    "seed": "sweep-f",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.3,
-   "deepest": 581.1973573337063,
-   "medianSpeed": 3.223341631335357,
-   "p95Speed": 43.80888843515108,
-   "maxSpeed": 67.82506534046625,
-   "closePassesPerHour": 16
+   "edgeShare": 0.2,
+   "deepest": 324.7416393581793,
+   "medianSpeed": 3.326415496723594,
+   "p95Speed": 67.83178602121593,
+   "maxSpeed": 69.4874226390023,
+   "closePassesPerHour": 12
   },
   {
    "massScale": 0.6,
@@ -2609,12 +2609,12 @@
    "seed": "sweep-g",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.1,
-   "deepest": 114.49321907586364,
-   "medianSpeed": 3.540983291260256,
-   "p95Speed": 27.008533747085174,
-   "maxSpeed": 69.33022209201053,
-   "closePassesPerHour": 36
+   "edgeShare": 0.2,
+   "deepest": 133.4346396973856,
+   "medianSpeed": 3.5602397517618547,
+   "p95Speed": 31.595200304854988,
+   "maxSpeed": 71.24995074100777,
+   "closePassesPerHour": 28
   },
   {
    "massScale": 0.6,
@@ -2623,11 +2623,11 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.09090909090909091,
-   "deepest": 65.57552910043341,
-   "medianSpeed": 4.507975170578972,
-   "p95Speed": 15.384136578778842,
-   "maxSpeed": 62.98672562094616,
-   "closePassesPerHour": 16
+   "deepest": 65.4833150920872,
+   "medianSpeed": 3.54766579867141,
+   "p95Speed": 15.069565222599438,
+   "maxSpeed": 65.43878888786487,
+   "closePassesPerHour": 12
   },
   {
    "massScale": 0.6,
@@ -2636,10 +2636,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 51.12539111821434,
-   "medianSpeed": 1.5738951773975198,
-   "p95Speed": 14.627143171734309,
-   "maxSpeed": 54.843118680048946,
+   "deepest": 51.23345417840028,
+   "medianSpeed": 1.573895270030787,
+   "p95Speed": 14.900050777182253,
+   "maxSpeed": 54.86304496684538,
    "closePassesPerHour": 12
   },
   {
@@ -2648,12 +2648,12 @@
    "seed": "sweep-b",
    "sightings": 10,
    "ended": 7,
-   "edgeShare": 0.1,
-   "deepest": 97.99624793937255,
-   "medianSpeed": 4.576071970503219,
-   "p95Speed": 22.20883418549576,
-   "maxSpeed": 63.575564140948735,
-   "closePassesPerHour": 76
+   "edgeShare": 0.3,
+   "deepest": 309.03435889878756,
+   "medianSpeed": 3.6602085820542962,
+   "p95Speed": 37.05651406381036,
+   "maxSpeed": 63.60677846332912,
+   "closePassesPerHour": 48
   },
   {
    "massScale": 0.6,
@@ -2661,12 +2661,12 @@
    "seed": "sweep-c",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.6,
-   "deepest": 2600.513466072902,
-   "medianSpeed": 9.490126047430326,
-   "p95Speed": 33.56454342971912,
-   "maxSpeed": 65.2499371875757,
-   "closePassesPerHour": 36
+   "edgeShare": 0.2,
+   "deepest": 4127.72767173818,
+   "medianSpeed": 6.086935587119704,
+   "p95Speed": 26.22261790203375,
+   "maxSpeed": 90.53072987677638,
+   "closePassesPerHour": 16
   },
   {
    "massScale": 0.6,
@@ -2675,10 +2675,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 134.5056007586827,
-   "medianSpeed": 4.125724569961308,
-   "p95Speed": 16.94753145318749,
-   "maxSpeed": 43.44531038293895,
+   "deepest": 134.82183618504496,
+   "medianSpeed": 4.126267877470483,
+   "p95Speed": 16.924234715586728,
+   "maxSpeed": 43.49301800228661,
    "closePassesPerHour": 4
   },
   {
@@ -2687,11 +2687,11 @@
    "seed": "sweep-e",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.1,
-   "deepest": 98.41881002475975,
-   "medianSpeed": 1.5614019065646776,
-   "p95Speed": 20.04458118903055,
-   "maxSpeed": 46.57533363603736,
+   "edgeShare": 0.2,
+   "deepest": 98.5696134490563,
+   "medianSpeed": 1.563464329155014,
+   "p95Speed": 20.514604525431373,
+   "maxSpeed": 46.57459281758696,
    "closePassesPerHour": 16
   },
   {
@@ -2700,11 +2700,11 @@
    "seed": "sweep-f",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.2,
-   "deepest": 95.42167405730197,
+   "edgeShare": 0.3,
+   "deepest": 413.67717581849956,
    "medianSpeed": 3.6751190197471466,
-   "p95Speed": 20.466569799648447,
-   "maxSpeed": 47.42774059949636,
+   "p95Speed": 20.172048384480767,
+   "maxSpeed": 47.48950922106989,
    "closePassesPerHour": 4
   },
   {
@@ -2714,10 +2714,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 125.6024835239823,
-   "medianSpeed": 3.3968220021670343,
-   "p95Speed": 26.102725082445282,
-   "maxSpeed": 59.33221318402921,
+   "deepest": 125.95928586309947,
+   "medianSpeed": 3.396467320608332,
+   "p95Speed": 26.180745265405992,
+   "maxSpeed": 59.430625189849586,
    "closePassesPerHour": 4
   },
   {
@@ -2727,11 +2727,11 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.2727272727272727,
-   "deepest": 64.3837800604465,
-   "medianSpeed": 4.101056418561716,
-   "p95Speed": 24.18457176006195,
-   "maxSpeed": 57.539461753305716,
-   "closePassesPerHour": 20
+   "deepest": 65.38278133140511,
+   "medianSpeed": 4.959994507043556,
+   "p95Speed": 24.78626545060242,
+   "maxSpeed": 65.82744428015488,
+   "closePassesPerHour": 24
   },
   {
    "massScale": 0.6,
@@ -2742,8 +2742,8 @@
    "edgeShare": 0,
    "deepest": 0,
    "medianSpeed": 1.9411250638194855,
-   "p95Speed": 11.018708676423598,
-   "maxSpeed": 53.67124944882113,
+   "p95Speed": 11.01564976831475,
+   "maxSpeed": 53.683100706701225,
    "closePassesPerHour": 8
   },
   {
@@ -2753,11 +2753,11 @@
    "sightings": 10,
    "ended": 7,
    "edgeShare": 0.1,
-   "deepest": 136.93079867135611,
-   "medianSpeed": 5.83612652795961,
-   "p95Speed": 22.993861147340848,
-   "maxSpeed": 62.454697919059754,
-   "closePassesPerHour": 88
+   "deepest": 63.11963000593869,
+   "medianSpeed": 5.109051702504511,
+   "p95Speed": 17.92794538929093,
+   "maxSpeed": 64.5805304645277,
+   "closePassesPerHour": 60
   },
   {
    "massScale": 0.6,
@@ -2766,11 +2766,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.4,
-   "deepest": 1689.5043265554477,
-   "medianSpeed": 7.951140566624411,
-   "p95Speed": 24.48253125842754,
-   "maxSpeed": 76.23149026334744,
-   "closePassesPerHour": 24
+   "deepest": 1389.948102696082,
+   "medianSpeed": 5.925113394446143,
+   "p95Speed": 24.80533338875038,
+   "maxSpeed": 82.42054857845943,
+   "closePassesPerHour": 28
   },
   {
    "massScale": 0.6,
@@ -2779,10 +2779,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 50.48031364040571,
-   "medianSpeed": 3.752956943268955,
-   "p95Speed": 19.65687656955518,
-   "maxSpeed": 63.79419466464554,
+   "deepest": 50.48243432454683,
+   "medianSpeed": 3.752934857592709,
+   "p95Speed": 19.657233692512964,
+   "maxSpeed": 63.8932243571367,
    "closePassesPerHour": 4
   },
   {
@@ -2792,10 +2792,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 126.77491752730202,
-   "medianSpeed": 1.9478119979675392,
-   "p95Speed": 19.368566157198035,
-   "maxSpeed": 48.02442395496571,
+   "deepest": 127.13514055075575,
+   "medianSpeed": 1.9478421936082286,
+   "p95Speed": 19.42516429182557,
+   "maxSpeed": 48.0821719125179,
    "closePassesPerHour": 28
   },
   {
@@ -2805,10 +2805,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 102.61837003852088,
-   "medianSpeed": 3.6989606278880407,
-   "p95Speed": 20.79750204238946,
-   "maxSpeed": 56.9417539326403,
+   "deepest": 102.6103046063995,
+   "medianSpeed": 3.7034052736449232,
+   "p95Speed": 20.7929414363676,
+   "maxSpeed": 57.011845693883714,
    "closePassesPerHour": 4
   },
   {
@@ -2818,10 +2818,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 59.17843929343053,
-   "medianSpeed": 2.392484069649818,
-   "p95Speed": 17.652890700064763,
-   "maxSpeed": 45.167835848069565,
+   "deepest": 59.17848395058354,
+   "medianSpeed": 2.3924833528119445,
+   "p95Speed": 17.65582626504324,
+   "maxSpeed": 45.18250564744738,
    "closePassesPerHour": 0
   },
   {
@@ -2830,12 +2830,12 @@
    "seed": "sweep-h",
    "sightings": 11,
    "ended": 6,
-   "edgeShare": 0.2727272727272727,
-   "deepest": 109.92553641311179,
-   "medianSpeed": 5.589989868799922,
-   "p95Speed": 23.655681845470088,
-   "maxSpeed": 69.30984778382006,
-   "closePassesPerHour": 24
+   "edgeShare": 0.18181818181818182,
+   "deepest": 69.92432409618687,
+   "medianSpeed": 5.25635129497762,
+   "p95Speed": 19.118001875797095,
+   "maxSpeed": 61.07148029257438,
+   "closePassesPerHour": 8
   },
   {
    "massScale": 0.6,
@@ -2844,10 +2844,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 58.86719920668793,
+   "deepest": 58.88684154064367,
    "medianSpeed": 3.6401807333495872,
-   "p95Speed": 13.612691765761014,
-   "maxSpeed": 42.77677141345062,
+   "p95Speed": 13.597711457895093,
+   "maxSpeed": 42.87718492157613,
    "closePassesPerHour": 4
   },
   {
@@ -2857,10 +2857,10 @@
    "sightings": 10,
    "ended": 7,
    "edgeShare": 0.1,
-   "deepest": 176.79587895841178,
-   "medianSpeed": 5.212655901739073,
-   "p95Speed": 22.001058975736516,
-   "maxSpeed": 64.80707970819833,
+   "deepest": 179.58690699055296,
+   "medianSpeed": 5.291518348009623,
+   "p95Speed": 22.336546471139265,
+   "maxSpeed": 64.87994293521723,
    "closePassesPerHour": 16
   },
   {
@@ -2870,11 +2870,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 642.2184243626189,
-   "medianSpeed": 6.921131948734487,
-   "p95Speed": 42.42506597680509,
-   "maxSpeed": 63.22768715684848,
-   "closePassesPerHour": 12
+   "deepest": 716.2398327935525,
+   "medianSpeed": 6.670703697329087,
+   "p95Speed": 23.00066116749564,
+   "maxSpeed": 63.46354916463925,
+   "closePassesPerHour": 16
   },
   {
    "massScale": 0.6,
@@ -2883,10 +2883,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 55.19876234696494,
-   "medianSpeed": 3.896049168556121,
-   "p95Speed": 17.777017122403127,
-   "maxSpeed": 47.47170480602359,
+   "deepest": 55.182502116129854,
+   "medianSpeed": 3.8928568659927847,
+   "p95Speed": 17.827252371078,
+   "maxSpeed": 47.496688695364455,
    "closePassesPerHour": 8
   },
   {
@@ -2897,9 +2897,9 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 3.2376654363622928,
-   "p95Speed": 11.17586584473063,
-   "maxSpeed": 27.58705946469776,
+   "medianSpeed": 3.2376476122528404,
+   "p95Speed": 11.175915938138937,
+   "maxSpeed": 27.58867221295711,
    "closePassesPerHour": 0
   },
   {
@@ -2909,10 +2909,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 127.19718791025207,
+   "deepest": 127.19700748338073,
    "medianSpeed": 4.852710779004031,
-   "p95Speed": 26.071175852289407,
-   "maxSpeed": 29.8811179014606,
+   "p95Speed": 26.070887585854667,
+   "maxSpeed": 29.880870318956962,
    "closePassesPerHour": 0
   },
   {
@@ -2922,10 +2922,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 90.9659389378694,
-   "medianSpeed": 2.8754964811421857,
-   "p95Speed": 20.46104801361554,
-   "maxSpeed": 26.2520323925869,
+   "deepest": 90.96771111695944,
+   "medianSpeed": 2.875496323381392,
+   "p95Speed": 20.461563329128005,
+   "maxSpeed": 26.25267465080447,
    "closePassesPerHour": 0
   },
   {
@@ -2935,10 +2935,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.09090909090909091,
-   "deepest": 765.5467664903044,
-   "medianSpeed": 4.225056910441542,
-   "p95Speed": 14.477378559895087,
-   "maxSpeed": 48.06090469465986,
+   "deepest": 766.2957805926071,
+   "medianSpeed": 4.225519414363513,
+   "p95Speed": 14.487322051698161,
+   "maxSpeed": 48.135724111652905,
    "closePassesPerHour": 4
   },
   {
@@ -2949,10 +2949,10 @@
    "ended": 6,
    "edgeShare": 0,
    "deepest": 0,
-   "medianSpeed": 2.2744760843586316,
-   "p95Speed": 17.65759137407578,
-   "maxSpeed": 78.6325651439497,
-   "closePassesPerHour": 24
+   "medianSpeed": 2.530631109697583,
+   "p95Speed": 32.29223945708272,
+   "maxSpeed": 88.06052234292798,
+   "closePassesPerHour": 104
   },
   {
    "massScale": 1,
@@ -2960,12 +2960,12 @@
    "seed": "sweep-b",
    "sightings": 10,
    "ended": 7,
-   "edgeShare": 0.4,
-   "deepest": 461.88944407807367,
-   "medianSpeed": 6.655182336177574,
-   "p95Speed": 25.0435720522823,
-   "maxSpeed": 86.73856598307135,
-   "closePassesPerHour": 116
+   "edgeShare": 0.3,
+   "deepest": 347.0178922564719,
+   "medianSpeed": 6.039526764851838,
+   "p95Speed": 25.164082063041405,
+   "maxSpeed": 86.91140759109673,
+   "closePassesPerHour": 80
   },
   {
    "massScale": 1,
@@ -2973,12 +2973,12 @@
    "seed": "sweep-c",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.5,
-   "deepest": 702.6686675953224,
-   "medianSpeed": 7.216825414962881,
-   "p95Speed": 37.27315848791269,
-   "maxSpeed": 97.4198759950777,
-   "closePassesPerHour": 36
+   "edgeShare": 0.3,
+   "deepest": 344.73696191489626,
+   "medianSpeed": 4.6082080560038685,
+   "p95Speed": 28.836821606261363,
+   "maxSpeed": 77.51905351788255,
+   "closePassesPerHour": 12
   },
   {
    "massScale": 1,
@@ -2987,10 +2987,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 344.3111846046513,
-   "medianSpeed": 4.668368878519447,
-   "p95Speed": 60.78507523531096,
-   "maxSpeed": 93.28036116485497,
+   "deepest": 327.2947736714232,
+   "medianSpeed": 3.8527576419872753,
+   "p95Speed": 57.73573300410462,
+   "maxSpeed": 103.32183091374159,
    "closePassesPerHour": 24
   },
   {
@@ -2999,12 +2999,12 @@
    "seed": "sweep-e",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.2,
-   "deepest": 313.47080007578506,
-   "medianSpeed": 2.431010136750763,
-   "p95Speed": 62.119551962363836,
-   "maxSpeed": 77.18313426821497,
-   "closePassesPerHour": 156
+   "edgeShare": 0.1,
+   "deepest": 77.94218470308851,
+   "medianSpeed": 2.4246879612731727,
+   "p95Speed": 18.665696614658327,
+   "maxSpeed": 77.39555925296163,
+   "closePassesPerHour": 68
   },
   {
    "massScale": 1,
@@ -3013,11 +3013,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 946.8049170651711,
-   "medianSpeed": 2.8581087215696273,
-   "p95Speed": 19.386185063086305,
-   "maxSpeed": 66.9859083047142,
-   "closePassesPerHour": 8
+   "deepest": 975.7821963353008,
+   "medianSpeed": 2.8399856516921296,
+   "p95Speed": 19.91330477630213,
+   "maxSpeed": 67.18342031832982,
+   "closePassesPerHour": 12
   },
   {
    "massScale": 1,
@@ -3025,12 +3025,12 @@
    "seed": "sweep-g",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.3,
-   "deepest": 637.4775312733482,
-   "medianSpeed": 4.91769382722729,
-   "p95Speed": 33.087611071819026,
-   "maxSpeed": 86.02307765719857,
-   "closePassesPerHour": 84
+   "edgeShare": 0.1,
+   "deepest": 200.03556078508973,
+   "medianSpeed": 5.346868791512131,
+   "p95Speed": 35.36537954007121,
+   "maxSpeed": 101.20821265855785,
+   "closePassesPerHour": 72
   },
   {
    "massScale": 1,
@@ -3039,11 +3039,11 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.36363636363636365,
-   "deepest": 959.8963250801608,
-   "medianSpeed": 8.11209839863788,
-   "p95Speed": 35.497807293081244,
-   "maxSpeed": 84.74525204957844,
-   "closePassesPerHour": 108
+   "deepest": 998.63706123251,
+   "medianSpeed": 7.217549541118291,
+   "p95Speed": 21.671879394817978,
+   "maxSpeed": 81.29824043107696,
+   "closePassesPerHour": 24
   },
   {
    "massScale": 1,
@@ -3051,12 +3051,12 @@
    "seed": "sweep-a",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0,
-   "deepest": 0,
-   "medianSpeed": 2.204319641556432,
-   "p95Speed": 21.64015209355197,
-   "maxSpeed": 81.9928115160999,
-   "closePassesPerHour": 28
+   "edgeShare": 0.1,
+   "deepest": 234.3824489449139,
+   "medianSpeed": 2.1546412191727295,
+   "p95Speed": 28.69424318018066,
+   "maxSpeed": 82.43896726775986,
+   "closePassesPerHour": 84
   },
   {
    "massScale": 1,
@@ -3064,12 +3064,12 @@
    "seed": "sweep-b",
    "sightings": 10,
    "ended": 7,
-   "edgeShare": 0.5,
-   "deepest": 264.2641420775403,
-   "medianSpeed": 7.640304687763179,
-   "p95Speed": 25.8177240899023,
-   "maxSpeed": 84.93589959528617,
-   "closePassesPerHour": 40
+   "edgeShare": 0.3,
+   "deepest": 430.75370322590516,
+   "medianSpeed": 5.220781709895722,
+   "p95Speed": 26.54307046598263,
+   "maxSpeed": 85.32821757437404,
+   "closePassesPerHour": 100
   },
   {
    "massScale": 1,
@@ -3078,11 +3078,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.5,
-   "deepest": 9291.382841173932,
-   "medianSpeed": 9.389607157650776,
-   "p95Speed": 71.98143751258394,
-   "maxSpeed": 165.39063460403173,
-   "closePassesPerHour": 60
+   "deepest": 1860.296258956113,
+   "medianSpeed": 12.100209902765997,
+   "p95Speed": 31.31596307086664,
+   "maxSpeed": 89.66394152299131,
+   "closePassesPerHour": 48
   },
   {
    "massScale": 1,
@@ -3091,10 +3091,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 2077.2085877597965,
-   "medianSpeed": 4.083271229826355,
-   "p95Speed": 24.972115522095134,
-   "maxSpeed": 71.26647132078614,
+   "deepest": 2009.0126033197412,
+   "medianSpeed": 4.0915821408105195,
+   "p95Speed": 25.33775021599788,
+   "maxSpeed": 70.87630197072552,
    "closePassesPerHour": 8
   },
   {
@@ -3103,12 +3103,12 @@
    "seed": "sweep-e",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.1,
-   "deepest": 308.58593660106635,
-   "medianSpeed": 2.2190202405823856,
-   "p95Speed": 36.75266576165712,
-   "maxSpeed": 70.7580108467576,
-   "closePassesPerHour": 64
+   "edgeShare": 0.2,
+   "deepest": 266.83031569014565,
+   "medianSpeed": 2.343362027850441,
+   "p95Speed": 36.35121995734217,
+   "maxSpeed": 68.5420389806567,
+   "closePassesPerHour": 52
   },
   {
    "massScale": 1,
@@ -3117,10 +3117,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 991.8805664207184,
+   "deepest": 991.9012936503059,
    "medianSpeed": 2.552567489980288,
-   "p95Speed": 22.551470176848557,
-   "maxSpeed": 72.91286150029957,
+   "p95Speed": 22.608149268481608,
+   "maxSpeed": 73.23167432211048,
    "closePassesPerHour": 4
   },
   {
@@ -3129,12 +3129,12 @@
    "seed": "sweep-g",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.3,
-   "deepest": 238.7489383062134,
-   "medianSpeed": 5.726970863481597,
-   "p95Speed": 41.40110937197737,
-   "maxSpeed": 93.14571147461768,
-   "closePassesPerHour": 56
+   "edgeShare": 0.2,
+   "deepest": 249.00375958150926,
+   "medianSpeed": 9.248921663837391,
+   "p95Speed": 42.86297279478801,
+   "maxSpeed": 102.45833138879215,
+   "closePassesPerHour": 44
   },
   {
    "massScale": 1,
@@ -3142,11 +3142,11 @@
    "seed": "sweep-h",
    "sightings": 11,
    "ended": 6,
-   "edgeShare": 0.45454545454545453,
-   "deepest": 142.2078348067198,
-   "medianSpeed": 7.15306798686805,
-   "p95Speed": 22.633239442285507,
-   "maxSpeed": 50.69348721652293,
+   "edgeShare": 0.36363636363636365,
+   "deepest": 141.93045675698977,
+   "medianSpeed": 7.214243645987628,
+   "p95Speed": 22.632636619042103,
+   "maxSpeed": 50.54635057225547,
    "closePassesPerHour": 4
   },
   {
@@ -3156,10 +3156,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 103.34266149233781,
+   "deepest": 93.00003972133618,
    "medianSpeed": 2.684271621046909,
-   "p95Speed": 23.69387091888035,
-   "maxSpeed": 75.45893991372117,
+   "p95Speed": 22.123855927849956,
+   "maxSpeed": 75.23850515847938,
    "closePassesPerHour": 12
   },
   {
@@ -3168,12 +3168,12 @@
    "seed": "sweep-b",
    "sightings": 10,
    "ended": 7,
-   "edgeShare": 0.1,
-   "deepest": 76.93424429923334,
-   "medianSpeed": 4.521151860939782,
-   "p95Speed": 25.452704023972892,
-   "maxSpeed": 87.14984550768355,
-   "closePassesPerHour": 64
+   "edgeShare": 0.2,
+   "deepest": 195.69203196356466,
+   "medianSpeed": 4.791470084619623,
+   "p95Speed": 22.525780041403973,
+   "maxSpeed": 90.238654357504,
+   "closePassesPerHour": 48
   },
   {
    "massScale": 1,
@@ -3181,12 +3181,12 @@
    "seed": "sweep-c",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.4,
-   "deepest": 4305.235585134534,
-   "medianSpeed": 11.458717048996315,
-   "p95Speed": 73.88371570577499,
-   "maxSpeed": 93.98884929837017,
-   "closePassesPerHour": 28
+   "edgeShare": 0.5,
+   "deepest": 6288.517967049025,
+   "medianSpeed": 8.174536134227752,
+   "p95Speed": 49.659471108155444,
+   "maxSpeed": 109.92695140971388,
+   "closePassesPerHour": 52
   },
   {
    "massScale": 1,
@@ -3195,10 +3195,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 226.47790190630485,
-   "medianSpeed": 5.1808830684971365,
-   "p95Speed": 29.68115136368713,
-   "maxSpeed": 65.05495151431425,
+   "deepest": 231.6461487866577,
+   "medianSpeed": 5.692881032509666,
+   "p95Speed": 29.221499213045544,
+   "maxSpeed": 75.09076861065488,
    "closePassesPerHour": 16
   },
   {
@@ -3208,11 +3208,11 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 167.6402573423884,
-   "medianSpeed": 2.6268120436340374,
-   "p95Speed": 21.775904310777563,
-   "maxSpeed": 63.038170027715225,
-   "closePassesPerHour": 36
+   "deepest": 167.38769809404403,
+   "medianSpeed": 2.6403121321506724,
+   "p95Speed": 22.177379323833115,
+   "maxSpeed": 63.08526743778476,
+   "closePassesPerHour": 28
   },
   {
    "massScale": 1,
@@ -3221,10 +3221,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.3,
-   "deepest": 272.30106513236296,
-   "medianSpeed": 4.762206004633697,
-   "p95Speed": 20.498730060696623,
-   "maxSpeed": 53.22841639087911,
+   "deepest": 420.52640714679455,
+   "medianSpeed": 4.6752082265849335,
+   "p95Speed": 20.434928169721708,
+   "maxSpeed": 53.298802994986104,
    "closePassesPerHour": 8
   },
   {
@@ -3234,10 +3234,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 172.76059090349963,
-   "medianSpeed": 4.36678414942141,
-   "p95Speed": 30.897515425161757,
-   "maxSpeed": 96.06987093389,
+   "deepest": 178.19489369744952,
+   "medianSpeed": 4.738822842456954,
+   "p95Speed": 31.88240748088774,
+   "maxSpeed": 76.71701363316348,
    "closePassesPerHour": 20
   },
   {
@@ -3247,10 +3247,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.36363636363636365,
-   "deepest": 1567.7811266345489,
-   "medianSpeed": 5.303167129146328,
-   "p95Speed": 23.72904013497781,
-   "maxSpeed": 67.23016513623314,
+   "deepest": 1743.860174782375,
+   "medianSpeed": 4.500106423327077,
+   "p95Speed": 23.993465447413357,
+   "maxSpeed": 67.6189568509965,
    "closePassesPerHour": 4
   },
   {
@@ -3260,10 +3260,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 46.46763814685437,
+   "deepest": 45.994098770995606,
    "medianSpeed": 3.825797494050492,
-   "p95Speed": 14.659395144247844,
-   "maxSpeed": 63.8589603123438,
+   "p95Speed": 14.468997135873543,
+   "maxSpeed": 63.95407292916489,
    "closePassesPerHour": 8
   },
   {
@@ -3273,11 +3273,11 @@
    "sightings": 10,
    "ended": 7,
    "edgeShare": 0.2,
-   "deepest": 294.1176887109805,
-   "medianSpeed": 5.016376742365184,
-   "p95Speed": 28.194172748012296,
-   "maxSpeed": 83.8996920458075,
-   "closePassesPerHour": 40
+   "deepest": 117.11108626973055,
+   "medianSpeed": 5.549295375771233,
+   "p95Speed": 22.265851372847802,
+   "maxSpeed": 84.02627783071419,
+   "closePassesPerHour": 28
   },
   {
    "massScale": 1,
@@ -3285,12 +3285,12 @@
    "seed": "sweep-c",
    "sightings": 10,
    "ended": 6,
-   "edgeShare": 0.4,
-   "deepest": 3484.591112610585,
-   "medianSpeed": 7.206549262885622,
-   "p95Speed": 35.336568109333975,
-   "maxSpeed": 81.67808889776114,
-   "closePassesPerHour": 24
+   "edgeShare": 0.3,
+   "deepest": 5652.618403902787,
+   "medianSpeed": 7.739938932129927,
+   "p95Speed": 34.17278065714412,
+   "maxSpeed": 85.37451953999349,
+   "closePassesPerHour": 36
   },
   {
    "massScale": 1,
@@ -3299,10 +3299,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 150.73812274225793,
-   "medianSpeed": 5.82205316025856,
-   "p95Speed": 28.477473173793403,
-   "maxSpeed": 69.15245091415922,
+   "deepest": 150.93468466657532,
+   "medianSpeed": 5.795517488158471,
+   "p95Speed": 28.49823083024145,
+   "maxSpeed": 69.22877124198078,
    "closePassesPerHour": 8
   },
   {
@@ -3312,10 +3312,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.1,
-   "deepest": 136.77004363284823,
-   "medianSpeed": 3.3959306620661303,
-   "p95Speed": 17.18602677616302,
-   "maxSpeed": 53.26367160699985,
+   "deepest": 136.59774370272544,
+   "medianSpeed": 3.3987856908761356,
+   "p95Speed": 17.152215597520033,
+   "maxSpeed": 53.13512032979878,
    "closePassesPerHour": 8
   },
   {
@@ -3325,10 +3325,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 202.6844593945657,
-   "medianSpeed": 6.029058531726075,
+   "deepest": 202.68493902242108,
+   "medianSpeed": 6.029058536000745,
    "p95Speed": 16.616483497825826,
-   "maxSpeed": 62.60644361415768,
+   "maxSpeed": 62.67131972998851,
    "closePassesPerHour": 4
   },
   {
@@ -3338,10 +3338,10 @@
    "sightings": 10,
    "ended": 6,
    "edgeShare": 0.2,
-   "deepest": 159.8078267300507,
-   "medianSpeed": 3.697604309486285,
-   "p95Speed": 29.44407447644326,
-   "maxSpeed": 56.499214914691564,
+   "deepest": 159.76309660988863,
+   "medianSpeed": 3.6976147447408327,
+   "p95Speed": 29.436563332378032,
+   "maxSpeed": 56.53921496065392,
    "closePassesPerHour": 4
   },
   {
@@ -3351,10 +3351,10 @@
    "sightings": 11,
    "ended": 6,
    "edgeShare": 0.2727272727272727,
-   "deepest": 178.83670459443192,
-   "medianSpeed": 6.379593042525826,
-   "p95Speed": 20.434596343168526,
-   "maxSpeed": 63.51786800857479,
+   "deepest": 174.2165329653103,
+   "medianSpeed": 6.2779666300163335,
+   "p95Speed": 18.862111612650438,
+   "maxSpeed": 64.34364945945353,
    "closePassesPerHour": 8
   }
  ],

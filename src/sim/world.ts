@@ -105,6 +105,8 @@ export interface AnomalyRuntime {
   mass: number;
   /** Spin preview only (finite light speed): a rigid shape's angular momentum in our space. */
   spin?: Vec3;
+  /** Hidden: how many steps it took last tick (1 in open space, more in a close pass; physics.ts CLOSE_PASS). */
+  steps?: number;
   /** Hidden: how it sits in our space (n × 3, orthonormal columns), for its spin. Drawn when first needed. */
   orientation?: number[][];
   /** Seconds of its own clock left, and what it began with (Infinity: it lasts). */
@@ -690,6 +692,7 @@ export class World {
     live.forEach((an, i) => {
       an.pos = bodies[i].pos;
       an.vel = bodies[i].vel;
+      an.steps = bodies[i].steps;
     });
   }
 

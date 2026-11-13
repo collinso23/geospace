@@ -1,0 +1,17 @@
+{
+  "name": "dense-pass",
+  "note": "The same fall as falls-from-above, but the heavy body is shrunk to radius 10 at the same weight: dense, so the light 5-cell whips through its middle fast, and inside it the pull is steep. With one step a tick it came out far too fast and was flung away (its energy up 30% in 3 minutes). Now the pair takes smaller steps while close (up to 64 a tick), and it swings back to where it began.",
+  "laws": { "G": 1, "massScale": 10, "c": null },
+  "anomalies": [
+    { "id": "an-h", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.31, "omega2": 0.17 }, "radius": 10, "size": 60, "pos": [0, 0, 0] },
+    { "id": "an-l", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [0, 300, 0] }
+  ],
+  "units": [],
+  "ticks": 1800,
+  "expect": [
+    { "type": "staysOnLine", "body": "an-l", "within": 0.001 },
+    { "type": "staysOnLine", "body": "an-h", "within": 0.001 },
+    { "type": "returns", "body": "an-l", "after": 60, "within": 0.5 },
+    { "type": "stays", "body": "an-h", "within": 1 }
+  ]
+}
