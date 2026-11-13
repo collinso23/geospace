@@ -156,7 +156,7 @@ The nine's close calls: 0%.
   - **Why:** calm triad flows are loops, and on a loop of uneven speed the probe's λ wanders from
     about −0.08 to +0.12 from moment to moment, so a probe could read a loop as chaos and confirm it
     (none of about 40 candidates stayed within ±0.03).
-  - **Waiting on:** the operator's call (below).
+  - **Tabled** (the operator, 2026-11-13): they stay out for now (see *Tabled 2026-11-13*).
 
 **Build order step 4, built** (2026-11-13, rules v30, 6b73180; see
 [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md) › *Progress*):
@@ -198,12 +198,8 @@ The nine's close calls: 0%.
   - over two hours a sealed lab world doesn't settle: heavy and light bodies stay spread evenly
     through the ball.
 
-**Next:**
-1. **The operator's call on calm triad flows.** Recommended: leave them out for now (the sector
-   already has calm flows: the tori and the loop). Later, a probe that watches longer would let them
-   in (over 200 units of model time instead of 40, the wander shrinks to about 0.02). A longer watch
-   could be a technology to discover.
-2. **Build order step 6,** per-body steps: the fast-pass fix (its plan when asked).
+**Next:** **build order step 6,** per-body steps: the fast-pass fix (its plan when asked). Calm triad
+flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -1225,3 +1221,13 @@ harsh loss, hard on newcomers).
     actions (scan, probe, hold view…); "resistance" to gravity is a ship's thrust-to-mass ratio;
   - an idle-unit tracker and selector;
   - a per-panel text-selection setting.
+
+**Tabled 2026-11-13 (from build order step 3):**
+- **Calm triad flows** stay out of the sector. On a loop of uneven speed the Flow Probe's reading
+  swings into the range that means chaos, so a probe could read a loop as chaos and the game could
+  confirm it. The sector already has calm flows that read safely (the tori and the loop).
+  - **What would let them in:** a probe that watches longer (over 200 units of model time instead
+    of 40, the swing shrinks to about 0.02). It could be a technology to discover (build order step
+    12).
+  - **Ready when it comes:** the judge and the check at spawn support `want: 'calm'`, so a calm
+    one is a single recipe entry (`design/GAME_01_TRIAD_FLOWS_PLAN.md` › *Progress*).

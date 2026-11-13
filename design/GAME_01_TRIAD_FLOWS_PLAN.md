@@ -185,8 +185,8 @@ pushed.
    - **The numbers:** none of about 40 calm candidates stayed within ±0.03 at every probe; 1 in 300
      draws passed in each size. So two entries, not three.
    - **Ready for later:** the judge and the check at spawn support `want: 'calm'`, so a calm one is
-     one recipe entry once the probe can read a loop of uneven speed (the operator's call: see the
-     brainstorm).
+     one recipe entry once the probe can read a loop of uneven speed (tabled by the operator,
+     2026-11-13: see the brainstorm's *Tabled 2026-11-13*).
 2. **Pace 0.3, not 0.5, and a weight cap.**
    - **At 0.5** the kept chaotic flows weighed 2 to 2.6 times the ring of 5 (median).
    - **At 0.3,** a flow is kept only if its mean energy over the ten-minute look is at most 2.5, which
