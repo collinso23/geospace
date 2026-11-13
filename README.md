@@ -104,8 +104,9 @@ Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every 
 coast and nothing slows for free. An anomaly's mass comes from the energy of its own motion ×
 its size³ (energy has weight); the chaotic flows are the heavyweights. Ships fly, brake and hold
 by thrust: a pull stronger than their engines carries them off station, and readings say so.
-Sightings coast in slowly and are curved by each other's gravity; one that coasts out of the
-sector is gone.
+Sightings coast in slowly and are curved by each other's gravity. The map has an edge, 3,500 from
+the centre (sightings appear within 1,400): a soft wall that turns everything back, the heavier
+the deeper it sinks first, and no order goes past it.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor).
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
 - **Gravimeter:** weighs a sighting by a short fall and one timed orbit.

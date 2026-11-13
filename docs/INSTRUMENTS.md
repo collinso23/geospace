@@ -245,4 +245,4 @@ a short watch overturned by a longer one, a "return" from a crowded view that a 
 showed false, a link that contradicted itself. Each note quotes
 the player's data and cites the observations, and never states a threshold. Pages:
 Dimension, Shadow, Dynamics, Sightings, Forces (a reading pulled off station, a first weighing,
-a sighting that coasted out).
+a sighting turned back at the edge).

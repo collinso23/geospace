@@ -147,14 +147,18 @@ describe('sightings in a vacuum', () => {
     expect(w.anomalies[0].pos).toEqual([300, 0, 0]);
   });
 
-  it('one that coasts out of the sector is gone from it', () => {
-    const w = new World(sector([def('an-a', [1390, 0, 0])], LAWS_01));
+  it('one that reaches the edge is turned back, never lost, and that is said once', () => {
+    const w = new World(sector([def('an-a', [3490, 0, 0], 'mirrorShape', { mirrors: 4, m1: 3, m2: 3, m3: 3, off: 1, omega1: 0.35, omega2: 0.21 })], LAWS_01));
     const a = w.anomalies[0];
     a.vel = [40, 0, 0];
     a.detected = true;
     a.designation = 'α';
-    for (let i = 0; i < 20; i++) w.step();
-    expect(a.faded).toBe(true);
-    expect(w.events.some((e) => e.type === 'anomaly_left' && e.refs.anomalyId === 'an-a')).toBe(true);
+    for (let i = 0; i < 400; i++) w.step();
+    expect(w.edge).toBe(3500);
+    expect(a.faded).toBe(false);
+    expect(len3(a.pos)).toBeLessThan(3500);
+    expect(a.vel[0]).toBeLessThan(-35);
+    expect(w.events.filter((e) => e.type === 'edge_bounce' && e.refs.anomalyId === 'an-a')).toHaveLength(1);
+    expect(w.fieldNotes.map((n) => n.id)).toContain('edge-1');
   });
 });

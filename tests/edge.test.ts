@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SECTOR_01 } from '../src/content/sector01';
+import { FIXTURE_01, SECTOR_01 } from '../src/content/sector01';
 import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
 import type { AnomalyDef } from '../src/sim/anomalies/spec';
@@ -117,8 +117,13 @@ describe('sightings at the edge', () => {
     expect(wd.log.some((l) => l.type === 'edge')).toBe(true);
   });
 
-  it('the game has no edge yet', () => {
-    expect(new World(SECTOR_01).edge).toBe(Infinity);
+  it('the game’s edge is 3,500 from the centre, every sector has one, and no move goes past it', () => {
+    expect(new World(SECTOR_01).edge).toBe(3500);
+    expect(new World(FIXTURE_01).edge).toBe(3500);
+    const wd = new World(FIXTURE_01);
+    wd.step();
+    expect(wd.submit({ type: 'move', unitIds: ['ps-1'], target: [0, 0, 3600] })).toEqual({ ok: false, error: "that point is past the sector's edge, 3,500 from the centre" });
+    expect(wd.submit({ type: 'move', unitIds: ['ps-1'], target: [0, 0, 3400] }).ok).toBe(true);
   });
 });
 

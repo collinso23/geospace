@@ -15,7 +15,8 @@ classify it and reveal what it is.
 
 Read:
   getView()            → tick, speed, units (id, kind, pos, order), anomalies (evidence,
-                         discovery), signals (bearing-only), recentEvents
+                         discovery), signals (bearing-only), recentEvents, edge (the map's
+                         edge, from the centre)
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows beside each reading
@@ -72,8 +73,10 @@ Act (all orders are high-level and take game time):
   slower while ships work on it from their stations (each one slows it a little, with
   diminishing returns), never below 0.25. Space is a vacuum: a sighting coasts in slowly and
   keeps its speed, curved only by gravity (every sighting pulls on the others); watching slows
-  its clock, not its motion. Instrument ships follow it. One that coasts out of the sector is gone
-  (event anomaly_left). fading: true near the end; state 'faded' once gone (instruments are
+  its clock, not its motion. Instrument ships follow it. At the map's edge (getView().edge from
+  the centre) a soft wall turns everything back, the heavier the deeper it sinks first (event
+  edge_bounce); a move past it is refused, and work whose station would be past it stops.
+  fading: true near the end; state 'faded' once gone (instruments are
   refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
   Gravity: everything with mass pulls everything else; nothing slows for free, so ships brake
   and hold position by thrust. A ship's engines give at most stats.accel units/s² (thrust ÷
@@ -223,6 +226,7 @@ export function installAgentApi(deps: AgentDeps): void {
         }),
         signals: s.signals,
         recentEvents: store.events.slice(-15).map((e) => `[t${e.tick}] ${e.text}`),
+        edge: store.layout?.edge ?? null,
       };
     },
     order: (cmd: Command) => deps.issue(cmd),

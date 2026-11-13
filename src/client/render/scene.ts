@@ -18,6 +18,8 @@ export interface ViewState {
   slotLines: boolean;
   /** How big a cloud's points are drawn, a multiple of their standard size. */
   cloudPointSize: number;
+  /** How brightly the map's edge is drawn, a multiple of its standard brightness (0 hides it). */
+  edgeBrightness: number;
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -64,12 +66,13 @@ export class GameView {
 
   setLayout(layout: SectorLayout | null): void {
     this.landmarks.set(layout);
-    if (layout) this.map.setRadius(layout.edge ?? layout.radius);
+    if (layout) this.setEdge(layout.edge ?? layout.radius);
   }
 
-  /** The force lab moved the edge: the map's boundary follows. */
+  /** The map's edge (the force lab moves it): the boundary follows, and the camera can pull back to see it all. */
   setEdge(radius: number): void {
     this.map.setRadius(radius);
+    this.rig.setFarthest(radius);
   }
 
   resize(): void {
@@ -93,7 +96,7 @@ export class GameView {
     this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time, state.cloudPointSize);
     this.signals.update(frame.signals, frame.units, this.time);
     this.landmarks.update(dt);
-    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance);
+    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance, state.edgeBrightness);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
     this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
     this.renderer.render(this.scene, this.camera);

@@ -35,6 +35,9 @@ export const SECTOR_01: SectorDef = generateSector({
   name: 'Sector 01 · First Reach',
   seed: 'geometrica-p2',
   radius: 1400,
+  // The map's edge: a soft wall 2.5 × as far out as sightings spawn, beyond the landmarks
+  // (1.7–2.3 × 1,400). Everything turns back there, the heavier the deeper it sinks first.
+  edge: 3500,
   units: START_FLEET,
   recipe: SECTOR_01_RECIPE,
   clearZone: 420,

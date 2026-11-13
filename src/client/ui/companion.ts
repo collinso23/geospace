@@ -94,7 +94,7 @@ export class Companion {
         if (ev.type === 'anomaly_fading' && named)
           this.say(LINES.fading(named.designation), [], 'fading:' + named.id, () => s.latest?.anomalies.find((a) => a.id === named.id)?.state === 'faded');
         if (ev.type === 'anomaly_faded' && named) this.say(LINES.faded(named.designation), [], 'faded:' + named.id);
-        if (ev.type === 'anomaly_left' && named) this.say(LINES.left(named.designation), [], 'faded:' + named.id);
+        if (ev.type === 'edge_bounce' && named) this.say(LINES.edge(named.designation), [], 'edge:' + named.id);
         return;
       }
       case 'observation': {

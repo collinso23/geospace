@@ -402,7 +402,7 @@ sightings and ships. `npm run sweep -- quick` is a smoke test, and `npm run swee
 writes under another name.
 
 Per run it measures:
-- how many sightings coasted out of the sector, and how much clock they had left;
+- how many sightings reached the map's edge, and the deepest any went past it;
 - typical, fast (95th percentile) and fastest sighting speeds;
 - close passes between sightings, per hour.
 

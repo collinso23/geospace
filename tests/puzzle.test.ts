@@ -144,6 +144,7 @@ describe('field guide: folded paths', () => {
     contradictions: () => [],
     unlockedAt: () => undefined,
     faded: [],
+    edgeBounces: [],
     pulledOff: [],
   });
 

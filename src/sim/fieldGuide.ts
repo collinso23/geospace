@@ -34,8 +34,10 @@ export interface GuideContext {
   contradictions(entryId: string): Contradiction[];
   /** Tick a note was unlocked at, if it has been. */
   unlockedAt(noteId: string): number | undefined;
-  /** Sightings the player found that have since faded (or coasted out: `why` 'left'), oldest first. */
-  faded: readonly { anomalyId: string; tick: number; why: 'clock' | 'left' }[];
+  /** Sightings the player found that have since faded, oldest first. */
+  faded: readonly { anomalyId: string; tick: number }[];
+  /** Sightings the player found that reached the edge and were turned back, oldest first. */
+  edgeBounces: readonly { anomalyId: string; tick: number }[];
   /** Readings taken while gravity pulled the ship off its station, oldest first. */
   pulledOff: readonly { anomalyId: string; observationId: string; seconds: number }[];
 }
@@ -276,14 +278,14 @@ const NOTES: NoteDef[] = [
     },
   },
   {
-    id: 'coast-1', page: 'forces', depth: 3, title: 'Nothing slows',
+    id: 'edge-1', page: 'forces', depth: 3, title: 'The edge',
     find: (c) => {
-      const f = c.faded.find((x) => x.why === 'left');
-      if (!f) return null;
-      const seen = c.observations.filter((o) => o.anomalyId === f.anomalyId).map((o) => o.id);
+      const b = c.edgeBounces[0];
+      if (!b) return null;
+      const seen = c.observations.filter((o) => o.anomalyId === b.anomalyId).map((o) => o.id);
       return {
         cites: seen.slice(-3),
-        text: `${c.designation(f.anomalyId)} coasted out of the sector. In a vacuum nothing slows a moving thing; only gravity bends its path. The Anchor can bring a sighting to rest, but only by pulling.`,
+        text: `${c.designation(b.anomalyId)} reached the edge of the sector, and the edge turned it back. In a vacuum nothing slows a moving thing; only gravity bends its path, and at the edge a soft wall turns it round. The heavier a thing, the deeper it sinks into the wall and the longer it takes to come back. The Anchor can bring a sighting to rest, but only by pulling.`,
       };
     },
   },

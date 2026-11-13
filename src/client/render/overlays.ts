@@ -14,6 +14,8 @@ const MAX_SLOT_LINES = 12;
 const MAX_TETHERS = 24;
 const slotMatrix = new THREE.Matrix4();
 const MAX_TICKS = 1600;
+/** The map's edge at standard brightness (the player's setting multiplies it): faint, but seen across its whole size. */
+const EDGE_OPACITY = 0.2;
 const TICK_EVERY = 50;
 
 function wireSphere(color: number): THREE.LineSegments {
@@ -84,13 +86,15 @@ export class MapOverlay {
     selectedAnomaly: string | null,
     blend: number,
     cameraDistance: number,
+    edgeBrightness = 1,
   ): void {
     this.group.visible = blend > 0.01;
     if (!this.group.visible) return;
     (this.grid.material as THREE.Material).opacity = 0.75 * blend;
     (this.stalks.material as THREE.LineBasicMaterial).opacity = 0.55 * blend;
     (this.ticks.material as THREE.LineBasicMaterial).opacity = 0.7 * blend;
-    (this.boundary.material as THREE.LineBasicMaterial).opacity = 0.07 * blend;
+    this.boundary.visible = edgeBrightness > 0;
+    (this.boundary.material as THREE.LineBasicMaterial).opacity = Math.min(1, EDGE_OPACITY * edgeBrightness) * blend;
     this.boundary.scale.setScalar(this.radius);
     const witness = units.find((u) => u.kind === 'witness_frame');
     this.detection.visible = !!witness;

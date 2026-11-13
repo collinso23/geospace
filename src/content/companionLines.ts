@@ -77,8 +77,8 @@ export const LINES = {
     `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
     (steady === false ? ' Its pull rose and fell while weighed: its weight is not fixed.' : steady ? ' Its pull held steady.' : '') +
     ' Weighing isn\'t needed to classify; it tells you what it would do to your ships.',
-  left: (designation: string) =>
-    `${designation} has coasted out of the sector, beyond our reach. Nothing in a vacuum slows it. What you learned there stays in the logbook.`,
+  edge: (designation: string) =>
+    `${designation} has reached the edge of the sector. Nothing slows it out here, but the edge turns everything back: the heavier it is, the deeper it sinks first.`,
 };
 
 export const MISSING_LABELS = {

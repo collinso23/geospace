@@ -25,6 +25,8 @@ export interface SectorSpec {
   life?: SectorLife;
   /** The sector's physics (absent: no gravity). */
   laws?: Laws;
+  /** The map's edge, from the origin (absent: 2.5 × `radius`, as for any sector). */
+  edge?: number;
 }
 
 const LANDMARK_KINDS: Landmark['kind'][] = ['lattice', 'ring', 'nebula'];
@@ -105,5 +107,6 @@ export function generateSector(spec: SectorSpec): SectorDef {
     landmarks,
     ...(spec.life ? { life: spec.life } : {}),
     ...(spec.laws ? { laws: spec.laws } : {}),
+    ...(spec.edge !== undefined ? { edge: spec.edge } : {}),
   };
 }

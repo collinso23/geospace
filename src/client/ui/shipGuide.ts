@@ -27,6 +27,7 @@ function facts(kind: UnitKind, extra: string[] = []): string[] {
     `Cruises at ${s.maxSpeed} units/s · mass ${s.mass}`,
     `Resolves a contact within ${s.detectRange} of its surface`,
     ...extra,
+    'Turned back at the sector’s edge, like everything else; orders past it are refused',
   ];
 }
 

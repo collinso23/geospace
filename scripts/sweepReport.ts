@@ -17,8 +17,10 @@ export interface SweepResult {
     seed: string;
     sightings: number;
     ended: number;
-    leftShare: number;
-    lifeLostWhenLeft: number;
+    /** The share of sightings that reached the map's edge. */
+    edgeShare: number;
+    /** How far past the edge any sighting went, units. */
+    deepest: number;
     medianSpeed: number;
     p95Speed: number;
     maxSpeed: number;
@@ -27,7 +29,7 @@ export interface SweepResult {
   stations: { massScale: number; station: string; label: string; accel: number; overpowered: number; worst: number; kinds: string[] }[];
 }
 
-type Metric = 'leftShare' | 'medianSpeed' | 'p95Speed' | 'closePassesPerHour';
+type Metric = 'edgeShare' | 'medianSpeed' | 'p95Speed' | 'closePassesPerHour';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / Math.max(1, xs.length);
@@ -99,12 +101,12 @@ function table(r: SweepResult): string {
     .flatMap((m) =>
       r.arrivals.map((a) => {
         const xs = r.runs.filter((x) => x.massScale === m && x.arrival === a);
-        const avg = (k: Metric | 'maxSpeed' | 'lifeLostWhenLeft') => mean(xs.map((x) => x[k]));
-        return `<tr><td>${m}</td><td>${a}</td><td>${fmt(avg('leftShare') * 100, 0)}%</td><td>${fmt(avg('lifeLostWhenLeft') * 100, 0)}%</td><td>${fmt(avg('medianSpeed'), 2)}</td><td>${fmt(avg('p95Speed'), 2)}</td><td>${fmt(Math.max(...xs.map((x) => x.maxSpeed)), 1)}</td><td>${fmt(avg('closePassesPerHour'), 1)}</td></tr>`;
+        const avg = (k: Metric | 'maxSpeed') => mean(xs.map((x) => x[k]));
+        return `<tr><td>${m}</td><td>${a}</td><td>${fmt(avg('edgeShare') * 100, 0)}%</td><td>${fmt(Math.max(...xs.map((x) => x.deepest)), 0)}</td><td>${fmt(avg('medianSpeed'), 2)}</td><td>${fmt(avg('p95Speed'), 2)}</td><td>${fmt(Math.max(...xs.map((x) => x.maxSpeed)), 1)}</td><td>${fmt(avg('closePassesPerHour'), 1)}</td></tr>`;
       }),
     )
     .join('');
-  return `<table class="data"><thead><tr><th>mass scale</th><th>arrival</th><th>left the sector</th><th>clock left when they went</th><th>median speed</th><th>95th pct speed</th><th>fastest</th><th>close passes / h</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="data"><thead><tr><th>mass scale</th><th>arrival</th><th>reached the edge</th><th>deepest past it</th><th>median speed</th><th>95th pct speed</th><th>fastest</th><th>close passes / h</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function report(r: SweepResult): string {
@@ -152,7 +154,7 @@ details { margin-top: 18px; } summary { cursor: pointer; color: var(--ink-2); }
 <h2>How sightings move</h2>
 <div class="legend">${legend}</div>
 <div class="charts">
-${lineChart(r, 'leftShare', 'Sightings that coasted out of the sector', '% of those that ended', 100)}
+${lineChart(r, 'edgeShare', 'Sightings that reached the edge', '% of all sightings', 100)}
 ${lineChart(r, 'medianSpeed', 'Typical sighting speed', 'median, units/s')}
 ${lineChart(r, 'p95Speed', 'Fast sighting speed', '95th percentile, units/s')}
 ${lineChart(r, 'closePassesPerHour', 'Close passes between sightings', 'per hour')}

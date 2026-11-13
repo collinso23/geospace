@@ -84,8 +84,10 @@ function run(massScale: number, arrival: [number, number], seed: string): SweepR
   const speeds: number[] = [];
   const touching = new Set<string>();
   let passes = 0;
+  let deepest = 0;
   for (let t = 0; t < SECONDS * 10; t++) {
     w.step();
+    for (const a of w.anomalies) if (!a.faded) deepest = Math.max(deepest, len3(a.pos) - w.edge);
     if (t % 10) continue;
     const live = w.anomalies.filter((a) => !a.faded);
     for (const a of live) speeds.push(len3(a.vel));
@@ -98,18 +100,15 @@ function run(massScale: number, arrival: [number, number], seed: string): SweepR
         else touching.delete(key);
       }
   }
-  const ends = w.log.filter((l) => l.type === 'faded').map((l) => l.data as { anomaly: string; why: string });
-  const left = ends.filter((e) => e.why === 'left');
-  const lost = left.map((e) => {
-    const a = w.anomaly(e.anomaly)!;
-    return a.life / a.lifeMax;
-  });
+  const ends = w.log.filter((l) => l.type === 'faded');
+  const sightings = new Set(w.anomalies.map((a) => a.def.id));
+  const reached = new Set(w.log.filter((l) => l.type === 'edge').map((l) => (l.data as { body: string }).body).filter((id) => sightings.has(id)));
   return {
     massScale, arrival: `${arrival[0]}–${arrival[1]}`, seed,
     sightings: w.anomalies.length,
     ended: ends.length,
-    leftShare: ends.length ? left.length / ends.length : 0,
-    lifeLostWhenLeft: lost.length ? lost.reduce((s, x) => s + x, 0) / lost.length : 0,
+    edgeShare: reached.size / Math.max(1, w.anomalies.length),
+    deepest: Math.max(0, deepest),
     medianSpeed: quantile(speeds, 0.5),
     p95Speed: quantile(speeds, 0.95),
     maxSpeed: Math.max(0, ...speeds),

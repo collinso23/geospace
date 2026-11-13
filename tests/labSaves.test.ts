@@ -17,7 +17,7 @@ function pickUp(s: Scenario): World {
   return w;
 }
 
-/** Every sighting still in space (one that has coasted out or faded is gone, and isn't saved). */
+/** Every sighting still in space (one that has faded is gone, and isn't saved). */
 const state = (w: World) =>
   w.anomalies.filter((a) => !a.faded).map((a) => ({ id: a.def.id, pos: a.pos, vel: a.vel, mass: a.mass, model: a.model.state(), life: a.life }));
 

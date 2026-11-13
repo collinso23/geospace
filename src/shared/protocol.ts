@@ -490,8 +490,6 @@ export type GameEventType =
   | 'anomaly_fading'
   /** A sighting the player found is gone; work on it stopped. */
   | 'anomaly_faded'
-  /** A sighting the player found coasted out of the sector; work on it stopped. */
-  | 'anomaly_left'
   /** A found sighting, or a ship, reached the edge of the sector: its wall turns it back. */
   | 'edge_bounce';
 

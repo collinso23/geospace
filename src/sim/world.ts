@@ -71,7 +71,7 @@ export interface SectorDef {
   radius: number;
   /**
    * The edge of the map, from the origin: a soft wall there turns everything back (physics.ts WALL).
-   * Absent: EDGE_FACTOR × `radius` in a lab world, and none in the game until rules v31.
+   * Absent: EDGE_FACTOR × `radius`.
    */
   edge?: number;
   units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3 }[];
@@ -155,7 +155,6 @@ export interface LogEntry {
   data: unknown;
 }
 
-const BOUNDS = 5000;
 /** A sector without an edge of its own has one this many times its spawning radius out. */
 export const EDGE_FACTOR = 2.5;
 /** Too few sightings alive: the next one comes this soon after the last (seconds). */
@@ -188,8 +187,8 @@ export class World {
   readonly logbook = new Logbook();
   readonly links: { tick: number; anomalyId: string; entryId: string }[] = [];
   readonly fieldNotes: FieldNote[] = [];
-  /** Sightings the player found that have faded since (or coasted out of the sector). */
-  readonly fadedSightings: { anomalyId: string; tick: number; why: 'clock' | 'left' }[] = [];
+  /** Sightings the player found that have faded since. */
+  readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
   /** Found sightings that reached the edge and were turned back, oldest first. */
   readonly edgeBounces: { anomalyId: string; tick: number }[] = [];
   /** Readings taken while gravity pulled the ship off its station. */
@@ -223,7 +222,7 @@ export class World {
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
     this.tick = sector.startTick ?? 0;
     this.laws = sector.laws ?? NO_GRAVITY;
-    this.edge = sector.edge ?? (sector.lab ? EDGE_FACTOR * sector.radius : Infinity);
+    this.edge = sector.edge ?? EDGE_FACTOR * sector.radius;
     this.units = sector.units.map((u) => this.makeUnit(u));
     this.anomalies = sector.anomalies.map((def) => {
       const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
@@ -340,8 +339,7 @@ export class World {
       case 'move': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
-        if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x) && Math.abs(x) < BOUNDS))
-          return 'target must be three finite numbers within sector bounds';
+        if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         if (len3(cmd.target) > this.edge) return `that point is past the sector's edge, ${fmtWhole(this.edge)} from the centre`;
         if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
         for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
@@ -680,8 +678,7 @@ export class World {
   /**
    * Sightings coast through the vacuum, each pulled by every other's gravity, in world time:
    * watching slows a clock, not motion. What a chaotic flow weighs rises and falls with its
-   * energy. At the edge a soft wall turns them back (in the game, until rules v31, one that coasts
-   * out of the sector is gone from it instead).
+   * energy. At the edge a soft wall turns them back, so none is lost.
    */
   private moveSightings(): void {
     const live = this.anomalies.filter((a) => !a.faded);
@@ -694,7 +691,6 @@ export class World {
       an.pos = bodies[i].pos;
       an.vel = bodies[i].vel;
     });
-    if (!this.sector.lab) for (const an of live) if (len3(an.pos) > this.sector.radius) this.fade(an, 'left');
   }
 
   /**
@@ -718,6 +714,7 @@ export class World {
       if (an.faded || !reached(an.def.id, an.pos) || !an.detected) continue;
       this.edgeBounces.push({ anomalyId: an.def.id, tick: this.tick });
       this.emit('edge_bounce', `${an.designation} reached the edge of the sector and is turning back.`, { anomalyId: an.def.id });
+      this.checkLogbook();
     }
     for (const u of this.units) if (reached(u.id, u.pos)) this.emit('edge_bounce', `${u.name} reached the edge of the sector and is turning back.`, { unitIds: [u.id] });
   }
@@ -815,17 +812,16 @@ export class World {
     return relativeClock(pos, vel, [...this.sightingBodies(), ...this.unitBodies()], this.laws, { exclude: excludeId, radius });
   }
 
-  /** Its clock ran out, or it left the sector: gone from space. Work on it stops; the logbook keeps what was learned. */
-  private fade(an: AnomalyRuntime, why: 'clock' | 'left' = 'clock'): void {
+  /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
+  private fade(an: AnomalyRuntime): void {
     an.faded = true;
-    this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id, why } });
+    this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id } });
     const released = this.units.filter((u) => u.order && u.order.type !== 'move' && u.order.type !== 'follow' && u.order.anomalyId === an.def.id);
     for (const u of released) u.order = null;
     // Never found: it leaves no trace and nothing is said, so nothing hints it was there.
     if (!an.detected) return;
-    this.fadedSightings.push({ anomalyId: an.def.id, tick: this.tick, why });
-    const gone = why === 'left' ? 'has coasted out of the sector' : 'has faded';
-    this.emit(why === 'left' ? 'anomaly_left' : 'anomaly_faded', `${an.designation} ${gone}${released.length ? `; ${names(released)} released` : ''}.`, {
+    this.fadedSightings.push({ anomalyId: an.def.id, tick: this.tick });
+    this.emit('anomaly_faded', `${an.designation} has faded${released.length ? `; ${names(released)} released` : ''}.`, {
       anomalyId: an.def.id,
       unitIds: released.map((u) => u.id),
     });
@@ -1594,6 +1590,7 @@ export class World {
       contradictions: (entryId) => this.entryContradictions(entryId),
       unlockedAt: (noteId) => this.fieldNotes.find((n) => n.id === noteId)?.tick,
       faded: this.fadedSightings,
+      edgeBounces: this.edgeBounces,
       pulledOff: this.pulledOff,
     };
   }

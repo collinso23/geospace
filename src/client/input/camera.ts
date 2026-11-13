@@ -38,6 +38,8 @@ export class CameraRig {
   desiredPitch = 0.42;
   /** The ship or sighting the camera is riding with, if any. */
   followId: string | null = null;
+  /** How far out the camera may pull back: enough to see the whole map (setFarthest). */
+  private farthest = 4200;
   /** Why the desired view changed since the debug recorder last looked: cause → count. */
   readonly causes = new Map<string, number>();
   /** Discrete camera events (focus, follow stop, snaps, map suggestion), for the input log. */
@@ -71,8 +73,13 @@ export class CameraRig {
   }
 
   zoom(deltaY: number): void {
-    this.desiredDistance = clamp(this.desiredDistance * Math.exp(deltaY * 0.0012), 14, 4200);
+    this.desiredDistance = clamp(this.desiredDistance * Math.exp(deltaY * 0.0012), 14, this.farthest);
     this.note('zoom');
+  }
+
+  /** How far out the camera may pull back: at least 4,200, and far enough to see a map this wide (its edge's radius). */
+  setFarthest(mapRadius: number): void {
+    this.farthest = Math.max(4200, 2.4 * mapRadius);
   }
 
   /** Screen-space pan in pixels, along the horizontal plane. */
