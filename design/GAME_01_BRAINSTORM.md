@@ -239,8 +239,14 @@ The nine's close calls: 0%.
   if light were about 4 units a second). So they wait for step 8, when light speed sets how much heat
   weighs. Today tides are rare in play.
 
-**Next:** **build order step 8,** relativistic motion (its plan when asked): a top speed below light
-for everything, and a chosen c, which also decides how much heat weighs (so tides can heat falls).
+**Next:** **building build order step 8,** relativistic motion, planned in
+[GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md) (approved 2026-11-13):
+1. **Relativistic motion** (rules v35): nothing reaches light speed, now 100 units a second. Clocks
+   slowing deep in a pull, and Spin, go live; both are small here.
+2. **Heat weighs ΔE/c²** (rules v36), so tides heat bodies falling through each other too: a heated
+   body's own motion runs faster, and its weight barely moves.
+3. **Shown honestly:** light speed in the view, and a ship's slow clock in its status.
+
 Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
 **After the build order:** discuss energy as a resource (the operator, 2026-11-13): heat, fuel,
@@ -336,8 +342,8 @@ slingshots, and the Tender as the fleet's battery. Claude's leanings are in *Ene
     per-body steps, close passes stepped finer by pairs, in
     [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md). Step 7 done (2026-11-13,
     rules v33 and v34): steady weight, honest stale readings and tides in fly-bys, in
-    [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Next: step 8, relativistic
-    motion.
+    [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Building: step 8,
+    relativistic motion, in [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, with energy as the resource,
 to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
@@ -381,6 +387,9 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
+  `step8-relativistic-motion.md`: build order step 8, relativistic motion, and heat that weighs ΔE/c²
+  (rules v35, v36).
 - Done: [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md), from
   `step7-weight-and-change.md`: build order step 7, steady weight, honest stale readings and tides
   (rules v33, v34).
