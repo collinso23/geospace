@@ -163,7 +163,13 @@ The nine's close calls: 0%.
    already has calm flows: the tori and the loop). Later, a probe that watches longer would let them
    in (over 200 units of model time instead of 40, the wander shrinks to about 0.02). A longer watch
    could be a technology to discover.
-2. **Build order step 4,** shrinking maps (its plan when asked).
+2. **Building build order step 4,** shrinking maps, planned in
+   [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md) (approved 2026-11-13):
+   - **clouds** made by a few shrinking maps applied at random, turning like the rigid shapes;
+   - **a new reading:** when a shadow shows a cloud's parts apart, the pair counts them and reads
+     their size, and the dimension it fills follows exactly (5 parts at 0.4 fill 1.76 dimensions;
+     the operator's choice: from the shadow, not the deep scan);
+   - **a 4D and a 5D cloud** in the starting sector, each world drawing its own (rules v30).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -247,7 +253,8 @@ The nine's close calls: 0%.
     [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Step 2 done (2026-11-12, rules v26–v27): the catalogue became families, in
     [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Step 3 done (2026-11-12, rules v29):
     polynomial flows as triad flows, two chaotic ones in the sector and the calm one left out, in
-    [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Next: step 4, shrinking maps.
+    [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Building: step 4, shrinking maps, in
+    [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md).
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -291,6 +298,8 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
+  `step4-shrinking-maps.md`: build order step 4, shrinking maps and clouds (rules v30).
 - Done: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
   build order step 3, polynomial flows as triad flows (rules v29; two of the three objects).
 - Done: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
