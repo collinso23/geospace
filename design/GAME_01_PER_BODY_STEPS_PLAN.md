@@ -1,6 +1,6 @@
 # Build order step 6: per-body steps, the fast-pass fix (rules v32)
 
-> **Status (2026-11-13):** approved. Saved as `~/.claude/plans/step6-per-body-steps.md` and copied
+> **Status (2026-11-13):** built, rules v32 (see *Progress*). Saved as `~/.claude/plans/step6-per-body-steps.md` and copied
 > to `design/GAME_01_PER_BODY_STEPS_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 6*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements.
 
@@ -192,3 +192,51 @@ v32)".
   5. the records.
 
   Nothing is pushed.
+
+## Progress (2026-11-13)
+
+Built in two commits through the pre-commit hook (509 tests, 13 new; golden v32 = 4b957d34).
+Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| The tabled calm triad flows (recorded) | d39bc8b |
+| This plan | 5c60da0 |
+| Part 1: per-pair steps (rules v32) | 5035c9f |
+| Part 2: steps in the lab | ef2c79d |
+
+**Built as planned.** The only adjustments came from what the build measured:
+- **`falls-from-above`'s `returns`** tightened from 8 units to 0.1 (it comes back within 0.001);
+- **`dense-pass`** checks 0.5 (it comes back within 0.07).
+
+**Checked:**
+- **Tests** (`tests/steps.test.ts`):
+  - with no pair close, a tick is exactly the old Verlet step, kept in the test to compare;
+  - `falls-from-above` keeps its energy within 1e-4 after 3 and 30 minutes;
+  - `dense-pass` stays within 1e-3 for 30 minutes and is never flung;
+  - momentum is exact to 1e-12;
+  - a run reversed retraces itself to within 1e-6 units;
+  - a pair's level follows its free-fall time, counts the drifted end, never passes 1/256, and is 0
+    without gravity;
+  - ships are never refined;
+  - a sighting records its steps.
+- **The scenarios:**
+  - **`falls-from-above`:** up to 16 steps a tick near the middle (2 farther out), back to within
+    0.001 units of its start;
+  - **`dense-pass`:** up to 64 steps a tick, back to within 0.07 units;
+  - in the probe, its heavy body bobs about 28 units each way, as the old run did.
+- **The live sector,** 8 worlds × 15 minutes, against 1,024 steps a tick:
+  - a close pair in 4.3% of ticks;
+  - the worst speed error in such a tick fell from 0.21% to 0.0005%;
+  - stepping costs 1.7× what it did: 2.6 µs a tick instead of 1.5.
+- **The gravity sweep,** regenerated in 49 s:
+  - sightings' speeds and edge contacts the same to the second decimal;
+  - no station changed (the Flow Probe climbing out stays at 16%).
+- **Browser** (`game-test`, my own tab):
+  - **lab, `falls-from-above`:** the Bodies panel's Steps went 2, 8, 2, 4, 2, 16 as the light body
+    swung, and the Selected readout said "steps 2 a tick: a close pass, stepped finer". It swung
+    back to 298 of its starting 300;
+  - **lab, `dense-pass`:** up to 64 steps a tick, and back to 299.9 of 300, no longer flung;
+  - **game:** a fresh v32 world ran 3,200 ticks at 8× with no console errors.
+- **Not checked:** the operator's own world in their tab (it reloaded with the change, as every rules
+  change does).

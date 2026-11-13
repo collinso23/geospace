@@ -198,16 +198,24 @@ The nine's close calls: 0%.
   - over two hours a sealed lab world doesn't settle: heavy and light bodies stay spread evenly
     through the ball.
 
-**Next:** **building build order step 6,** per-body steps, planned in
-[GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md) (approved 2026-11-13):
-- **the fast-pass fix:** a pair of bodies in a close pass steps in halves, quarters, … of a tick
-  (down to 1/256), from its own free-fall time; everything else keeps 0.1 s;
-- **by pairs,** so momentum stays exact; levels chosen from both ends of the tick, so a run
-  reversed retraces itself;
-- **measured:** `falls-from-above` keeps its energy within 0.001% (today 2%), and a pair is refined
-  in about 4% of the live sector's ticks (rules v32).
+**Build order step 6, built** (2026-11-13, rules v32, 5035c9f and ef2c79d; see
+[GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md) › *Progress*):
+- **The fast-pass fix:** a pair of bodies in a close pass steps in halves, quarters, … of a tick,
+  down to 1/256, at most 0.005 of its own free-fall time. Everything else keeps 0.1 s, exactly as
+  before.
+- **Why so fine:** the error came from crossing a body's surface, where its pull changes slope; each
+  crossing cost about (ω·dt)²/2 of the energy, ω being the body's own inner rhythm.
+- **By pairs,** so every kick is equal and opposite and momentum stays exact. Levels are chosen from
+  both ends of the tick, so a run reversed retraces itself.
+- **Measured:**
+  - `falls-from-above` keeps its energy within 0.001% for 30 minutes (it ran 2% high);
+  - a new `dense-pass`, which used to fling its light body away, stays within 0.05%;
+  - in the live sector a pair is refined in about 4% of ticks, the worst error in such a tick fell
+    from 0.21% to 0.0005%, and stepping costs 1.7× what it did (about 3 µs a tick).
+- **In the lab:** a Steps column in the Bodies panel, and a line in the Selected readout.
 
-Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
+**Next:** **build order step 7,** weight from somewhere, and anomalies that change (its plan when
+asked). Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -295,8 +303,10 @@ Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
     shrinking maps, clouds whose parts give a dimension that isn't whole, a 4D and a 5D one in the
     sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Step 5 done (2026-11-13, rules v31):
     the map edge, a soft wall that turns everything back, in
-    [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Building: step 6, per-body
-    steps, in [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md).
+    [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Step 6 done (2026-11-13, rules v32):
+    per-body steps, close passes stepped finer by pairs, in
+    [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md). Next: step 7, weight from
+    somewhere and anomalies that change.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -340,7 +350,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md), from
+- Done: [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md), from
   `step6-per-body-steps.md`: build order step 6, per-body steps (rules v32).
 - Done: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
   order step 5, the map edge (rules v31).
@@ -387,7 +397,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 5 (7fc408d, v31), the last rules change. Nothing pushed.
+- **Game repo:** committed through build order step 6 (ef2c79d; the last rules change 5035c9f, v32). Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
@@ -798,7 +808,7 @@ real.** Nothing is built yet.
 | Pull between players' parts | **Allowed:** players' structures apply their physics. Damage to objects, structures and units may be what discourages griefing (operator). |
 | A player's section | **Tied to the render distance of the objects they control** (operator). |
 | Game 01 or later | **Build it for real in game 01;** it can be repurposed, improved or expanded later (operator). |
-| Until it is built | The fast-pass error is noted in `lab/README.md` › *Known limits*, so the emergent-rules work knows it is there. |
+| Built (2026-11-13) | **Build order step 6, rules v32:** a pair in a close pass steps finer, by pairs, down to 1/256 of a tick; everything else keeps 0.1 s. `falls-from-above` keeps its energy within 0.001% (it ran 2% high); stepping costs 1.7× what it did. See `lab/README.md` › *Close passes take smaller steps*. |
 | Far chunks as summaries (2026-11-11) | **Agreed in principle:** a fixed grid of chunks grouped into larger cells (an octree), each with its total mass, centre and shape term; cells pull each other as wholes, equal and opposite (Dehnen 2002, so momentum is conserved). Ship-on-ship pulls: Claude first suggested skipping them, then recommended keeping them (today's game has them, and big player builds need them); **kept** (agreed 2026-11-12). |
 | Detail by distance (2026-11-11) | **Agreed:** full detail round the players (the render distance of what they control), coarser steps elsewhere, never frozen. |
 
