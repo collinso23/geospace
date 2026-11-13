@@ -101,6 +101,8 @@ export interface SectorLayout {
   radius: number;
   /** The map's edge, from the centre: a soft wall there turns everything back (absent: none). */
   edge?: number;
+  /** Light speed, units a second: nothing with weight reaches it, and clocks run slow deep in a pull or moving fast (absent: none). */
+  lightSpeed?: number;
   landmarks: Landmark[];
 }
 
@@ -124,6 +126,11 @@ export interface UnitView {
   boost?: number;
   /** A Tender's beam: its mode, the ships it reaches now, and the share of its output they draw (0..1). */
   beam?: { mode: 'wide' | 'narrow'; targetId?: string; to: string[]; drawing: number };
+  /**
+   * How fast its clock runs against one far away and at rest, when 1% slow or more (deep in a heavy
+   * pull, or moving fast): its work takes that much longer. Absent: within 1%.
+   */
+  clock?: number;
 }
 
 export interface ProjectionFeed {

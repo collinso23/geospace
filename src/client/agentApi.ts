@@ -16,7 +16,7 @@ classify it and reveal what it is.
 Read:
   getView()            → tick, speed, units (id, kind, pos, order), anomalies (evidence,
                          discovery), signals (bearing-only), recentEvents, edge (the map's
-                         edge, from the centre)
+                         edge, from the centre), lightSpeed (units/s: nothing reaches it)
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows beside each reading
@@ -87,7 +87,10 @@ Act (all orders are high-level and take game time):
   and hold position by thrust. A ship's engines give at most stats.accel units/s² (thrust ÷
   mass); unit.strain (0..1) is the share it spent last tick, against gravity and to steer. Pulled
   harder than its engines can give, a ship slides off its station: readings taken while off
-  station are weaker and say why. Sightings pull far harder than ships, and not all alike.
+  station are weaker and say why. Light speed (getView().lightSpeed, 100) limits everything: a
+  push adds momentum, and speed only nears it; stats.maxSpeed is a ship's top speed under its own
+  power. Deep in a heavy pull, or moving fast, a ship's clock runs slow: unit.clock (present when
+  1% slow or more) is its rate, and its work takes that much longer. Sightings pull far harder than ships, and not all alike.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
                                                  evidence.dynamics.swing: how much its motion's
                                                  energy swung while watched (×; 1: steady). Weight
@@ -203,6 +206,7 @@ export function installAgentApi(deps: AgentDeps): void {
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
             ...(u.boost ? { boost: u.boost } : {}),
             ...(u.beam ? { beam: u.beam } : {}),
+            ...(u.clock !== undefined ? { clock: u.clock } : {}),
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),
@@ -235,6 +239,7 @@ export function installAgentApi(deps: AgentDeps): void {
         signals: s.signals,
         recentEvents: store.events.slice(-15).map((e) => `[t${e.tick}] ${e.text}`),
         edge: store.layout?.edge ?? null,
+        lightSpeed: store.layout?.lightSpeed ?? null,
       };
     },
     order: (cmd: Command) => deps.issue(cmd),

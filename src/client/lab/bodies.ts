@@ -83,7 +83,8 @@ export class BodiesPanel {
       r.sphere.checked = every || this.deps.sphere(b.id);
       r.sphere.disabled = every;
       r.weight.textContent = fmt(b.mass);
-      r.speed.textContent = fmt(Math.hypot(b.vel[0], b.vel[1], b.vel[2]));
+      const speed = Math.hypot(b.vel[0], b.vel[1], b.vel[2]);
+      r.speed.textContent = fmt(speed) + (state.laws.c !== null ? ` · ${(speed / state.laws.c).toFixed(2)} c` : '');
       r.steps.textContent = b.steps === undefined ? '–' : String(b.steps);
       r.tr.classList.toggle('on', b.id === sel);
     }

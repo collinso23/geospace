@@ -70,6 +70,11 @@ The command log, together with the seed, is the save.
   inside. A `move` past it is refused; work whose station would be past it stops
   (`order_cancelled`). Sector 01's is 3,500 from the centre (sightings appear within 1,400); a
   sector without one of its own has it at 2.5 × its radius. Agents read it as `getView().edge`.
+- **Light speed** (`welcome.layout.lightSpeed`, units a second; 100 in Sector 01; absent: none):
+  nothing with weight reaches it; a push adds momentum, and speed only nears it. Agents read it as
+  `getView().lightSpeed`. `UnitView.clock`: how fast a ship's clock runs against one far away at
+  rest, present when 1% slow or more (deep in a heavy pull, or moving fast); its work takes that
+  much longer. It is the ship's own, so nothing hidden is told.
 - **Changes** (an anomaly can change during its life; today, tides in a close pass make its motion
   run faster, and add a little weight): when one of your ships sees one (within its
   detection range of the surface, or at work on it), event `anomaly_changed`; every evidence slot

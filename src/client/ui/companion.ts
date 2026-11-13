@@ -70,6 +70,7 @@ export class Companion {
         for (const n of s.fieldNotes.values()) this.seen.add('note:' + n.id);
         if (s.latest?.anomalies.some((a) => a.clock)) this.seen.add('tip:clock');
         if (s.latest?.units.some((u) => u.strain >= 0.5)) this.seen.add('tip:gravity');
+        if (s.latest?.units.some((u) => u.clock !== undefined)) this.seen.add('tip:slowClock');
         return;
       }
       case 'event': {
@@ -159,6 +160,9 @@ export class Companion {
     if (this.store.latest?.anomalies.some((a) => a.clock && a.state !== 'faded')) this.say(LINES.firstClock, [], 'tip:clock');
     // The first time a ship's engines work hard against gravity, say what that bar means (once).
     if (this.store.latest?.units.some((u) => u.strain >= 0.5)) this.say(LINES.firstPull, [], 'tip:gravity');
+    // The first time a ship's clock runs slow, say why its work takes longer (once).
+    const slow = this.store.latest?.units.find((u) => u.clock !== undefined);
+    if (slow) this.say(LINES.slowClock(slow.name, Math.max(1, Math.round((1 - slow.clock!) * 100))), [], 'tip:slowClock');
     if (!this.current) {
       let next = this.queue.shift();
       while (next?.stale?.()) next = this.queue.shift();

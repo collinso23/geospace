@@ -126,7 +126,10 @@ Share of random views that are clear, and of crowded views that mislead
 **Gravimeter** (weighs; not used by the rules)
 - **Method:** from 40 beyond the surface it cuts its engines and falls a twentieth of the way
   in, or for 10 s (a rough mass from ½at²), then burns once into a circular orbit for that mass
-  and times one whole orbit: M = 4π²a³ / (G T²), a the mean of its nearest and farthest.
+  and times one whole orbit: M = 4π²a³ / (G T²), a the mean of its nearest and farthest. Its
+  motion is relativistic too, so a circle needs γ·v²·r = G·M: its burn and the formula both carry
+  the orbit's γ (about 1.008 at a ring flow's station; light speed 100). It times the orbit by the
+  world's clock, not its own, so a slow clock deep in the pull doesn't skew it.
 - **Ranging:** it ranges the sighting every tick (acceleration from three positions in a row,
   G·M = a·r²); the spread of those sets the reading's ±.
 - **What it weighs:** mass scale × size³ × the energy of its motion averaged over its first ten

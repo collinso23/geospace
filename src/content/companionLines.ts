@@ -79,7 +79,9 @@ export const LINES = {
     `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
     ' Weighing isn\'t needed to classify; it tells you what it would do to your ships.',
   changed: (designation: string) =>
-    `${designation} changed while we watched. What it measured before is kept, marked as from before the change, and the rules no longer lean on it. Measure it again to know it as it is now.`,
+    `${designation} changed while we watched. Whatever the change touched that we measured before is kept, marked as from before the change, and the rules no longer lean on it. Measure it again to know it as it is now.`,
+  slowClock: (ship: string, slow: number) =>
+    `${ship}'s clock runs ${slow}% slow here. Deep in a heavy pull, or moving fast, time itself passes slower, so its work takes that much longer. Its status says so while it lasts.`,
   edge: (designation: string) =>
     `${designation} has reached the edge of the sector. Nothing slows it out here, but the edge turns everything back: the heavier it is, the deeper it sinks first.`,
 };

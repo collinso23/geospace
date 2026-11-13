@@ -58,9 +58,11 @@ fields of pull shown. Then:
   - **Mass scale:** how much an anomaly's motion energy weighs. Its mass is mass scale × size³ ×
     the energy of its own motion, averaged over its first ten minutes (`src/sim/weight.ts`), so it
     holds steady.
-  - **Light speed:** tick **no light-speed effects** for the game's physics. Untick it to preview
-    relativity: clocks slow deep in a well and when moving fast, and spinning shapes drag moving
-    things sideways (frame-dragging). There is no light delay yet, so this is partial physics.
+  - **Light speed:** the game's is 100 units a second. Nothing with weight reaches it (a push adds
+    momentum, and speed only nears it), clocks slow deep in a well and when moving fast, and
+    spinning shapes drag moving things sideways (frame-dragging). Tick **no light-speed effects**
+    for Newton's motion (c = ∞). There is no light delay yet, so this is partial physics:
+    special relativity's motion in Newton's gravity, not general relativity.
   - **Edge:** the map's edge, from the centre (200 to 20,000). Moving it is an edit, applied when
     you let go, so Undo takes it back. Bodies already past a new edge are pushed back hard. See
     *The edge* below.
@@ -406,7 +408,8 @@ deterministic and finite, and meet each of its `expect` entries.
 - **Ships** need `id`, `kind` and `pos`, with optional `name` and `vel`.
 - **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is the
   map's edge (default 2.5 × `radius`).
-- **Light speed:** `"c": null` means none of its effects.
+- **Light speed:** `"c": null` means none of its effects (Newton's motion); the game's is 100.
+- **Tides:** `"tides": false` turns them off, to check the stepping alone (the game always has them).
 
 ## Driving it from the console
 

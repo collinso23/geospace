@@ -185,6 +185,8 @@ export interface Unit {
   thrustUsed?: number;
   /** Extra acceleration from beamed power this tick, units/s². */
   boost?: number;
+  /** How fast its clock ran last tick against one far away and at rest (1 with no light speed). */
+  clock?: number;
   /** A Tender's standing beam setting, the ships it reaches now, and the share of its output drawn. */
   beam?: { mode: 'wide' | 'narrow'; targetId?: string };
   beamTo?: string[];

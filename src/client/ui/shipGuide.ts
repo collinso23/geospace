@@ -1,3 +1,4 @@
+import { LAWS_01 } from '../../content/sector01';
 import type { UnitKind } from '../../shared/protocol';
 import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
 import { ANCHOR, GRAVIMETER, TENDER, UNIT_STATS } from '../../sim/units';
@@ -24,7 +25,7 @@ function facts(kind: UnitKind, extra: string[] = []): string[] {
   const s = UNIT_STATS[kind];
   return [
     `Engines ${s.accel} units/s²: it can hold against pulls up to that`,
-    `Cruises at ${s.maxSpeed} units/s · mass ${s.mass}`,
+    `Cruises at ${s.maxSpeed} units/s, its top speed under its own power (gravity can carry it faster, never to light speed, ${LAWS_01.c}) · mass ${s.mass}`,
     `Resolves a contact within ${s.detectRange} of its surface`,
     ...extra,
     'Turned back at the sector’s edge, like everything else; orders past it are refused',

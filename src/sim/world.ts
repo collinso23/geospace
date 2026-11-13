@@ -211,6 +211,8 @@ export class World {
   readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
   /** Found sightings that reached the edge and were turned back, oldest first. */
   readonly edgeBounces: { anomalyId: string; tick: number }[] = [];
+  /** For the field guide: the first time something the player sees nears light speed, and the first time one of their ships' clocks runs 1% slow. */
+  readonly lightMoments: { tick: number; kind: 'fast' | 'slow'; who: string; anomalyId?: string; share: number; lightSpeed: number }[] = [];
   /** Changes a ship saw, oldest first. */
   readonly seenChanges: { anomalyId: string; tick: number; why: string }[] = [];
   /** Readings taken while gravity pulled the ship off its station. */
@@ -673,6 +675,7 @@ export class World {
     this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
+    this.noteLight();
     this.noteEdge();
     this.detect();
     this.sampleShadows();
@@ -799,6 +802,35 @@ export class World {
       this.checkLogbook();
     }
     for (const u of this.units) if (reached(u.id, u.pos)) this.emit('edge_bounce', `${u.name} reached the edge of the sector and is turning back.`, { unitIds: [u.id] });
+  }
+
+  /**
+   * For the field guide, once each: the first time one of the player's ships, or a sighting they
+   * found, moves at a third of light speed or more, and the first time one of their ships' clocks
+   * runs 1% slow (deep in a heavy pull, or moving fast).
+   */
+  private noteLight(): void {
+    const c = this.laws.c;
+    if (!Number.isFinite(c)) return;
+    const has = (k: 'fast' | 'slow') => this.lightMoments.some((m) => m.kind === k);
+    let noted = false;
+    if (!has('fast')) {
+      const u = this.units.find((x) => len3(x.vel) >= c / 3);
+      const an = u ? undefined : this.anomalies.find((a) => !a.faded && a.detected && len3(a.vel) >= c / 3);
+      if (u) this.lightMoments.push({ tick: this.tick, kind: 'fast', who: u.name, share: len3(u.vel) / c, lightSpeed: c });
+      else if (an) this.lightMoments.push({ tick: this.tick, kind: 'fast', who: an.designation, anomalyId: an.def.id, share: len3(an.vel) / c, lightSpeed: c });
+      noted ||= !!(u || an);
+    }
+    if (!has('slow')) {
+      const u = this.units.find((x) => (x.clock ?? 1) <= 0.99);
+      if (u) {
+        const o = u.order;
+        const near = o && o.type !== 'move' && o.type !== 'follow' ? this.anomaly(o.anomalyId) : undefined;
+        this.lightMoments.push({ tick: this.tick, kind: 'slow', who: u.name, ...(near?.detected ? { anomalyId: near.def.id } : {}), share: 1 - u.clock!, lightSpeed: c });
+        noted = true;
+      }
+    }
+    if (noted) this.checkLogbook();
   }
 
   /** Is one of the player's ships near enough to see a sighting change: within its detection range of the surface, or at work on it? */
@@ -1138,6 +1170,7 @@ export class World {
     const there = (p: Vec3) => add3(accelAt(p, bodies, this.laws, { exclude: u.id, radius }), wallPush(p, mass, this.edge));
     // The ship's own clock: its work takes longer deep in a well, or moving fast.
     const tick = this.properRate(u.pos, u.vel, bodies, u.id, radius);
+    u.clock = tick;
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
@@ -1761,6 +1794,7 @@ export class World {
       unlockedAt: (noteId) => this.fieldNotes.find((n) => n.id === noteId)?.tick,
       faded: this.fadedSightings,
       edgeBounces: this.edgeBounces,
+      light: this.lightMoments,
       changes: this.seenChanges,
       pulledOff: this.pulledOff,
     };

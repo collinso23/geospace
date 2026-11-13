@@ -38,6 +38,8 @@ export interface GuideContext {
   faded: readonly { anomalyId: string; tick: number }[];
   /** Sightings the player found that reached the edge and were turned back, oldest first. */
   edgeBounces: readonly { anomalyId: string; tick: number }[];
+  /** The first time something the player sees neared light speed, and the first time one of their ships' clocks ran 1% slow. */
+  light: readonly { tick: number; kind: 'fast' | 'slow'; who: string; anomalyId?: string; share: number; lightSpeed: number }[];
   /** Changes a ship saw, oldest first. */
   changes: readonly { anomalyId: string; tick: number; why: string }[];
   /** Readings taken while gravity pulled the ship off its station, oldest first. */
@@ -288,6 +290,22 @@ const NOTES: NoteDef[] = [
       return {
         cites: seen.slice(-3),
         text: `${c.designation(ch.anomalyId)} changed in a close pass. Passing near something heavy, its near side was pulled harder than its far side: a tide. The stretch put heat into its own motion, which sped up. Energy has weight, so it weighs a little more, but only a little: the heat over light speed squared. The energy came out of the two bodies' motion past each other, so nothing came from nowhere. Something falling to and fro through a heavier body loses a little of its swing to heat on every pass, until it is caught, swinging inside it. If its weight moved enough to matter, your weighing from before is marked: weigh it again to know it as it is.`,
+      };
+    },
+  },
+  {
+    id: 'light-1', page: 'forces', depth: 3, title: 'Light speed',
+    find: (c) => {
+      const m = c.light[0];
+      if (!m) return null;
+      const cites = m.anomalyId ? c.observations.filter((o) => o.anomalyId === m.anomalyId).map((o) => o.id).slice(-3) : [];
+      const limit = `Nothing with weight reaches light speed, ${m.lightSpeed} units a second here: push harder and it gains momentum, but its speed only creeps closer.`;
+      return {
+        cites,
+        text:
+          m.kind === 'fast'
+            ? `${m.who} moved at ${Math.round(m.share * 100)}% of light speed. ${limit} Moving that fast, its clock runs slow, and so does any clock deep in a heavy pull.`
+            : `${m.who}'s clock ran ${Math.max(1, Math.round(m.share * 100))}% slow${m.anomalyId ? ` beside ${c.designation(m.anomalyId)}` : ''}. Deep in a heavy pull, or moving fast, time itself passes slower (it was measured on airliners in 1971), so work there takes that much longer, and the ship's status says so. ${limit}`,
       };
     },
   },

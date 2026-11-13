@@ -35,8 +35,8 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 
 - `src/sim/`: the authoritative simulation. Fixed 10 Hz ticks, deterministic and seeded
   (`rng.ts`); it never calls `Math.random` or reads a clock. `world.ts` validates and applies
-  commands and runs the tick; `physics.ts` is Newtonian gravity (with a relativity preview for
-  the lab); `units.ts` holds ship stats, orders and steering; `visibility.ts` is the masking
+  commands and runs the tick; `physics.ts` is Newtonian gravity with relativistic motion (light
+  speed 100: nothing reaches it, clocks slow deep in a pull) and tides; `units.ts` holds ship stats, orders and steering; `visibility.ts` is the masking
   layer.
 - `src/server/`: the host, running the sim in a Web Worker as a stand-in server.
 - `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and

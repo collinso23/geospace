@@ -136,6 +136,17 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
 }
 
 
+/**
+ * A ship whose clock runs slow says so beside its status, so slower work is explained (pillar 2):
+ * deep in a heavy pull, or moving fast, whichever slows it more.
+ */
+function withClock(status: string, u: UnitView, lightSpeed?: number): string {
+  if (u.clock === undefined) return status;
+  const slow = Math.max(1, Math.round((1 - u.clock) * 100));
+  const moving = lightSpeed ? (u.vel[0] ** 2 + u.vel[1] ** 2 + u.vel[2] ** 2) / (lightSpeed * lightSpeed) : 0;
+  return `${status} · clock ${slow}% slow (${moving > (1 - u.clock * u.clock) / 2 ? 'moving fast' : 'deep in a pull'})`;
+}
+
 /** Anomaly-panel buttons that send instruments: who goes comes from the selection, else the nearest idle ship. */
 const DISPATCH = ['scan', 'deep', 'survey', 'deepSurvey', 'probe', 'weigh', 'stabilize', 'all'] as const;
 type Dispatch = (typeof DISPATCH)[number];
@@ -387,7 +398,7 @@ export class Hud {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
       // The Anchor's bar is its charge.
-      return { u, status: unitStatus(u, anomalies, units), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
+      return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
     // Rebuilt when the fleet changes (a lab world can swap ships for others), not just its size.

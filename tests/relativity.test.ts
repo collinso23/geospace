@@ -11,6 +11,7 @@ import {
   type Body, type Laws, type TidalBody,
 } from '../src/sim/physics';
 import { steer, type Unit } from '../src/sim/units';
+import { buildSnapshot } from '../src/sim/visibility';
 import { World, type SectorDef } from '../src/sim/world';
 import type { Vec3 } from '../src/shared/protocol';
 
@@ -105,6 +106,21 @@ describe('light speed in the game', () => {
     expect(rate).toBeCloseTo(Math.sqrt(1 - (2 * potentialAt(at, bodies, LAWS_01)) / 1e4), 12);
     expect(rate).toBeGreaterThan(0.97);
     expect(rate).toBeLessThan(0.995);
+  });
+
+  it('a ship parked beside a ring flow shows its slow clock, and the field guide says why', () => {
+    const w = new World(sector([ring('an-r', [0, 0, 0])], [{ id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [74, 0, 0] }]));
+    for (let t = 0; t < 5; t++) w.step();
+    const view = buildSnapshot(w, 1).units.find((u) => u.id === 'fp-1')!;
+    expect(view.clock).toBeGreaterThan(0.97);
+    expect(view.clock).toBeLessThan(0.99);
+    const note = w.fieldNotes.find((n) => n.id === 'light-1');
+    expect(note?.text).toMatch(/Flow Probe's clock ran \d% slow/);
+    expect(note?.text).toMatch(/100 units a second here/);
+    // Far from anything, at rest, its clock keeps time: nothing is shown.
+    const calm = new World(sector([ring('an-r', [0, 0, 0])], [{ id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [1200, 0, 0] }]));
+    calm.step();
+    expect(buildSnapshot(calm, 1).units[0].clock).toBeUndefined();
   });
 
   it('the Gravimeter weighs a heavy flow within 1% by its orbit, its γ allowed for', () => {

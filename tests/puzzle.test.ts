@@ -145,6 +145,7 @@ describe('field guide: folded paths', () => {
     unlockedAt: () => undefined,
     faded: [],
     edgeBounces: [],
+    light: [],
     changes: [],
     pulledOff: [],
   });

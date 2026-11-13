@@ -39,7 +39,12 @@ export class GameHost {
       sectorId: this.sector.id,
       sectorName: this.sector.name,
       tickHz: TICK_HZ,
-      layout: { radius: this.sector.radius, ...(Number.isFinite(this.world.edge) ? { edge: this.world.edge } : {}), landmarks: this.sector.landmarks },
+      layout: {
+        radius: this.sector.radius,
+        ...(Number.isFinite(this.world.edge) ? { edge: this.world.edge } : {}),
+        ...(Number.isFinite(this.world.laws.c) ? { lightSpeed: this.world.laws.c } : {}),
+        landmarks: this.sector.landmarks,
+      },
       fieldGuide: FIELD_GUIDE_LAYOUT,
     });
   }
