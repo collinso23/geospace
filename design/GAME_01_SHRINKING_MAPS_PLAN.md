@@ -1,6 +1,6 @@
 # Build order step 4: shrinking maps, clouds of a dimension that isn't whole (rules v30)
 
-> **Status (2026-11-13):** approved, building. Saved as
+> **Status (2026-11-13):** built, rules v30 (see *Progress*). Saved as
 > `~/.claude/plans/step4-shrinking-maps.md` and copied to `design/GAME_01_SHRINKING_MAPS_PLAN.md` (if
 > the two differ, the newer wins). It refines the build order guide's *Step 4*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements.
@@ -284,3 +284,89 @@ overpowered.
   - **Game:** a fresh v30 world runs at 8× with no console errors.
   - **Snapshot time** with a projected cloud.
   - One screenshot, then close the tab.
+
+## Progress (2026-11-13)
+
+Built in five commits through the pre-commit hook (480 tests, 24 new; golden v30 = b6c4f64a). Nothing
+pushed.
+
+| Part | Commit |
+|---|---|
+| This plan | 3df5a0f |
+| Two slow tests given room under load (found while recording the plan) | 7378a76 |
+| Part 1: shrinking maps and the cloud shadow | c9aae30 |
+| Part 2: drawing clouds, and the rule map | d430263 |
+| Part 3: a 4D and a 5D cloud in Sector 01 (rules v30) | 6b73180 |
+
+**Changed from the plan, by measurement:**
+1. **A cloud's check at spawn samples 96 views, not 24** (a new `RecipeEntry.clearViews`).
+   - **Why:** each world keeps the first draw that passes, so with 24 views clouds far outside the
+     band slipped through: one drawn 5D cloud had its parts apart from 6% of 96 views, a 4D one from
+     67%.
+   - **A cloud never changes shape,** so its share is fixed and worth measuring closely.
+2. **The sector's reach is narrower, per size** (`CLOUD_REACH`): parts 0.35–0.4 the size in 4D,
+   0.25–0.3 in 5D.
+   - **The rule map's table showed** that draws outside these almost never pass, so the narrower
+     reach keeps the same objects:
+     - **in 4D:** a simplex's 5 parts at 0.4, or a cross's 8 at 0.35;
+     - **in 5D:** a simplex's 6 at 0.3, or a cross's 10 at 0.25.
+   - **Pass rates:** 42% of draws in 4D and 59% in 5D (it was about 20% over 0.25–0.45).
+   - **The lab's Draw another** uses the same reach in 4D and 5D, and the wider `CLOUD_DRAW`
+     (0.25–0.45) in other dimensions.
+3. **Faster, so a world draws both clouds in about 0.26 s** (median of 30 worlds; 90% under 0.5 s;
+   it was 1.1 s).
+   - **The gap search** uses a fixed grid, 0.77 ms a view instead of 2.17 ms.
+   - **The check asks only whether a view is clear** (`viewIsClear`): the meter's answer, view for
+     view (a test checks it), stopping at the first place the parts meet.
+   - **The cast** of a cloud writes one flat array: 0.16 ms instead of 0.39 ms.
+4. **Form `cloud` rests on the shadow alone.** The motion facet carries its rigid turn, as for flows.
+5. **Perfect readings probe again while the probe can't tell,** up to five times, as the game advises.
+   About one perfect probe in 370 lands between 3σ and 4σ, and one hit the 5D cloud's test world.
+6. **Whole numbers with a step above one must sit on their step** (the twists, in steps of 15).
+7. **The bases are the rule map's picks:** drawn over the sector's reach, passing their check, parts
+   apart from nearest 37.5% of 96 views.
+   - **4D:** 5 parts at 0.4 toward a 5-cell's corners, twisted 45° and 60° (38%; 0.34 of a
+     tesseract's weight).
+   - **5D:** 6 parts at 0.3 toward a 5-simplex's, twisted 0° and 30° (38%).
+
+   The family's default in the lab is the 4D base.
+
+**Checked:**
+- **The rule map** (`lab/rulemaps/maps.*`, 420 settings):
+  - **at every twist on the grid, parts apart in 18–55% of views:** simplex 4D at 0.4, simplex 5D at
+    0.3, simplex 6D at 0.2, cross 5D at 0.25, cross 6D at 0.2, cube 4D at 0.2;
+  - **at a shrink of a half, parts never stand apart;**
+  - **cube clouds' many parts crowd** at the sector's sizes.
+- **The clarity survey:** both clouds clear from 35–36% of views (the rest 24–46%), good-wrong 0.
+  Every crowded view counts too few parts, graded weak with its reason.
+- **The gravity sweep:**
+  - **weight:** a cloud weighs about half a tesseract at the same spins;
+  - **at mass scale 0.15** every working station holds;
+  - **the Flow Probe climbing out** is overpowered 16% of the time (18% before, since light clouds
+    replace some heavy flows).
+- **New tests:**
+  - the cloud model;
+  - the grid gap against every pair;
+  - the fast clear test against the meter;
+  - readings with parts apart and parts meeting;
+  - no part list leaves the sim;
+  - perfect readings confirm a cloud, and a cube cloud stays provisional;
+  - Save as and Load;
+  - drawn clouds confirm with their exact parts and size;
+  - good-wrong 0;
+  - the drawing speed;
+  - the bases pass their check;
+  - the field guide's new note.
+- **Browser** (`game-test`, my own tab):
+  - **lab, the `clouds` scenario:**
+    - the Rule section's words, and Draw another;
+    - Show hidden truth: the dotted hologram turning, and "perfect readings: … a cloud of 5 parts at
+      0.40, filling 1.76 dimensions";
+    - the plate: dots, "5 parts · 0.40", Fills 1.76;
+  - **lab, a real scouts' deep survey** of the 4D cloud: good, "a cloud of 5 parts standing apart,
+    each 0.40 the size; it fills 1.76 dimensions". Its shadow reached the agent API as 3,000 points
+    with no part list.
+  - **frame rate:** the same 30 frames a second (the pane's cap) with five clouds drawn as with none;
+  - **game:** a fresh v30 world ran 3,160 ticks at 8× with no console errors.
+  - **Not checked:** confirming a cloud in a fresh game world through `window.geometrica`, which
+    would be a long playthrough. The tests confirm drawn clouds with perfect readings instead.

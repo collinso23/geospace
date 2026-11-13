@@ -158,18 +158,29 @@ The nine's close calls: 0%.
     (none of about 40 candidates stayed within ±0.03).
   - **Waiting on:** the operator's call (below).
 
+**Build order step 4, built** (2026-11-13, rules v30, 6b73180; see
+[GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md) › *Progress*):
+- **Shrinking maps:** a sixth rule family. A few maps, each carrying a point toward one corner of a
+  simplex, cross or cube and shrinking its distance, are applied at random (the chaos game). The
+  points pile up on a cloud made of smaller copies of itself, its **parts**. It turns rigidly, so it
+  has weight: about half a tesseract's.
+- **A new reading, from the shadow** (the operator's choice). Where a view shows a cloud's parts
+  apart, the pair counts them and reads their size, and the dimension it fills follows exactly:
+  log parts / log(1/size), e.g. 5 parts at 0.4 fill 1.76 dimensions. Parts that meet are counted as
+  one, and the reading is weak.
+- **In the starting sector,** half as likely as the nine: a cloud in 4D and one in 5D. Each world
+  draws its own, keeping the first whose parts stand apart from 18–55% of 96 views.
+  - **The 96 views:** a cloud never changes shape, so its share is measured closely.
+  - **Speed:** a world draws both in about 0.26 s.
+- **Kinds:** a cloud's kind is its dimensions, parts and their size. Two clouds told apart only by
+  their twist share a kind, and their reveals tell them apart.
+
 **Next:**
 1. **The operator's call on calm triad flows.** Recommended: leave them out for now (the sector
    already has calm flows: the tori and the loop). Later, a probe that watches longer would let them
    in (over 200 units of model time instead of 40, the wander shrinks to about 0.02). A longer watch
    could be a technology to discover.
-2. **Building build order step 4,** shrinking maps, planned in
-   [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md) (approved 2026-11-13):
-   - **clouds** made by a few shrinking maps applied at random, turning like the rigid shapes;
-   - **a new reading:** when a shadow shows a cloud's parts apart, the pair counts them and reads
-     their size, and the dimension it fills follows exactly (5 parts at 0.4 fill 1.76 dimensions;
-     the operator's choice: from the shadow, not the deep scan);
-   - **a 4D and a 5D cloud** in the starting sector, each world drawing its own (rules v30).
+2. **Build order step 5,** the map edge (a spring wall; its plan when asked).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -253,8 +264,10 @@ The nine's close calls: 0%.
     [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Step 2 done (2026-11-12, rules v26–v27): the catalogue became families, in
     [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Step 3 done (2026-11-12, rules v29):
     polynomial flows as triad flows, two chaotic ones in the sector and the calm one left out, in
-    [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Building: step 4, shrinking maps, in
-    [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md).
+    [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Step 4 done (2026-11-13, rules v30):
+    shrinking maps, clouds whose parts give a dimension that isn't whole, a 4D and a 5D one in the
+    sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Next: step 5, the map
+    edge.
 
 After that: the future items (economy and upgrades as logistics only, a plate overhaul) and the
 *Tabled* list below.
@@ -298,7 +311,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     warp; growth (after 7); the deduction instrument; stakes on the way home.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
+- Done: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
   `step4-shrinking-maps.md`: build order step 4, shrinking maps and clouds (rules v30).
 - Done: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
   build order step 3, polynomial flows as triad flows (rules v29; two of the three objects).
@@ -341,7 +354,7 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 3 (92e3fc9, v29), the last rules change. Nothing pushed.
+- **Game repo:** committed through build order step 4 (6b73180, v30), the last rules change. Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
