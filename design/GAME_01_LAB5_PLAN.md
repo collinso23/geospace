@@ -1,6 +1,6 @@
 # Build order step 8b: lab round five (light-speed fixes, spawn controls)
 
-> **Status (2026-11-14):** approved. Saved as `~/.claude/plans/step8b-lab-round-five.md`
+> **Status (2026-11-14):** built, no rules change (see *Progress*). Saved as `~/.claude/plans/step8b-lab-round-five.md`
 > and copied to `design/GAME_01_LAB5_PLAN.md` (if the two differ, the newer wins). The brainstorm's
 > *Build order* › *Reshaped 2026-11-14* names this step; decision 37 describes the spawn controls.
 
@@ -181,3 +181,52 @@ light speed's default).
 
   Nothing is pushed. Today's uncommitted design notes (the brainstorm and `CLAUDE.md`) go in with
   the plan's commit, or first on their own if you prefer.
+
+## Progress (2026-11-14)
+
+Built through the pre-commit hook (566 tests, 19 new; no rules change, so the golden v36 entry is
+unchanged). Nothing pushed.
+
+| Part | Commit |
+|---|---|
+| The design notes (galaxies, crossing and multiplayer; the reshaped build order) | ac24da2 |
+| This plan | 1473a43 |
+| Part 1: the light-speed fixes | bd41112 |
+| Part 2: spawn controls | b11ccea |
+
+**Changed from the plan:**
+1. **Ids, not "ids taken":** a rebuilt source isn't handed the ids already in use, which would break
+   exact reloads (the ids it had made itself would shift). Instead the world gives a fresh id to any
+   spawn whose id is already in use.
+2. **The clock factors live with the lab's settings,** not the sector's life, so they apply to every
+   sighting in the lab world whether spawning is on or off.
+3. **Draw at random** draws the counts, the places and speeds, the lifetimes and clock factors, and
+   which entries are on with their weights and size variation; not the entries' numbers. The check
+   group has only on/off boxes.
+4. **"Game's values" applies at once** (one Undo step), rather than waiting for Apply.
+5. **The shadow puzzle's bounded-error test got a 20 s limit,** as the other slow tests have: about
+   3 s alone, it ran past 5 s under the full suite with the new tests beside it.
+
+**Checked:**
+- **Tests:**
+  - **light speed** (8): slowed at the switch or a lowering, saying who; velocity, placing and orbit
+    refused at or above it; a scenario starting a body at it won't load; every scenario file starts
+    below its own light speed;
+  - **spawn settings** (11): the game's values spawn exactly as the game's own settings; most alive
+    8; only rings of 5; the opening; the check off; a spawn seed; arrival, lifetime and the clock
+    factors; refusals with reasons; draw at random within limits; Save as exact across a mid-run
+    change, never repeating an id; back to the game's values.
+- **Browser** (`game-test`, my own tab at `?lab`):
+  - the lab opened on `sandbox` with "c 100" in its status line;
+  - Push at 150 was refused ("Light speed is 100 u/s here: nothing can be pushed to it"), its field
+    topping out at 100;
+  - light speed off, Anomaly α set to 300, light speed back on: 99, with "lab: Anomaly α was faster
+    than the new light speed: slowed to 0.99 of it";
+  - Spawning: most alive 8, fewest 8, a 15 s gap, only the ring of 5 on, Apply ("the lab's own
+    settings"), spawning on: rings filled to 8 and held over 15 minutes at 32×;
+  - Undo twice came back to the game's values; so did the Game's values button;
+  - Draw at random changed its group and showed "changes not applied";
+  - a triad flow's Numbers… showed its reaches, its own check and "must be chaotic";
+  - no console errors.
+- **Not checked:** Save as in the browser (it would write a scenario file; the tests cover it); the
+  operator's own lab.

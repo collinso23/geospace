@@ -256,11 +256,20 @@ The nine's close calls: 0%.
 - **The Gravimeter** allows for its orbit's γ.
 - **The Anchor's Time stays borrowed:** its own pull slows a clock by only 0.25%.
 
-**Next:** **building build order step 8b,** lab round five, planned in
-[GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md) (approved 2026-11-14): the lab's three light-speed fixes
-(nothing set moving at or above light speed; the lab starts at the game's 100), and spawn controls
-(how many, how often, where, how long and what appears; Apply as one Undo step). Then step 9,
-Nullspace. The build order from step 8b on was reshaped on
+**Build order step 8b, built** (2026-11-14, no rules change; bd41112, b11ccea; see
+[GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md) › *Progress*):
+- **Light speed in the lab:** nothing can be pushed, placed, orbited or loaded at or above light
+  speed; switching it on or lowering it past something faster slows that to 0.99 of it, and the lab
+  says who. The lab opens on `sandbox` at the game's 100 (`empty` and `scatter` too).
+- **Spawn controls:** the Force lab's Spawning section, in five folding groups (how many and how
+  often; where and how fast; how long they last, with the clock factors; what appears, each entry on
+  or off with its weight, size and numbers, any rule family added; the check at spawn). Apply is one
+  Undo step, Game's values puts the game's back, each group can be drawn at random, and Save as picks
+  a world up exactly.
+
+**Next:** **build order step 9,** Nullspace (its plan when asked): the parallel layer, the push
+between the layers, finding it by its effects and the lab's view; rare true negative weight in the
+lab; and the lab checks that a runaway pair runs and that flipping it slows it. A playtest after it. The build order from step 8b on was reshaped on
 2026-11-14 (see *Build order*).
 
 Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
@@ -364,9 +373,10 @@ with multiplayer elements, a map inside its edge is a galaxy, and the build orde
     rules v33 and v34): steady weight, honest stale readings and tides in fly-bys, in
     [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Step 8 done (2026-11-13,
     rules v35 and v36): relativistic motion, light speed 100, and heat that weighs ΔE/c², in
-    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Building: step 8b, lab
-    round five, in [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md); then step 9, Nullspace (the order
-    from 8b on reshaped 2026-11-14).
+    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Step 8b done (2026-11-14, no
+    rules change): the lab's light-speed fixes and spawn controls, in
+    [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md). Next: step 9, Nullspace (the order from 8b on
+    reshaped 2026-11-14).
 
 After that: the future items (economy and upgrades as logistics only, with energy as the resource,
 to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
@@ -449,7 +459,7 @@ plan before it is built.
 Gone: one world split across servers, handing bodies over at borders.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Building: [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md), from `step8b-lab-round-five.md`: build
+- Done: [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md), from `step8b-lab-round-five.md`: build
   order step 8b, the lab's light-speed fixes and spawn controls (no rules change).
 - Done: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
   `step8-relativistic-motion.md`: build order step 8, relativistic motion, and heat that weighs ΔE/c²
@@ -504,7 +514,7 @@ Gone: one world split across servers, handing bodies over at borders.
 - **Node:** `C:\Program Files\nodejs`, on the PATH.
 
 **State:**
-- **Game repo:** committed through build order step 8 (77d5bad, v36, the last rules change). Nothing pushed.
+- **Game repo:** committed through build order step 8b (b11ccea; the last rules change 77d5bad, v36). Nothing pushed.
 - **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
   changes the simulation bumps them, and each time the operator chose a fresh world over replaying
   the old one.
@@ -1282,6 +1292,8 @@ meets the plans for multiplayer.
    - when light speed is switched on or lowered, anything at or above it is capped below it;
    - the lab's Push refuses speeds at or above light speed;
    - the lab starts with light speed on, at the game's 100 (the box's "(the game)" label fixed).
+
+   **Built 2026-11-14** (build order step 8b, bd41112).
 2. **A hidden way out of a map is wanted, by honest means:** found by watching, it costs something
    real, and the game says what happened when it's used.
 3. **The runaway pair as a way across** (Bondi 1957, Forward 1990): a positive and a negative weight
@@ -1405,6 +1417,7 @@ meets the plans for multiplayer.
     off, its weight, size, numbers and ranges, the opening, any rule family as an entry); the check
     at spawn. Each number gets a field and a "draw at random" (from the seed), entries and checks
     get on/off boxes, one button resets to the game's values, and Save as keeps them. Lab only.
+    **Built 2026-11-14** (build order step 8b, b11ccea).
 
 ## Energy as a resource (leanings, 2026-11-13; return after the build order)
 
