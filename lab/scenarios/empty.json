@@ -1,7 +1,7 @@
 {
   "name": "empty",
-  "note": "Nothing at all, under the sector's own laws: a blank world to build in. Place or Scatter something, or switch on Spawning.",
-  "laws": { "G": 1, "massScale": 0.15, "c": null },
+  "note": "Nothing at all, under the sector's own laws (light speed 100): a blank world to build in. Place or Scatter something, or switch on Spawning.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
   "radius": 1400,
   "anomalies": [],
   "units": []

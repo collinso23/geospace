@@ -8,6 +8,21 @@ import { round } from './math/vec';
 import { EDGE_FACTOR, type SectorDef, type World } from './world';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity });
+
+/** A body set moving at or above light speed (a speed nothing with weight can have): why, or null. */
+export function tooFast(id: string, vel: Vec3 | undefined, c: number | null): string | null {
+  if (!vel || c === null || !(c > 0)) return null;
+  return Math.hypot(vel[0], vel[1], vel[2]) >= c ? `${id} would move at or above light speed (${c} u/s here)` : null;
+}
+
+/** A scenario that starts a body at or above its own light speed: why, or null. */
+export function lightProblem(s: Scenario): string | null {
+  for (const b of [...s.anomalies, ...s.units]) {
+    const problem = tooFast(b.id, b.vel, s.laws.c);
+    if (problem) return problem;
+  }
+  return null;
+}
 export const scenarioLaws = (l: Laws): ScenarioLaws => ({ G: l.G, massScale: l.massScale, c: Number.isFinite(l.c) ? l.c : null });
 
 const UNIT_NAMES: Record<string, string> = {

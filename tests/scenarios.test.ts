@@ -6,7 +6,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Expectation, Scenario } from '../src/shared/lab';
 import { cross3, dist3, dot3, len3, scale3, sub3 } from '../src/sim/math/vec';
-import { scenarioSector } from '../src/sim/scenario';
+import { lightProblem, scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 import type { Vec3 } from '../src/shared/protocol';
 
@@ -231,6 +231,12 @@ describe('force lab scenarios', () => {
       for (const [i, e] of (s.expect ?? []).entries()) it(`expectation ${i + 1}: ${e.type}`, () => check(e, s, r));
     });
   }
+});
+
+describe('light speed in the scenarios', () => {
+  it('every scenario starts its bodies below its own light speed', () => {
+    for (const s of scenarios) expect(lightProblem(s), s.name).toBeNull();
+  });
 });
 
 describe('with no light speed', () => {

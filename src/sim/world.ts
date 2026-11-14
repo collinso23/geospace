@@ -180,6 +180,12 @@ export const EDGE_FACTOR = 2.5;
 /** Too few sightings alive: the next one comes this soon after the last (seconds). */
 const SHORT_GAP_SECONDS = 20;
 
+/**
+ * Lab: light speed switched on or lowered past something already moving at or above it, a speed no
+ * body can have: it is slowed to this share of light speed, its direction kept, and the lab says so.
+ */
+export const LAB_LIGHT_CAP = 0.99;
+
 /** A ship at work on a sighting from its station: it witnesses it, slowing its clock. */
 function witnessing(o: Order): o is AtSighting {
   if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring';
@@ -2006,10 +2012,25 @@ export class World {
     an.notedPace = an.pace;
   }
 
-  /** Lab: new laws, live; every sighting is weighed again under them. */
-  labSetLaws(laws: Laws): void {
+  /**
+   * Lab: new laws, live; every sighting is weighed again under them. Under a light speed, anything
+   * already at or above it (it was set moving while light speed was off, or higher) is slowed to
+   * LAB_LIGHT_CAP of it, its direction kept: who was slowed, by name.
+   */
+  labSetLaws(laws: Laws): string[] {
     this.laws = laws;
     for (const an of this.anomalies) this.reweigh(an);
+    const slowed: string[] = [];
+    if (!(Number.isFinite(laws.c) && laws.c > 0)) return slowed;
+    const slow = (b: { vel: Vec3 }) => {
+      const s = len3(b.vel);
+      if (!(s >= laws.c)) return false;
+      b.vel = scale3(b.vel, (LAB_LIGHT_CAP * laws.c) / s);
+      return true;
+    };
+    for (const an of this.anomalies) if (!an.faded && slow(an)) slowed.push(an.designation || an.def.id);
+    for (const u of this.units) if (slow(u)) slowed.push(u.name);
+    return slowed;
   }
 
   /** Lab: move the map's edge. Bodies already past the new edge are pushed back hard. */

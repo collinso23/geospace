@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SECTOR_01_RECIPE } from '../../content/recipes';
+import { LAWS_01 } from '../../content/sector01';
 import { baseNumbers } from '../../sim/recipe';
 import { type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
@@ -133,17 +134,17 @@ export function startLab(deps: LabDeps): void {
   };
   const gS = slider('G', 'Gravity’s strength, live', 0, 5, 0.01, (x) => fmt(x));
   const mS = slider('Mass scale', 'How much an anomaly’s motion energy weighs, for all of them at once, live', -3, 2, 0.01, (x) => fmt(10 ** x, 3));
-  const cS = slider('Light speed', 'Light speed for the relativity preview, live', 1, 4, 0.01, (x) => `${fmt(10 ** x, 0)} u/s`);
-  const noLight = tip(el('input'), 'Ticked: the game’s physics, with no light-speed effects');
+  const cS = slider('Light speed', `Light speed, live (the game’s is ${LAWS_01.c} u/s). Lowering it past anything faster slows that to 0.99 of it`, 1, 4, 0.01, (x) => `${fmt(10 ** x, 0)} u/s`);
+  const noLight = tip(el('input'), `Ticked: Newton’s motion, with no light-speed effects at all (the game has light speed ${LAWS_01.c})`);
   noLight.type = 'checkbox';
-  row(el('label', '', ''), boxed(noLight, 'no light-speed effects (the game)'));
+  row(el('label', '', ''), boxed(noLight, 'no light-speed effects (Newton’s motion)'));
   const eS = slider(
     'Edge',
     'The map’s edge, from the centre: a soft wall there turns everything back, the heavier the deeper it sinks first. Moving it is an edit (Undo takes it back); bodies already past a new edge are pushed back hard',
     Math.log10(200), Math.log10(20000), 0.01,
     (x) => `${Math.round(10 ** x).toLocaleString('en-US')} u`,
   );
-  const relNote = el('div', 'lab-note', 'Relativity preview: time dilation and Spin only. No light delay yet, so this is partial physics.');
+  const relNote = el('div', 'lab-note', 'Light speed: nothing with weight reaches it; clocks run slow deep in a pull and moving fast; spinning shapes drag what passes. No light delay yet, so this is partial physics.');
   into.append(relNote);
 
   const addSec = section('add', 'Add', 'Put new bodies into the world: by hand, at random, or as the game spawns them');
@@ -220,7 +221,7 @@ export function startLab(deps: LabDeps): void {
     gS.set(l.G);
     mS.set(Math.log10(Math.max(l.massScale, 1e-3)));
     noLight.checked = l.c === null;
-    cS.set(Math.log10(l.c ?? 1000));
+    cS.set(Math.log10(l.c ?? LAWS_01.c));
     relNote.hidden = l.c === null;
   };
   gS.input.addEventListener('input', () => (gS.show(), setLaw({ G: lawsNow().G })));

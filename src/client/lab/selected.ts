@@ -201,7 +201,8 @@ export class SelectedPanel {
       const pushBtn = button('Push…', 'Set it moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
       const pushSpeed = tip(el('input'), 'Push speed, in units a second');
       pushSpeed.type = 'number';
-      Object.assign(pushSpeed, { min: '0', max: '200', step: '0.5', value: '2' });
+      // Nothing can be pushed to light speed: the field tops out below it when light speed is on.
+      Object.assign(pushSpeed, { min: '0', max: String(this.state?.laws.c ?? 200), step: '0.5', value: '2' });
       const stopBtn = button('Stop', 'Bring it to rest; gravity takes it from there');
       row(pushBtn, pushSpeed, beside('u/s', pushSpeed), stopBtn);
       // About the sighting whose sphere of influence it is in (orbitCentre), named beside the buttons.
@@ -218,6 +219,8 @@ export class SelectedPanel {
         const a = this.now(b.id);
         if (!a) return;
         const speed = Math.max(0, Number(pushSpeed.value) || 0);
+        const c = this.state?.laws.c ?? null;
+        if (c !== null && speed >= c) return toast(`Light speed is ${c} u/s here: nothing can be pushed to it. Push at less.`, 'error');
         controls.aimPoint({
           from: a.pos,
           label: `Push ${a.label} at ${speed} u/s`,

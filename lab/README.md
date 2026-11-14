@@ -63,6 +63,9 @@ fields of pull shown. Then:
     spinning shapes drag moving things sideways (frame-dragging). Tick **no light-speed effects**
     for Newton's motion (c = ∞). There is no light delay yet, so this is partial physics:
     special relativity's motion in Newton's gravity, not general relativity.
+    Nothing can be pushed or placed moving at or above light speed. Switching light speed on, or
+    lowering it, past something already faster slows it to 0.99 of light speed, and the lab says
+    so. `sandbox` (where the lab opens), `empty` and `scatter` run at the game's 100.
   - **Edge:** the map's edge, from the centre (200 to 20,000). Moving it is an edit, applied when
     you let go, so Undo takes it back. Bodies already past a new edge are pushed back hard. See
     *The edge* below.

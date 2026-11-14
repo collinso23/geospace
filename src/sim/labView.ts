@@ -8,9 +8,9 @@ import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
 import { ruleProblem } from './ruleFamilies';
 import { labTruth } from './labTruth';
-import { lawsOf, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef } from './scenario';
+import { lawsOf, lightProblem, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef, tooFast } from './scenario';
 import { UNIT_STATS } from './units';
-import { World } from './world';
+import { LAB_LIGHT_CAP, World } from './world';
 
 /** What the lab needs from the host it runs in. */
 export interface LabHost {
@@ -25,7 +25,9 @@ export interface LabHost {
 /** One force-lab request (dev server only). */
 export function runLabOp(op: LabOp, host: LabHost): void {
   switch (op.type) {
-    case 'load':
+    case 'load': {
+      const fast = lightProblem(op.scenario);
+      if (fast) return host.send({ kind: 'commandResult', ok: false, error: `scenario: ${fast}` });
       try {
         const w = new World(scenarioSector(op.scenario));
         // A world picked up again resumes at its own tick; a scenario from its start runs one tick to
@@ -38,10 +40,17 @@ export function runLabOp(op: LabOp, host: LabHost): void {
         host.send({ kind: 'commandResult', ok: false, error: `scenario: ${(e as Error).message}` });
       }
       return;
+    }
     case 'laws': {
       const w = host.world();
       const now = w.laws;
-      w.labSetLaws(lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c }));
+      const slowed = w.labSetLaws(lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c }));
+      // Nothing can move at or above light speed: what did is slowed, and the lab says so.
+      if (slowed.length) {
+        const who = slowed.length > 1 ? `${slowed.slice(0, -1).join(', ')} and ${slowed.at(-1)} were` : `${slowed[0]} was`;
+        host.send({ kind: 'commandResult', ok: false, error: `lab: ${who} faster than the new light speed: slowed to ${LAB_LIGHT_CAP} of it` });
+        host.snapshot();
+      }
       return;
     }
     case 'step': {
@@ -139,6 +148,11 @@ export function applyEdit(w: World, e: LabEdit): string | null {
         const problem = ruleProblem(a.generator, a.params);
         if (problem) return `${a.id}: ${problem}`;
       }
+      const c = scenarioLaws(w.laws).c;
+      for (const b of [...(e.sightings ?? []), ...(e.ships ?? [])]) {
+        const fast = tooFast(b.id, b.vel, c);
+        if (fast) return fast;
+      }
       for (const a of e.sightings ?? []) w.labAddSighting(sightingDef(a));
       for (const u of e.ships ?? []) w.labAddShip(shipDef(u));
       return null;
@@ -149,6 +163,7 @@ export function applyEdit(w: World, e: LabEdit): string | null {
     case 'velocity':
       if (!w.anomaly(e.id) && !w.unit(e.id)) return `${e.id} is not in this world`;
       if (!e.vel.every(Number.isFinite)) return 'a velocity needs three numbers';
+      if (tooFast(e.id, e.vel, scenarioLaws(w.laws).c)) return `at or above light speed (${w.laws.c} u/s here): set it moving slower`;
       w.labSetVelocity(e.id, e.vel);
       return null;
     case 'orbit': {
@@ -160,6 +175,7 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       if (!found) return bodies.some((x) => x.id !== e.id && x.kind === 'anomaly') ? 'nothing pulls on it (G, or the weights, are zero)' : 'there is no other sighting here to orbit (ships fly on their engines, so none can be orbited)';
       const vel = circularOrbit(b, found.centre, w.laws.G, e.plane);
       if (typeof vel === 'string') return `can’t orbit ${found.centre.label}: ${vel}`;
+      if (tooFast(e.id, vel, scenarioLaws(w.laws).c)) return `can’t orbit ${found.centre.label}: a circle there would need light speed or more`;
       w.labSetVelocity(e.id, vel);
       return null;
     }
