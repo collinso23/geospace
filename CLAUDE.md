@@ -61,9 +61,14 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 ## Rules
 
 - **Physics stays grounded in real maths and physics.** Flag anything invented, and keep the
-  invented premises to one (today: the Anchor is built heavy). Check physics changes with the
-  lab scenarios, `npm run probe` and `npm run sweep` before asking the operator to judge them in
-  play.
+  invented premises to these two:
+  1. **some ships are built heavy** (today the Anchor; later the Mothership);
+  2. **negative weight** (Nullspace), from build order step 9.
+
+  The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (today a soft
+  spring; planned as a galaxy's rim), and inside it bodies coast with no galaxy-wide pull, a chosen
+  simplification. Check physics changes with the lab scenarios, `npm run probe` and
+  `npm run sweep` before asking the operator to judge them in play.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are
   command-log replays, so a bump means the operator's next load starts a fresh world; that is
   expected at this stage, so don't warn about it. `tests/golden.json` records the demo session's log hash per version: after a
@@ -83,6 +88,26 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
   values are settings (`ui/framework/settings.ts`).
 - **Docs to keep in step:** `README.md`, `docs/PROTOCOL.md`, `docs/INSTRUMENTS.md`,
   `lab/README.md`, the logbook's Ships page (`ui/shipGuide.ts`).
+
+## New units and structures (the charter, agreed 2026-11-14)
+
+Before proposing or building a new unit or structure, check it against all of these:
+1. **A new verb:** it does something no existing unit or structure can. "More of" something is an
+   upgrade (a booster for a signal tower), not a new one.
+2. **One job:** if the job fits an existing unit's role, make it an order there instead (towing is
+   the Anchor's; sounding the rim is the Gravimeter's).
+3. **Grounded:** it works by real physics or a real way of measuring, and takes its limits from
+   that. Anything invented counts against the invented premises (see *Rules*).
+4. **A decision with a cost:** where to put it, when to use it, what it spends (charge, lifetime,
+   weight, slowness). No free power.
+5. **It never perceives for you:** upgrades extend reach; the reading stays the player's.
+6. **The same for humans and AI:** the same orders and `window.geometrica`, honest in what it
+   reports, sensing only what it can (pillars 2, 3 and 5).
+7. **Unit or structure:** a unit moves under its own power and takes orders; a structure is placed
+   and works over a long time. Both feel gravity: a structure drifts unless held (in orbit round a
+   system, say).
+
+A unit or structure that passes still takes the new-command checklist (*Rules*) for each order.
 
 ## Testing in the browser
 

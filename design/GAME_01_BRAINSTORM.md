@@ -256,14 +256,18 @@ The nine's close calls: 0%.
 - **The Gravimeter** allows for its orbit's γ.
 - **The Anchor's Time stays borrowed:** its own pull slows a clock by only 0.25%.
 
-**Next:** **build order step 9,** Nullspace (its plan when asked): the parallel layer, the push
-between the layers, finding it by its effects, and the lab's view of either layer. A playtest after
-it.
+**Next:** **build order step 8b,** lab round five (its plan when asked): the lab's three light-speed
+fixes and spawn controls. Then step 9, Nullspace. The build order from step 8b on was reshaped on
+2026-11-14 (see *Build order*).
 
 Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
 
 **After the build order:** discuss energy as a resource (the operator, 2026-11-13): heat, fuel,
 slingshots, and the Tender as the fleet's battery. Claude's leanings are in *Energy as a resource*.
+
+**Settled (2026-11-14):** galaxies, crossing the edge and multiplayer: the game is solo-focused
+with multiplayer elements, a map inside its edge is a galaxy, and the build order is reshaped (see
+*Galaxies, crossing the edge and multiplayer*, decisions 1 to 37).
 
 **Still to do, in order, until done:**
 1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
@@ -357,7 +361,8 @@ slingshots, and the Tender as the fleet's battery. Claude's leanings are in *Ene
     rules v33 and v34): steady weight, honest stale readings and tides in fly-bys, in
     [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Step 8 done (2026-11-13,
     rules v35 and v36): relativistic motion, light speed 100, and heat that weighs ΔE/c², in
-    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Next: step 9, Nullspace.
+    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Next: step 8b, lab round
+    five, then step 9, Nullspace (the order from 8b on reshaped 2026-11-14).
 
 After that: the future items (economy and upgrades as logistics only, with energy as the resource,
 to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
@@ -399,6 +404,45 @@ its own plan; physics is checked in the lab first; "rules" marks a rules bump. I
     shared; damage, and limits on player-made mass; waits retuned for shared time.
 12. **Technology to discover** (tabled): the negative-weight drive (after 8 and 9), wormholes, the
     warp; growth (after 7); the deduction instrument; stakes on the way home.
+
+**Reshaped 2026-11-14** (approved by the operator; see *Galaxies, crossing the edge and
+multiplayer*). The game is solo-focused with multiplayer elements, and each new piece starts at its
+smallest version. From step 8b on, this replaces steps 9 to 12 above; each step still gets its own
+plan before it is built.
+- **8b. Lab round five** (small; lab only, no rules change): the three light-speed fixes (speeds
+  capped when light speed is switched on or lowered; Push refuses speeds at or above it; the lab
+  starts at light speed 100), and the spawn controls (decision 37). First, because steps 9 and 10
+  are tried in the lab.
+- **9. Nullspace:** the parallel layer, the push between the layers, finding it by its effects and
+  the lab's view, as planned; plus rare true negative weight, in the lab first; and the lab checks
+  that a runaway pair runs, and that flipping it slows it (decision 31). A playtest after it.
+- **10. Two galaxies and one crossing**, in three plans:
+  - **10a. Physics** (rules bumps): the sim's own maths functions (decision 35); the rim's pull in
+    place of the spring wall (the same for every weight, escape a check on speed, thin places in
+    broad lobes); lifetimes that follow weight, with a measure of how many sightings a held heavy
+    core catches.
+  - **10b. Ships:** the Anchor's tow order and the Gravimeter's rim sounding; the Mothership (built
+    heavy, docking, carrying, and the pair's ride and flip orders).
+  - **10c. The second galaxy:** made from the seed; the trip across the gap (a distance that takes
+    minutes) and arrival; saves as snapshots carrying the fingerprint chain, in the browser's larger
+    storage; the path-ahead line, to plan flings and pairs.
+
+  A playtest after it.
+- **11. Building and the economy** (decision 30; a design round first): energy as a resource (fuel,
+  the Tender as the fleet's battery, slingshots as the real harvest); the Mothership builds units;
+  structures, the first the signal tower; upgrades that extend reach.
+- **12. Multiplayer elements** (in place of the shared world): the ledger (append-only, first
+  finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
+  towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
+  co-op galaxies on a server, with damage and limits on player-built mass, and waits retuned for
+  shared time.
+- **13. The wider universe** (after playtests): the galaxy map with lines to the galaxies in reach;
+  many galaxies from the seed, wilder the farther from home; inside a big galaxy, only if needed,
+  chunks, regions like biomes, tree gravity and detail by distance.
+- **14. Technology to discover** (tabled): warp routes after a first crossing, wormholes; growth,
+  the deduction instrument, stakes on the way home.
+
+Gone: one world split across servers, handing bodies over at borders.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
 - Done: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
@@ -1217,6 +1261,144 @@ harsh loss, hard on newcomers).
   (fast bodies leave for good: Ambartsumian 1938, Spitzer 1940); sightings that come and go balance
   either. The endless-frontier feel comes more from the gradient and the regions than from having
   no edge.
+
+## Galaxies, crossing the edge and multiplayer (2026-11-13 to 14, agreed)
+
+**How it came up:** in the lab, Anomaly α had light speed switched on while it was already 200
+times faster than light. The guard for an impossible speed gave it near-infinite momentum, and
+rounding then threw away the edge's push, so it flew off for good. The operator asked whether
+getting past light speed could be a hidden way through the edge to a new sector, and how that
+meets the plans for multiplayer.
+
+**Agreed (the operator, 2026-11-13):**
+1. **Passing light speed is not the way out.** What α did is a lab bug. Three lab fixes,
+   acknowledged, to build when asked:
+   - when light speed is switched on or lowered, anything at or above it is capped below it;
+   - the lab's Push refuses speeds at or above light speed;
+   - the lab starts with light speed on, at the game's 100 (the box's "(the game)" label fixed).
+2. **A hidden way out of a map is wanted, by honest means:** found by watching, it costs something
+   real, and the game says what happened when it's used.
+3. **The runaway pair as a way across** (Bondi 1957, Forward 1990): a positive and a negative weight
+   side by side speed up together with no fuel, still under light speed. It needs true negative
+   weight, the second invented premise planned for build order step 9.
+4. **Warp routes later,** as tabled: the first crossing is always slow; a route laid along it then
+   gives the fast way back.
+5. **Things that leak between maps** turn up in the next one, where the logbook can link them.
+6. **Multiplayer pieces:**
+   - one seed gives everyone the same start;
+   - a map, closed by its edge, is a natural session of its own;
+   - one shared ledger of discoveries and names; credit per kind holds across sessions, since an
+     object's identity is its family and numbers;
+   - the server re-runs a player's commands to confirm a claimed discovery, so no achievement
+     stands that the server can't check (needs identical maths on every machine, already noted
+     under *Gravity at scale*).
+7. **Against the current steps 10 and 11** (one continuous world split across servers): maps as
+   sessions are simpler and cheaper, solo keeps pause and speed-up, and gravity stays inside each
+   map, with only whole objects crossing between maps.
+8. **What the game is: a solo-focused exploration RTS with multiplayer elements** (decided; the
+   better fit for a browser game). One galaxy may later run as a shared galaxy on a server.
+9. **A map inside its edge is a galaxy** (the working term), and No Man's Sky's planet maps to a
+   sighting: the place you travel to, study, and later harvest from or build beside.
+10. **The edge becomes a galaxy's rim:** its pull holds every weight alike. Leaving is a check on
+    speed (how close to light speed), not on weight, so a heavier body no longer sinks deeper; this
+    replaces the earlier "heavier ones sink deeper" (*Exploration and the frontier* › round three).
+11. **Thin places** are directions where the rim is shallower.
+12. **Energy is kept** through the rim, as through any pull.
+13. **Warp, when it comes:** the first crossing is slow, and destinations are shown as lines to the
+    galaxies in reach.
+
+**Agreed, round two** (the operator, 2026-11-14):
+14. **A system** is a heavy anomaly and whatever it holds (its companions, the bodies it has
+    caught, ships and structures in orbit round it).
+15. **Lifetimes follow weight:** heavier sightings last longer, so heavy cores stay long enough to
+    gather companions, and systems form on their own. Nothing lasts forever, even when held.
+16. **Gathering sightings round a held heavy one is intended play** (system-building), limited by
+    lifetimes, the Anchor's charge, and a heavy core's pull, which makes work near it hard. How many
+    sightings a held core catches per hour is to be measured first.
+17. **The space between galaxies is a journey,** not simulated space: galaxies sit where the
+    universe's seed puts them; crossing a rim puts an object in transit along the line it left by,
+    which decides where it is headed; it arrives at the other galaxy's rim after the distance over
+    its speed, never sooner than the distance over light speed.
+18. **Other galaxies show as smudges in the sky;** what is in one is unknown until a ship visits or
+    a signal arrives.
+19. **Signal towers** (a structure) link players' galaxies through the ledger: linked players get
+    each other's reports (discoveries, readings, beacons, traces), each after the light-travel
+    delay; reports, not live views (live play together is a co-op galaxy). Reach falls with
+    distance; a booster is a tower upgrade.
+20. **The Anchor gets a tow order:** pick a destination, and it parks on that side and pulls the
+    sighting there (a new command, with the full checklist).
+21. **The Gravimeter sounds the rim:** just past the edge it throws itself outward at a known speed
+    and measures how far it climbs, giving the rim's strength in that direction.
+22. **A crossing** comes from a runaway pair, or a fling past a very heavy pair (needing the
+    path-ahead line); ships already head toward their order's target, so no new mechanic for every
+    unit. The rest of the fleet rides along docked.
+23. **Energy is kept, not shared out evenly:** a galaxy's total changes only by known amounts
+    (engines and the Tender add it, sightings bring and take it as they appear and fade, things
+    leaving through the rim carry it away); inside, physics moves it between bodies.
+24. **The build order's later steps are reshaped** (see the note under *Build order*).
+25. **The charter for new units and structures** is agreed, and kept in `CLAUDE.md` so every
+    working session reads it.
+
+**Agreed, round three** (the operator, 2026-11-14):
+26. **The Mothership** (the operator's idea), a new unit: the fleet's home, which carries ships and
+    later builds them (building waits for the economy).
+    - **It is what crosses:** any ordinary body beside a negative-weight sighting forms a runaway
+      pair, so the Mothership parks with the negative sighting behind it, away from where it means
+      to go, and both run off that way with the fleet docked inside. Docking moves from the Anchor
+      to the Mothership.
+    - **Matching weights is the puzzle:** the pair speeds up steadily only when its two weights
+      match, so ships are docked or undocked to match its partner.
+    - **Built heavy,** since sightings weigh tens to many thousands: the one invented premise, "the
+      Anchor is built heavy", becomes "some ships are built heavy" (the same premise, not a second).
+      It is also why crossing needs a Mothership: small ships are too light to pair.
+27. **The Anchor becomes the tug:** it tows sightings to build systems, and holds their clock and
+    place. Its size stays: its model already follows its hull radius (10); a Mothership would be the
+    largest hull.
+28. **A solo player discovers and crosses to new galaxies alone:** the next galaxy is generated from
+    the seed in the browser and saved there; the galaxy left behind catches up on return. The
+    multiplayer layers are optional; discoveries made offline are credited online once re-run.
+29. **Sightings read separately** even when one is caught inside another, for now; mixed readings
+    wait for the merging session.
+
+**Agreed, round four** (the operator, 2026-11-14):
+30. **Building and the economy get a build order step** after galaxies (10) and before multiplayer
+    (11): the Mothership's building, energy as a resource, and signal towers lean on it.
+31. **Arriving: flip the pair halfway.** A runaway pair can't brake by itself, and one arriving near
+    light speed would fly straight through the next galaxy and out its far rim. Turning the pair
+    (the negative sighting in front) slows it for the rest of the trip, as in flip-and-burn travel:
+    a Mothership order. The step 9 lab session checks that a pair can be flipped and slows as it
+    should.
+32. **Distances between galaxies** are chosen so a crossing takes minutes, not hours (at light speed
+    100, a 60,000-unit gap takes at least 10 minutes; a tower's report as long).
+33. **The invented premises, restated in `CLAUDE.md`:** "some ships are built heavy" (today the
+    Anchor; later the Mothership), and from build order step 9 negative weight, the second. The map's
+    edge is a world rule, not physics: a stand-in for a galaxy's pull, while inside a galaxy bodies
+    coast with no galaxy-wide pull (a simplification, chosen).
+34. **Scope:** keep each new piece simple, verifiable and scalable. Build the smallest version first
+    (two galaxies and one crossing before a galaxy map) and playtest before widening.
+
+**Agreed, round five** (the operator took Claude's recommendations, 2026-11-14):
+35. **Identical maths everywhere:** the sim gets its own maths functions, built only from + − × ÷
+    and √ (which a world standard fixes to the last digit), as Java's StrictMath does, before any
+    galaxy is saved for keeps. Sine, cosine, powers and logarithms are left to each browser engine
+    today and can differ in the last digit, which a chaotic world grows into a different world. The
+    physics doesn't change; the last digits do (a rules bump).
+36. **Checking discoveries, with ideas from blockchains:**
+    - a fingerprint chain over the command log: each stretch of play's fingerprint includes the one
+      before, and a snapshot carries the fingerprint of everything before it, so a changed past
+      breaks every later fingerprint (the trusted starting point);
+    - an append-only public ledger: the first finder is the earliest valid claim received;
+    - optimistic checking: claims are accepted at once; the first find of each kind is always
+      replayed, and disputed claims and a random sample too (a 15-minute world replays in under a
+      second);
+    - the command log is the proof of work: the seed is public and the hidden truth sits in the
+      player's browser, so only a replay shows the ships went there and took the readings.
+    - Not borrowed: mining, agreement among many machines, tokens (we have one trusted server).
+37. **Spawn controls in the lab:** a Spawning section in the Force lab, folding by group: how many
+    and how often; where and how fast; how long they last; what appears (each recipe entry on or
+    off, its weight, size, numbers and ranges, the opening, any rule family as an entry); the check
+    at spawn. Each number gets a field and a "draw at random" (from the seed), entries and checks
+    get on/off boxes, one button resets to the game's values, and Save as keeps them. Lab only.
 
 ## Energy as a resource (leanings, 2026-11-13; return after the build order)
 
