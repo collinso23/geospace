@@ -6,6 +6,7 @@ import type { Vec3 } from '../shared/protocol';
 import { TICK_DT } from '../shared/version';
 import { round } from './math/vec';
 import { EDGE_FACTOR, type SectorDef, type World } from './world';
+import { lifeOf } from './labSpawn';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity });
 
@@ -76,6 +77,8 @@ export function scenarioFromWorld(w: World): Scenario {
     tick: w.tick,
     ...(w.sector.life ? { spawning: true } : {}),
     ...(w.spawnedSoFar ? { spawnedSoFar: w.spawnedSoFar } : {}),
+    ...(w.labSpawnSettings ? { spawn: JSON.parse(JSON.stringify(w.labSpawnSettings)) } : {}),
+    ...(w.spawnDrawn !== w.spawnedSoFar ? { spawnDrawn: w.spawnDrawn } : {}),
     anomalies: w.anomalies
       .filter((a) => !a.faded)
       .map((an) => ({
@@ -112,9 +115,11 @@ export function scenarioSector(s: Scenario): SectorDef {
     revealAll: true,
     lab: true,
     ...(s.tick !== undefined ? { startTick: s.tick } : {}),
-    // Sightings come and go by the sector's own rules (src/content/sector01.ts).
-    ...(s.spawning ? { life: SECTOR_01.life } : {}),
+    // Sightings come and go by the lab's own settings, or the sector's (src/content/sector01.ts).
+    ...(s.spawning ? { life: s.spawn ? lifeOf(s.spawn) : SECTOR_01.life } : {}),
+    ...(s.spawn ? { labSpawn: s.spawn } : {}),
     ...(s.spawnedSoFar ? { spawnedSoFar: s.spawnedSoFar } : {}),
+    ...(s.spawnDrawn !== undefined ? { spawnDrawn: s.spawnDrawn } : {}),
     ...(s.commands?.length ? { script: s.commands } : {}),
   };
 }

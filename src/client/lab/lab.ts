@@ -16,6 +16,7 @@ import { FieldView } from './fieldView';
 import { RULE_FAMILIES, familyOf, ruleDefaults } from '../../sim/ruleFamilies';
 import { scatter } from './scatter';
 import { SelectedPanel } from './selected';
+import { SpawnControls } from './spawn';
 import { TOUR } from './tour';
 
 // The force lab (dev only, ?lab): any anomaly, ship or law, placed by hand, with the hidden truth
@@ -176,10 +177,15 @@ export function startLab(deps: LabDeps): void {
   for (const i of [scN, scLo, scHi, scSeed, scDrift]) i.addEventListener('input', scatterSummary);
   scatterSummary();
   into = addSec.body;
-  const spawnOn = tip(el('input'), 'Sightings come and go as in the game: 3 to 5 of the spawner’s own alive, a new one about every 2 minutes, each fading after about 8 (hand-placed ones don’t count, and last). Switching on tops up to 3 at once; off, no new ones come and those there fade on their own clocks.');
-  spawnOn.type = 'checkbox';
-  row(rowName('Spawning', 'Whether new sightings arrive and fade on their own, as in the game'), boxed(spawnOn, 'sightings come and go'));
-  spawnOn.addEventListener('change', () => edit({ kind: 'spawning', on: spawnOn.checked }));
+  // Sightings that come and go: the lab's spawner and its settings (src/client/lab/spawn.ts).
+  const spawn = new SpawnControls({
+    panel,
+    parent: addSec.body,
+    edit: (e) => edit(e),
+    toast: (t, k) => hud.toast(t, k),
+    lightSpeed: () => latest?.laws.c ?? Infinity,
+    edge: () => latest?.edge ?? 3500,
+  });
 
   section('view', 'View', 'What is drawn: gravity made visible, and the hidden truth. Nothing here changes the world');
   const fieldOn = tip(el('input'), 'Arrows spread evenly round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest of them (the status gives it). It only draws: the world is untouched');
@@ -529,6 +535,8 @@ export function startLab(deps: LabDeps): void {
     if (e.type !== 'resync') return;
     truths.clear();
     asked.clear();
+    // A new world (a load or Undo): its spawn settings are shown, unapplied changes dropped.
+    spawn.newWorld();
     // A new world starts with no holograms: ask again.
     if (truthOn.checked) lab({ type: 'truthShadows', on: true });
   });
@@ -550,7 +558,7 @@ export function startLab(deps: LabDeps): void {
   deps.onMessage((m) => {
     if (m.kind !== 'labState') return;
     latest = m.state;
-    spawnOn.checked = m.state.spawning;
+    spawn.update(m.state);
     if (m.state.edge !== shownEdge) {
       shownEdge = m.state.edge;
       eS.set(Math.log10(m.state.edge));

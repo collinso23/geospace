@@ -24,6 +24,7 @@ import { fmtMass, fmtWhole } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
+import type { SpawnSettings } from '../shared/lab';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
@@ -94,6 +95,10 @@ export interface SectorDef {
   startTick?: number;
   /** A force-lab world picked up again: how many sightings its spawner had made, so it carries on from there. */
   spawnedSoFar?: number;
+  /** A force-lab world: the lab's own spawn settings (absent: the game's). Their clock factors apply to every sighting. */
+  labSpawn?: SpawnSettings;
+  /** A force-lab world picked up again: how many sightings its current spawner had made (absent: spawnedSoFar). */
+  spawnDrawn?: number;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
 }
@@ -236,6 +241,10 @@ export class World {
   private source: SightingSource | null;
   private waiting: Omit<AnomalyDef, 'pos'> | null = null;
   private spawned = 0;
+  /** Sightings placed from the current source (since the lab's spawn settings last changed). */
+  private drawn = 0;
+  /** The force lab's own spawn settings (null: the game's). */
+  private labSpawn: SpawnSettings | null = null;
   private nextSpawnTick = 0;
   private lastSpawnTick = 0;
   private pending: Command[] = [];
@@ -263,17 +272,32 @@ export class World {
     // Whatever starts past the edge (a world picked up again) is already in its wall: nothing to say.
     for (const b of [...this.anomalies.map((a) => ({ id: a.def.id, pos: a.pos })), ...this.units]) if (len3(b.pos) > this.edge) this.inWall.add(b.id);
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
-    this.source = sector.life ? new SightingSource(seed, sector.life.recipe) : null;
+    this.labSpawn = sector.labSpawn ? (JSON.parse(JSON.stringify(sector.labSpawn)) as SpawnSettings) : null;
+    this.spawned = sector.spawnedSoFar ?? 0;
+    this.drawn = sector.spawnDrawn ?? this.spawned;
+    this.source = sector.life ? this.makeSource(sector.life) : null;
     if (sector.life) this.startSpawning(sector.life);
   }
 
   /**
+   * The spawner's source for this life, caught up with the sightings it had already placed (a lab
+   * world picked up again). The lab's settings may leave out the opening or the check, or change how
+   * sizes vary; the game's life sets none of these.
+   */
+  private makeSource(life: SectorLife): SightingSource {
+    const opts = life.opening === false || life.check === false || life.sizeSpread !== undefined ? { opening: life.opening, check: life.check, sizeSpread: life.sizeSpread } : {};
+    const source = new SightingSource(life.seed ?? this.seed, life.recipe, opts);
+    for (let i = 0; i < this.drawn; i++) source.next();
+    return source;
+  }
+
+  /**
    * The sector's first sightings, staggered so they don't all fade together, then the schedule. A
-   * lab world picked up again carries on: its source skips what it had already made, and only the
-   * spawned sightings short of the starting few arrive (none in a game world, which starts empty).
+   * lab world picked up again carries on: its source has skipped what it had already made
+   * (makeSource), and only the spawned sightings short of the starting few arrive (none in a game
+   * world, which starts empty).
    */
   private startSpawning(life: SectorLife): void {
-    for (; this.spawned < (this.sector.spawnedSoFar ?? 0); this.spawned++) this.source!.next();
     const alive = this.anomalies.filter((a) => !a.faded && a.spawned).length;
     for (let i = 0; i < life.startAlive - alive; i++) this.spawn(1 - 0.2 * i);
     this.nextSpawnTick = this.tick + this.gapTicks();
@@ -282,6 +306,16 @@ export class World {
   /** How many sightings the sector's spawner has made. */
   get spawnedSoFar(): number {
     return this.spawned;
+  }
+
+  /** How many its current source has made, since the lab's spawn settings last changed. */
+  get spawnDrawn(): number {
+    return this.drawn;
+  }
+
+  /** The force lab's own spawn settings (null: the game's). */
+  get labSpawnSettings(): SpawnSettings | null {
+    return this.labSpawn;
   }
 
   /** A ship as the sector places it: at rest unless given a velocity, no orders, full charge. */
@@ -704,13 +738,17 @@ export class World {
     }
     // Where everything is, for clocks (built once, and only under light speed).
     const bodies = Number.isFinite(this.laws.c) ? [...this.sightingBodies(), ...this.unitBodies()] : [];
+    // The lab's own clock factors, if it has set them (the game's otherwise).
+    const lab = this.labSpawn;
+    const clocks = lab ? { witness: lab.witness, anchor: lab.anchor, floor: lab.floor } : undefined;
+    const fadingBelow = lab ? lab.fading : FADING_BELOW;
     for (const an of this.anomalies) {
       if (an.faded) continue;
-      an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id));
+      an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id), clocks);
       if (!Number.isFinite(an.life)) continue;
       // Deep in a well or moving fast, its own clock runs slower still (its own pull aside).
       an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, bodies, an.def.id, an.def.radius));
-      if (an.detected && !an.fadingWarned && an.life < FADING_BELOW * an.lifeMax) {
+      if (an.detected && !an.fadingWarned && an.life < fadingBelow * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
       }
@@ -1045,7 +1083,7 @@ export class World {
   }
 
   private gapTicks(): number {
-    return Math.round(spawnGap(this.seed, this.spawned, this.sector.life!) * TICK_HZ);
+    return Math.round(spawnGap(this.sector.life!.seed ?? this.seed, this.spawned, this.sector.life!) * TICK_HZ);
   }
 
   /**
@@ -1054,9 +1092,11 @@ export class World {
    */
   private spawn(share = 1, afterMotion = false): boolean {
     const life = this.sector.life!;
-    const next = this.waiting ?? this.source!.next();
+    let next = this.waiting ?? this.source!.next();
+    // A source rebuilt for new lab settings can draw an id already in use: it gets a fresh one.
+    if (this.anomalies.some((a) => a.def.id === next.id)) next = { ...next, id: `${next.id}-${this.spawned}` };
     const alive = this.anomalies.filter((a) => !a.faded).map((a) => a.pos);
-    const plan = spawnPlan(this.seed, this.spawned, life, this.sector.radius, next.radius, this.units.map((u) => u.pos), alive);
+    const plan = spawnPlan(life.seed ?? this.seed, this.spawned, life, this.sector.radius, next.radius, this.units.map((u) => u.pos), alive);
     // Nowhere clear right now: the same sighting tries again later.
     if (!plan) {
       this.waiting = next;
@@ -1069,6 +1109,7 @@ export class World {
     an.spawned = true;
     this.anomalies.push(an);
     this.spawned++;
+    this.drawn++;
     this.lastSpawnTick = this.tick;
     this.log.push({ tick: this.tick, type: 'spawned', data: { anomaly: an.def.id } });
     return true;
@@ -1996,9 +2037,26 @@ export class World {
     }
     if (this.sector.life) return;
     this.sector.life = life;
-    this.source ??= new SightingSource(this.seed, life.recipe);
+    this.source ??= this.makeSource(life);
     this.startSpawning(life);
     // Found at once, even while paused (a lab sector finds everything).
+    if (this.sector.revealAll) this.detect();
+  }
+
+  /**
+   * Lab: the spawner's own settings (null: the game's) and the life they make. Their clock factors
+   * apply to every sighting at once. With spawning on, the new life takes over now: a fresh source,
+   * counting its sightings from nought, topped up to its starting few, on its own schedule.
+   */
+  labSetSpawnSettings(settings: SpawnSettings | null, life: SectorLife): void {
+    this.labSpawn = settings ? (JSON.parse(JSON.stringify(settings)) as SpawnSettings) : null;
+    this.source = null;
+    this.drawn = 0;
+    this.waiting = null;
+    if (!this.sector.life) return;
+    this.sector.life = life;
+    this.source = this.makeSource(life);
+    this.startSpawning(life);
     if (this.sector.revealAll) this.detect();
   }
 

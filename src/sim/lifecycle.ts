@@ -30,6 +30,29 @@ export interface SectorLife {
   clearOfShips: number;
   /** And at least this far from every other live sighting. */
   separation: number;
+  // The force lab's own settings (src/sim/labSpawn.ts). The game leaves them out, and every draw is then
+  // exactly as written below (the values in brackets).
+  /** How much each gap between spawns varies either way (0.25). */
+  gapSpread?: number;
+  /** How much each lifetime varies either way (0.15). */
+  lifeSpread?: number;
+  /** How much each object's size, and each sighting's apparent size, varies either way (0.1). */
+  sizeSpread?: number;
+  /** New sightings appear within this of the centre (the sector's radius). */
+  zone?: number;
+  /** Seeds which object comes when and where (the world's seed). */
+  seed?: string;
+  /** Every entry once first, in a shuffled order (on). */
+  opening?: boolean;
+  /** The check at spawn (on). */
+  check?: boolean;
+}
+
+/** How much watching slows a clock: each watching ship, the Anchor's hold, and the slowest it may run. */
+export interface ClockFactors {
+  witness: number;
+  anchor: number;
+  floor: number;
 }
 
 /** Each ship working on a sighting from its station multiplies its clock by this. */
@@ -42,7 +65,8 @@ export const RATE_FLOOR = 0.25;
 export const FADING_BELOW = 0.2;
 
 /** How fast a sighting's clock runs: diminishing returns per watcher, a floor, never zero. */
-export function clockRate(watchers: number, anchored: boolean): number {
+export function clockRate(watchers: number, anchored: boolean, f?: ClockFactors): number {
+  if (f) return Math.max(f.floor, f.witness ** watchers * (anchored ? f.anchor : 1));
   return Math.max(RATE_FLOOR, WITNESS_FACTOR ** watchers * (anchored ? ANCHOR_FACTOR : 1));
 }
 
@@ -59,6 +83,12 @@ export function pointInBall(rng: Rng, radius: number): Vec3 {
 export const REDRAWS = 8;
 
 type Traits = { generator: GeneratorId; params: Record<string, number>; size: number };
+
+/** The lab's ways to draw an object (src/sim/labSpawn.ts): the check at spawn off, and how much sizes vary. */
+export interface DrawOptions {
+  check?: boolean;
+  sizeSpread?: number;
+}
 const traitsSeen = new Map<string, Traits>();
 
 /**
@@ -68,18 +98,22 @@ const traitsSeen = new Map<string, Traits>();
  * middle of each range). Drawn from its own streams, so every sighting of
  * the object shares them, and other draws never shift them.
  */
-export function objectTraits(seed: string, index: number, entry: RecipeEntry): Traits {
-  const key = `${seed}|${index}|${entry.label}|${JSON.stringify(entry.numbers)}`;
+export function objectTraits(seed: string, index: number, entry: RecipeEntry, opts: DrawOptions = {}): Traits {
+  const lab = opts.check === false || opts.sizeSpread !== undefined;
+  const key = `${seed}|${index}|${entry.label}|${JSON.stringify(entry.numbers)}${lab ? `|${opts.check}|${opts.sizeSpread}|${JSON.stringify(entry)}` : ''}`;
   let t = traitsSeen.get(key);
   if (!t) {
     const rng = forkRng(seed, `object/${index}`);
     const check = forkRng(seed, `check/${index}`);
     const ok = (params: Record<string, number>) => !spawnProblem({ id: `object-${index}`, generator: entry.family, params, radius: entry.radius }, check, entry);
     let params = drawNumbers(entry, rng);
-    let passed = ok(params);
-    for (let k = 0; k < (entry.redraws ?? REDRAWS) && !passed; k++) passed = ok((params = drawNumbers(entry, rng)));
-    if (!passed) params = baseNumbers(entry);
-    t = { generator: entry.family, params, size: round(entry.radius * rng.range(0.9, 1.1), 2) };
+    if (opts.check !== false) {
+      let passed = ok(params);
+      for (let k = 0; k < (entry.redraws ?? REDRAWS) && !passed; k++) passed = ok((params = drawNumbers(entry, rng)));
+      if (!passed) params = baseNumbers(entry);
+    }
+    const s = opts.sizeSpread;
+    t = { generator: entry.family, params, size: round(entry.radius * (s === undefined ? rng.range(0.9, 1.1) : rng.range(1 - s, 1 + s)), 2) };
     traitsSeen.set(key, t);
   }
   return { ...t, params: { ...t.params } };
@@ -98,7 +132,7 @@ export class SightingSource {
   private readonly used = new Set<string>();
   private readonly opening: number[];
 
-  constructor(private readonly seed: string, private readonly recipe: Recipe) {
+  constructor(private readonly seed: string, private readonly recipe: Recipe, private readonly opts: DrawOptions & { opening?: boolean } = {}) {
     this.rng = forkRng(seed, 'sightings');
     this.idRng = forkRng(seed, 'sighting-ids');
     this.opening = recipe.map((_, i) => i);
@@ -106,6 +140,8 @@ export class SightingSource {
       const j = Math.floor(this.rng.next() * (i + 1));
       [this.opening[i], this.opening[j]] = [this.opening[j], this.opening[i]];
     }
+    // The lab can leave the opening out: every pick is then by weight from the first.
+    if (opts.opening === false) this.opening = [];
   }
 
   /** An entry picked by weight: one draw from the stream, whatever the weights. */
@@ -126,7 +162,8 @@ export class SightingSource {
     do id = `an-${Math.floor(this.idRng.next() * 0x10000).toString(16).padStart(4, '0')}`;
     while (this.used.has(id));
     this.used.add(id);
-    const { generator, params, size } = objectTraits(this.seed, ci, entry);
+    const { generator, params, size } = objectTraits(this.seed, ci, entry, this.opts);
+    const s = this.opts.sizeSpread;
     return {
       id,
       identity: identityOf(generator, params),
@@ -134,7 +171,7 @@ export class SightingSource {
       params,
       size,
       // How big it appears and its starting phase vary per sighting: the same thing seen twice need not look identical.
-      radius: round(size * this.rng.range(0.9, 1.1), 1),
+      radius: round(size * (s === undefined ? this.rng.range(0.9, 1.1) : this.rng.range(1 - s, 1 + s)), 1),
       phase: round(this.rng.range(0, 120), 1),
     };
   }
@@ -154,12 +191,13 @@ export function spawnPlan(
   sightings: readonly Vec3[],
 ): { pos: Vec3; lifetime: number; vel: Vec3 } | null {
   const rng = forkRng(seed, `spawn/${k}`);
-  const lifetime = round(life.lifetime * rng.range(0.85, 1.15), 1);
+  const ls = life.lifeSpread;
+  const lifetime = round(life.lifetime * (ls === undefined ? rng.range(0.85, 1.15) : rng.range(1 - ls, 1 + ls)), 1);
   const dir = pointInBall(rng, 1);
   const speed = rng.range(life.arrival[0], life.arrival[1]);
   const vel = scale3(dir, speed / Math.max(len3(dir), 1e-6));
   for (let attempt = 0; attempt < 400; attempt++) {
-    const pos = pointInBall(rng, sectorRadius - radius);
+    const pos = pointInBall(rng, Math.max(0, (life.zone ?? sectorRadius) - radius));
     if (ships.some((s) => dist3(s, pos) < life.clearOfShips)) continue;
     if (sightings.some((s) => dist3(s, pos) < life.separation)) continue;
     return { pos: pos.map((x) => round(x, 1)) as Vec3, lifetime, vel: vel.map((x) => round(x, 3)) as Vec3 };
@@ -169,5 +207,6 @@ export function spawnPlan(
 
 /** Seconds until the k-th spawn after the last one: about `spawnEvery`, give or take a quarter. */
 export function spawnGap(seed: string, k: number, life: SectorLife): number {
-  return forkRng(seed, `gap/${k}`).range(0.75, 1.25) * life.spawnEvery;
+  const s = life.gapSpread;
+  return (s === undefined ? forkRng(seed, `gap/${k}`).range(0.75, 1.25) : forkRng(seed, `gap/${k}`).range(1 - s, 1 + s)) * life.spawnEvery;
 }

@@ -1,3 +1,4 @@
+import type { RecipeEntry } from '../sim/recipe';
 import type { Command, Discovery, Evidence, Observation, UnitKind, Vec3, ViewAngles } from './protocol';
 
 // The force lab's messages and files. Dev only: the game never sends these, and the host only
@@ -6,6 +7,47 @@ import type { Command, Discovery, Evidence, Observation, UnitKind, Vec3, ViewAng
 
 /** Extra speeds a lab world allows beyond the game's (SPEEDS): long orbits and pile-ups are slow to watch. */
 export const LAB_SPEEDS = [16, 32] as const;
+
+/** One kind of object the lab's spawner draws: a recipe entry (src/sim/recipe.ts), on or off; `added` in the lab, so it can be taken out. */
+export type SpawnEntry = RecipeEntry & { on: boolean; added?: boolean };
+
+/**
+ * The force lab's spawn settings (build order step 8b; src/sim/labSpawn.ts): how many sightings, how
+ * often, where, for how long and what. The game's values are `gameSpawnSettings()`; the clock factors
+ * apply to every sighting in the lab world, spawned or placed.
+ */
+export interface SpawnSettings {
+  startAlive: number;
+  minAlive: number;
+  maxAlive: number;
+  /** Seconds between new sightings, on average, and how much each varies either way (0.25: ±25%). */
+  spawnEvery: number;
+  gapSpread: number;
+  /** Seeds which object comes when, where and for how long (absent: the world's seed). */
+  seed?: string;
+  /** New sightings appear within this of the centre. */
+  radius: number;
+  clearOfShips: number;
+  separation: number;
+  /** The speed a new sighting coasts in at, units a second. */
+  arrival: [number, number];
+  /** Seconds of its own clock a sighting lasts unwatched, and how much each varies either way. */
+  lifetime: number;
+  lifeSpread: number;
+  /** The last share of its life, when it is said to be fading. */
+  fading: number;
+  /** Each watching ship, and the Anchor's hold, multiply a clock by these; it never runs slower than `floor`. */
+  witness: number;
+  anchor: number;
+  floor: number;
+  recipe: SpawnEntry[];
+  /** How much each object's size, and each sighting's apparent size, varies either way (0.1: ±10%). */
+  sizeSpread: number;
+  /** Every entry once first, in a shuffled order. */
+  opening: boolean;
+  /** The check at spawn (src/sim/spawnCheck.ts): off, each object keeps its first numbers. */
+  check: boolean;
+}
 
 /** Light speed `c: null` means none of its effects (JSON has no Infinity). */
 export interface ScenarioLaws {
@@ -32,6 +74,10 @@ export interface Scenario {
   spawning?: boolean;
   /** A world picked up again: how many the spawner had made, so it carries on from there. */
   spawnedSoFar?: number;
+  /** The lab's own spawn settings (absent: the game's). */
+  spawn?: SpawnSettings;
+  /** A world picked up again: how many its current spawner had made, since its settings last changed (absent: spawnedSoFar). */
+  spawnDrawn?: number;
   anomalies: {
     id: string;
     generator: string;
@@ -154,8 +200,10 @@ export type LabEdit =
   | { kind: 'rule'; id: string; generator: string; params: Record<string, number> }
   /** Take every sighting and ship out. */
   | { kind: 'clear' }
-  /** Sightings come and go as in the game, or no new ones. */
+  /** Sightings come and go (by the world's spawn settings), or no new ones. */
   | { kind: 'spawning'; on: boolean }
+  /** The lab's own spawn settings, or null for the game's: with spawning on, they take over at once. */
+  | { kind: 'spawnSettings'; settings: SpawnSettings | null }
   /** Move the map's edge, from the centre (bodies already past it are pushed back hard). */
   | { kind: 'edge'; radius: number };
 
@@ -218,6 +266,8 @@ export interface LabState {
   laws: ScenarioLaws;
   /** Sightings come and go (the spawner is on). */
   spawning: boolean;
+  /** The lab's own spawn settings (null: the game's). */
+  spawn: SpawnSettings | null;
   /** The map's edge, from the centre. */
   edge: number;
   bodies: LabBody[];

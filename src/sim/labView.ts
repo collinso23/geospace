@@ -8,6 +8,7 @@ import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
 import { ruleProblem } from './ruleFamilies';
 import { labTruth } from './labTruth';
+import { lifeOf, settingsProblem } from './labSpawn';
 import { lawsOf, lightProblem, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef, tooFast } from './scenario';
 import { UNIT_STATS } from './units';
 import { LAB_LIGHT_CAP, World } from './world';
@@ -214,9 +215,17 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       w.labClear();
       return null;
     case 'spawning':
-      // The sector's own rules: 3–5 alive, one about every 2 minutes, each lasting about 8.
-      w.labSetSpawning(e.on ? SECTOR_01.life! : null);
+      // The lab's own settings, or the sector's: 3–5 alive, one about every 2 minutes, each lasting about 8.
+      w.labSetSpawning(e.on ? (w.labSpawnSettings ? lifeOf(w.labSpawnSettings) : SECTOR_01.life!) : null);
       return null;
+    case 'spawnSettings': {
+      if (e.settings) {
+        const problem = settingsProblem(e.settings, w.laws.c, w.edge);
+        if (problem) return problem;
+      }
+      w.labSetSpawnSettings(e.settings, e.settings ? lifeOf(e.settings) : SECTOR_01.life!);
+      return null;
+    }
     case 'edge':
       if (!(Number.isFinite(e.radius) && e.radius > 0)) return 'an edge needs a distance above 0';
       w.labSetEdge(e.radius);
@@ -247,7 +256,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
     };
   });
-  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, edge: world.edge, bodies: out };
+  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, spawn: world.labSpawnSettings, edge: world.edge, bodies: out };
   if (op.field) state.field = { spheres: gravitySpheres(bodies, laws, op.field) };
   if (op.paths) {
     // Everything coasting with engines off, sampled once a second.

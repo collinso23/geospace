@@ -83,14 +83,30 @@ fields of pull shown. Then:
     and of each other. The same seed always gives the same scatter, and asking for more keeps the
     first ones. **Clear** first to start empty; **Save as** keeps a scatter you like as a scenario
     (and a test).
-  - **Spawning · sightings come and go** (off at first): the game's own spawner in the running
-    world. 3 to 5 of its own sightings alive, a new one about every 2 minutes, each fading after
-    about 8, drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with
-    no ships, anywhere in the sector's ball). Hand-placed sightings don't count toward the 3–5,
-    and they last. Switching it on tops up to 3 at once, with staggered clocks; off, no new ones
-    come and those there fade on their own clocks. The same scenario brings the same sightings in
-    the same order. Save as keeps the setting, the spawned sightings' clocks and how far the
-    spawner had got, so a saved world carries on without a fresh three.
+  - **Spawning** (folded at first; `src/client/lab/spawn.ts`, settings in `src/sim/labSpawn.ts`):
+    - **sightings come and go** (off at first): the spawner in the running world, by the game's
+      values unless the lab's own are applied. The game's: 3 to 5 of its own sightings alive, a
+      new one about every 2 minutes, each fading after about 8, drifting in at 0.5–1 u/s, at least
+      500 from ships and 420 from other sightings (with no ships, anywhere in the sector's ball).
+      Hand-placed sightings don't count toward the 3–5, and they last. Switching it on tops up to
+      the starting few at once, with staggered clocks; off, no new ones come and those there fade
+      on their own clocks. The same scenario brings the same sightings in the same order.
+    - **Its settings, by group** (each folds): **How many and how often** (alive at the start,
+      fewest, most, the gap and its spread, a spawn seed); **Where and how fast** (the spawn
+      zone, clear of ships, apart, the arrival speed range, below light speed); **How long they
+      last** (the lifetime and its spread, the fading warning, and the clock factors: each
+      watching ship, the Anchor's hold, the slowest clock, for every sighting in the world);
+      **What appears** (each entry on or off, its weight and size, and under **Numbers…** its
+      numbers as a value or a range on its family's grid, a triad flow's by its reaches, and its
+      own check; size variation; the opening; **Add entry** for any rule family, and **Remove**
+      for an added one); **The check at spawn** (on or off).
+    - **Apply** sends the settings as one edit (Undo takes it back); with spawning on they take over
+      at once, from a fresh source. **Game's values** puts the game's back at once. Until then the
+      note says "changes not applied". **Draw at random**, in each group, draws its settings within
+      their limits from the lab's seed and a count. Settings that can't run are refused, saying why
+      (fewest above most, no entry on, arrivals at light speed, a number off its family's limits).
+    - Save as keeps the settings, the spawned sightings' clocks and how far the spawner had got, so a
+      saved world carries on exactly, without a fresh few.
 - **View** (it changes only what is drawn, never the world):
   - **field of pull:** about 160 arrows spread evenly on a ball round the selected body, and
     round any body ticked in the Bodies panel's **Field** column (or in Selected), at **distance ×**
@@ -409,6 +425,9 @@ deterministic and finite, and meet each of its `expect` entries.
   - `phase`: where in its motion it starts;
   - `life`: seconds of clock (default: it lasts).
 - **Ships** need `id`, `kind` and `pos`, with optional `name` and `vel`.
+- **Spawning:** `spawning: true` switches the spawner on; `spawn` holds the lab's own settings
+  (absent: the game's; the fields of `SpawnSettings` in `src/shared/lab.ts`); `spawnedSoFar` and
+  `spawnDrawn` say how far it had got (a world picked up again).
 - **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is the
   map's edge (default 2.5 × `radius`).
 - **Light speed:** `"c": null` means none of its effects (Newton's motion); the game's is 100.

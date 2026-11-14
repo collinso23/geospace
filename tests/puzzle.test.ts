@@ -77,7 +77,7 @@ describe('the shadow puzzle', () => {
         expect(r.reading.nonRepeating && !r.closeCall).toBe(false);
       }
     }
-  });
+  }, 20_000); // about 3 s alone (1,200 shadows read); more while the whole suite runs
 
   it('a good reading never reads a path wrong, for the triad flows two worlds drew', () => {
     for (const e of [TRIADS.chaos4, TRIADS.chaos5])
