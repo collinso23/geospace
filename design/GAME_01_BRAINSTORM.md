@@ -256,8 +256,11 @@ The nine's close calls: 0%.
 - **The Gravimeter** allows for its orbit's γ.
 - **The Anchor's Time stays borrowed:** its own pull slows a clock by only 0.25%.
 
-**Next:** **build order step 8b,** lab round five (its plan when asked): the lab's three light-speed
-fixes and spawn controls. Then step 9, Nullspace. The build order from step 8b on was reshaped on
+**Next:** **building build order step 8b,** lab round five, planned in
+[GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md) (approved 2026-11-14): the lab's three light-speed fixes
+(nothing set moving at or above light speed; the lab starts at the game's 100), and spawn controls
+(how many, how often, where, how long and what appears; Apply as one Undo step). Then step 9,
+Nullspace. The build order from step 8b on was reshaped on
 2026-11-14 (see *Build order*).
 
 Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
@@ -361,8 +364,9 @@ with multiplayer elements, a map inside its edge is a galaxy, and the build orde
     rules v33 and v34): steady weight, honest stale readings and tides in fly-bys, in
     [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Step 8 done (2026-11-13,
     rules v35 and v36): relativistic motion, light speed 100, and heat that weighs ΔE/c², in
-    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Next: step 8b, lab round
-    five, then step 9, Nullspace (the order from 8b on reshaped 2026-11-14).
+    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Building: step 8b, lab
+    round five, in [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md); then step 9, Nullspace (the order
+    from 8b on reshaped 2026-11-14).
 
 After that: the future items (economy and upgrades as logistics only, with energy as the resource,
 to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
@@ -445,6 +449,8 @@ plan before it is built.
 Gone: one world split across servers, handing bodies over at borders.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Building: [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md), from `step8b-lab-round-five.md`: build
+  order step 8b, the lab's light-speed fixes and spawn controls (no rules change).
 - Done: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
   `step8-relativistic-motion.md`: build order step 8, relativistic motion, and heat that weighs ΔE/c²
   (rules v35, v36).
