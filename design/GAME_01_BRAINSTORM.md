@@ -267,7 +267,11 @@ The nine's close calls: 0%.
   Undo step, Game's values puts the game's back, each group can be drawn at random, and Save as picks
   a world up exactly.
 
-**Next:** **build order step 9,** Nullspace (its plan when asked): the parallel layer, the push
+**Next:** **build order step 9,** Nullspace. Its lab stage (9a) is drafted in
+[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (2026-11-16: saved for later, **not yet
+reviewed or approved**; it also holds what was agreed in discussion: Nullspace is the same size as
+the map, its sightings are the same kinds as ours, negative weight is a third thing, and the lab
+tools asked for). The step: the parallel layer, the push
 between the layers, finding it by its effects and the lab's view; rare true negative weight in the
 lab; and the lab checks that a runaway pair runs and that flipping it slows it. A playtest after it. The build order from step 8b on was reshaped on
 2026-11-14 (see *Build order*).
@@ -459,6 +463,9 @@ plan before it is built.
 Gone: one world split across servers, handing bodies over at borders.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
+- Draft, not yet approved: [GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md), from
+  `step9a-nullspace-lab.md`: build order step 9a, Nullspace in the lab (two layers, negative
+  weight, lab tools; no rules change), with step 9b (the game) in outline.
 - Done: [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md), from `step8b-lab-round-five.md`: build
   order step 8b, the lab's light-speed fixes and spawn controls (no rules change).
 - Done: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
