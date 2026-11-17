@@ -45,7 +45,8 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'laws': {
       const w = host.world();
       const now = w.laws;
-      const slowed = w.labSetLaws(lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c }));
+      const cross = op.laws.cross ?? now.cross;
+      const slowed = w.labSetLaws(lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c, ...(cross !== undefined ? { cross } : {}) }));
       // Nothing can move at or above light speed: what did is slowed, and the lab says so.
       if (slowed.length) {
         const who = slowed.length > 1 ? `${slowed.slice(0, -1).join(', ')} and ${slowed.at(-1)} were` : `${slowed[0]} was`;
@@ -249,9 +250,9 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       radius: b.radius,
       pos: b.pos,
       vel: b.vel,
-      pull: add3(accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, world.edge)),
+      pull: add3(accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel, layer: b.layer }), wallPush(b.pos, b.mass, world.edge)),
       ...(u ? { strain: u.strain ?? 0 } : {}),
-      clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius }),
+      clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius, layer: b.layer }),
       ...(b.spin ? { spin: b.spin } : {}),
       ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
     };

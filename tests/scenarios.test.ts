@@ -6,7 +6,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Expectation, Scenario } from '../src/shared/lab';
 import { cross3, dist3, dot3, len3, scale3, sub3 } from '../src/sim/math/vec';
+import { layerFactor } from '../src/sim/physics';
 import { lightProblem, scenarioSector } from '../src/sim/scenario';
+import { worldTotals, type Totals } from '../src/sim/totals';
 import { World } from '../src/sim/world';
 import type { Vec3 } from '../src/shared/protocol';
 
@@ -20,13 +22,17 @@ interface Trace {
   pos: Map<string, Vec3[]>;
   vel: Map<string, Vec3[]>;
   life: Map<string, number[]>;
+  /** The sightings' momentum and energy on each tick (only for a scenario that checks them). */
+  totals: Totals[];
 }
 
 function run(s: Scenario): { world: World; start: World; trace: Trace } {
   const world = new World(scenarioSector(s));
   const start = new World(scenarioSector(s));
-  const trace: Trace = { pos: new Map(), vel: new Map(), life: new Map() };
+  const trace: Trace = { pos: new Map(), vel: new Map(), life: new Map(), totals: [] };
+  const book = (s.expect ?? []).some((e) => e.type === 'conserved');
   const note = () => {
+    if (book) trace.totals.push(worldTotals(world));
     for (const a of world.anomalies) {
       if (!trace.pos.has(a.def.id)) trace.pos.set(a.def.id, []), trace.vel.set(a.def.id, []), trace.life.set(a.def.id, []);
       trace.pos.get(a.def.id)!.push([...a.pos] as Vec3);
@@ -94,14 +100,16 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       return;
     }
     case 'clockRate': {
-      // Beside one heavy mass, at rest: √(1 − 2GM/(rc²)). The clock drains its own seconds.
+      // Beside one heavy mass, at rest: √(1 − 2GM/(rc²)). The clock drains its own seconds. A mass
+      // in the other layer counts by `cross` (−1 unless set): a hill, not a well, and a fast clock.
       const l = trace.life.get(e.anomaly)!;
       const measured = (l[0] - l[1]) / 0.1;
       const rr = dist3(start.anomaly(e.anomaly)!.pos, start.anomaly(e.around)!.pos);
       const c = s.laws.c!;
+      const counts = (id: string) => layerFactor(start.anomaly(e.anomaly)!.def.layer, start.anomaly(id)!.def.layer, start.laws);
       const others = start.anomalies.filter((a) => a.def.id !== e.anomaly && a.def.id !== e.around);
-      const phiOthers = others.reduce((sum, a) => sum + (G(start) * a.mass) / dist3(a.pos, start.anomaly(e.anomaly)!.pos), 0);
-      const expected = Math.sqrt(1 - (2 * (G(start) * mass(start, e.around) / rr + phiOthers)) / (c * c));
+      const phiOthers = others.reduce((sum, a) => sum + (counts(a.def.id) * G(start) * a.mass) / dist3(a.pos, start.anomaly(e.anomaly)!.pos), 0);
+      const expected = Math.sqrt(1 - (2 * ((counts(e.around) * G(start) * mass(start, e.around)) / rr + phiOthers)) / (c * c));
       expect(Math.abs(measured - expected)).toBeLessThan(e.within);
       return;
     }
@@ -210,6 +218,25 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
         worst = Math.max(worst, deg);
       }
       expect(worst, 'the orbit keeps its plane').toBeLessThanOrEqual(e.within);
+      return;
+    }
+    case 'conserved': {
+      // Judged against how much there is to keep: a matched pair of opposite weights totals nothing.
+      const t = trace.totals;
+      const energyScale = Math.max(...t.map((x) => x.energyScale));
+      const drift = Math.max(...t.map((x) => Math.abs(x.energy - t[0].energy)));
+      expect(drift, `the energy drifts by ${drift}, of ${energyScale} to keep`).toBeLessThanOrEqual(e.within * energyScale);
+      if (e.energyOnly) return;
+      const momentumScale = Math.max(...t.map((x) => x.momentumScale));
+      const gained = Math.max(...t.map((x) => len3(sub3(x.momentum, t[0].momentum))));
+      expect(gained, `the momentum drifts by ${gained}, of ${momentumScale} to keep`).toBeLessThanOrEqual(e.within * momentumScale);
+      return;
+    }
+    case 'gap': {
+      const a = trace.pos.get(e.a)!, b = trace.pos.get(e.b)!;
+      const d0 = dist3(a[0], b[0]);
+      const worst = Math.max(...a.map((x, i) => Math.abs(dist3(x, b[i]) - d0)));
+      expect(worst / d0, `the gap between ${e.a} and ${e.b} moves`).toBeLessThanOrEqual(e.within);
       return;
     }
   }

@@ -1,0 +1,16 @@
+{
+  "name": "pair-mismatch",
+  "note": "A pair that doesn't match: the positive weight is the lighter (a ring of 5 at size 30 beside one at 34: 8949 against −13027). It is pushed away harder than its partner falls after it, so it outruns it: 80 apart at the start, 494 after a minute, at 29 and 20 units/s. The pair drifts apart and its drive fades. Momentum is kept to rounding and energy to 2 parts in 10 million.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 9000,
+  "anomalies": [
+    { "id": "an-p", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "size": 30, "pos": [40, 0, 0] },
+    { "id": "an-m", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [-40, 0, 0], "negative": true }
+  ],
+  "units": [],
+  "ticks": 600,
+  "expect": [
+    { "type": "separation", "a": "an-p", "b": "an-m", "change": "grows", "by": 350 },
+    { "type": "conserved", "within": 1e-5 }
+  ]
+}

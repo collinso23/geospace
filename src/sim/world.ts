@@ -337,7 +337,7 @@ export class World {
     const mean = meanEnergy(def);
     const pace = def.paces?.at(-1)?.pace ?? 1;
     const size = def.size ?? def.radius;
-    const restMass = anomalyMass(mean, size, this.laws);
+    const restMass = this.restWeight(def, mean, size);
     const mass = heatedMass(restMass, size, mean, pace, this.laws.c);
     return {
       def,
@@ -367,6 +367,15 @@ export class World {
       shadowHistory: [],
       born: this.tick,
     };
+  }
+
+  /**
+   * A sighting's weight by the weight law (physics.ts anomalyMass), or minus that for a negative
+   * weight (build order step 9, the force lab only; invented: the second premise).
+   */
+  private restWeight(def: AnomalyDef, mean: number, size: number): number {
+    const weight = anomalyMass(mean, size, this.laws);
+    return def.negative ? -weight : weight;
   }
 
   get time(): number {
@@ -402,8 +411,14 @@ export class World {
     };
     const needAnomaly = (id: string): string | null => {
       const a = this.anomaly(id);
-      return a && a.detected ? null : `no resolved anomaly ${id}`;
+      // A Nullspace sighting (build order step 9) is out of reach of everything. In a game world it
+      // is refused word for word as an id that doesn't exist, so a guessed id tells nothing (pillar 5).
+      if (!a || !a.detected || (a.def.layer === 'null' && !this.sector.lab)) return `no resolved anomaly ${id}`;
+      return a.def.layer === 'null' ? `${a.designation} is in Nullspace: nothing of ours reaches it` : null;
     };
+    // A negative weight (build order step 9, the force lab only) pushes: until weighing learns its
+    // sign (step 9b), what works by a pull is refused on it.
+    const pushes = (id: string): boolean => this.anomaly(id)!.mass < 0;
     // Instruments need it in space; the logbook works on faded sightings too.
     const needLive = (id: string): string | null => {
       const err = needAnomaly(id);
@@ -439,8 +454,11 @@ export class World {
         return needUnit(cmd.unitId, 'witness_frame') ?? needLive(cmd.anomalyId);
       case 'probe':
         return needUnit(cmd.unitId, 'flow_probe') ?? needLive(cmd.anomalyId);
-      case 'weigh':
-        return needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
+      case 'weigh': {
+        const err = needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
+        if (err) return err;
+        return pushes(cmd.anomalyId) ? `${this.anomaly(cmd.anomalyId)!.designation} pushes: nothing falls toward it or orbits it, so it can't be weighed this way` : null;
+      }
       case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
           return 'projection needs two different parallax scouts';
@@ -449,6 +467,7 @@ export class World {
       case 'stabilize': {
         const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
         if (err) return err;
+        if ((cmd.place ?? true) && pushes(cmd.anomalyId)) return drivenOff(this.anomaly(cmd.anomalyId)!.designation);
         const u = this.unit(cmd.unitId)!;
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
         return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
@@ -470,6 +489,7 @@ export class World {
         const u = this.unit(cmd.unitId)!;
         if (u.order?.type !== 'stabilize') return `${u.name} isn't with a sighting (send it with stabilize first)`;
         if (typeof cmd.time !== 'boolean' || typeof cmd.place !== 'boolean') return 'setAnchor needs time and place, each true or false';
+        if (cmd.place && pushes(u.order.anomalyId)) return drivenOff(this.anomaly(u.order.anomalyId)!.designation);
         const more = (cmd.time && !u.order.time) || (cmd.place && !u.order.place);
         return more && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
       }
@@ -747,7 +767,7 @@ export class World {
       an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id), clocks);
       if (!Number.isFinite(an.life)) continue;
       // Deep in a well or moving fast, its own clock runs slower still (its own pull aside).
-      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, bodies, an.def.id, an.def.radius));
+      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, bodies, an.def.id, an.def.radius, an.def.layer));
       if (an.detected && !an.fadingWarned && an.life < fadingBelow * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
@@ -776,9 +796,9 @@ export class World {
     this.tides(live);
   }
 
-  /** A sighting as tides see it: its weight, size, long-run motion and pace. */
+  /** A sighting as tides see it: its weight, size, long-run motion and pace, and its layer. */
   private tidalBody(an: AnomalyRuntime): TidalBody {
-    return { id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass };
+    return { id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass, ...(an.def.layer ? { layer: an.def.layer } : {}) };
   }
 
   /**
@@ -1020,11 +1040,11 @@ export class World {
     }
   }
 
-  /** Live sightings as bodies (copies: moving one doesn't move the sighting). */
+  /** Live sightings as bodies, each in its layer (copies: moving one doesn't move the sighting). Ships are always in Realspace. */
   sightingBodies(): Body[] {
     return this.anomalies
       .filter((a) => !a.faded)
-      .map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, ...(an.spin ? { spin: an.spin } : {}) }));
+      .map((an) => ({ id: an.def.id, pos: an.pos, vel: an.vel, mass: an.mass, radius: an.def.radius, ...(an.spin ? { spin: an.spin } : {}), ...(an.def.layer ? { layer: an.def.layer } : {}) }));
   }
 
   unitBodies(): Body[] {
@@ -1048,10 +1068,14 @@ export class World {
     return scale3(j, (an.mass * size * size * an.pace) / parts.length);
   }
 
-  /** How fast a clock here, moving so, runs against one far away and at rest, among `bodies` (the tick's sightings and ships): 1 with no light speed. */
-  properRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], excludeId?: string, radius = 0): number {
+  /**
+   * How fast a clock here, moving so, runs against one far away and at rest, among `bodies` (the
+   * tick's sightings and ships): 1 with no light speed. `layer`: the clock's own (absent:
+   * Realspace); beside a body in the other layer it runs slightly fast.
+   */
+  properRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], excludeId?: string, radius = 0, layer?: Body['layer']): number {
     if (!Number.isFinite(this.laws.c)) return 1;
-    return relativeClock(pos, vel, bodies, this.laws, { exclude: excludeId, radius });
+    return relativeClock(pos, vel, bodies, this.laws, { exclude: excludeId, radius, layer });
   }
 
   /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
@@ -1366,7 +1390,7 @@ export class World {
     const crewIds = new Set([u.id, ...crew.map((x) => x.id)]);
     // Other masses pull on it too (and past the edge, its wall). A chaotic flow's mass rises and falls
     // within seconds, so their pull wobbles; the Anchor answers its average, which moves slowly, not every wobble.
-    const pulled = add3(accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R }), wallPush(an.pos, an.mass, this.edge));
+    const pulled = add3(accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R, layer: an.def.layer }), wallPush(an.pos, an.mass, this.edge));
     const others = (o.outside = o.outside ? ease(o.outside, pulled, ANCHOR.outside) : pulled);
     // Its own pull nudges the sighting, which changes what is wanted, which moves where it hovers:
     // chasing that loop tick by tick only burns charge, so it smooths what it wants over a few seconds.
@@ -1708,6 +1732,9 @@ export class World {
         this.found(an, null);
         continue;
       }
+      // A Nullspace sighting (build order step 9) is never found and gives no faint signal: only
+      // its push says it is there.
+      if (an.def.layer === 'null') continue;
       for (const u of this.units) {
         const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (surface <= UNIT_STATS[u.kind].detectRange) {
@@ -2064,7 +2091,7 @@ export class World {
   private reweigh(an: AnomalyRuntime): void {
     an.meanEnergy = meanEnergy(an.def);
     const size = an.def.size ?? an.def.radius;
-    an.restMass = anomalyMass(an.meanEnergy, size, this.laws);
+    an.restMass = this.restWeight(an.def, an.meanEnergy, size);
     an.mass = heatedMass(an.restMass, size, an.meanEnergy, an.pace, this.laws.c);
     an.notedMass = an.mass;
     an.notedPace = an.pace;
@@ -2132,6 +2159,11 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
 
 function names(units: Unit[]): string {
   return units.map((u) => u.name).join(', ');
+}
+
+/** Why an Anchor can't hold a negative weight's place (build order step 9, the force lab only). */
+function drivenOff(designation: string): string {
+  return `${designation} pushes: an Anchor beside it would be driven off, not hold it`;
 }
 
 /** What an Anchor's holds do, said before the sighting's name. */

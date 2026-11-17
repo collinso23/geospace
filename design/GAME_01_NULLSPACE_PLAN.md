@@ -1,7 +1,8 @@
 # Build order step 9a: Nullspace in the lab (two layers, negative weight, lab tools)
 
-> **Status (2026-11-16):** **approved** by the operator, after Claude checked the draft against the
-> code and revised it the same day (see *Revised after review* at the end). Nothing built yet.
+> **Status (2026-11-17):** **approved** by the operator on 2026-11-16, after Claude checked the
+> draft against the code and revised it the same day (see *Revised after review*). **Part 1 is
+> built** (see *Progress* at the end); Parts 2 and 3 and the records are not.
 > This file is the only copy (its twin under `~/.claude/plans/` was retired on 2026-11-16).
 > The brainstorm's *Build order* › *Reshaped 2026-11-14* names step 9;
 > the technical guide is `design/GAME_01_BUILD_ORDER_PLAN.md` › *Step 9*.
@@ -292,3 +293,117 @@ them. All nine are Claude's ideas.
 
 Also noted: what a made pair does at the edge (Part 3), and the weighing's "other masses" clue
 (the 9b outline).
+
+## Progress (2026-11-17): Part 1
+
+**Built, not yet committed** (the operator reviews first). `npm run check` passes: the typecheck,
+637 tests in 53 files (566 before; 71 new: 35 in the two new files, 36 from the nine scenarios),
+and the golden guard. No rules change: `RULES_VERSION` is 36 and the golden v36 entry is untouched.
+
+**The game did not move.** Before the first edit I took 35 full-precision fingerprints: every
+earlier scenario, the demo session, and two sectors left to run, each with its positions,
+velocities, weights, clocks, lab state, snapshot and save. After the change all 35 are identical.
+
+**What Part 1 built:**
+- **Types:** `Body.layer`, `Receiver.layer`, `Laws.cross`, `ScenarioLaws.cross`, `AnomalyDef.layer`
+  and `.negative`, and the same two fields on a scenario's sightings.
+- **Physics** (`physics.ts`): `accelAt`, `potentialAt`, `spinPull`, `stepFree`, `pairLevel`,
+  `wallPush`, `wallEnergy` and `tidalPass`, as the plan lists them, through one small function,
+  `layerFactor`.
+- **The world** (`world.ts`): `runtime`, `sightingBodies`, `tidalBody`, the clock rate, the Anchor's
+  pull, `validate` and `detect`.
+- **Scenarios:** the nine in the table, each with a note carrying its measured numbers.
+- **Checks:** `conserved` and `gap`, and the reversed case of `clockRate`.
+- **Tests:** `tests/layers.test.ts` (17) and `tests/negativeWeight.test.ts` (18).
+- **New file:** `src/sim/totals.ts`, the sightings' momentum and energy. `conserved` uses it, and
+  Part 2's Totals readout can.
+
+**Changed from the plan** (all small, all Claude's):
+1. **The faint signal is hidden in the masking layer too** (`visibility.ts`). The plan named only
+   `detect`, but the signal a player is shown is built with the snapshot.
+2. **`setAnchor` is refused too** when it would switch Place on over a negative weight. Otherwise an
+   Anchor sent with Time only could be switched to Place.
+3. **The lab's edits keep the sign** (`reweigh`): a negative weight resized, given new rates or a
+   new rule, or weighed again under new laws stays negative.
+4. **Save as and Undo, the lab's laws message, and the lab state's pull and clock carry the layer,
+   the sign and the push strength now,** not in Part 2. Without that, a new scenario loaded in the
+   lab lost its layers at the first Undo, and the probe printed a Realspace pull for a Nullspace
+   body. The panel's controls are still Part 2.
+5. **Every order that names a Nullspace sighting is refused,** `link` and `unlink` included.
+6. **The push strength also sets the fine steps and the tide** between layers: at 0 there is
+   neither.
+7. **`conserved` is judged against how much there is to keep** (each part's size added up), since
+   a matched pair's totals are nothing. It has an `energyOnly` switch for the edge, where the wall
+   takes the momentum.
+8. **`hidden-push` uses a push stronger than the ships' engines** (weights three times the
+   game's). Ships have no engines-off drift until 9b's `sense` order; with no orders they hold by
+   thrust. At the game's weights a ring of 5's push beats the Gravimeter's engines only within
+   36 units of its centre (its radius is 34), so in play ships will mostly strain, not be driven
+   off.
+9. **The reasons name the sighting,** as "has faded" does: "Anomaly α pushes: …", "Anomaly α is
+   in Nullspace: nothing of ours reaches it".
+
+**Measured with `npm run probe`** (each scenario, before trusting its test):
+
+| Scenario | What the numbers were |
+|---|---|
+| `layers-push` | 120 apart to 524 in 30 s, 9.1 units/s each; momentum kept to rounding, energy to 2 parts in a million |
+| `hidden-push` | the Gravimeter, pushed at 21 units/s² (its engines give 10), goes from 45 to 97 units out in 6 s, then holds at 47%; the Witness Frame holds at 50%; both clocks run 4% fast |
+| `null-clock` | 1.0912 at 80 units, as the formula gives; 1.0059 at 1300; a Nullspace clock beside the Nullspace mass runs slow, 0.8996 |
+| `layers-tide` | at 50 units/s it passes 18 from the centre; its motion runs 54% faster, it weighs 0.13% more; the heavy one takes 0.2 of heat against 347; energy kept to 2 parts in 100,000, momentum to rounding |
+| `runaway-pair` | 2.04 units/s²; 0.9 of light speed at 101 s, 0.913 at 110 s; the gap is 80 to the last digit; the totals drift by 3 parts in 10¹⁶ |
+| `pair-flip` | from 0.8 of light speed to rest in 65.5 s, 3,275 units on |
+| `pair-mismatch` | 80 apart to 494 in a minute |
+| `pair-overtake` | passes through at 14 s, at up to 16 steps a tick; both back where they began, at rest, at 55 s; energy kept to 2 parts in 10 million |
+| `edge-negative` | the light one sinks 28 units in for 8 s, the heavy one 285 for 90 s; the negative 5-cell mirrors its positive twin on every tick; energy kept to 2 parts in a million |
+
+**Do the tests have teeth?** Twelve reviewed points were broken on purpose, one at a time (the
+edge's energy without its sign, its push by the signed weight, fine steps by the sum of the
+weights, ships finding a Nullspace sighting, its faint signal, a refusal that names it, weighing
+allowed, `setAnchor` allowed, a resize losing the sign, tides and clocks ignoring the layer, a save
+dropping the layer). A test failed for each.
+
+**What Part 1 found:**
+1. **Code that assumed weight is positive, beyond the plan's list:** `setAnchor` and `reweigh`
+   (both fixed, above). Every kind of order and every lab edit was run on a negative weight: scan,
+   probe and survey work and read as for any sighting, and no number stopped being finite. The
+   lab's Orbit refuses a negative weight with the wrong words ("nothing pulls: G, or the weights,
+   are zero"); Part 2 already replaces them.
+2. **A slow pass across the layers is not heated.** The tide code looks for a closest approach
+   along a straight line within the tick. Under a push a slow body is turned back and never has
+   one. In a scan of 45 passes (9 speeds, 5 offsets): under 30 units/s and aimed within 15 units of
+   the centre, none was noticed; from 40 units/s up, all but one grazing pass were. Within a layer
+   all 45 were noticed. Whenever a tide is taken the book closes (3 parts in 100,000 at worst), so
+   choice 5 stands: tides stay on across the layers. **To decide for 9b:** whether being turned
+   back counts as a pass. Changing how a pass is found within a layer would be a rules change.
+3. **An Anchor beside a negative weight becomes its runaway partner.** The Anchor is heavy, so the
+   negative weight falls toward it, while the Anchor is pushed away and keeps its station. The two
+   run: 480 units in 150 s, at 7 to 8 units/s and rising. On a Time hold its charge ran out on
+   the way, and at 150 s the sighting was 39 units from it and closing. Choice 9 allows the Time
+   hold and following; **to settle in 9b** with the two refused orders.
+4. **A fast clock is never shown.** A ship at work beside a Nullspace body has a clock that runs
+   fast (by the formula 1.7% at 74 units from a ring of 5 at the game's weights, an Anchor's
+   station; 4% measured in `hidden-push`), so its work ends that much sooner. A ship's view carries its clock only when it is 1% slow or more. **For 9b:** say so
+   (pillar 2), which is also a clue.
+5. **A refusal's reason tells a negative weight's sign** before any reading does ("it pushes").
+   Fine in the lab, where everything is shown; **to settle in 9b** before a negative weight enters
+   the game (pillar 5).
+6. **A visible sighting heated by a hidden one** says "its motion sped up in a close pass" with
+   nothing else in sight. An honest clue, like the weighing's "other masses": to keep on purpose.
+7. **Not new, and not from layers: with light speed on, a spinning rigid shape drags what passes
+   and is not pushed back** (the Spin preview), so momentum is not kept to rounding: 2% in a close
+   three-body test, exact with light speed off. `layers-tide` and the `conserved` scenarios use
+   flows, which don't spin.
+8. **Not new, not looked into:** within a layer, 2 of the 45 passes (20 units/s, offsets 30 and 60)
+   logged two tides for one fly-by.
+9. **For Part 3:** the spawner counts a Nullspace sighting toward the sightings alive and keeps
+   new ones clear of it, as of any other.
+
+**Not checked:**
+- **The browser.** This part changes only the sim, which the repo's `verify-in-browser` skill says
+  to check with tests and the probe. No client code changed; read through, the lab's panels cope
+  with a negative weight (the Orbit readout shows nothing for one). Seeing these bodies in the lab
+  is Part 2's check.
+- **`npm run sweep`:** not run. The laws are unchanged, and every one-layer world steps as before.
+- **A Nullspace sighting in the game's own sector:** there is none until 9b. Hiding and refusals
+  were tested in a hand-built game world.

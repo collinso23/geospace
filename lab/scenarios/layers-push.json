@@ -1,0 +1,15 @@
+{
+  "name": "layers-push",
+  "note": "Two layers. A heavy ring of 5 in Realspace and one of the same weight in Nullspace (the hidden second layer: the same space again), 120 apart and at rest. Within a layer everything pulls; between the layers everything pushes, just as hard and equally both ways. So the two move apart: each at 9.1 units/s after 30 s, 524 apart. The push is equal and opposite, so their momentum stays at nothing, and their energy is kept to 2 parts in a million. The game's laws, light speed 100. (In the game nothing would show a Nullspace sighting; a lab world shows everything.)",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "anomalies": [
+    { "id": "an-r", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [-60, 0, 0] },
+    { "id": "an-n", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [60, 0, 0], "layer": "null" }
+  ],
+  "units": [],
+  "ticks": 300,
+  "expect": [
+    { "type": "separation", "a": "an-r", "b": "an-n", "change": "grows", "by": 350 },
+    { "type": "conserved", "within": 1e-5 }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "pair-overtake",
+  "note": "A pair that doesn't match, the other way: the positive weight is the heavier (13027 against −8949). The negative one falls after it faster than it is pushed away, catches it up after about 14 s and passes straight through it (inside a body its pull falls toward its centre), at up to 16 steps a tick. Then the drive points the other way: the pair slows and turns, and the negative one passes back through. After 55 s both are back where they began, at rest, and it starts again. Taken as one thing this pair has a positive weight, so it goes nowhere. Momentum is kept to rounding and energy to 2 parts in 10 million.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 9000,
+  "anomalies": [
+    { "id": "an-p", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [40, 0, 0] },
+    { "id": "an-m", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "size": 30, "pos": [-40, 0, 0], "negative": true }
+  ],
+  "units": [],
+  "ticks": 600,
+  "expect": [
+    { "type": "conserved", "within": 1e-5 },
+    { "type": "returns", "body": "an-p", "after": 50, "within": 2 },
+    { "type": "returns", "body": "an-m", "after": 50, "within": 2 }
+  ]
+}

@@ -54,6 +54,8 @@ export interface ScenarioLaws {
   G: number;
   massScale: number;
   c: number | null;
+  /** The pull between the two layers (physics.ts Laws.cross): −1 (absent) they push, 0 nothing, +1 they pull. */
+  cross?: number;
 }
 
 /** A hand-placed world: lab/scenarios/*.json. Also run as an automated test (tests/scenarios.test.ts). */
@@ -97,6 +99,10 @@ export interface Scenario {
     spawned?: boolean;
     /** Tides changed how fast its own motion runs: from each step of its motion on, its pace (AnomalyDef.paces). */
     paces?: { step: number; pace: number }[];
+    /** 'null': it is in Nullspace, the hidden layer whose sightings push ours (AnomalyDef.layer). Absent: Realspace. */
+    layer?: 'null';
+    /** It weighs minus what its motion gives (AnomalyDef.negative). */
+    negative?: true;
   }[];
   units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
   /** Orders given by themselves at set ticks, in the lab and in the test. */
@@ -116,7 +122,10 @@ export type Expectation =
   | { type: 'weighs'; anomaly: string; within: number }
   /** Two bodies end farther apart (grows) or closer (shrinks), by at least `by`. */
   | { type: 'separation'; a: string; b: string; change: 'grows' | 'shrinks'; by: number }
-  /** On the first tick, a sighting's clock runs at √(1 − 2GM/(rc²)) next to the one mass `around`. */
+  /**
+   * On the first tick, a sighting's clock runs at √(1 − 2GM/(rc²)) next to the one mass `around`.
+   * Beside one in the other layer it runs at √(1 − cross·2GM/(rc²)): fast, at the default push.
+   */
   | { type: 'clockRate'; anomaly: string; around: string; within: number }
   /** `body`'s orbit turns about `around`'s spin at 2GJ/(c²a³) (Lense–Thirring), within a share. */
   | { type: 'nodePrecession'; body: string; around: string; within: number }
@@ -141,7 +150,16 @@ export type Expectation =
   /** Some tick after `after` seconds brings `body` back within `within` of where it began. */
   | { type: 'returns'; body: string; after: number; within: number }
   /** Through the run, `body`'s orbit about `around` keeps its plane: its angular momentum stays within `within` degrees of `normal` (either way round). */
-  | { type: 'orbitPlane'; body: string; around: string; normal: Vec3; within: number };
+  | { type: 'orbitPlane'; body: string; around: string; normal: Vec3; within: number }
+  /**
+   * Through the run, the sightings' total momentum and energy (motion, pulls, heat and the edge:
+   * src/sim/totals.ts) never drift by more than `within` of how much there is to keep. For a world
+   * without ships (they fly by thrust). `energyOnly`: a bounce off the edge keeps the energy but not
+   * the momentum, which the wall takes.
+   */
+  | { type: 'conserved'; within: number; energyOnly?: true }
+  /** On every tick, two bodies are within a share `within` of their starting distance apart. */
+  | { type: 'gap'; a: string; b: string; within: number };
 
 export type LabOp =
   | { type: 'load'; scenario: Scenario }

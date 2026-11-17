@@ -98,7 +98,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
   const signals: Signal[] = [];
   for (const an of world.anomalies) {
     if (!an.detected) {
-      if (an.faded) continue;
+      // Faded, or in Nullspace (build order step 9): nothing of it reaches a ship's senses.
+      if (an.faded || an.def.layer === 'null') continue;
       for (const u of world.units) {
         const faint = UNIT_STATS[u.kind].faintRange;
         const surface = dist3(u.pos, an.pos) - an.def.radius;

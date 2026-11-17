@@ -1,0 +1,18 @@
+{
+  "name": "null-clock",
+  "note": "Light at 60 units/s, as in clock-in-a-well, with the heavy mass in Nullspace. A push is a hill where a pull is a well, so the clock formula's sign turns round: a Realspace sighting 80 from it has a clock running 9% fast, √(1 + 2GM/(rc²)) = 1.091, and one 1300 away 0.6% fast. A Nullspace sighting 80 away on the other side is in the heavy one's own layer, which pulls it: its clock runs 10% slow, as any clock in a well.",
+  "laws": { "G": 1, "massScale": 50, "c": 60 },
+  "anomalies": [
+    { "id": "an-m", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.31, "omega2": 0.17 }, "radius": 26, "pos": [0, 0, 0], "layer": "null" },
+    { "id": "an-near", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 30, "size": 1, "pos": [80, 0, 0], "life": 300 },
+    { "id": "an-far", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 30, "size": 1, "pos": [1300, 0, 0], "life": 300 },
+    { "id": "an-same", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 30, "size": 1, "pos": [-80, 0, 0], "life": 300, "layer": "null" }
+  ],
+  "units": [],
+  "ticks": 1,
+  "expect": [
+    { "type": "clockRate", "anomaly": "an-near", "around": "an-m", "within": 0.002 },
+    { "type": "clockRate", "anomaly": "an-far", "around": "an-m", "within": 0.002 },
+    { "type": "clockRate", "anomaly": "an-same", "around": "an-m", "within": 0.002 }
+  ]
+}

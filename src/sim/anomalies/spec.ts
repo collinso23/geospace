@@ -39,6 +39,17 @@ export interface AnomalyDef {
    * it is exactly where it was. Absent: its pace is 1.
    */
   paces?: { step: number; pace: number }[];
+  /**
+   * Build order step 9: 'null' puts it in Nullspace, the hidden second layer whose sightings push
+   * ours where ours pull (physics.ts Body.layer). Absent: Realspace. Hidden always: ships never find
+   * it, it gives no faint signal, and no order reaches it.
+   */
+  layer?: 'null';
+  /**
+   * Build order step 9, the force lab only: it weighs minus what its motion gives (a negative
+   * weight). Unlike a Nullspace sighting it is in plain sight, in whichever layer it is.
+   */
+  negative?: true;
 }
 
 /**

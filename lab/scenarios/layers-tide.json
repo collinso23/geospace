@@ -1,0 +1,16 @@
+{
+  "name": "layers-tide",
+  "note": "A tide across the layers. A light two-path flow in Nullspace flies at 50 units/s (half of light speed) at a heavy ring of 5 in Realspace, aimed 15 units off its centre. The ring's push slows it and bends its path; it passes 18 units from the centre. The stretch is real whichever way the pull points, so the tide heats it: its own motion runs 54% faster, and it weighs 0.1% more. The heavy flow takes a little too (0.2 units of heat against 347). The book stays closed: motion, pushes and heat add up to what they were within 2 parts in 100,000, and momentum to rounding. This is a fast pass. A slow one (under about 30 units/s) is turned back by the push before it gets close, and is not heated.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "anomalies": [
+    { "id": "an-h", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [0, 0, 0] },
+    { "id": "an-l", "generator": "phaseFlow", "params": { "paths": 2, "w1": 0.21, "w2": 0.34, "faint": 0 }, "radius": 20, "pos": [-300, 0, 15], "vel": [50, 0, 0], "layer": "null" }
+  ],
+  "units": [],
+  "ticks": 200,
+  "expect": [
+    { "type": "heated", "anomaly": "an-l", "atLeast": 1.4, "weighsUnder": 1.01 },
+    { "type": "heated", "anomaly": "an-h", "atLeast": 1.000000001 },
+    { "type": "conserved", "within": 1e-4 }
+  ]
+}

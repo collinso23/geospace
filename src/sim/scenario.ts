@@ -8,7 +8,7 @@ import { round } from './math/vec';
 import { EDGE_FACTOR, type SectorDef, type World } from './world';
 import { lifeOf } from './labSpawn';
 
-export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity });
+export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity, ...(l.cross !== undefined ? { cross: l.cross } : {}) });
 
 /** A body set moving at or above light speed (a speed nothing with weight can have): why, or null. */
 export function tooFast(id: string, vel: Vec3 | undefined, c: number | null): string | null {
@@ -24,7 +24,7 @@ export function lightProblem(s: Scenario): string | null {
   }
   return null;
 }
-export const scenarioLaws = (l: Laws): ScenarioLaws => ({ G: l.G, massScale: l.massScale, c: Number.isFinite(l.c) ? l.c : null });
+export const scenarioLaws = (l: Laws): ScenarioLaws => ({ G: l.G, massScale: l.massScale, c: Number.isFinite(l.c) ? l.c : null, ...(l.cross !== undefined ? { cross: l.cross } : {}) });
 
 const UNIT_NAMES: Record<string, string> = {
   witness_frame: 'Witness Frame',
@@ -51,6 +51,8 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
     ...(a.lifeMax !== undefined ? { lifeMax: a.lifeMax } : {}),
     ...(a.spawned ? { spawned: true } : {}),
     ...(a.paces ? { paces: a.paces.map((p) => ({ ...p })) } : {}),
+    ...(a.layer ? { layer: a.layer } : {}),
+    ...(a.negative ? { negative: true as const } : {}),
   };
 }
 
@@ -94,6 +96,8 @@ export function scenarioFromWorld(w: World): Scenario {
         ...(Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
         ...(an.spawned ? { spawned: true } : {}),
         ...(an.def.paces ? { paces: an.def.paces.map((p) => ({ ...p })) } : {}),
+        ...(an.def.layer ? { layer: an.def.layer } : {}),
+        ...(an.def.negative ? { negative: true as const } : {}),
       })),
     units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3 })),
   };

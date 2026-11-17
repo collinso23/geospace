@@ -1,0 +1,18 @@
+{
+  "name": "runaway-pair",
+  "note": "Negative weight. A ring of 5 and its exact opposite, the same object with a weight below zero, 80 behind it, both at rest. A negative weight pushes what it would pull, and still falls as everything does. So the positive one is pushed away and the negative one falls after it, both at 2.04 units/s², for ever: a runaway pair (Bondi 1957). Nothing is spent: the positive one's momentum and energy of motion grow, the negative one's are exactly minus them, and the totals stay at nothing. Under light speed 100 the pair passes 0.9 of it after 101 s and never reaches it, and the gap stays 80 to the last digit. A close pair steps finer: 8 steps a tick here.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 9000,
+  "anomalies": [
+    { "id": "an-p", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [-2960, 0, 0] },
+    { "id": "an-m", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [-3040, 0, 0], "negative": true }
+  ],
+  "units": [],
+  "ticks": 1100,
+  "expect": [
+    { "type": "under", "body": "an-p", "share": 1, "reaches": 0.9 },
+    { "type": "under", "body": "an-m", "share": 1, "reaches": 0.9 },
+    { "type": "gap", "a": "an-p", "b": "an-m", "within": 1e-9 },
+    { "type": "conserved", "within": 1e-9 }
+  ]
+}

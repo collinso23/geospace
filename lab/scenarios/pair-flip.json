@@ -1,0 +1,18 @@
+{
+  "name": "pair-flip",
+  "note": "The runaway pair the other way round: moving at 80 units/s (0.8 of light speed) with the negative weight in front. A pair's drive always points from its negative weight to its positive one, so here it points backward. The pair slows, comes to rest after 65.5 s, 3275 units on, and would then run away the way it came. The gap stays 80 and the totals stay where they were. This is how a runaway is stopped: swap the two.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 9000,
+  "anomalies": [
+    { "id": "an-p", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [-40, 0, 0], "vel": [80, 0, 0] },
+    { "id": "an-m", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [40, 0, 0], "vel": [80, 0, 0], "negative": true }
+  ],
+  "units": [],
+  "ticks": 655,
+  "expect": [
+    { "type": "slows", "anomaly": "an-p", "below": 0.5 },
+    { "type": "slows", "anomaly": "an-m", "below": 0.5 },
+    { "type": "gap", "a": "an-p", "b": "an-m", "within": 1e-9 },
+    { "type": "conserved", "within": 1e-9 }
+  ]
+}

@@ -18,6 +18,12 @@ export interface Laws {
    * masses drag what passes (spinPull).
    */
   c: number;
+  /**
+   * The pull between the two layers (build order step 9; the force lab only): what a body in one
+   * layer feels of a body in the other, against the same pull within a layer. −1 (absent): they
+   * push, as hard as they would pull. 0: nothing. +1: they pull, as within a layer.
+   */
+  cross?: number;
 }
 
 /** No gravity at all: the hand-placed test fixtures, where nothing moves unless sent. */
@@ -34,10 +40,26 @@ export interface Body {
   spin?: Vec3;
   /** Set by stepFree: how many steps it took in the last one (1 in open space, more in a close pass). */
   steps?: number;
+  /**
+   * Which copy of space it is in (build order step 9): absent, Realspace; 'null', Nullspace, the
+   * same space again, whose bodies push ours where ours would pull (layerFactor). Invented: the
+   * second premise. Its other form is a weight below zero (the force lab only): a body that pushes
+   * whatever it would pull, and still falls as everything does, so beside a positive weight the two
+   * run away together.
+   */
+  layer?: 'null';
 }
 
 const relativity = (laws: Laws) => Number.isFinite(laws.c) && laws.c > 0;
 const lit = (c: number) => Number.isFinite(c) && c > 0;
+
+/**
+ * How a pull between two bodies counts: 1 within a layer, `Laws.cross` between the layers (−1
+ * unless the lab sets it). The same both ways, so a push is equal and opposite, as a pull is.
+ */
+export function layerFactor(a: Body['layer'], b: Body['layer'], laws: Laws): number {
+  return a === b ? 1 : (laws.cross ?? -1);
+}
 
 /** γ = 1/√(1 − v²/c²) for a speed (1 with no light speed). Kept finite a hair under light speed. */
 export function lorentzFactor(speed: number, c: number): number {
@@ -95,6 +117,8 @@ export interface Receiver {
   vel?: Vec3;
   /** Bodies farther than this are skipped (Infinity in a sector; a chunked world will need less). */
   cutoff?: number;
+  /** Its layer (absent: Realspace): bodies in the other layer count by Laws.cross. */
+  layer?: Body['layer'];
 }
 
 /**
@@ -106,25 +130,30 @@ export interface Receiver {
  * pull both ways, so each pulls the other with equal and opposite force (a ship deep inside an
  * anomaly is pulled toward its centre, and pulls the anomaly back just as hard, which for a light
  * ship is next to nothing).
+ *
+ * Layers (build order step 9): a body in the other layer counts by `Laws.cross`, a push unless the
+ * lab sets it otherwise. A weight below zero pushes too, by this same formula.
  */
 export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}): Vec3 {
   if (laws.G === 0) return [0, 0, 0];
-  const { exclude, radius = 0, vel, cutoff = Infinity } = who;
+  const { exclude, radius = 0, vel, cutoff = Infinity, layer } = who;
   let ax = 0, ay = 0, az = 0;
   if (vel && relativity(laws)) {
-    const s = spinPull(pos, vel, bodies, laws, exclude);
+    const s = spinPull(pos, vel, bodies, laws, exclude, layer);
     ax += s[0];
     ay += s[1];
     az += s[2];
   }
   for (const b of bodies) {
     if (b.id === exclude || b.mass === 0) continue;
+    const f = layerFactor(layer, b.layer, laws);
+    if (f === 0) continue;
     const dx = b.pos[0] - pos[0], dy = b.pos[1] - pos[1], dz = b.pos[2] - pos[2];
     const r2 = dx * dx + dy * dy + dz * dz;
     if (r2 > cutoff * cutoff) continue;
     const R = Math.max(b.radius, radius, 1e-6);
     const r = Math.sqrt(r2);
-    const k = (laws.G * b.mass) / (r >= R ? r2 * r : R * R * R);
+    const k = (f * laws.G * b.mass) / (r >= R ? r2 * r : R * R * R);
     ax += k * dx;
     ay += k * dy;
     az += k * dz;
@@ -140,14 +169,17 @@ export function accelAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who: Rec
  * with r from the spinning body, v relative to it and J its angular momentum. It turns an
  * orbit's plane about J at 2GJ / (c² a³) (tested in lab/scenarios/lense-thirring.json).
  */
-export function spinPull(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string): Vec3 {
+export function spinPull(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, excludeId?: string, layer?: Body['layer']): Vec3 {
   let out: Vec3 = [0, 0, 0];
   for (const b of bodies) {
     if (b.id === excludeId || !b.spin) continue;
+    // Across the layers its drag counts as its pull does.
+    const f = layerFactor(layer, b.layer, laws);
+    if (f === 0) continue;
     const r = sub3(pos, b.pos);
     const d = Math.max(len3(r), b.radius);
     const v = sub3(vel, b.vel);
-    const k = (2 * laws.G) / (laws.c * laws.c * d * d * d);
+    const k = (2 * f * laws.G) / (laws.c * laws.c * d * d * d);
     const term = add3(scale3(cross3(r, v), (3 * dot3(r, b.spin)) / (d * d)), cross3(v, b.spin));
     out = add3(out, scale3(term, k));
   }
@@ -156,16 +188,19 @@ export function spinPull(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: La
 
 /**
  * How deep a point sits in the gravity well (positive): Σ G·M/r, and G·M·(3R² − r²)/(2R³) inside
- * a body. Clocks deep in a well run slow (the lab's relativity preview).
+ * a body. Clocks deep in a well run slow (the lab's relativity preview). Beside what pushes (a body
+ * in the other layer, or a weight below zero) it is below zero, a hill, and clocks there run fast.
  */
 export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}): number {
   if (laws.G === 0) return 0;
   let phi = 0;
   for (const b of bodies) {
     if (b.id === who.exclude || b.mass === 0) continue;
+    const f = layerFactor(who.layer, b.layer, laws);
+    if (f === 0) continue;
     const r = Math.hypot(b.pos[0] - pos[0], b.pos[1] - pos[1], b.pos[2] - pos[2]);
     const R = Math.max(b.radius, who.radius ?? 0, 1e-6);
-    phi += r >= R ? (laws.G * b.mass) / r : (laws.G * b.mass * (3 * R * R - r * r)) / (2 * R * R * R);
+    phi += f * (r >= R ? (laws.G * b.mass) / r : (laws.G * b.mass * (3 * R * R - r * r)) / (2 * R * R * R));
   }
   return phi;
 }
@@ -190,9 +225,12 @@ const dist2 = (p: Vec3, q: Vec3) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p
  * reversed chooses the same levels and retraces itself (the time-symmetric choice: Hut, Makino and
  * McMillan 1995). A pair farther than its reach, where its free-fall time is long enough for the
  * whole step, is found by distance alone.
+ *
+ * By the sizes of the two weights, and of the pull between their layers: a matched pair of opposite
+ * weights adds to nothing yet runs away together, and a push needs its fine steps as a pull does.
  */
 export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
-  const M = a.mass + b.mass;
+  const M = Math.abs(layerFactor(a.layer, b.layer, laws)) * (Math.abs(a.mass) + Math.abs(b.mass));
   if (!(laws.G > 0) || !(M > 0)) return 0;
   const { share, finest } = CLOSE_PASS;
   // Its free-fall time reaches the whole step at r³ = G·M·(dt/share)².
@@ -244,15 +282,15 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
       // Everything but each body's close partners: for a body in no close pass, all of it, as ever.
       const a = bodies.map((b) => {
         const near = partners.get(b);
-        return add3(accelAt(b.pos, near ? all.filter((o) => !near.has(o)) : all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, edge));
+        return add3(accelAt(b.pos, near ? all.filter((o) => !near.has(o)) : all, laws, { exclude: b.id, radius: b.radius, vel: b.vel, layer: b.layer }), wallPush(b.pos, b.mass, edge));
       });
       bodies.forEach((b, i) => (b.vel = kickVelocity(b.vel, a[i], h, laws.c)));
       return;
     }
     for (const p of close) {
       if (p.level !== level) continue;
-      const pa = accelAt(p.a.pos, [p.b], laws, { radius: p.a.radius, vel: p.a.vel });
-      const pb = accelAt(p.b.pos, [p.a], laws, { radius: p.b.radius, vel: p.b.vel });
+      const pa = accelAt(p.a.pos, [p.b], laws, { radius: p.a.radius, vel: p.a.vel, layer: p.a.layer });
+      const pb = accelAt(p.b.pos, [p.a], laws, { radius: p.b.radius, vel: p.b.vel, layer: p.b.layer });
       p.a.vel = kickVelocity(p.a.vel, pa, h, laws.c);
       p.b.vel = kickVelocity(p.b.vel, pb, h, laws.c);
     }
@@ -315,22 +353,32 @@ function wallForce(d: number): number {
   return d < w ? (k * d * d) / (2 * w) : k * (d - w / 2);
 }
 
-/** The wall's acceleration on a body of this mass here: toward the centre, and none inside the edge. */
+/**
+ * The wall's acceleration on a body of this mass here: toward the centre, and none inside the edge.
+ * By the size of its weight: the edge is a world rule, not physics, so it turns a negative weight
+ * back as it does a positive one of that size.
+ */
 export function wallPush(pos: Vec3, mass: number, edge: number): Vec3 {
   if (!Number.isFinite(edge)) return [0, 0, 0];
   const r = len3(pos);
   const f = wallForce(r - edge);
   if (f === 0) return [0, 0, 0];
-  return scale3(pos, -f / (Math.max(mass, WALL.lightest) * r));
+  return scale3(pos, -f / (Math.max(Math.abs(mass), WALL.lightest) * r));
 }
 
-/** The energy a body this deep past the edge has stored in the wall (all of it comes back as it leaves). */
+/**
+ * The energy a body this deep past the edge has stored in the wall (all of it comes back as it
+ * leaves). The size of its weight sets how much, and its sign goes on the result: a negative weight
+ * being turned back gains energy of motion (it rises toward zero), so its share of the wall's
+ * energy is below zero.
+ */
 export function wallEnergy(pos: Vec3, mass: number, edge: number): number {
   if (!Number.isFinite(edge)) return 0;
   const { stiffness: k, onset: w } = WALL;
   const d = len3(pos) - edge;
   const e = d <= 0 ? 0 : d < w ? (k * d * d * d) / (6 * w) : (k / 2) * (d - w / 2) ** 2 + (k * w * w) / 24;
-  return e * Math.min(1, mass / WALL.lightest);
+  const share = e * Math.min(1, Math.abs(mass) / WALL.lightest);
+  return mass < 0 ? -share : share;
 }
 
 /** A point kept at least `margin` inside the edge: pulled straight in toward the centre if it lies beyond. */
@@ -405,23 +453,29 @@ export interface TidalOutcome {
  * than it costs, so falls don't run away. A body falling to and fro does lose its swing to heat, pass
  * by pass, until the swing stays inside the other, where the tide no longer changes: tidal capture
  * (Fabian, Pringle and Rees 1975). Null when nothing changes.
+ *
+ * Across the layers (build order step 9) the pull counts by `Laws.cross`, and the tide with it: the
+ * stretch is real whichever way the pull points. A weight that isn't above zero is left alone.
  */
 export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], laws: Laws, minDist: number): TidalOutcome | null {
   const rel = sub3(a.vel, b.vel);
   const speed = len3(rel);
   if (!(laws.G > 0) || !(speed > 0) || !(a.mass > 0) || !(b.mass > 0)) return null;
-  const Uab = -a.mass * potentialAt(a.pos, [b], laws, { radius: a.radius });
+  const f = layerFactor(a.layer, b.layer, laws);
+  const Uab = -a.mass * potentialAt(a.pos, [b], laws, { radius: a.radius, layer: a.layer });
   const R = Math.max(a.radius, b.radius);
   // Inside a uniform ball the pull grows straight with distance, so its tide is the same everywhere
   // there: a body whose whole swing stays inside the larger one feels no change, and isn't heated.
-  // Inside, their motion is a swing at ω² = G·(M + m)/R³, reaching V/ω from the centre.
+  // Inside, their motion is a swing at ω² = G·(M + m)/R³, reaching V/ω from the centre. Only under
+  // a pull: nothing swings to and fro under a push.
   const small = Math.min(a.radius, b.radius);
-  if (Math.max(minDist, speed / Math.sqrt((laws.G * (a.mass + b.mass)) / (R * R * R))) + small <= R) return null;
-  const heatA = tidalHeat(a, b, minDist, speed, R, laws.G), heatB = tidalHeat(b, a, minDist, speed, R, laws.G);
+  if (f > 0 && Math.max(minDist, speed / Math.sqrt((f * laws.G * (a.mass + b.mass)) / (R * R * R))) + small <= R) return null;
+  const g = Math.abs(f) * laws.G;
+  const heatA = tidalHeat(a, b, minDist, speed, R, g), heatB = tidalHeat(b, a, minDist, speed, R, g);
   const Ea = internalEnergy(a), Eb = internalEnergy(b);
   if (!(Ea > 0 && Eb > 0) || heatA + heatB <= 1e-12 * (Ea + Eb)) return null;
-  const Ua = -a.mass * potentialAt(a.pos, others, laws, { radius: a.radius });
-  const Ub = -b.mass * potentialAt(b.pos, others, laws, { radius: b.radius });
+  const Ua = -a.mass * potentialAt(a.pos, others, laws, { radius: a.radius, layer: a.layer });
+  const Ub = -b.mass * potentialAt(b.pos, others, laws, { radius: b.radius, layer: b.layer });
   const c = laws.c;
   // Momentum is m·γv, kept exactly; the motion's energy is (γ − 1)·m·c² (½mv² with no light speed).
   const P = add3(scale3(properVelocity(a.vel, c), a.mass), scale3(properVelocity(b.vel, c), b.mass));

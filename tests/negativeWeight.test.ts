@@ -1,0 +1,329 @@
+// Negative weight (build order step 9a, the force lab only): a body in plain sight whose weight is
+// below zero. It pushes whatever it would pull, and still falls as everything does, so beside a
+// positive weight the two run away together (Bondi 1957). The edge turns it back as it does a
+// positive weight of its size. Until weighing learns its sign (step 9b), what works by a pull is
+// refused on it.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { LabEdit, LabOp, Scenario } from '../src/shared/lab';
+import type { Command, ServerMessage, Vec3 } from '../src/shared/protocol';
+import { applyEdit, buildLabState, runLabOp } from '../src/sim/labView';
+import { labTruth } from '../src/sim/labTruth';
+import { add3, dot3, len3, scale3, sub3 } from '../src/sim/math/vec';
+import { WALL, accelAt, kineticEnergy, pairLevel, stepFree, tidalPass, wallEnergy, wallPush, type Body, type Laws, type TidalBody } from '../src/sim/physics';
+import { scenarioSector } from '../src/sim/scenario';
+import { worldTotals } from '../src/sim/totals';
+import { buildSnapshot } from '../src/sim/visibility';
+import { World } from '../src/sim/world';
+
+const file = (name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../lab/scenarios/${name}.json`), 'utf8')) as Scenario;
+const NEWTON: Laws = { G: 1, massScale: 1, c: Infinity };
+const body = (id: string, pos: Vec3, mass: number, layer?: 'null', radius = 10, vel: Vec3 = [0, 0, 0]): Body => ({ id, pos, vel, mass, radius, ...(layer ? { layer } : {}) });
+const run = (w: World, ticks: number) => {
+  for (let i = 0; i < ticks; i++) w.step();
+};
+
+describe('a negative weight under gravity', () => {
+  it('pushes a positive one away and falls after it: both speed up the same way, equal and opposite in force', () => {
+    const pos = body('p', [40, 0, 0], 5000), neg = body('n', [-40, 0, 0], -5000);
+    const onPos = accelAt(pos.pos, [neg], NEWTON), onNeg = accelAt(neg.pos, [pos], NEWTON);
+    // Both point from the negative one to the positive one, and for a matched pair they are the same.
+    expect(onPos[0]).toBeGreaterThan(0);
+    expect(onNeg[0]).toBe(onPos[0]);
+    expect(pos.mass * onPos[0] + neg.mass * onNeg[0]).toBe(0);
+    // Two negative weights push each other apart.
+    const other = body('o', [40, 0, 0], -5000);
+    expect(accelAt(other.pos, [neg], NEWTON)[0]).toBeGreaterThan(0);
+    expect(accelAt(neg.pos, [other], NEWTON)[0]).toBeLessThan(0);
+  });
+
+  it('in Nullspace the two factors multiply: it attracts a Realspace body and pushes its own layer', () => {
+    const odd = body('odd', [0, 0, 0], -5000, 'null');
+    expect(accelAt([100, 0, 0], [odd], NEWTON)[0]).toBeCloseTo(-0.5, 12); // toward it
+    expect(accelAt([100, 0, 0], [odd], NEWTON, { layer: 'null' })[0]).toBeCloseTo(0.5, 12); // away
+  });
+
+  it('a matched pair gets its fine steps, though its weights add to nothing', () => {
+    const a = body('a', [0, 0, 0], 13000, undefined, 34), b = body('b', [60, 0, 0], -13000, undefined, 34);
+    const level = pairLevel(a, b, NEWTON, 0.1);
+    expect(level).toBeGreaterThan(0);
+    expect(level).toBe(pairLevel(a, { ...b, mass: 13000 }, NEWTON, 0.1));
+  });
+
+  it('a matched pair runs away together: its gap never changes, and its momentum and energy stay at nothing', () => {
+    const laws: Laws = { G: 1, massScale: 1, c: 100 };
+    const bodies = [body('p', [40, 0, 0], 13000, undefined, 34), body('n', [-40, 0, 0], -13000, undefined, 34)];
+    for (let t = 0; t < 600; t++) stepFree(bodies, [], laws, 0.1);
+    const [p, n] = bodies;
+    expect(p.pos[0] - n.pos[0]).toBe(80);
+    expect(p.vel).toEqual(n.vel);
+    expect(p.vel[0]).toBeGreaterThan(70);
+    expect(p.vel[0]).toBeLessThan(100);
+    expect(kineticEnergy(p.mass, p.vel, 100) + kineticEnergy(n.mass, n.vel, 100)).toBe(0);
+    expect(p.steps).toBeGreaterThan(1);
+  });
+
+  it('tides leave a weight that is not above zero alone', () => {
+    const tb = (id: string, pos: Vec3, vel: Vec3, mass: number, radius: number, energy: number): TidalBody => ({ id, pos, vel, mass, radius, size: radius, energy, pace: 1 });
+    const heavy = tb('h', [0, 0, 0], [0, 0, 0], 13000, 34, 2.2);
+    expect(tidalPass(tb('l', [-5, 0, 18], [50, 0, 0], 28, 20, 0.023), heavy, [], NEWTON, 18)).not.toBeNull();
+    expect(tidalPass(tb('l', [-5, 0, 18], [50, 0, 0], -28, 20, 0.023), heavy, [], NEWTON, 18)).toBeNull();
+    expect(tidalPass(tb('l', [-5, 0, 18], [50, 0, 0], 28, 20, 0.023), { ...heavy, mass: -13000 }, [], NEWTON, 18)).toBeNull();
+  });
+});
+
+describe('a negative weight at the edge', () => {
+  const NONE: Laws = { G: 0, massScale: 0.15, c: Infinity };
+
+  it('is turned back as hard as a positive weight of its size', () => {
+    for (const m of [0.2, 50, 7000]) expect(wallPush([530, 0, 0], -m, 500)).toEqual(wallPush([530, 0, 0], m, 500));
+    expect(wallPush([530, 0, 0], -50, 500)[0]).toBeLessThan(0);
+  });
+
+  it('holds minus the energy a positive one would: the wall’s energy carries the weight’s sign', () => {
+    for (const m of [0.2, 50, 7000]) expect(wallEnergy([530, 0, 0], -m, 500)).toBe(-wallEnergy([530, 0, 0], m, 500));
+    expect(wallEnergy([530, 0, 0], -50, 500)).toBeLessThan(0);
+    // Lighter than the wall's lightest, it holds a share, as a light positive one does.
+    expect(wallEnergy([530, 0, 0], -0.2, 500)).toBeCloseTo((-0.2 / WALL.lightest) * wallEnergy([530, 0, 0], 50, 500), 12);
+  });
+
+  it('bounces exactly as its positive twin, and its energy is kept through the bounce', () => {
+    for (const [mass, speed] of [[50, 10], [7000, 10], [50, 30]]) {
+      const neg = body('n', [480, 0, 0], -mass, undefined, 1, [speed, 0, 0]), pos = body('p', [480, 0, 0], mass, undefined, 1, [speed, 0, 0]);
+      const energy = () => 0.5 * neg.mass * len3(neg.vel) ** 2 + wallEnergy(neg.pos, neg.mass, 500);
+      const before = energy();
+      expect(before).toBeLessThan(0);
+      let worst = 0, deepest = 0, entered = false;
+      // Until it is back inside the edge.
+      for (let t = 0; t < 5000 && !(entered && neg.pos[0] <= 500); t++) {
+        stepFree([neg], [], NONE, 0.1, 500);
+        stepFree([pos], [], NONE, 0.1, 500);
+        entered ||= neg.pos[0] > 500;
+        worst = Math.max(worst, Math.abs(energy() - before) / Math.abs(before));
+        deepest = Math.max(deepest, neg.pos[0] - 500);
+      }
+      expect(neg.pos).toEqual(pos.pos);
+      expect(neg.vel).toEqual(pos.vel);
+      expect(deepest).toBeGreaterThan(5);
+      expect(neg.vel[0]).toBeCloseTo(-speed, 2);
+      // As for a positive weight (edge.test.ts): within 0.01% once it is out again, and never far off on the way.
+      expect(Math.abs(energy() - before) / Math.abs(before), `weight −${mass} at ${speed} u/s`).toBeLessThan(1e-4);
+      expect(worst, `weight −${mass} at ${speed} u/s, on the way`).toBeLessThan(1e-3);
+      // At its deepest it has stopped, and all of its energy is in the wall: below zero, as it began.
+      // Counted without the weight's sign, the wall would hold as much above zero, and the book would not close.
+      expect(wallEnergy([500 + deepest, 0, 0], -mass, 500) / before).toBeCloseTo(1, 1);
+      expect(wallEnergy([500 + deepest, 0, 0], mass, 500) / before).toBeCloseTo(-1, 1);
+    }
+  });
+});
+
+// ---------------------------------------------------------------- in a world
+
+const ring = { generator: 'ringFlow', params: { N: 5, F: 8.5 }, radius: 34 };
+const tess = { generator: 'mirrorShape', params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, omega1: 0.27, omega2: 0.19 }, radius: 24 };
+const FLEET: Scenario['units'] = [
+  { id: 'wf-1', kind: 'witness_frame', pos: [0, 0, 200] },
+  { id: 'ps-1', kind: 'parallax_scout', pos: [20, 2, 214] },
+  { id: 'ps-2', kind: 'parallax_scout', pos: [-20, 2, 214] },
+  { id: 'fp-1', kind: 'flow_probe', pos: [0, 5, 182] },
+  { id: 'anc-1', kind: 'anchor', pos: [0, -4, 232] },
+  { id: 'tnd-1', kind: 'tender', pos: [0, 6, 160] },
+  { id: 'gm-1', kind: 'gravimeter', pos: [18, -6, 170] },
+];
+/** A lab world: a heavy negative weight, a light positive sighting far off, and one of every ship. */
+const world = () => {
+  const w = new World(scenarioSector({ name: 'negative', laws: { G: 1, massScale: 0.15, c: 100 }, anomalies: [{ id: 'an-neg', ...ring, pos: [0, 0, 0], negative: true }, { id: 'an-pos', ...tess, pos: [600, 0, 0] }], units: FLEET }));
+  w.step();
+  return w;
+};
+
+/** Every number in what the world holds and in what it sends: paths to any that is not finite. */
+function notFinite(x: unknown, at = ''): string[] {
+  if (typeof x === 'number') return Number.isFinite(x) ? [] : [at];
+  if (x === null || typeof x !== 'object') return [];
+  return Object.entries(x).flatMap(([k, v]) => notFinite(v, `${at}.${k}`));
+}
+function audit(w: World): string[] {
+  const held = {
+    sightings: w.anomalies.map((a) => ({ pos: a.pos, vel: a.vel, mass: a.mass, rest: a.restMass, pace: a.pace, rate: a.rate, life: Number.isFinite(a.life) ? a.life : 0, evidence: a.evidence })),
+    ships: w.units.map((u) => ({ pos: u.pos, vel: u.vel, charge: u.charge ?? 0, strain: u.strain ?? 0, clock: u.clock ?? 1 })),
+    observations: w.observations,
+  };
+  const lab = buildLabState(w, { type: 'state', paths: 2, field: { around: w.anomalies.map((a) => a.def.id), scale: 2, n: 12, own: true, tides: true } });
+  return [...notFinite(held, 'world'), ...notFinite(buildSnapshot(w, 1), 'snapshot'), ...notFinite(lab, 'lab')];
+}
+
+describe('a negative weight in a world', () => {
+  it('weighs minus what its motion gives, and keeps its sign when the lab changes its size, rates, rule or the laws', () => {
+    const w = world();
+    const twin = new World(scenarioSector({ name: 'twin', laws: { G: 1, massScale: 0.15, c: 100 }, anomalies: [{ id: 'an-neg', ...ring, pos: [0, 0, 0] }], units: [] }));
+    const an = () => w.anomaly('an-neg')!;
+    expect(an().mass).toBe(-twin.anomaly('an-neg')!.mass);
+    expect(an().restMass).toBe(an().mass);
+    expect(applyEdit(w, { kind: 'resize', id: 'an-neg', size: 20, radius: 20 })).toBeNull();
+    expect(an().mass).toBeLessThan(0);
+    expect(applyEdit(w, { kind: 'motion', id: 'an-neg', rates: { F: 8.2 } })).toBeNull();
+    expect(an().mass).toBeLessThan(0);
+    w.labSetLaws({ G: 1, massScale: 0.3, c: 100 });
+    expect(an().mass).toBeLessThan(0);
+    expect(applyEdit(w, { kind: 'rule', id: 'an-neg', generator: 'mirrorShape', params: tess.params })).toBeNull();
+    expect(an().mass).toBeLessThan(0);
+    expect(w.anomaly('an-pos')!.mass).toBeGreaterThan(0);
+  });
+
+  it('is in plain sight: found, scanned, probed and surveyed as any sighting, every reading finite', () => {
+    const w = world();
+    expect(w.anomaly('an-neg')!.detected).toBe(true);
+    const given: Command[] = [
+      { type: 'scan', unitId: 'wf-1', anomalyId: 'an-neg' },
+      { type: 'probe', unitId: 'fp-1', anomalyId: 'an-neg' },
+      { type: 'projectionScan', unitIds: ['ps-1', 'ps-2'], anomalyId: 'an-neg' },
+      { type: 'link', anomalyId: 'an-neg', entryId: w.logbook.entryOf('an-pos')!.id },
+      { type: 'unlink', anomalyId: 'an-neg' },
+      { type: 'move', unitIds: ['tnd-1'], target: [0, 0, 80] },
+      { type: 'follow', unitIds: ['gm-1'], targetId: 'tnd-1' },
+      { type: 'beam', unitId: 'tnd-1', mode: 'narrow', targetId: 'wf-1' },
+      { type: 'stop', unitIds: ['gm-1'] },
+    ];
+    for (const cmd of given) expect(w.submit(cmd), cmd.type).toEqual({ ok: true });
+    run(w, 900);
+    expect(w.observations.filter((o) => o.anomalyId === 'an-neg').map((o) => o.instrument).sort()).toEqual(['dynamics_probe', 'projection', 'spatial_analyzer']);
+    expect(audit(w)).toEqual([]);
+  });
+
+  it('cannot be weighed, or held in place by an Anchor: each is refused with its reason', () => {
+    const w = world();
+    const name = w.anomaly('an-neg')!.designation;
+    const pushes = `${name} pushes: an Anchor beside it would be driven off, not hold it`;
+    expect(w.submit({ type: 'weigh', unitId: 'gm-1', anomalyId: 'an-neg' })).toEqual({ ok: false, error: `${name} pushes: nothing falls toward it or orbits it, so it can't be weighed this way` });
+    expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg' })).toEqual({ ok: false, error: pushes });
+    expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg', time: false, place: true })).toEqual({ ok: false, error: pushes });
+    // The positive sighting beside it takes both.
+    expect(w.submit({ type: 'weigh', unitId: 'gm-1', anomalyId: 'an-pos' }).ok).toBe(true);
+    expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-pos' }).ok).toBe(true);
+    expect(audit(w)).toEqual([]);
+  });
+
+  it('an Anchor may hold its clock or follow it, but not switch to holding its place', () => {
+    for (const time of [true, false]) {
+      const w = world();
+      expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg', time, place: false }).ok).toBe(true);
+      run(w, 300);
+      const anchor = w.unit('anc-1')!;
+      expect(anchor.order).toMatchObject({ type: 'stabilize', phase: time ? 'holding' : 'following' });
+      const r = w.submit({ type: 'setAnchor', unitId: 'anc-1', time, place: true });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error).toContain('pushes: an Anchor beside it would be driven off');
+      expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: !time, place: false }).ok).toBe(true);
+      run(w, 1500);
+      expect(audit(w)).toEqual([]);
+    }
+  });
+
+  it('a close pass with one logs no tide', () => {
+    const w = new World(scenarioSector({ name: 'pass', laws: { G: 1, massScale: 0.15, c: 100 }, anomalies: [{ id: 'an-neg', ...ring, pos: [0, 0, 0], negative: true }, { id: 'an-l', generator: 'phaseFlow', params: { paths: 2, w1: 0.21, w2: 0.34, faint: 0 }, radius: 20, pos: [-300, 0, 15], vel: [50, 0, 0] }], units: [] }));
+    run(w, 200);
+    expect(w.log.some((l) => l.type === 'tide')).toBe(false);
+    expect(w.anomaly('an-l')!.pace).toBe(1);
+    expect(audit(w)).toEqual([]);
+  });
+
+  it('every lab edit on one leaves every number finite, and it stays negative', () => {
+    const edits: LabEdit[] = [
+      { kind: 'add', sightings: [{ id: 'an-neg2', ...ring, pos: [0, 300, 0], negative: true }] },
+      { kind: 'add', sightings: [{ id: 'an-both', ...tess, pos: [0, -300, 0], negative: true, layer: 'null' }] },
+      { kind: 'velocity', id: 'an-neg', vel: [3, 0, 0] },
+      { kind: 'orbit', id: 'an-neg', plane: 'flat' },
+      { kind: 'orbit', id: 'an-pos', plane: 'upright' },
+      { kind: 'position', id: 'an-neg', pos: [10, 0, 0] },
+      { kind: 'clock', id: 'an-neg', seconds: 200 },
+      { kind: 'resize', id: 'an-neg', size: 20, radius: 20 },
+      { kind: 'motion', id: 'an-neg', rates: { F: 8.2 } },
+      { kind: 'rule', id: 'an-neg', generator: 'mirrorShape', params: tess.params },
+      { kind: 'edge', radius: 900 },
+      { kind: 'spawning', on: true },
+      { kind: 'spawning', on: false },
+      { kind: 'spawnSettings', settings: null },
+    ];
+    for (const edit of edits) {
+      const w = world();
+      applyEdit(w, edit);
+      run(w, 60);
+      expect(audit(w), edit.kind).toEqual([]);
+      expect(w.anomaly('an-neg')!.mass, edit.kind).toBeLessThan(0);
+      expect(notFinite(labTruth(w, 'an-neg')), edit.kind).toEqual([]);
+      if (edit.kind === 'add') expect(w.anomaly(edit.sightings![0].id)!.mass).toBeLessThan(0);
+    }
+    const w = world();
+    applyEdit(w, { kind: 'remove', ids: ['an-neg'] });
+    applyEdit(w, { kind: 'clear' });
+    run(w, 5);
+    expect(audit(w)).toEqual([]);
+  });
+
+  it('picked up again (Undo, Save as), it is still negative, under laws changed through the lab’s own messages', () => {
+    let w = world();
+    const sent: ServerMessage[] = [];
+    const host = { world: () => w, setWorld: (x: World) => (w = x), send: (m: ServerMessage) => void sent.push(m), restart: () => {}, snapshot: () => {} };
+    const op = (o: LabOp) => runLabOp(o, host);
+    op({ type: 'laws', laws: { cross: 0.5 } });
+    op({ type: 'laws', laws: { massScale: 0.3 } });
+    expect(w.laws).toEqual({ G: 1, massScale: 0.3, c: 100, cross: 0.5 });
+    expect(w.anomaly('an-neg')!.mass).toBeLessThan(0);
+    run(w, 30);
+    op({ type: 'scenario', purpose: 'save' });
+    const saved = sent.flatMap((m) => (m.kind === 'labScenario' ? [m.scenario] : []))[0];
+    expect(saved.anomalies.find((a) => a.id === 'an-neg')!.negative).toBe(true);
+    expect(saved.anomalies.find((a) => a.id === 'an-pos')!.negative).toBeUndefined();
+    const again = new World(scenarioSector(JSON.parse(JSON.stringify(saved)) as Scenario));
+    again.labFindAll();
+    run(w, 100);
+    run(again, 100);
+    expect(again.anomalies.map((a) => [a.pos, a.vel, a.mass])).toEqual(w.anomalies.map((a) => [a.pos, a.vel, a.mass]));
+  });
+});
+
+describe('the pair scenarios', () => {
+  it('pair-overtake: the lighter negative weight catches the positive one up and passes through it, at fine steps, with the totals kept', () => {
+    const w = new World(scenarioSector(file('pair-overtake')));
+    const p = w.anomaly('an-p')!, m = w.anomaly('an-m')!;
+    const start = worldTotals(w);
+    let ahead = 0, finest = 1, inside = false, drift = 0, scale = start.energyScale;
+    for (let t = 0; t < 600; t++) {
+      w.step();
+      const gap = m.pos[0] - p.pos[0];
+      if (gap > 0) ahead++;
+      inside ||= Math.abs(gap) < 5;
+      finest = Math.max(finest, p.steps ?? 1);
+      const now = worldTotals(w);
+      scale = Math.max(scale, now.energyScale);
+      drift = Math.max(drift, Math.abs(now.energy - start.energy));
+      expect(len3(sub3(now.momentum, start.momentum))).toBeLessThan(1e-6);
+    }
+    expect(inside).toBe(true);
+    expect(ahead).toBeGreaterThan(100);
+    expect(finest).toBeGreaterThanOrEqual(8);
+    expect(drift / scale).toBeLessThan(1e-5);
+  });
+
+  it('edge-negative: the negative 5-cell mirrors its positive twin on every tick', () => {
+    const w = new World(scenarioSector(file('edge-negative')));
+    for (let t = 0; t < 1000; t++) {
+      w.step();
+      expect(w.anomaly('an-n')!.pos[2]).toBe(-w.anomaly('an-p')!.pos[2]);
+    }
+    expect(w.log.filter((l) => l.type === 'edge').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('runaway-pair: the positive one’s momentum and the negative one’s are exactly opposite all the way', () => {
+    const w = new World(scenarioSector(file('runaway-pair')));
+    run(w, 1100);
+    const t = worldTotals(w);
+    expect(t.momentum).toEqual([0, 0, 0]);
+    expect(t.momentumScale).toBeGreaterThan(1e6);
+    expect(dot3(w.anomaly('an-p')!.vel, [1, 0, 0])).toBeGreaterThan(90);
+    expect(add3(scale3(w.anomaly('an-p')!.vel, 1), scale3(w.anomaly('an-m')!.vel, -1))).toEqual([0, 0, 0]);
+  });
+});

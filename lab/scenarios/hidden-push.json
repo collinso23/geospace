@@ -1,0 +1,15 @@
+{
+  "name": "hidden-push",
+  "note": "A heavy ring of 5 in Nullspace, and two ships with no orders. (Weights here are about three times the game's, so that its push can beat a ship's engines.) Ships hold their place by thrust, as far as their engines can. The Gravimeter, 45 from its centre, is pushed at 21 units/s², twice what its engines give: it is driven out to 97 units in about 6 s, where it can hold, engines at 47%. The Witness Frame, 120 out, holds from the start at half thrust. In the game a Nullspace sighting is never seen, so this is all a player would have: ships driven off, or straining, beside a place that looks empty. That push is what the Gravimeter's sense order (step 9b) will read. Both ships' clocks run about 4% fast: beside a push a clock gains, where beside a pull it loses.",
+  "laws": { "G": 1, "massScale": 0.5, "c": 100 },
+  "anomalies": [{ "id": "an-n", "generator": "ringFlow", "params": { "N": 5, "F": 8.5 }, "radius": 34, "pos": [0, 0, 0], "layer": "null" }],
+  "units": [
+    { "id": "gv-1", "kind": "gravimeter", "pos": [45, 0, 0] },
+    { "id": "wf-1", "kind": "witness_frame", "pos": [0, 0, 120] }
+  ],
+  "ticks": 300,
+  "expect": [
+    { "type": "separation", "a": "gv-1", "b": "an-n", "change": "grows", "by": 40 },
+    { "type": "stays", "body": "wf-1", "within": 1 }
+  ]
+}
