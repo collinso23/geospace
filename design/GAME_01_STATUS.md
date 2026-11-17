@@ -5,14 +5,15 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** build order step 9, Nullspace. Its lab stage (9a) is drafted in
-[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md): not yet reviewed or approved, nothing built.
+**The one next priority:** build order step 9a, Nullspace in the lab: build Part 1 of
+[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (approved 2026-11-16 with its ten choices;
+nothing built yet).
 
 **Where we are:** rules v36 (last rules change 77d5bad). Build order steps 1 to 8b are built.
 Nothing is pushed.
 
 **Waiting on you:**
-- A review of the Nullspace lab plan (9a).
+- A session in the lab once 9a is built: what it shows shapes 9b's plan.
 - The questions in the brainstorm's *Open — must be decided together*.
 
 **After that, in order** (details in the brainstorm's *Build order*):
@@ -27,7 +28,7 @@ resource (after the build order); AI players, hand-off and co-op. See the brains
 and each topic's own section.
 
 **Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical
-guide), [GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (draft). Finished plans are in
+guide), [GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (approved). Finished plans are in
 `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
