@@ -1,8 +1,8 @@
 # Build order step 9a: Nullspace in the lab (two layers, negative weight, lab tools)
 
 > **Status (2026-11-16):** a draft, saved for later: **not yet reviewed or approved, nothing built.**
-> Saved as `~/.claude/plans/step9a-nullspace-lab.md` and copied to
-> `design/GAME_01_NULLSPACE_PLAN.md` (if the two differ, the newer wins). The brainstorm's *Build order* › *Reshaped 2026-11-14* names step 9;
+> This file is the only copy (its twin under `~/.claude/plans/` was retired on 2026-11-16).
+> The brainstorm's *Build order* › *Reshaped 2026-11-14* names step 9;
 > the technical guide is `design/GAME_01_BUILD_ORDER_PLAN.md` › *Step 9*.
 
 ## Context

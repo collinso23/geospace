@@ -1,7 +1,7 @@
 # Rules v24: no manual aiming, and reading ages
 
 > **Status (2026-11-08):** built, rules v24. Saved as
-> `~/.claude/plans/v24-no-manual-aiming.md` and copied to `design/GAME_01_V24_PLAN.md`; if the two
+> `~/.claude/plans/v24-no-manual-aiming.md` and copied to `design/done/GAME_01_V24_PLAN.md`; if the two
 > differ, the newer wins.
 
 ## Context
@@ -133,7 +133,7 @@ order view of a pair is always `projectionScan`. `RULES_VERSION` 24 (`src/shared
 ### 3. Records
 
 - The brainstorm: the pin, to-do item 16 done, the commits.
-- The plan pair: this plan to `design/GAME_01_V24_PLAN.md` and
+- The plan pair: this plan to `design/done/GAME_01_V24_PLAN.md` and
   `~/.claude/plans/v24-no-manual-aiming.md`, with a progress note.
 - Memory: `game-01-status.md`.
 

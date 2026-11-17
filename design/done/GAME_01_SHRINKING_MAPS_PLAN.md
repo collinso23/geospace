@@ -1,7 +1,7 @@
 # Build order step 4: shrinking maps, clouds of a dimension that isn't whole (rules v30)
 
 > **Status (2026-11-13):** built, rules v30 (see *Progress*). Saved as
-> `~/.claude/plans/step4-shrinking-maps.md` and copied to `design/GAME_01_SHRINKING_MAPS_PLAN.md` (if
+> `~/.claude/plans/step4-shrinking-maps.md` and copied to `design/done/GAME_01_SHRINKING_MAPS_PLAN.md` (if
 > the two differ, the newer wins). It refines the build order guide's *Step 4*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements.
 

@@ -1,7 +1,7 @@
 # Build order step 7: weight from somewhere, and anomalies that change (rules v33, v34)
 
 > **Status (2026-11-13):** built, rules v33 and v34 (see *Progress*). Saved as `~/.claude/plans/step7-weight-and-change.md` and copied
-> to `design/GAME_01_WEIGHT_AND_CHANGE_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 7*
+> to `design/done/GAME_01_WEIGHT_AND_CHANGE_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 7*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements. Step 6's plan stays in
 > `~/.claude/plans/step6-per-body-steps.md`.
 

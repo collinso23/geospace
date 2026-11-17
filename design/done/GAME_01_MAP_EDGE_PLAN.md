@@ -1,7 +1,7 @@
 # Build order step 5: the map edge (rules v31)
 
 > **Status (2026-11-13):** built, rules v31 (see *Progress*). Saved as `~/.claude/plans/step5-map-edge.md` and copied to
-> `design/GAME_01_MAP_EDGE_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 5*
+> `design/done/GAME_01_MAP_EDGE_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 5*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements. Step 4's plan stays in
 > `~/.claude/plans/step4-shrinking-maps.md`.
 

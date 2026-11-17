@@ -1,7 +1,7 @@
 # Build order step 6: per-body steps, the fast-pass fix (rules v32)
 
 > **Status (2026-11-13):** built, rules v32 (see *Progress*). Saved as `~/.claude/plans/step6-per-body-steps.md` and copied
-> to `design/GAME_01_PER_BODY_STEPS_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 6*
+> to `design/done/GAME_01_PER_BODY_STEPS_PLAN.md` (if the two differ, the newer wins). It refines the build order guide's *Step 6*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements.
 
 ## Context

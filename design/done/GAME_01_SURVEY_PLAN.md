@@ -39,7 +39,7 @@ v20); the operator's next load starts a fresh v20 world.
 
 The operator asked me to write them ("I can tweak them later").
 - `.claude/settings.json` (committed) and `.claude/settings.local.json` (not committed), with the
-  contents recorded in `design/GAME_01_TOOLING_PLAN.md` › *Progress*.
+  contents recorded in `design/done/GAME_01_TOOLING_PLAN.md` › *Progress*.
 - Commit `settings.json` with the `.gitignore` line already in the working folder.
 - **If the safety check refuses again** even with the operator's say-so, stop, report, and leave
   the steps for the operator (no workaround).
@@ -217,7 +217,7 @@ object in `sandbox`. For each: time to a good reading, how many views, and how o
 
 ## 6. Records
 
-- **Plan pair:** this plan copied to `design/GAME_01_SURVEY_PLAN.md` (the pair kept identical),
+- **Plan pair:** this plan copied to `design/done/GAME_01_SURVEY_PLAN.md` (the pair kept identical),
   with a *Progress* note: commits, measured numbers (survey times per object kind, Anchor wobble
   and hold time), and changes from the plan.
 - **Brainstorm pin:**

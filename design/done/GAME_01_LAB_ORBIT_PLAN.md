@@ -5,8 +5,8 @@
 >
 > **Paperwork:** this plan was drafted in the round-four plan's file. Once it's approved, it is
 > saved as its own pair (`~/.claude/plans/lab-orbit-centre-field-of-pull.md` ↔
-> `design/GAME_01_LAB_ORBIT_PLAN.md`), and the round-four file is put back from its identical copy,
-> `design/GAME_01_LAB4_PLAN.md`.
+> `design/done/GAME_01_LAB_ORBIT_PLAN.md`), and the round-four file is put back from its identical copy,
+> `design/done/GAME_01_LAB4_PLAN.md`.
 
 ## Context
 

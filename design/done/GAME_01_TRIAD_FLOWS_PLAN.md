@@ -1,7 +1,7 @@
 # Build order step 3: triad flows, a polynomial-flow family (rules v29)
 
 > **Status (2026-11-12):** built, rules v29: two of the three objects (the calm one left out; see *Progress*). Saved as
-> `~/.claude/plans/step3-triad-flows.md` and copied to `design/GAME_01_TRIAD_FLOWS_PLAN.md` (if the
+> `~/.claude/plans/step3-triad-flows.md` and copied to `design/done/GAME_01_TRIAD_FLOWS_PLAN.md` (if the
 > two differ, the newer wins). It refines the build order guide's *Step 3*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against measurements.
 

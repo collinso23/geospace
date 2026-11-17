@@ -1,7 +1,7 @@
 # Build order step 8: relativistic motion (rules v35, v36)
 
 > **Status (2026-11-13):** built, rules v35 and v36 (see *Progress*). Saved as `~/.claude/plans/step8-relativistic-motion.md`
-> and copied to `design/GAME_01_RELATIVISTIC_MOTION_PLAN.md` (if the two differ, the newer wins). It
+> and copied to `design/done/GAME_01_RELATIVISTIC_MOTION_PLAN.md` (if the two differ, the newer wins). It
 > refines the build order guide's *Step 8* (`design/GAME_01_BUILD_ORDER_PLAN.md`) against
 > measurements. Step 7's plan stays in `~/.claude/plans/step7-weight-and-change.md`.
 

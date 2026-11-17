@@ -1,13 +1,13 @@
 # Fix: the shadow says when a path is too close to call (rules v28)
 
 > **Status (2026-11-12):** built, rules v28. Saved as
-> `~/.claude/plans/closing-test-fix.md` and copied to `design/GAME_01_CLOSING_FIX_PLAN.md` (if the
+> `~/.claude/plans/closing-test-fix.md` and copied to `design/done/GAME_01_CLOSING_FIX_PLAN.md` (if the
 > two differ, the newer wins).
 
 ## Context
 
 **Two locked rhythms gave good readings that were wrong.** The investigation (2026-11-12, recorded
-in `design/GAME_01_FAMILIES_PLAN.md` › *Decided and found after step 2*) found the cause in the
+in `design/done/GAME_01_FAMILIES_PLAN.md` › *Decided and found after step 2*) found the cause in the
 shadow's closing test. That test decides whether a flow's path "closes" or "never repeats" from its
 closest self-repeat: 0.05 is the line.
 - **Why the reading was wrong:** a reading adds a little measurement noise. The noise always pushes

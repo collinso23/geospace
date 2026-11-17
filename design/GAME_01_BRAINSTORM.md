@@ -1,389 +1,17 @@
 # Geometrica game 01 — brainstorm record
 
-**Status:** prototype 2 in progress (see *Resume here*). Nothing here is canon.
+**Status:** the decision record for game 01. Where we are now is in [GAME_01_STATUS.md](GAME_01_STATUS.md). Nothing here is canon.
 Started 2026-10-27 (operator + Claude) in the Geometrica idea home; moved into this repo's
 `design/` on 2026-11-03. The universe material it draws on stays outside this repo. Update as
 decisions land.
 
-## ▶ Resume here (pinned 2026-11-08)
+## ▶ Resume here
 
-**Where we stopped:** **Part 2 Step 6** (sightings that come and go, the Anchor, the clock ring)
-is built, committed (40a3599, aa6df23, 46181da) and playtested. **Step 7 is now *Forces*: real
-vacuum gravity**, planned in [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) together with four
-playtest fixes and a dev-only force lab. See *Step 6 playtest* and *Forces* below. **Built**
-(rules v17):
-- the fixes, natural variation, gravity on sightings and ships, the force lab with a tour and a
-  sweep tool;
-- tuned laws (mass scale 0.15, arrival 0.5–1);
-- the Anchor's Time and Place (gravity tractor), the Tender, the Gravimeter, and Forces in the
-  Lens, field guide and help.
+Moved on 2026-11-16. Where we are and what is next: [GAME_01_STATUS.md](GAME_01_STATUS.md).
+What was built, step by step: [GAME_01_HISTORY.md](GAME_01_HISTORY.md). The order of the steps
+to come: *Build order*, next.
 
-**Before the playtest** (rules v18), from the operator's first look: no ghost ships in the lab,
-following, the Tender keeping with its narrow beam, light ships with a bigger Anchor, Tab without
-the camera, and the Force lab panel folding. See *Pre-playtest fixes*.
-
-**Development tooling: built** (2026-11-03; see *Development tooling* and
-[GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md) › *Progress*): the golden record and its guard,
-the pre-commit hook, the probe, the browser-verify skill, and the permission settings
-(ea68e97, 1de1ef2, 1f30ea6, e744250, f9df1a2).
-
-**Step 7 playtested** (2026-11-03) and acted on (rules v20; see *Step 7 playtest and the survey*
-and [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md) › *Progress*):
-- the scouts **survey** for a clear view by themselves, quick or deep, warmer or colder;
-- the **Anchor circles** a sighting it has brought to rest instead of parking (v19);
-- the camera rides with a double-clicked sighting; the probe's orders at 0 s work.
-
-**v20 playtested** (2026-11-03) and acted on (see *v20 playtest and the holds* and
-[GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md)):
-- **v21:** Anchors hold against other masses without burning their charge, and share one
-  sighting; four new lab scenarios check it.
-- **v22:** each sighting is turned its own way, so a view learned on one says nothing about the
-  next.
-
-- **v23:** a quick scan reads good when it can rule out a faint direction (nothing at the edge
-  of hearing). **Kept** after the operator's playtest (2026-11-08).
-
-**The force lab, round two, and the wheel** (2026-11-04, no rules change: still v23; see *Force
-lab, round two* and [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
-- the wheel raises a move's spot in place, as a height drag does (b0e6caf);
-- lab: Undo, Clear and a Bodies panel; 16× and 32×; Place, Push and Stop; a weight for each
-  anomaly; an orbit readout; an upright gravity field and orbits in any plane, with three 3D
-  scenarios; Scatter; Show hidden truth on the sighting panel and plate (a0312f6 to 2afbd6f).
-- **Found:** at 10 ticks a second a fast pass through a body's middle gains a little energy (the
-  fixed step). **Left for now** (the operator's call): a fix would change outcomes. On 2026-11-08
-  the fix moved into the *gravity at scale* design (see *Gravity at scale and the long-form world*).
-
-**The force lab, round three** (2026-11-04, no rules change; see *Force lab, round three* and
-[GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md)). The operator is focusing on the lab and the
-emergent rules of anomalies before more game work.
-- edits act on the running world (the clock runs on); Undo and Save as pick a world up exactly;
-- an `empty` scenario; a Spawning switch (the game's own spawner); hidden-truth holograms;
-- the gravity view as a sphere of pull (with tides); clearer aiming words
-  (984f64e to 74dd112).
-- **Follow-ups (2026-11-05):** Orbit flat / Orbit upright replace the Orbit plane dropdown
-  (anomalies only); spheres round any bodies ticked in the Bodies panel, with a same-scale
-  option; tips on every checkbox's words and every row's name (a620b2d, c3a02a7, ab713af).
-- **The force lab, round four (2026-11-05, no rules change):** three panels (Force lab, a new
-  Selected, Bodies); sections that fold in the panel framework, for any panel; 16× and 32× in the
-  top bar; a sighting's exact place, velocity and clock, its motion rates (with exact saves) and
-  its kind can be changed, and a change clears what was learned about it (6c52d8e to d69f025).
-  See *Force lab, round four* and [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md).
-- **What a body orbits, and the field of pull (2026-11-08, no rules change):** the Orbit buttons
-  and the orbit readout use the body whose sphere of influence it is in (a new `moon` scenario
-  shows it); Orbit is worked out as the edit applies, so it is exact while the world runs; the
-  gravity view's sphere of pull is now the field of pull; a tiny number no longer reads 0.00
-  (393f359, 7b0b7fe, da6d61d, e5cd422). See *Force
-  lab: what a body orbits* and [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md).
-
-**Agreed 2026-11-08** (after the operator's playtest of v23 and the lab tools):
-- The playtest went well: **quick scans stay**. The lab work on the emergent rules is fine for now.
-- **Rules v24, built** (343464c, 5dd51ff; see [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md) › *Progress*):
-  - remove **manual aiming** (the hand-aim order `positionPair`: the View button, the swing drag,
-    nudging) and **Capture (C)**, for humans and agents alike, with their tests;
-  - **reading ages**: each reading shows how long ago it was taken (display only).
-- A rules bump needs no warning any more: a fresh world is expected at this stage (`CLAUDE.md`).
-- **The fast-pass energy error** is not fixed in v24. It moves into a new design step, **gravity at
-  scale**, discussed before any code (see *Gravity at scale and the long-form world*).
-- The End-of-Part-2 and Honest-AI playtests are tabled. *AI players, hand-off and co-op* stay
-  parked. Lifetimes are unchanged.
-
-**v24 played** (2026-11-11): no comments.
-
-**Emergent rules, a new direction (2026-11-11):** the operator wants no predefined shapes: anomalies
-come from sets of rules, and players meet whatever the rules make. **Lab first: built** (2026-11-11,
-no rules change, b3786b7 to a71a3aa): four rule families (mirrors, coupled rhythms, a ring, settling
-points) in the force lab, a Rule section to change their numbers, the `rules` scenario and
-`npm run rulemap`. See *Emergent rules: rule families* and
-[GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md) › *Progress*. **Answered** (2026-11-11): all
-four families feel right, and more come in future updates; the reveal shows the rule and its
-numbers; the Geometricans' appraisal is tabled in the idea home; shapes are described by what is measured,
-regular shapes are named in every dimension, and a shape is confirmed by its evidence, not by a list.
-**Agreed in round two:** "the same object" is the same family and numbers; gravity stays unbroken,
-pending a negative-gravity session; a first confirmation carries its finder's name; travel is smaller
-distances and slingshots inside a map edge, with negative gravity explored for warp; stakes on the
-way home are tabled. **Agreed in round three** (2026-11-12): polynomial flows; a first finder's
-credit per kind; the faceted classification; a top speed below light for everything, so a warp must
-move space itself; the three travel routes tabled as discoverable upgrades with limits; the first
-trip always slow. **Every recommendation agreed** (2026-11-12): shrinking maps, growth's foundations
-first, the spawner's search, regions like biomes, rule numbers on a grid and wilder with distance, a
-parallel layer of negative weight (the operator's Nullspace), a spring wall, a growable edge, and the
-earlier ones still open (ship-on-ship pulls kept, the browser limits). **Build order approved**
-(2026-11-12), with a technical guide: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md).
-
-**Build order step 1, built** (2026-11-12, rules v25; 5528088, eee5af8, 3b82378, 3b1e741; see
-[GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md) › *Progress*): the faceted classification.
-Every measured property is a facet with its own tier; regular shapes are named in every dimension;
-any other readable shape is confirmed by description; a confirmed discovery has a kind and is
-marked first of its kind; the logbook has a filter row, and agents `findDiscoveries`. Lengths in a
-shadow are now exact for corners told apart. Found, not fixed: a Witness Frame sent into a
-sighting's centre sat there with its scan stuck in "travel".
-
-**Build order step 2, built** (2026-11-12, rules v26 and v27; bbeda63, 327e1ea, dc2f9b4; see
-[GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md) › *Progress*): every anomaly is a rule-family body,
-drawn by Sector 01's recipe (`src/content/recipes.ts`) with numbers on a grid; identity is family and
-numbers; the reveal is the rule. A fifth family, Winding paths, holds the tori and the loop. The
-nine look-alikes are kept exactly. Of the operator's four new objects only the **rectified
-tesseract** passed the clear-view check (24%); the **cube and icosahedron** were clear from every
-angle (a 3D shape seen in 3D loses nothing) and the **locked rhythms** were 91% clear with some clear
-views reading the loop wrong, so they are left out, pending the operator.
-
-**Decided** (2026-11-12): 3D shapes stay out (anomalies are 4D and up); a Witness Frame trapped inside a
-sighting is expected, like losing a unit, until a way out (orbital escape or an upgrade) is invented.
-**Investigated:** the locked rhythms misread because their trail still held their falling into step,
-putting the closing test on its line, where measurement noise can flip a clear reading; the shadow's
-closing test has no "too close to call" band. Details and the recommended fix in
-[GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md) › *Decided and found after step 2*.
-
-**The closing test's fix, built** (2026-11-12, rules v28, 2fba72f; see
-[GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md) › *Progress*): the pair's error on a path's closest
-self-repeat is bounded (3σ, always upward) and a reading within it above the 0.05 line is weak, "too
-close to call"; a path that closed beside a chaotic probe is chaos, not a contradiction; the ring of
-5 is driven at 8.35–8.7 (the operator's choice: below about 7.9 it fell into a periodic window).
-The nine's close calls: 0%.
-
-**Build order step 3, built** (2026-11-12, rules v29, 92e3fc9; see
-[GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md) › *Progress*):
-- **Triad flows:** polynomial flows whose quadratic terms only trade energy three at a time, so every
-  one stays bounded. Random coefficients almost never make chaos in 4D or 5D.
-- **In the starting sector,** half as likely as the nine:
-  - **two new objects:** a chaotic triad flow in 4D and one in 5D;
-  - **each world draws its own,** keeping the first draw that is chaos at every moment over the next
-    ten minutes, clear from 18–55% of views and no heavier than the ring of 5;
-  - **pace 0.3,** so a flow weighs about what a ring does.
-- **One kind, two objects:** chaos in 5D is now the ring of 5 or the 5D triad flow. Only a confirmed
-  discovery's revealed rule tells them apart, and the logbook now splits by it.
-- **The calm 4D one is left out.**
-  - **Why:** calm triad flows are loops, and on a loop of uneven speed the probe's λ wanders from
-    about −0.08 to +0.12 from moment to moment, so a probe could read a loop as chaos and confirm it
-    (none of about 40 candidates stayed within ±0.03).
-  - **Tabled** (the operator, 2026-11-13): they stay out for now (see *Tabled 2026-11-13*).
-
-**Build order step 4, built** (2026-11-13, rules v30, 6b73180; see
-[GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md) › *Progress*):
-- **Shrinking maps:** a sixth rule family. A few maps, each carrying a point toward one corner of a
-  simplex, cross or cube and shrinking its distance, are applied at random (the chaos game). The
-  points pile up on a cloud made of smaller copies of itself, its **parts**. It turns rigidly, so it
-  has weight: about half a tesseract's.
-- **A new reading, from the shadow** (the operator's choice). Where a view shows a cloud's parts
-  apart, the pair counts them and reads their size, and the dimension it fills follows exactly:
-  log parts / log(1/size), e.g. 5 parts at 0.4 fill 1.76 dimensions. Parts that meet are counted as
-  one, and the reading is weak.
-- **In the starting sector,** half as likely as the nine: a cloud in 4D and one in 5D. Each world
-  draws its own, keeping the first whose parts stand apart from 18–55% of 96 views.
-  - **The 96 views:** a cloud never changes shape, so its share is measured closely.
-  - **Speed:** a world draws both in about 0.26 s.
-- **Kinds:** a cloud's kind is its dimensions, parts and their size. Two clouds told apart only by
-  their twist share a kind, and their reveals tell them apart.
-
-**Build order step 5, built** (2026-11-13, rules v31, 9a02ac9 and 7fc408d; see
-[GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md) › *Progress*):
-- **The map edge:** a soft wall 3,500 from the centre (sightings still appear within 1,400). A spring
-  turns everything back instead of losing what coasts out.
-  - **Its bounce comes from the object:** the heavier a thing, the deeper it sinks and the longer it
-    takes. A shape is back in seconds; a heavy flow takes about 2 minutes.
-  - **No energy is lost:** the wall stiffens over its first 10 units, so even the lightest cloud
-    keeps its energy within 0.01% through a bounce.
-- **Ships:**
-  - moves past the edge are refused;
-  - formations, followers and the Anchor stay inside;
-  - work whose station would be past it stops, and says so;
-  - a ship that drifts past comes back.
-- **Announced:** a found sighting or a ship reaching the edge is announced, and the field guide
-  gains "The edge".
-- **Seen:** the edge is drawn on the map (a Map edge brightness setting), and the camera can pull
-  back to see all of it. Agents read it as `getView().edge`.
-- **Measured:**
-  - about 4% of sightings reach the edge within 15 minutes, and a heavy flow can sink up to about
-    1,000 past it;
-  - over two hours a sealed lab world doesn't settle: heavy and light bodies stay spread evenly
-    through the ball.
-
-**Build order step 6, built** (2026-11-13, rules v32, 5035c9f and ef2c79d; see
-[GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md) › *Progress*):
-- **The fast-pass fix:** a pair of bodies in a close pass steps in halves, quarters, … of a tick,
-  down to 1/256, at most 0.005 of its own free-fall time. Everything else keeps 0.1 s, exactly as
-  before.
-- **Why so fine:** the error came from crossing a body's surface, where its pull changes slope; each
-  crossing cost about (ω·dt)²/2 of the energy, ω being the body's own inner rhythm.
-- **By pairs,** so every kick is equal and opposite and momentum stays exact. Levels are chosen from
-  both ends of the tick, so a run reversed retraces itself.
-- **Measured:**
-  - `falls-from-above` keeps its energy within 0.001% for 30 minutes (it ran 2% high);
-  - a new `dense-pass`, which used to fling its light body away, stays within 0.05%;
-  - in the live sector a pair is refined in about 4% of ticks, the worst error in such a tick fell
-    from 0.21% to 0.0005%, and stepping costs 1.7× what it did (about 3 µs a tick).
-- **In the lab:** a Steps column in the Bodies panel, and a line in the Selected readout.
-
-**Build order step 7, built** (2026-11-13, rules v33 and v34; e602b5d, e970d4d, 86bbe52; see
-[GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md) › *Progress*):
-- **Steady weight:** an anomaly weighs what the energy of its motion gives it, averaged over its first
-  ten minutes, set once. A chaotic flow's weight no longer wanders with nothing paying for it (it swung
-  ×1.5 to ×39), and every sighting of one object weighs the same.
-  - **The Flow Probe now reads the swing:** "its motion swings ×1.87".
-  - **The Gravimeter's "steady" is gone.**
-  - **The sector is calmer:** fewer sightings flung to the edge.
-- **Honest stale readings** (layers 2–4 built):
-  - **every change** goes in the honest record;
-  - **seen by a ship,** it marks each reading it touched "before the change" (kept, not used by the
-    rules, replaced by any fresh one), dates a confirmed discovery (never cleared) and restarts work in
-    progress;
-  - **unseen,** nothing is said.
-- **Tides** (the operator's choice: fly-bys only):
-  - **a close fly-by heats both bodies,** paid for by their motion (Spitzer's tidal shock, reduced for
-    slow passes);
-  - **a heated body's own motion runs faster,** and it weighs more; its shape, dimension and chaos
-    readings stay the same;
-  - **the energy book closes exactly.**
-- **Found:** with steady weight, most close passes are light bodies falling to and fro through heavy
-  flows. Heating those makes weight feed itself, because the weight law makes motion energy heavy (as
-  if light were about 4 units a second). So they wait for step 8, when light speed sets how much heat
-  weighs. Today tides are rare in play.
-
-**Build order step 8, built** (2026-11-13, rules v35 and v36; 775d80e, 77d5bad, de13304, a2e37e6; see
-[GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md) › *Progress*):
-- **Light speed 100, and nothing reaches it:** a push changes momentum, so speed only nears light's
-  (special relativity's motion in Newton's gravity). Ships cruise at a quarter of it at most; a fall
-  through a ring flow reaches 0.43 of it.
-- **Clocks and Spin are live:**
-  - a clock deep in a heavy pull runs a few percent slow; a ship at work says so in its status, and
-    a field guide note, Light speed, explains it;
-  - Spin is real, but too small to notice.
-- **Heat weighs ΔE/c²,** so tides heat falls too:
-  - a heated body's motion runs faster, and its weight barely moves; nothing runs away;
-  - a body falling to and fro through a heavier one is caught in time (tidal capture), swinging
-    inside, where the tide no longer changes. It is rare in the sector (1 of 75 light sightings in
-    3 hours).
-- **The Gravimeter** allows for its orbit's γ.
-- **The Anchor's Time stays borrowed:** its own pull slows a clock by only 0.25%.
-
-**Build order step 8b, built** (2026-11-14, no rules change; bd41112, b11ccea; see
-[GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md) › *Progress*):
-- **Light speed in the lab:** nothing can be pushed, placed, orbited or loaded at or above light
-  speed; switching it on or lowering it past something faster slows that to 0.99 of it, and the lab
-  says who. The lab opens on `sandbox` at the game's 100 (`empty` and `scatter` too).
-- **Spawn controls:** the Force lab's Spawning section, in five folding groups (how many and how
-  often; where and how fast; how long they last, with the clock factors; what appears, each entry on
-  or off with its weight, size and numbers, any rule family added; the check at spawn). Apply is one
-  Undo step, Game's values puts the game's back, each group can be drawn at random, and Save as picks
-  a world up exactly.
-
-**Next:** **build order step 9,** Nullspace. Its lab stage (9a) is drafted in
-[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (2026-11-16: saved for later, **not yet
-reviewed or approved**; it also holds what was agreed in discussion: Nullspace is the same size as
-the map, its sightings are the same kinds as ours, negative weight is a third thing, and the lab
-tools asked for). The step: the parallel layer, the push
-between the layers, finding it by its effects and the lab's view; rare true negative weight in the
-lab; and the lab checks that a runaway pair runs and that flipping it slows it. A playtest after it. The build order from step 8b on was reshaped on
-2026-11-14 (see *Build order*).
-
-Calm triad flows are tabled (the operator, 2026-11-13; see *Tabled 2026-11-13*).
-
-**After the build order:** discuss energy as a resource (the operator, 2026-11-13): heat, fuel,
-slingshots, and the Tender as the fleet's battery. Claude's leanings are in *Energy as a resource*.
-
-**Settled (2026-11-14):** galaxies, crossing the edge and multiplayer: the game is solo-focused
-with multiplayer elements, a map inside its edge is a galaxy, and the build order is reshaped (see
-*Galaxies, crossing the edge and multiplayer*, decisions 1 to 37).
-
-**Still to do, in order, until done:**
-1. ~~**Interlude Step 1: rules v5.**~~ Done (d956054): auto-linking, names and Link… in the
-   logbook, the shadow puzzle (A + B + E, about 1 view in 3). Started a fresh world.
-2. ~~**Interlude Step 2: a configurable interface.**~~ Done (482a444, e655243): movable,
-   resizable panels and windows, a Settings window built from one registry, rebindable mouse
-   (being removed in Step 3).
-3. ~~**Interlude playtest**~~ played 2026-10-29; findings and decisions in *Interlude playtest*
-   below.
-4. ~~**Interlude Step 3: playtest fixes.**~~ Done (f7c72ad, 5b9fa1b, 9244b87, b8d2686,
-   3dc2f95): the stacked-points leak, fixed mouse buttons plus zoom keys, tooltips, panel
-   buttons that use the selection, and moving aids (T/G aiming, the move triangle, the 3D grid).
-   Its playtest (2026-10-29) led to **3f** (3785960): T/G back to camera angles only, a reworked
-   Shift-move that also works over anomalies, and the 3D grid on the floor grid's 100-unit cells.
-   Then **3g** (5747837): a formations framework with even spacing as the basic
-   formation (rules v6, fresh world), a move preview that follows the ships, and each ship's place
-   marked. ~~Playtest of 3f and 3g~~ (2026-10-29): felt fine; see *Formations*.
-5. ~~**Part 2 Step 6: witnessing, the Anchor, moving and fading sightings.**~~ Done (rules v7,
-   fresh world):
-   - **6a** (40a3599): sightings spawn on a seeded schedule (3 to 5 alive), drift slowly and fade after about 8 minutes unwatched.
-   - **6b** (aa6df23): the Anchor, with a charge and no modes.
-   - **6c** (46181da): the clock shown as a ring plus a warning, tethers, and faded entries in the logbook.
-   - Watching slows a sighting's clock and the Anchor slows it further, to a 25% floor.
-   - ~~**Step 6 playtest**~~ (2026-10-29): see *Step 6 playtest*. Lifetime and spawn numbers
-     unchanged for now (`src/content/sector01.ts`).
-6. ~~**Step 7: Forces (real vacuum gravity).**~~ Built (2026-10-30, rules v18 with the
-   pre-playtest fixes; game repo through ca06f04, nothing pushed):
-   - the four playtest fixes;
-   - natural variation;
-   - gravity on sightings and ships;
-   - the force lab, with a tour and `npm run sweep`;
-   - tuned laws;
-   - the Anchor's Time and Place, the Tender, the Gravimeter;
-   - Forces in the Lens, field guide and help;
-   - a Ships tab in the logbook;
-   - the pre-playtest fixes (4aafd74, ca06f04).
-
-   See [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md) › *Progress*. ~~Its playtest~~
-   (PAUSE 2): played 2026-11-03; see *Step 7 playtest and the survey*.
-7. ~~**Development tooling**~~ (2026-11-03, before the Step 7 playtest), planned in
-   [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md). Done: this design record moved into the
-   game repo, with its `CLAUDE.md` (45d4e22); the golden record and guard (ea68e97); the
-   pre-commit hook (1de1ef2); the probe (1f30ea6); the browser-verify skill (e744250); the
-   permission settings (f9df1a2).
-8. ~~**After the Step 7 playtest: the survey and the circling Anchor**~~ (2026-11-03, rules v20,
-   fresh world), planned in [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md). Done: the probe's
-   orders at 0 s (a3ef0e1); the camera rides with a sighting (3711f54); the Anchor circles
-   (4685154, v19); the survey (88f9d69, v20).
-9. ~~**v20 playtest**~~ (2026-11-03): see *v20 playtest and the holds*.
-10. ~~**Anchors that hold, sightings turned their own way**~~ (2026-11-03), planned in
-    [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md). Done: v21 (7ba2ccc), v22 (5c68532).
-11. ~~**Quick scans that can read good**~~ (v23, the last commit; revert it if it doesn't feel
-    right). Done; see [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md) › *v23*.
-12. ~~**The force lab, round two, and the wheel**~~ (2026-11-04, no rules change), planned in
-    [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md). Done: b0e6caf, a0312f6, 28a6782, 843db88,
-    09a592f, d8559f1, c9b977c, 1ba623a, 45befd6, 2afbd6f.
-13. ~~**The force lab, round three**~~ (2026-11-04, no rules change), planned in
-    [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md). Done: 984f64e, 7bd257c, 9afbdd5, c7b2e18,
-    a72ba41, d9c4e98, 74dd112.
-14. ~~**The force lab, round four**~~ (2026-11-05, no rules change), planned in
-    [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md). Done: 6c52d8e, c6882d9, f124e17, 22e4b76,
-    c26bff2, 13ae2f8, fe4cbc7, d69f025. Follow-ups (2026-11-08), what a body orbits and the field of
-    pull, planned in [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md): 393f359, 7b0b7fe, da6d61d.
-15. ~~**Lab work on the emergent ruleset**, then the playtest on a fresh world~~ (2026-11-08): the
-    lab work is fine for now; the playtest went well, and quick scans stay.
-16. ~~**Rules v24: no manual aiming, and reading ages.**~~ Done (2026-11-08), planned in
-    [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md): 343464c, 5dd51ff.
-17. ~~**Gravity at scale**~~ (design first, then build it for real): designed in *Gravity at scale
-    and the long-form world*; folded into the build order (2026-11-12) as steps 6 (per-body steps,
-    the fast-pass fix) and 10 (the larger world).
-18. ~~**Lab: rule families**~~ (2026-11-11, no rules change), planned in
-    [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md). Done: b3786b7, 04199b4, 82655ec, b60a0d1,
-    b5f6a59, 4cd10cb, a71a3aa.
-19. **End-of-Part-2 playtest.** Tabled (2026-11-08).
-20. **Honest-AI playtest.** Tabled (2026-11-08). Claude plays a fresh world through
-   `window.geometrica` only, then compares with how a human plays. The sim MCP server (see
-   *Development tooling*) is built here.
-21. **The build order** (approved 2026-11-12), 12 steps, below in *Build order*, with the technical
-    guide in [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). Each step gets its own plan
-    first. Step 1 done (2026-11-12, rules v25): the faceted classification, in
-    [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md). Step 2 done (2026-11-12, rules v26–v27): the catalogue became families, in
-    [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md). Step 3 done (2026-11-12, rules v29):
-    polynomial flows as triad flows, two chaotic ones in the sector and the calm one left out, in
-    [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md). Step 4 done (2026-11-13, rules v30):
-    shrinking maps, clouds whose parts give a dimension that isn't whole, a 4D and a 5D one in the
-    sector, in [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md). Step 5 done (2026-11-13, rules v31):
-    the map edge, a soft wall that turns everything back, in
-    [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md). Step 6 done (2026-11-13, rules v32):
-    per-body steps, close passes stepped finer by pairs, in
-    [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md). Step 7 done (2026-11-13,
-    rules v33 and v34): steady weight, honest stale readings and tides in fly-bys, in
-    [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md). Step 8 done (2026-11-13,
-    rules v35 and v36): relativistic motion, light speed 100, and heat that weighs ΔE/c², in
-    [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md). Step 8b done (2026-11-14, no
-    rules change): the lab's light-speed fixes and spawn controls, in
-    [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md). Next: step 9, Nullspace (the order from 8b on
-    reshaped 2026-11-14).
-
-After that: the future items (economy and upgrades as logistics only, with energy as the resource,
-to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
+## Build order
 
 **Build order (approved 2026-11-12; to-do item 21).** The operator agreed every recommendation so
 far; this puts them in order. The technical guide: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md). The spine: read the world honestly, fill it with rules, make the physics
@@ -461,73 +89,6 @@ plan before it is built.
   the deduction instrument, stakes on the way home.
 
 Gone: one world split across servers, handing bodies over at borders.
-
-**Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Draft, not yet approved: [GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md), from
-  `step9a-nullspace-lab.md`: build order step 9a, Nullspace in the lab (two layers, negative
-  weight, lab tools; no rules change), with step 9b (the game) in outline.
-- Done: [GAME_01_LAB5_PLAN.md](GAME_01_LAB5_PLAN.md), from `step8b-lab-round-five.md`: build
-  order step 8b, the lab's light-speed fixes and spawn controls (no rules change).
-- Done: [GAME_01_RELATIVISTIC_MOTION_PLAN.md](GAME_01_RELATIVISTIC_MOTION_PLAN.md), from
-  `step8-relativistic-motion.md`: build order step 8, relativistic motion, and heat that weighs ΔE/c²
-  (rules v35, v36).
-- Done: [GAME_01_WEIGHT_AND_CHANGE_PLAN.md](GAME_01_WEIGHT_AND_CHANGE_PLAN.md), from
-  `step7-weight-and-change.md`: build order step 7, steady weight, honest stale readings and tides
-  (rules v33, v34).
-- Done: [GAME_01_PER_BODY_STEPS_PLAN.md](GAME_01_PER_BODY_STEPS_PLAN.md), from
-  `step6-per-body-steps.md`: build order step 6, per-body steps (rules v32).
-- Done: [GAME_01_MAP_EDGE_PLAN.md](GAME_01_MAP_EDGE_PLAN.md), from `step5-map-edge.md`: build
-  order step 5, the map edge (rules v31).
-- Done: [GAME_01_SHRINKING_MAPS_PLAN.md](GAME_01_SHRINKING_MAPS_PLAN.md), from
-  `step4-shrinking-maps.md`: build order step 4, shrinking maps and clouds (rules v30).
-- Done: [GAME_01_TRIAD_FLOWS_PLAN.md](GAME_01_TRIAD_FLOWS_PLAN.md), from `step3-triad-flows.md`:
-  build order step 3, polynomial flows as triad flows (rules v29; two of the three objects).
-- Done: [GAME_01_CLOSING_FIX_PLAN.md](GAME_01_CLOSING_FIX_PLAN.md), from `closing-test-fix.md`: the shadow
-  says when a path is too close to call (rules v28).
-- Done: [GAME_01_FAMILIES_PLAN.md](GAME_01_FAMILIES_PLAN.md), from `step2-catalogue-families.md`:
-  build order step 2, the catalogue becomes families (rules v26 and v27).
-- Done: [GAME_01_CLASSIFY_PLAN.md](GAME_01_CLASSIFY_PLAN.md), from `step1-faceted-classification.md`:
-  build order step 1, the faceted classification (rules v25).
-- Approved, building step by step: [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md), from
-  `please-draft-your-last-joyful-lamport.md`: the 12-step build order's technical guide.
-- Done: [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md), from `lab-rule-families.md`: rule
-  families in the force lab (mirrors, coupled rhythms, a ring, settling points) and the rule map.
-- Done: [GAME_01_V24_PLAN.md](GAME_01_V24_PLAN.md), from `v24-no-manual-aiming.md`: rules v24,
-  no manual aiming or Capture, and reading ages.
-- Done: [GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md), from
-  `lab-orbit-centre-field-of-pull.md`: what a body orbits (the sphere of influence), Orbit worked
-  out as it applies, and the field of pull.
-- Done: [GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md), from `yes-both-and-please-wiggly-turtle.md`:
-  the force lab, round four (three panels, foldable sections, new anomaly edits).
-- Done: [GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md), from `13-ack-14-fine-purrfect-gem.md`: the
-  force lab, round three (live edits, exact saves, spawning, truth holograms, gravity spheres).
-- Done: [GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md), from `happy-doodling-token.md`: the force
-  lab, round two, and the wheel.
-- Done: [GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md), from `anchors-orientation-quick-scans.md`:
-  after the v20 playtest (Anchors that hold, sightings turned their own way, quick scans).
-- Done: [GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md), from `6-ack-7-ack-breezy-glade.md`:
-  after the Step 7 playtest (the survey, the circling Anchor, small fixes).
-- Done: [GAME_01_TOOLING_PLAN.md](GAME_01_TOOLING_PLAN.md), from `geometrica-dev-tooling.md`:
-  the development tooling.
-- Step 7: [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md), from
-  `good-point-for-the-imperative-church.md`: Step 7 (Forces), the fixes and the force lab.
-- Part 2: [GAME_01_PART_2_PLAN.md](GAME_01_PART_2_PLAN.md), from
-  `okay-thank-you-for-cheeky-book.md`. Steps 4–6 are done; its Step 7 points to the physics plan.
-- Done: [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md), from `save-your-old-plan-zany-gizmo.md`.
-
-**Run it:**
-- **Preview:** "game" from this repo's `.claude/launch.json`.
-- **Commands:** `npm test`, `npm run typecheck`, `npm run build` (more in `CLAUDE.md`).
-- **Node:** `C:\Program Files\nodejs`, on the PATH.
-
-**State:**
-- **Game repo:** committed through build order step 8b (b11ccea; the last rules change 77d5bad, v36). Nothing pushed.
-- **Saves:** the game's rules are now version 24; earlier saves don't load. Every commit that
-  changes the simulation bumps them, and each time the operator chose a fresh world over replaying
-  the old one.
-- **Design record:** this `design/` folder, moved from the idea home on 2026-11-03 (its earlier
-  history stays in the idea home's git log). The idea home keeps the universe material and a
-  short note of the leanings about the wider universe.
 
 ## Vision (operator's words, condensed)
 
@@ -716,7 +277,7 @@ Part 2 plan, redrafted: `~/.claude/plans/okay-thank-you-for-cheeky-book.md`. Ste
 ## Forces (2026-10-29)
 
 Step 7 was "pushback". After a long design talk it became **Forces: real vacuum gravity**. Built
-in [GAME_01_PHYSICS_PLAN.md](GAME_01_PHYSICS_PLAN.md).
+in [GAME_01_PHYSICS_PLAN.md](done/GAME_01_PHYSICS_PLAN.md).
 
 | Topic | Decision |
 |---|---|
@@ -791,7 +352,7 @@ log. "Headless" means the AI has no renderer, not that it plays a different game
 ## Step 7 playtest and the survey (2026-11-03)
 
 The operator's notes from playing v18, and what was decided (built in rules v19 and v20; plan
-[GAME_01_SURVEY_PLAN.md](GAME_01_SURVEY_PLAN.md)):
+[GAME_01_SURVEY_PLAN.md](done/GAME_01_SURVEY_PLAN.md)):
 
 | Topic | Decision |
 |---|---|
@@ -807,7 +368,7 @@ The operator's notes from playing v18, and what was decided (built in rules v19 
 
 ## v20 playtest and the holds (2026-11-03)
 
-The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN.md](GAME_01_HOLDS_PLAN.md)):
+The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN.md](done/GAME_01_HOLDS_PLAN.md)):
 
 | Topic | Finding and decision |
 |---|---|
@@ -819,7 +380,7 @@ The operator's notes from playing v20, and what was decided ([GAME_01_HOLDS_PLAN
 
 ## Force lab, round two (2026-11-04)
 
-The operator's lab requests and one control bug, and what was decided ([GAME_01_LAB_PLAN.md](GAME_01_LAB_PLAN.md)):
+The operator's lab requests and one control bug, and what was decided ([GAME_01_LAB_PLAN.md](done/GAME_01_LAB_PLAN.md)):
 
 | Topic | Finding and decision |
 |---|---|
@@ -834,7 +395,7 @@ The operator's lab requests and one control bug, and what was decided ([GAME_01_
 
 ## Force lab, round three (2026-11-04)
 
-The operator's checks of the round-two lab, and what was decided ([GAME_01_LAB3_PLAN.md](GAME_01_LAB3_PLAN.md)):
+The operator's checks of the round-two lab, and what was decided ([GAME_01_LAB3_PLAN.md](done/GAME_01_LAB3_PLAN.md)):
 
 | Topic | Finding and decision |
 |---|---|
@@ -855,10 +416,10 @@ The operator's checks of the round-two lab, and what was decided ([GAME_01_LAB3_
 
 The operator found the Force lab panel crowded, mixing controls for one body, controls for the
 whole sim, and information. **Built** as agreed below, no rules change (6c52d8e to d69f025; see
-[GAME_01_LAB4_PLAN.md](GAME_01_LAB4_PLAN.md) › *Progress*).
+[GAME_01_LAB4_PLAN.md](done/GAME_01_LAB4_PLAN.md) › *Progress*).
 
-**The mockup:** [GAME_01_LAB4_MOCKUP.html](GAME_01_LAB4_MOCKUP.html) (open it on the dev server at
-`/design/GAME_01_LAB4_MOCKUP.html`). Its first part is the approved layout, kept as it was shown
+**The mockup:** [GAME_01_LAB4_MOCKUP.html](done/GAME_01_LAB4_MOCKUP.html) (open it on the dev server at
+`/design/done/GAME_01_LAB4_MOCKUP.html`). Its first part is the approved layout, kept as it was shown
 ("perfect", the operator, 2026-11-05). Below it, the Selected panel with the new anomaly edits
 discussed since. The panel shown as World is called Force lab in the game.
 
@@ -883,7 +444,7 @@ discussed since. The panel shown as World is called Force lab in the game.
 The operator asked how Orbit works ("sounds like we are inventing something"). Orbit only sets a
 starting velocity, like Push: a lab edit, not physics, and gravity alone acts afterwards. **Built**
 as agreed, no rules change (393f359, 7b0b7fe, da6d61d; see
-[GAME_01_LAB_ORBIT_PLAN.md](GAME_01_LAB_ORBIT_PLAN.md) › *Progress*).
+[GAME_01_LAB_ORBIT_PLAN.md](done/GAME_01_LAB_ORBIT_PLAN.md) › *Progress*).
 
 | Topic | Agreed |
 |---|---|
@@ -990,7 +551,7 @@ player meets is whatever the rules make: "What ruleset makes a tesseract, torus,
 Lorenz-96? … derive their rules and see what they create." Players would bring readings to
 Geometricans for appraisal, each interpreting through the rules that made it.
 
-**Lab first, built** (no rules change; see [GAME_01_LAB_RULES_PLAN.md](GAME_01_LAB_RULES_PLAN.md)):
+**Lab first, built** (no rules change; see [GAME_01_LAB_RULES_PLAN.md](done/GAME_01_LAB_RULES_PLAN.md)):
 today's objects are already rules, but each fixed to one outcome. Four families, each real
 mathematics, where a few numbers decide what appears (details in `lab/README.md` › *Rule families*):
 
@@ -1487,6 +1048,44 @@ Nothing is decided.
    ship's charge, an anomaly's heat and a slingshot's gain are then counted the same way, and the
    energy book stays exact. It sits with the economy, after the build order.
 
+## Docs tidy and working rules (2026-11-16)
+
+**What prompted it.** The operator asked for an audit of the docs Claude reads. The *Resume here*
+pin had grown to 39 KB with October's status at its top, every plan was kept twice, and the status
+memory repeated the pin. The operator then had Claude read the `geo` repo (`../geo`, their earlier
+protocol for exploring ideas with an AI) as a model, and said that game 01 had been run without
+geo on purpose, so the two could be compared afterwards.
+
+**The comparison.** Without geo, the game grew several of geo's habits unprompted: a "where we
+are" pin, proof from outside the chat (tests, the golden record, the lab before play), flagging
+what is invented, the "a new verb" test, universe material kept elsewhere, the *Tabled* and *Open*
+lists. Neither kept its status short: geo's own current-state file had grown to 12.9 KB. The game's
+docs were plainer, and its rule changes had gone through discussion and plan approval without
+trouble.
+
+**Agreed** (plan: [GAME_01_DOCS_TIDY_PLAN.md](done/GAME_01_DOCS_TIDY_PLAN.md)):
+1. Where we are lives in its own file, 60 lines at most, rewritten at each step's close (geo's
+   idea, with a cap and a regular refresh that geo lacked).
+2. What was built lives in its own file, added to at each close. The brainstorm keeps the
+   decisions.
+3. One copy of each plan; finished plans in `done/`.
+4. Each session opens with the objective, the one next priority, and whether the session advances
+   it or sets it aside.
+5. Three kinds of change: a fix and a tidy Claude makes and reports; a rule change needs the
+   operator's yes, and Claude says when the idea is its own.
+6. The end-of-step chores are a `close-step` skill, read when a step closes.
+
+**Not taken from geo:** routing by kind of session, roles, the experiment and audit lifecycle, the
+journal, and the rule that the AI never drafts or argues for a change. The operator's view of that
+rule: it became ceremony that kept Claude from picking up ideas. The balance wanted is room for
+Claude to propose and develop ideas, with the operator's guidance kept, agreed over a few rounds.
+
+**The goal** (the operator): better efficiency from the AI in helping to develop the games.
+Claude's additions: measure it in the operator's time and attention; a cold start as good as a
+warm one; a status that can be trusted; a layout a later game can copy.
+
+**Check back** after step 10: did the status file stay short and right?
+
 ## Open — must be decided together
 
 - **Readings that go stale (for later, 2026-11-05).** In the lab, changing a sighting clears what
@@ -1514,7 +1113,7 @@ Nothing is decided.
   discovery, and an unseen one leaves only ages (layers 3 and 4). Tides in close fly-bys are the first
   change in play.
 - The interlude-playtest questions were settled on 2026-10-29 (above), and the fixes are
-  interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](GAME_01_INTERLUDE_PLAN.md).
+  interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](done/GAME_01_INTERLUDE_PLAN.md).
 
 ## Tabled (2026-10-27) — return after prototype 1
 
@@ -1586,4 +1185,4 @@ Nothing is decided.
     of 40, the swing shrinks to about 0.02). It could be a technology to discover (build order step
     12).
   - **Ready when it comes:** the judge and the check at spawn support `want: 'calm'`, so a calm
-    one is a single recipe entry (`design/GAME_01_TRIAD_FLOWS_PLAN.md` › *Progress*).
+    one is a single recipe entry (`design/done/GAME_01_TRIAD_FLOWS_PLAN.md` › *Progress*).

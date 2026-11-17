@@ -1,9 +1,9 @@
 # Build order step 1: the faceted classification (rules v25)
 
 > **Status (2026-11-12):** built, rules v25. Saved as
-> `~/.claude/plans/step1-faceted-classification.md` and copied to `design/GAME_01_CLASSIFY_PLAN.md`
+> `~/.claude/plans/step1-faceted-classification.md` and copied to `design/done/GAME_01_CLASSIFY_PLAN.md`
 > (if the two differ, the newer wins). It refines the build order guide's *Step 1*
-> ([GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md)) against the code.
+> ([GAME_01_BUILD_ORDER_PLAN.md](../GAME_01_BUILD_ORDER_PLAN.md)) against the code.
 
 ## Context
 

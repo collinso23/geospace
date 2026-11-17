@@ -1,7 +1,7 @@
 # Build order step 8b: lab round five (light-speed fixes, spawn controls)
 
 > **Status (2026-11-14):** built, no rules change (see *Progress*). Saved as `~/.claude/plans/step8b-lab-round-five.md`
-> and copied to `design/GAME_01_LAB5_PLAN.md` (if the two differ, the newer wins). The brainstorm's
+> and copied to `design/done/GAME_01_LAB5_PLAN.md` (if the two differ, the newer wins). The brainstorm's
 > *Build order* › *Reshaped 2026-11-14* names this step; decision 37 describes the spawn controls.
 
 ## Context

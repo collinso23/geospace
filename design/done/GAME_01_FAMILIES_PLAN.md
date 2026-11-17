@@ -1,7 +1,7 @@
 # Build order step 2: the catalogue becomes families (rules v26 and v27)
 
 > **Status (2026-11-12):** built, rules v27. Saved as
-> `~/.claude/plans/step2-catalogue-families.md` and copied to `design/GAME_01_FAMILIES_PLAN.md` (if
+> `~/.claude/plans/step2-catalogue-families.md` and copied to `design/done/GAME_01_FAMILIES_PLAN.md` (if
 > the two differ, the newer wins). It refines the build order guide's *Step 2*
 > (`design/GAME_01_BUILD_ORDER_PLAN.md`) against the code.
 

@@ -1,7 +1,7 @@
 # The force lab, round two: placing, pushing, weighing, 3D gravity, scatter, truth; and the wheel
 
 > **Status (2026-11-04):** built, no rules change (still v23). Copied to
-> `design/GAME_01_LAB_PLAN.md` from `~/.claude/plans/happy-doodling-token.md`; if the two
+> `design/done/GAME_01_LAB_PLAN.md` from `~/.claude/plans/happy-doodling-token.md`; if the two
 > differ, the newer wins. See also `GAME_01_BRAINSTORM.md` › *Force lab, round two*, and
 > *Progress* at the end.
 
@@ -292,7 +292,7 @@ the standard checks every scenario passes: deterministic and finite.
   - the pin, status and to-do;
   - a short section on this round's decisions: the wheel reading, truth behind a toggle, height
     marks unchanged, 16×/32×.
-- **Plan pair:** `design/GAME_01_LAB_PLAN.md` ↔ this file, with a progress note.
+- **Plan pair:** `design/done/GAME_01_LAB_PLAN.md` ↔ this file, with a progress note.
 - **Memory:** `game-01-status.md`.
 
 ## Files

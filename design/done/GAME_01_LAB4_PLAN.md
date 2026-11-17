@@ -1,9 +1,9 @@
 # The force lab, round four: three panels, foldable sections, and new anomaly edits
 
-> **Status (2026-11-05):** built, no rules change (still v23). Copied to `design/GAME_01_LAB4_PLAN.md`
+> **Status (2026-11-05):** built, no rules change (still v23). Copied to `design/done/GAME_01_LAB4_PLAN.md`
 > from `~/.claude/plans/yes-both-and-please-wiggly-turtle.md`; if the two differ, the newer wins.
 > See *Progress* at the end. Follows `GAME_01_LAB3_PLAN.md`. The agreed design is in the brainstorm's
-> *Force lab, round four*; the approved look is `design/GAME_01_LAB4_MOCKUP.html`.
+> *Force lab, round four*; the approved look is `design/done/GAME_01_LAB4_MOCKUP.html`.
 
 ## Context
 
@@ -256,7 +256,7 @@ picker uses the same labels.
 ### 8. Records
 
 - `design/GAME_01_BRAINSTORM.md`: the pin, the to-do and the round-four section's status.
-- The plan pair `design/GAME_01_LAB4_PLAN.md` ↔ this file, with a progress note.
+- The plan pair `design/done/GAME_01_LAB4_PLAN.md` ↔ this file, with a progress note.
 - `game-01-status.md` in memory.
 - The mockup is kept as is.
 

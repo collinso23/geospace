@@ -1,7 +1,7 @@
 # Game 01 build order: implementation guide
 
-> **Status (2026-11-12):** approved. Saved as `~/.claude/plans/please-draft-your-last-joyful-lamport.md`
-> and copied to `design/GAME_01_BUILD_ORDER_PLAN.md` (if the two differ, the newer wins). The
+> **Status (2026-11-12):** approved. This file is the only copy (its twin under
+> `~/.claude/plans/` was retired on 2026-11-16). The
 > brainstorm's to-do item 21 points here; item 17 (gravity at scale) is folded into steps 6 and 10.
 > Nothing is built yet: each step gets its own plan first, starting with step 1.
 
@@ -38,8 +38,8 @@ the approval for every line.
 
 ## How every step runs (from `CLAUDE.md`, applied to each step)
 
-1. **Plan first.** Write the step's own plan, save it as a pair (one in `~/.claude/plans/`, one in
-   `design/`), and get the operator's OK.
+1. **Plan first.** Write the step's own plan and get the operator's OK; once approved it is copied
+   into `design/`, the only copy from then on.
 2. **Lab first for physics.** Build and check it in the lab before the game:
    - a lab scenario in `lab/scenarios/`, which is also a test;
    - `npm run probe`, `npm run sweep` and `npm run rulemap`;

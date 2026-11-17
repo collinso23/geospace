@@ -1,7 +1,7 @@
 # Force lab: rule families — let the shapes emerge
 
 > **Status (2026-11-11):** built, no rules change (still v24). Saved as
-> `~/.claude/plans/lab-rule-families.md` and copied to `design/GAME_01_LAB_RULES_PLAN.md`; if the
+> `~/.claude/plans/lab-rule-families.md` and copied to `design/done/GAME_01_LAB_RULES_PLAN.md`; if the
 > two differ, the newer wins.
 
 ## Context
