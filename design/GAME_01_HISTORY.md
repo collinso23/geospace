@@ -460,7 +460,8 @@ to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled*
 
 ## 2026-11-16: the docs tidy
 
-Rules v36, unchanged: no game code was touched. Not committed when this entry was written.
+Rules v36, unchanged: no game code was touched. Commits: f2f7726 (the layout), 7969090 (the
+working rules and the skill).
 Plan: [GAME_01_DOCS_TIDY_PLAN.md](done/GAME_01_DOCS_TIDY_PLAN.md). What was agreed, and the
 comparison with the `geo` repo behind it, is in the brainstorm's *Docs tidy and working rules*.
 

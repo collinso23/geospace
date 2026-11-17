@@ -243,7 +243,8 @@ Nothing is committed until asked. Suggested, one part each:
 
 ## Progress
 
-**Carried out on 2026-11-16, all parts.** Nothing was committed at the time of writing.
+**Carried out on 2026-11-16, all parts.** Committed as f2f7726 (the layout) and 7969090 (the
+working rules and the skill).
 
 - **Links:** `check-links.mjs` finds nothing missing. 101 links were fixed after the move (the
   estimate of 145 counted links between finished plans, which needed no change).
