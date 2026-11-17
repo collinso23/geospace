@@ -30,9 +30,9 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 
 | Command | What |
 |---|---|
-| `npm test` | Vitest, all tests (about 5 s); `npm test -- tests/x.test.ts` for one file |
+| `npm test` | Vitest, all tests (about 20 s); `npm test -- tests/x.test.ts` for one file |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run check` | typecheck, tests and the golden guard: what the pre-commit hook runs |
+| `npm run check` | typecheck, tests and the golden guard: what the pre-commit hook runs when anything but documents has changed |
 | `npm run probe -- <scenario>` | one world headless, each body's truth over time as JSON lines (a name, a scenario, spec or save file; `--seconds`, `--every`, `--only`, `--events`) |
 | `npm run build` | typecheck, then a Vite build (the lab is left out) |
 | `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
@@ -90,6 +90,9 @@ On Windows:
   it). Never edit an entry already committed; the guard refuses it.
 - **The pre-commit hook** (`.githooks/pre-commit`, on through `core.hooksPath`) runs
   `npm run check`. It checks the working folder, not only what is staged, so commit whole files.
+  When only documents differ from the last commit (`*.md`, and anything under `design/`, `docs/`,
+  `.claude/` or `.githooks/`), it skips the tests and checks the docs' links instead
+  (`.claude/skills/close-step/check-links.mjs`).
 - **A new command** touches: its type and doc comment in `protocol.ts`; `validate` and `apply`
   in `world.ts`; an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
   the ship status and help table in `hud.ts`; input in `controls.ts`; the agent help in

@@ -474,3 +474,5 @@ comparison with the `geo` repo behind it, is in the brainstorm's *Docs tidy and 
 - A `close-step` skill holds the end-of-step chores, with a link checker. `CLAUDE.md` gained the
   session opening, the three kinds of change (fix, tidy, rule change) and the working notes that
   had sat in memory. The status memory shrank to a pointer.
+- The pre-commit hook skips the tests when only documents differ from the last commit, and checks
+  the docs' links instead (the commit that adds this line).

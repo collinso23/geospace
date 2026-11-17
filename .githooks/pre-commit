@@ -2,4 +2,18 @@
 # No commit unless it type-checks, the tests pass and the golden record is kept
 # (tsc, vitest, scripts/goldenGuard.ts). Turned on with: git config core.hooksPath .githooks
 # It checks the working folder, not only what is staged.
+#
+# One exception: when only documents differ from the last commit, nothing the game or its tests
+# read has changed, so the tests are skipped and the docs' links are checked instead. Documents
+# are *.md anywhere and everything under design/, docs/, .claude/ and .githooks/. Anything else
+# that differs (staged or not, tracked or new) runs the full check, and so does any doubt.
+
+changed=$( { git diff --name-only --no-renames HEAD 2>/dev/null || echo unknown; git ls-files --others --exclude-standard; } )
+code=$(printf '%s\n' "$changed" | grep -v -E '^$|\.md$|^design/|^docs/|^\.claude/|^\.githooks/' | head -3)
+
+if [ -z "$code" ]; then
+  echo "pre-commit: only documents differ from the last commit: tests skipped, links checked."
+  exec node .claude/skills/close-step/check-links.mjs
+fi
+
 npm run --silent check

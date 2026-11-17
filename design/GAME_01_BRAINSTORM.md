@@ -1074,6 +1074,9 @@ trouble.
 5. Three kinds of change: a fix and a tidy Claude makes and reports; a rule change needs the
    operator's yes, and Claude says when the idea is its own.
 6. The end-of-step chores are a `close-step` skill, read when a step closes.
+7. The pre-commit hook skips the tests when only documents differ from the last commit, and
+   checks the docs' links instead (Claude's idea, agreed the same day: the suite had grown from
+   about 5 s to about 20 s, and a busy machine timed tests out on commits that touched no code).
 
 **Not taken from geo:** routing by kind of session, roles, the experiment and audit lifecycle, the
 journal, and the rule that the AI never drafts or argues for a change. The operator's view of that
