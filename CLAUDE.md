@@ -7,10 +7,18 @@ classify what was found. Humans play through the HUD; AI agents play the same ga
 
 ## Where things are
 
-- **Start here:** [design/GAME_01_BRAINSTORM.md](design/GAME_01_BRAINSTORM.md) › *Resume here*
-  holds the status, the ordered to-do and the decisions. The plans sit beside it.
-- **Plan pairs:** each `design/GAME_01_*_PLAN.md` is a copy of a file in `~/.claude/plans/`
-  (named in the brainstorm's pin). Keep each pair identical; if they differ, the newer wins.
+- **Start here:** read [design/GAME_01_STATUS.md](design/GAME_01_STATUS.md) whole. Before any
+  work, say the objective and the one next priority as it carries them, and whether this session
+  advances that or sets it aside. If it looks stale, say so.
+- **The record:** [design/GAME_01_BRAINSTORM.md](design/GAME_01_BRAINSTORM.md) holds the
+  decisions, by dated section (read the section you need);
+  [design/GAME_01_HISTORY.md](design/GAME_01_HISTORY.md) holds what was built (search it; don't
+  read it at the start).
+- **Plans:** plan mode drafts a plan under `~/.claude/plans/`. Once approved it is copied to
+  `design/GAME_01_<NAME>_PLAN.md`, the only copy from then on, and takes the progress notes. A
+  finished plan moves to `design/done/`. Notes in older plans about keeping a pair are history.
+- **The same layout for a later game:** a status file, a decision record, a history, plans with a
+  `done/` folder, and the `close-step` skill.
 - **The idea home** (`../geometrica-idea-home`) holds the wider Geometrica universe material
   (not canon; canon lives in its own repo). Never copy its transcripts, art or universe notes
   into this repo; leanings about the universe beyond this game stay in its
@@ -30,6 +38,11 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 | `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
 | `npm run sweep` | 256 headless worlds over the gravity laws → `lab/sweeps/gravity.{json,csv,html}` |
 | `npm run headless -- <script.json>` | a scripted session, printing the chronicle and the log hash |
+
+On Windows:
+- Run a throwaway TypeScript snippet with `./node_modules/.bin/tsx -e '...'`; a multi-line
+  `npx tsx -e` hangs.
+- Write scripts with the Write tool, not a Bash heredoc: heredocs mangle backslashes.
 
 ## The code
 
@@ -68,7 +81,8 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
   The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (today a soft
   spring; planned as a galaxy's rim), and inside it bodies coast with no galaxy-wide pull, a chosen
   simplification. Check physics changes with the lab scenarios, `npm run probe` and
-  `npm run sweep` before asking the operator to judge them in play.
+  `npm run sweep` before asking the operator to judge them in play. When debugging physics,
+  measure every combination with throwaway scripts before keeping a fix.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are
   command-log replays, so a bump means the operator's next load starts a fresh world; that is
   expected at this stage, so don't warn about it. `tests/golden.json` records the demo session's log hash per version: after a
@@ -127,7 +141,7 @@ autosave in that origin's localStorage. So:
   screenshots. Each script call stops at 45 s, so split long waits. A real mouse move over the
   pane cancels a synthetic drag.
 - Code edits hot-reload the operator's tab: land a multi-file change in one write, so it reloads
-  once.
+  once (a scratch script of exact-match replacements does it).
 
 ## Working with the operator
 
@@ -136,5 +150,11 @@ autosave in that origin's localStorage. So:
 - Plain language in everything they read. Ask before anything hard to undo.
 - Commit only when asked; never push. One part per commit, plain-English messages. Never skip
   hooks. The git identity here is set locally ("Orion Collins").
-- At the end of a step: record decisions and status in the brainstorm (its pin first), update the
-  plan's progress note and its copy, and update memory.
+- **What Claude may change without asking:** a *fix* (a wrong fact, a broken link, a stale
+  number): do it and say so. A *tidy* (moving or reshaping docs without changing what they say):
+  do it and report. A *rule change* (how we work or what the game promises: this file, the
+  pillars, the charter, the `close-step` checklist) is different: propose it, say when it is
+  Claude's own idea, and make it on the operator's yes. Claude may draft it fully, argue for it,
+  and raise it again when there is new evidence. An idea outside today's job gets a line or two
+  in the brainstorm's *Tabled* or *Open*, so it isn't lost.
+- At the end of a step, use the **`close-step` skill** (`.claude/skills/close-step/`).

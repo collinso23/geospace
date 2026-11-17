@@ -71,6 +71,16 @@ It installs `window.__t` (it reloads with the page, so install it again after a 
   points with `screenOf`, not by reading labels.
 - `__geoDebug.input()` lists the input the game saw, which is useful when a click or drag did
   nothing.
+- **Test tabs can vanish between turns.** Check `tabs_context` before reusing one.
+- **A real hover needs a scaled point.** The `computer` tool's frame is not in CSS pixels (once
+  the frame was 800 wide and `innerWidth` 874). Multiply a `getBoundingClientRect` point by frame
+  width ÷ `innerWidth` before hovering, or the hover lands on the wrong control.
+- **Pause before reading positions.** The lab acts on the running world, so
+  `geometrica.setSpeed(0)` first. `getView()` leaves the lab's truth holograms out by design:
+  check those on screen.
+- **After a multi-file write, check the dev server's log** (`preview_logs`). Its watcher once
+  missed 3 of 6 files and the worker ran old code; `touch` the missed files. A lab test acting
+  oddly may be a stale worker.
 
 ## 7. Clean up and report
 

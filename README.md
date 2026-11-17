@@ -1,4 +1,4 @@
-# Geometrica · game 01 · prototype 2 (part 1)
+# Geometrica · game 01
 
 The first playable piece of the Geometrica universe. Fly instrument ships through a 3D
 sector, find distortions, and gather three kinds of evidence. Deterministic rules then
@@ -10,9 +10,10 @@ decide what you found.
   measurements. They are never wrong.
 
 This repo is the **game plane (C)**: it reads Geometrica canon but never writes to it.
-Design record and open questions: [design/GAME_01_BRAINSTORM.md](design/GAME_01_BRAINSTORM.md)
-(start at its pinned *Resume here*), with the plans beside it. Working rules for Claude are in
-[CLAUDE.md](CLAUDE.md).
+Where the work stands: [design/GAME_01_STATUS.md](design/GAME_01_STATUS.md). Decisions and open
+questions: [design/GAME_01_BRAINSTORM.md](design/GAME_01_BRAINSTORM.md). What was built:
+[design/GAME_01_HISTORY.md](design/GAME_01_HISTORY.md). Live plans sit beside them, finished
+ones in `design/done/`. Working rules for Claude are in [CLAUDE.md](CLAUDE.md).
 
 ## Run
 
@@ -98,7 +99,7 @@ npm run build
   camera motion (with what caused it) and input, plus the next 3 s, are saved to localStorage.
   Read them with `__geoDebug.incidents()`; live history is `__geoDebug.camera()` and `.input()`.
 
-## Forces (Step 7)
+## Forces
 
 Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every other; bodies
 coast and nothing slows for free. Light speed is 100 units a second, and nothing with weight
