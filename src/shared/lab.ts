@@ -161,6 +161,9 @@ export type Expectation =
   /** On every tick, two bodies are within a share `within` of their starting distance apart. */
   | { type: 'gap'; a: string; b: string; within: number };
 
+/** Which sightings a lab world's snapshots carry (build order step 9): Realspace's, as the game shows it; Nullspace's; or both. */
+export type LayerView = 'real' | 'null' | 'both';
+
 export type LabOp =
   | { type: 'load'; scenario: Scenario }
   | { type: 'laws'; laws: Partial<ScenarioLaws> }
@@ -173,6 +176,8 @@ export type LabOp =
   | { type: 'truthShadows'; on: boolean }
   /** Change the running world (the clock runs on). */
   | { type: 'edit'; edit: LabEdit }
+  /** Which sightings the snapshots carry (LayerView). It only draws: the world is untouched. */
+  | { type: 'layerView'; show: LayerView }
   /** Ask for the world as it stands, as a scenario (answered with `labScenario`): for Undo, or to save. */
   | { type: 'scenario'; purpose: 'undo' | 'save' };
 
@@ -223,7 +228,11 @@ export type LabEdit =
   /** The lab's own spawn settings, or null for the game's: with spawning on, they take over at once. */
   | { kind: 'spawnSettings'; settings: SpawnSettings | null }
   /** Move the map's edge, from the centre (bodies already past it are pushed back hard). */
-  | { kind: 'edge'; radius: number };
+  | { kind: 'edge'; radius: number }
+  /** Move a sighting into Nullspace ('null') or back to Realspace (null). Ships at work on it are released. */
+  | { kind: 'layer'; id: string; layer: 'null' | null }
+  /** Make a sighting's weight negative (minus what its motion gives) or positive again. */
+  | { kind: 'sign'; id: string; negative: boolean };
 
 /**
  * The force lab's hidden truth about one sighting (dev only): what perfect instruments would record
@@ -277,6 +286,24 @@ export interface LabBody {
   /** A sighting's clock: seconds left, and what it began with (absent: it lasts). */
   life?: number;
   lifeMax?: number;
+  /** A sighting in Nullspace (build order step 9); absent, Realspace (ships always are). */
+  layer?: 'null';
+  /** A sighting whose weight is negative. */
+  negative?: true;
+}
+
+/**
+ * Momentum and energy (src/sim/totals.ts), and how far each has drifted since the lab last counted
+ * from (a load, an edit, a change of laws, or a sighting arriving or going).
+ */
+export interface LabTotal {
+  momentum: Vec3;
+  energy: number;
+  /** How much there is to keep: each part's size, added up (a drift is judged against these). */
+  momentumScale: number;
+  energyScale: number;
+  /** The size of the momentum's change, and the energy's change, since the lab last counted from. */
+  drift: { momentum: number; energy: number };
 }
 
 export interface LabState {
@@ -288,6 +315,14 @@ export interface LabState {
   spawn: SpawnSettings | null;
   /** The map's edge, from the centre. */
   edge: number;
+  /** Which sightings the snapshots carry (the layer view). */
+  layerView: LayerView;
+  /**
+   * The sightings' momentum and energy (their motion, the pulls between them, the heat in their own
+   * motion, and the edge's wall): Realspace's, Nullspace's, and together (with the pulls between the
+   * layers). Ships are left out: they fly by thrust, which keeps neither.
+   */
+  totals: Record<'real' | 'null' | 'all', LabTotal>;
   bodies: LabBody[];
   /** The gravity view: per sphere, its points and the pull at each (xyz triples), and its strongest arrow (units/s²). */
   field?: { spheres: { id: string; center: Vec3; radius: number; strongest: number; points: number[]; vectors: number[] }[] };

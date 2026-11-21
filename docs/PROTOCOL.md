@@ -122,7 +122,13 @@ paths), or one sighting's hidden truth (`{ kind: 'labTruth', anomalyId, truth }`
 instruments would record now, graded by the game's own bars, and what the rules would make of
 it; the lab shows it marked as hidden truth, never as a discovery). With `truthShadows` on, a lab
 world's snapshots draw each sighting whose truth is known from its clearest view
-(`AnomalyView.labTruth`), and the agent API leaves those out of `shadow`. The host answers only on the dev server (`import.meta.env.DEV`), and a built game
+(`AnomalyView.labTruth`), and the agent API leaves those out of `shadow`. Build order step 9 adds
+two edits, `layer` (move a sighting into Nullspace or back; ships at work on it are released) and
+`sign` (make its weight negative or positive), and a view op, `layerView` (`'real'`, `'null'` or
+`'both'`): which sightings a lab world's snapshots carry. In a lab world, outside the Realspace
+view, a sighting's view is marked `labLayer: 'null'` or `labNegative: true`; a game world never
+sets either. `labState` carries each body's `layer` and `negative`, the layer view, and `totals`
+(momentum and energy for each layer and together, with their drift). The host answers only on the dev server (`import.meta.env.DEV`), and a built game
 contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)

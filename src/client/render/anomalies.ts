@@ -9,6 +9,11 @@ const COLOR_PROJECTED = new THREE.Color(0x8fdcff);
 const COLOR_CLASSIFIED = new THREE.Color(0xffd27a);
 /** The force lab's hidden truth (dev only): never to pass for an earned shadow. */
 const COLOR_LAB_TRUTH = new THREE.Color(0xe58a5a);
+/** The force lab's layers (dev only, build order step 9): a Nullspace sighting's own colour, and a negative weight's tint. */
+export const COLOR_NULLSPACE = new THREE.Color(0x6fe8c0);
+const COLOR_NEGATIVE = new THREE.Color(0xff5c8a);
+/** Scratch for the lab's tones, so a frame allocates nothing. */
+const labTone = new THREE.Color();
 /** Points round a sighting's clock ring (one more closes it). */
 const CLOCK_STEPS = 96;
 
@@ -156,13 +161,17 @@ export class AnomalyLayer {
       if (!v.root.visible) continue;
       v.root.position.set(a.pos[0], a.pos[1], a.pos[2]);
       const color = a.labTruth ? COLOR_LAB_TRUTH : a.state === 'classified' ? COLOR_CLASSIFIED : a.state === 'projected' ? COLOR_PROJECTED : COLOR_DETECTED;
+      // The force lab's marks (dev only: only a lab world sets them): a Nullspace sighting is a ghost in
+      // its own colour, its glow faint and its outline clear; a negative weight is tinted. A hologram keeps its colour.
+      const ghost = import.meta.env.DEV && a.labLayer === 'null';
+      const tint = import.meta.env.DEV && (ghost || a.labNegative) ? labTone.copy(ghost ? COLOR_NULLSPACE : color).lerp(COLOR_NEGATIVE, a.labNegative ? 0.6 : 0) : color;
       const hm = v.haze.material as THREE.SpriteMaterial;
-      hm.color.copy(color);
-      hm.opacity = a.state === 'detected' ? 0.42 + 0.18 * Math.sin(time * 1.7) : 0.16;
+      hm.color.copy(tint);
+      hm.opacity = (a.state === 'detected' ? 0.42 + 0.18 * Math.sin(time * 1.7) : 0.16) * (ghost ? 0.45 : 1);
       v.shell.rotation.set(time * 0.05, time * 0.08, 0);
       const sm = v.shell.material as THREE.LineBasicMaterial;
-      sm.color.copy(color);
-      sm.opacity = a.state === 'detected' ? 0.2 + 0.08 * Math.sin(time * 2.3) : 0.05;
+      sm.color.copy(tint);
+      sm.opacity = (a.state === 'detected' ? 0.2 + 0.08 * Math.sin(time * 2.3) : 0.05) + (ghost ? 0.25 : 0);
       v.ring.visible = a.id === selectedId;
       if (v.ring.visible) v.ring.quaternion.copy(camera.quaternion);
       v.clock.visible = !!a.clock;

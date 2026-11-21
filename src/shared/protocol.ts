@@ -285,6 +285,10 @@ export interface AnomalyView {
   projection?: ProjectionFeed;
   /** Dev only: `projection` is the force lab's hidden truth (Show hidden truth), not an earned shadow. */
   labTruth?: true;
+  /** Dev only, a lab world's hidden truth: it is in Nullspace. Never set in a game world (pillar 5). */
+  labLayer?: 'null';
+  /** Dev only, a lab world's hidden truth: its weight is negative. Never set in a game world (pillar 5). */
+  labNegative?: true;
   pair?: LivePair;
   discoveryId?: string;
   /** The logbook entry this sighting is filed under. */

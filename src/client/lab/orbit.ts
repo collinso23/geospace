@@ -1,8 +1,8 @@
 import type { LabBody } from '../../shared/lab';
-import { orbitCentre, type OrbitBody } from '../../sim/labOrbit';
+import { orbitCentre, orbitLaws, pairMu, pullingWeight, type OrbitBody, type OrbitLaws } from '../../sim/labOrbit';
 import { cross3, dot3, len3, scale3, sub3 } from '../../sim/math/vec';
 
-export { circularOrbit, orbitCentre, type OrbitBody } from '../../sim/labOrbit';
+export { circularOrbit, orbitCentre, type OrbitBody, type OrbitLaws } from '../../sim/labOrbit';
 
 // The force lab's orbit readout (dev only): where the selected body is headed about the body whose
 // sphere of influence it is in, as if only those two existed. It is the textbook two-body answer
@@ -19,14 +19,14 @@ export type OrbitEstimate =
   /** Moving straight toward or away from it (no sideways motion): no plane to speak of. */
   | { kind: 'straight'; bound: boolean; farthest: number; leaving: number };
 
-/** `b`'s path about `o` as if only these two existed. Null when nothing pulls (G or both masses zero). */
-export function twoBody(b: OrbitBody, o: OrbitBody, G: number): OrbitEstimate | null {
+/** `b`'s path about `o` as if only these two existed. Null when nothing pulls (G or both masses zero), or the pair pushes apart. */
+export function twoBody(b: OrbitBody, o: OrbitBody, G: OrbitLaws): OrbitEstimate | null {
   const r = sub3(b.pos, o.pos);
   const v = sub3(b.vel, o.vel);
   const d = len3(r);
   const overlap = Math.max(b.radius, o.radius);
   if (d < overlap) return { kind: 'inside' };
-  const mu = G * (b.mass + o.mass);
+  const mu = pairMu(b, o, orbitLaws(G));
   if (!(mu > 0)) return null;
   const v2 = dot3(v, v);
   const energy = v2 / 2 - mu / d;
@@ -52,16 +52,19 @@ const dist = (x: number) => (x >= 1e5 ? x.toExponential(1) : x.toFixed(x < 10 ? 
 const time = (s: number) => (s < 600 ? `${s.toFixed(0)} s` : s < 36_000 ? `${(s / 60).toFixed(1)} min` : `${(s / 3600).toFixed(1)} h`);
 
 /** The readout's line for the selected body, in plain words, or null when nothing pulls on it. */
-export function orbitLine(b: LabBody, bodies: readonly LabBody[], G: number): string | null {
+export function orbitLine(b: LabBody, bodies: readonly LabBody[], G: OrbitLaws): string | null {
   const found = orbitCentre(b, bodies, G);
   if (!found) return null;
   const o = found.centre;
+  const laws = orbitLaws(G);
+  // What pushes it is never orbited (build order step 9), nor a partner it pushes as hard as it is pulled.
+  if (pullingWeight(b, o, laws) < 0) return `pushed away by ${o.label}: nothing orbits what pushes it`;
   const est = twoBody(b, o, G);
-  if (!est) return null;
+  if (!est) return pullingWeight(b, o, laws) > 0 && laws.G > 0 ? `no orbit about ${o.label}: it pushes ${o.label} away at least as hard as it is pulled` : null;
   const only = '(as if only these two)';
   const inside = (yes: boolean) => (yes ? ' · it would pass inside it' : '');
-  // Why this body, when another pulls harder.
-  const why = found.hardest.id !== o.id ? ` · in ${o.label}’s sphere of influence (${found.hardest.label} pulls harder)` : '';
+  // Why this body, when another pulls (or pushes) harder.
+  const why = found.hardest.id !== o.id ? ` · in ${o.label}’s sphere of influence (${found.hardest.label} ${pullingWeight(b, found.hardest, laws) < 0 ? 'pushes' : 'pulls'} harder)` : '';
   switch (est.kind) {
     case 'inside':
       return `inside ${o.label}: no orbit estimate${why}`;

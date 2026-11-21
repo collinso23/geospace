@@ -1,8 +1,8 @@
 # Build order step 9a: Nullspace in the lab (two layers, negative weight, lab tools)
 
 > **Status (2026-11-17):** **approved** by the operator on 2026-11-16, after Claude checked the
-> draft against the code and revised it the same day (see *Revised after review*). **Part 1 is
-> built** (see *Progress* at the end); Parts 2 and 3 and the records are not.
+> draft against the code and revised it the same day (see *Revised after review*). **Parts 1
+> and 2 are built** (see *Progress* at the end); Part 3 and the records are not.
 > This file is the only copy (its twin under `~/.claude/plans/` was retired on 2026-11-16).
 > The brainstorm's *Build order* › *Reshaped 2026-11-14* names step 9;
 > the technical guide is `design/GAME_01_BUILD_ORDER_PLAN.md` › *Step 9*.
@@ -407,3 +407,103 @@ dropping the layer). A test failed for each.
 - **`npm run sweep`:** not run. The laws are unchanged, and every one-layer world steps as before.
 - **A Nullspace sighting in the game's own sector:** there is none until 9b. Hiding and refusals
   were tested in a hand-built game world.
+
+## Progress (2026-11-17): Part 2
+
+**Built, not yet committed** (the operator reviews first). `npm run check` passes: the typecheck,
+658 tests in 54 files (637 before; 21 new in `tests/labNullspace.test.ts`), and the golden guard.
+No rules change: `RULES_VERSION` is 36 and the golden v36 entry is untouched.
+
+**Nothing else moved.** I fingerprinted 44 worlds before and after (all 40 scenarios, the demo
+session, two sectors left to run). The demo session and both sectors are identical, and every
+scenario's motion and save are identical. The nine Part 1 scenarios' lab state and snapshots differ
+only by the new `layer` and `negative` fields and the lab's marks, as they should.
+
+**What Part 2 built:**
+- **The lab's messages:** the `layer` and `sign` edits (`World.labSetLayer`, `labSetSign`), each an
+  Undo step; `add` refuses a layer or sign that isn't one; Orbit refused about a body that pushes;
+  the `layerView` op (`World.labLayerView`, read only in a lab world); `LabBody.layer` and
+  `.negative`; `LabState.totals` and `.layerView`; the `labLayer` and `labNegative` marks on a
+  sighting's view (`visibility.ts`, a lab world only). The `laws` message refuses a push between
+  layers outside −1 to +1. Save as and Undo already kept both fields (Part 1).
+- **The panel's seven items:**
+  1. Laws: a Nullspace box and a push slider. Unticking the box sets the push to 0 and keeps the
+     slider's value to go back to.
+  2. Add: a layer choice and a negative-weight box.
+  3. Selected: a *Layer and weight* section, and a Truth line saying what the body's layer and sign
+     make it do.
+  4. View: the layer switch; Nullspace sightings drawn as pale green ghosts and negative weights
+     tinted pink; a faint sphere of rings for Nullspace.
+  5. View › Totals.
+  6. Bodies: marks, N for Nullspace and − for a negative weight.
+  7. The field-of-pull tip now says each arrow is what a Realspace body would feel.
+- **New file:** `src/client/lab/nullspace.ts` (the sphere). `docs/PROTOCOL.md`'s lab paragraph
+  names the new messages and marks.
+
+**Changed from the plan** (all small, all Claude's):
+1. **The sign edit releases ships too:** a Gravimeter weighing the sighting, and an Anchor holding
+   its place, since both are refused on a negative weight. A weighing from before is marked as
+   from before the change.
+2. **The Realspace view drops the lab's marks as well,** since it is "as the game shows it"
+   (choice 4). Show hidden truth's holograms keep their own switch.
+3. **The layer view also leaves a hidden sighting out of the logbook** in the snapshot, so the HUD
+   never lists a sighting it doesn't draw.
+4. **The totals' drift is counted by the sim,** from the world's first state, an edit, a change of
+   laws, or a sighting arriving or fading, so a spawner's arrival doesn't read as drift.
+5. **Nullspace's sphere is drawn at the sector's spawning radius** (the lab's spawn settings, or
+   the scenario's), since Nullspace has no radius of its own until Part 3. It shows only while the
+   world has a Nullspace sighting, or in the Nullspace view, so the 31 scenarios without layers
+   look as they did.
+6. **No new presentation setting.** The new colours and opacities are constants, like the
+   lab-truth colour. A setting would appear in the built game's Settings window and name the
+   hidden layer.
+7. **Orbit refuses two more cases:** a negative weight that pushes its partner at least as hard as
+   it is pulled ("no orbit, they run away"), and a push of 0 between layers. The Truth readout
+   says "pushed away by X: nothing orbits what pushes it", or "X pushes harder". Bodies sorts by
+   the size of the weight.
+8. **The panel asks again for a sighting's hidden truth after a sign or layer edit,** since its
+   weight changed.
+
+**Seen in the browser** (`game-test` on 5174, my own tab at `?lab`, `layers-push` loaded):
+- **Nullspace box:** unticking it gave "between layers nothing" on the status line and a pull of
+  0.000 on the Nullspace ring; ticking it again gave 0.337.
+- **Totals after 100 ticks:** together, momentum 0.00 and energy −1.61 (1e-6 of what changes
+  hands). Each layer alone drifted by an equal 8.35e4 of momentum and 2.75e5 of energy.
+- **Selected:** the negative-weight box gave −1.30e+4 and the marks N−; Undo put it back. The layer
+  pick moved the ring into Realspace. The Truth line read "in Nullspace: it pulls its own layer's
+  bodies and pushes Realspace's, ships included", and the orbit line "pushed away by Anomaly α".
+- **Layer view:** Realspace showed only the Realspace ring (logbook 0/1), Nullspace only the
+  Nullspace ring, both showed both.
+- **On screen:** the Nullspace ring as a pale green ghost, a negative weight tinted pink, and the
+  sphere at radius 1400 in the both view.
+- **Add:** placing in Nullspace with a negative weight gave a sighting marked N− weighing −82.4.
+- **No console errors;** every control in the lab and Selected panels has a tooltip.
+
+**Do the tests have teeth?** Twelve Part 2 points were broken on purpose, one at a time: marks in
+a game world, marks in the Realspace view, the layer view ignored, the logbook not filtered, the
+view read in a game world, Orbit about what pushes, no new count after an edit, no new count after
+new laws, the sign edit keeping a weighing going, the layer edit keeping ships at work, the pulls
+between layers counted in one layer, and the lab state dropping the sign. A test failed for each.
+
+**The built game:** its page code contains none of Part 2 (the renderer's lab branch is stripped).
+Its worker carries the sim's lab hooks as before (the same pattern as the existing `labTruth`
+mark), inert outside a lab world.
+
+**What Part 2 found:**
+1. **Each layer's totals alone show a whole-sized drift** while the layers act on each other: the
+   push hands momentum and energy across, equal and opposite. The readout is honest, and its tip
+   says so, but it reads like an alarm. **To decide:** show the drift only for the total, and each
+   layer's figures without one.
+2. **The built worker contains Part 1's refusal text, "is in Nullspace: nothing of ours reaches
+   it".** No game world ever sends it, but anyone reading the shipped code learns the word. **To
+   settle in 9b** with the other pillar-5 questions.
+3. **This session can't start `game-test` by name:** the desktop app looks for the launch config
+   in `GAME_DEV`, not the repo. I ran the repo's own `game-test` command on 5174 and stopped it
+   afterwards. The operator's `game` server (5173) was not running and was not touched.
+
+**Not checked:**
+- **Save as from the panel:** it writes a file into `lab/scenarios`, so I left it to the tests,
+  which cover it exactly.
+- **The look at the operator's own screen size:** the pane was 800×600.
+- **Scatter into Nullspace:** not in the plan.
+- **`lab/README.md`:** left for Part 3, as the plan says.

@@ -27,9 +27,9 @@ export interface BodiesDeps {
 }
 
 
-/** Anomalies first, heaviest first; then ships, in the world's order. */
+/** Anomalies first, heaviest first (by the size of its weight: a negative weight among the rest); then ships, in the world's order. */
 export function bodyOrder(bodies: readonly LabBody[]): LabBody[] {
-  const anomalies = bodies.filter((b) => b.kind === 'anomaly').sort((a, b) => b.mass - a.mass || a.id.localeCompare(b.id));
+  const anomalies = bodies.filter((b) => b.kind === 'anomaly').sort((a, b) => Math.abs(b.mass) - Math.abs(a.mass) || a.id.localeCompare(b.id));
   return [...anomalies, ...bodies.filter((b) => b.kind !== 'anomaly')];
 }
 
@@ -38,7 +38,9 @@ export class BodiesPanel {
   private readonly list: HTMLTableSectionElement;
   private readonly empty: HTMLElement;
   private shown = '';
-  private readonly rows = new Map<string, { tr: HTMLTableRowElement; weight: HTMLElement; speed: HTMLElement; steps: HTMLElement; sphere: HTMLInputElement }>();
+  private readonly rows = new Map<string, { tr: HTMLTableRowElement; mark: HTMLElement; weight: HTMLElement; speed: HTMLElement; steps: HTMLElement; sphere: HTMLInputElement }>();
+  /** Each body as the newest truth has it (a mark's tip reads it). */
+  private readonly now = new Map<string, LabBody>();
 
   constructor(private readonly deps: BodiesDeps) {
     this.panel = deps.panels.register({
@@ -53,9 +55,9 @@ export class BodiesPanel {
     table.className = 'bodies';
     const head = table.createTHead().insertRow();
     for (const [text, what] of [
-      ['Body', 'Its designation or ship name'],
+      ['Body', 'Its designation or ship name. N: it is in Nullspace; −: its weight is negative (hidden truth)'],
       ['Kind', 'What it is: the object (hidden truth) or the ship class'],
-      ['Weight', 'What it truly weighs (hidden truth)'],
+      ['Weight', 'What it truly weighs (hidden truth); below zero for a negative weight'],
       ['Speed', 'How fast it moves, in units a second'],
       ['Steps', 'How many steps it took last tick: 1 in open space, up to 256 in a close pass (the finest of its pairs). Ships always take whole ticks'],
       ['Field', 'Keep a field of pull round it (Gravity view), as well as round the selected body'],
@@ -80,6 +82,8 @@ export class BodiesPanel {
     const every = this.deps.everySphere();
     for (const b of bodies) {
       const r = this.rows.get(b.id)!;
+      this.now.set(b.id, b);
+      r.mark.textContent = `${b.layer === 'null' ? 'N' : ''}${b.negative ? '−' : ''}`;
       r.sphere.checked = every || this.deps.sphere(b.id);
       r.sphere.disabled = every;
       r.weight.textContent = fmt(b.mass);
@@ -102,7 +106,14 @@ export class BodiesPanel {
         td.textContent = text;
         return td;
       };
-      cell(b.label);
+      const name = cell(b.label);
+      const mark = document.createElement('span');
+      mark.className = 'lab-mark';
+      tip(mark, () => {
+        const x = this.now.get(b.id);
+        return [x?.layer === 'null' && 'In Nullspace: it pushes Realspace’s bodies and pulls its own layer’s', x?.negative && 'Its weight is negative: it pushes what it would pull'].filter(Boolean).join('. ');
+      });
+      name.append(mark);
       cell(b.generator ? familyOf(b.generator)?.label ?? b.generator : b.kind.replace(/_/g, ' '));
       const weight = cell('');
       const speed = cell('');
@@ -119,7 +130,7 @@ export class BodiesPanel {
         this.deps.select(b.id);
         this.deps.focus(b.id);
       };
-      this.rows.set(b.id, { tr, weight, speed, steps, sphere });
+      this.rows.set(b.id, { tr, mark, weight, speed, steps, sphere });
     }
   }
 }

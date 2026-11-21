@@ -1,6 +1,6 @@
 import type { Vec3 } from '../shared/protocol';
 import { add3, len3, scale3 } from './math/vec';
-import { internalEnergy, kineticEnergy, potentialAt, properVelocity, wallEnergy } from './physics';
+import { internalEnergy, kineticEnergy, potentialAt, properVelocity, wallEnergy, type Body } from './physics';
 import type { World } from './world';
 
 /**
@@ -23,27 +23,44 @@ export interface Totals {
 }
 
 export function worldTotals(w: World): Totals {
+  return layerTotals(w).all;
+}
+
+/** The totals of each layer's sightings, and of all of them, with the pulls between the layers, together. */
+export type LayerTotals = Record<'real' | 'null' | 'all', Totals>;
+
+/**
+ * Each layer's sightings on their own (their motion, heat and wall, and the pulls within the layer),
+ * and all of them together, the pulls between the layers included (they belong to neither alone).
+ */
+export function layerTotals(w: World): LayerTotals {
   const c = w.laws.c;
   const live = w.anomalies.filter((a) => !a.faded);
   const bodies = w.sightingBodies();
-  let momentum: Vec3 = [0, 0, 0];
-  let energy = 0, momentumScale = 0, energyScale = 0;
+  const empty = (): Totals => ({ momentum: [0, 0, 0], energy: 0, momentumScale: 0, energyScale: 0 });
+  const out: LayerTotals = { real: empty(), null: empty(), all: empty() };
+  const layerOf = (b: Body) => (b.layer === 'null' ? out.null : out.real);
   live.forEach((an, i) => {
     const b = bodies[i];
+    const own = layerOf(b);
     const p = scale3(properVelocity(b.vel, c), b.mass);
-    momentum = add3(momentum, p);
-    momentumScale += len3(p);
     const motion = kineticEnergy(b.mass, b.vel, c);
     const wall = wallEnergy(b.pos, b.mass, w.edge);
     const heat = internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
-    energy += motion + wall + heat;
-    energyScale += Math.abs(motion) + Math.abs(wall);
+    for (const t of [out.all, own]) {
+      t.momentum = add3(t.momentum, p);
+      t.momentumScale += len3(p);
+      t.energy += motion + wall + heat;
+      t.energyScale += Math.abs(motion) + Math.abs(wall);
+    }
     // Each pair once: the pull between two is minus one's weight × the well the other makes where it is.
     for (let j = i + 1; j < bodies.length; j++) {
       const pull = -b.mass * potentialAt(b.pos, [bodies[j]], w.laws, { radius: b.radius, layer: b.layer });
-      energy += pull;
-      energyScale += Math.abs(pull);
+      for (const t of layerOf(bodies[j]) === own ? [out.all, own] : [out.all]) {
+        t.energy += pull;
+        t.energyScale += Math.abs(pull);
+      }
     }
   });
-  return { momentum, energy, momentumScale, energyScale };
+  return out;
 }

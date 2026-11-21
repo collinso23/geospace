@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SECTOR_01_RECIPE } from '../../content/recipes';
 import { LAWS_01 } from '../../content/sector01';
 import { baseNumbers } from '../../sim/recipe';
-import { type LabEdit, type LabOp, type LabState, type LabTruth, type Scenario, type ScenarioLaws } from '../../shared/lab';
+import { type LabEdit, type LabOp, type LabState, type LabTotal, type LabTruth, type LayerView, type Scenario, type ScenarioLaws } from '../../shared/lab';
 import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import type { Controls } from '../input/controls';
@@ -13,6 +13,8 @@ import { button as tipButton, tip } from '../ui/framework/tooltips';
 import type { Hud } from '../ui/hud';
 import { BodiesPanel } from './bodies';
 import { FieldView } from './fieldView';
+import { fmt as fmtSmall } from './fmt';
+import { NullspaceSphere } from './nullspace';
 import { RULE_FAMILIES, familyOf, ruleDefaults } from '../../sim/ruleFamilies';
 import { scatter } from './scatter';
 import { SelectedPanel } from './selected';
@@ -58,6 +60,7 @@ export function startLab(deps: LabDeps): void {
     defaults: (vp) => ({ x: EDGE + Math.min(236, vp.w * 0.3) + GAP, y: BELOW_BAR, w: 340, h: 0 }),
   });
   const field = new FieldView(view.scene);
+  const nullSphere = new NullspaceSphere(view.scene);
   let current: Scenario | null = null;
   let latest: LabState | null = null;
   let counter = 0;
@@ -139,6 +142,17 @@ export function startLab(deps: LabDeps): void {
   const noLight = tip(el('input'), `Ticked: Newton’s motion, with no light-speed effects at all (the game has light speed ${LAWS_01.c})`);
   noLight.type = 'checkbox';
   row(el('label', '', ''), boxed(noLight, 'no light-speed effects (Newton’s motion)'));
+  // Build order step 9: the second layer, Nullspace, and how the two layers act on each other.
+  const nullOn = tip(el('input'), 'Ticked: the two layers act on each other, by the push below. Unticked: nothing passes between Realspace and Nullspace (the push is 0); every body stays, so you can tick it again and compare');
+  nullOn.type = 'checkbox';
+  nullOn.checked = true;
+  row(rowName('Nullspace', 'The hidden second layer: the same space again, whose sightings push ours where ours pull (lab only, build order step 9)'), boxed(nullOn, 'acts on Realspace'));
+  const xS = slider(
+    'Push between layers',
+    'How a body in one layer moves one in the other, against the pull within a layer: −1 (the default) a push as strong as that pull, 0 nothing, +1 a pull as within a layer. Live; with Nullspace unticked it is 0',
+    -1, 1, 0.05,
+    (x) => (x === 0 ? '0 · none' : `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(2)} · ${x > 0 ? 'pull' : 'push'}`),
+  );
   const eS = slider(
     'Edge',
     'The map’s edge, from the centre: a soft wall there turns everything back, the heavier the deeper it sinks first. Moving it is an edit (Undo takes it back); bodies already past a new edge are pushed back hard',
@@ -155,6 +169,14 @@ export function startLab(deps: LabDeps): void {
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
   const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
+  const addLayer = tip(el('select'), 'The layer a sighting placed goes into: Realspace, ours, or Nullspace, the hidden second layer, whose sightings push ours where ours pull. Ships are always in Realspace');
+  addLayer.append(new Option('Realspace', 'real'), new Option('Nullspace', 'null'));
+  const addNeg = tip(el('input'), 'Ticked: a sighting placed weighs minus what its motion gives: it pushes what it would pull, and still falls as everything does (lab only)');
+  addNeg.type = 'checkbox';
+  row(rowName('placed in', 'For a sighting placed: its layer, and whether its weight is negative'), addLayer, boxed(addNeg, 'negative weight'));
+  /** A sighting placed: its layer and sign, as picked. */
+  const placedAs = () => ({ ...(addLayer.value === 'null' ? { layer: 'null' as const } : {}), ...(addNeg.checked ? { negative: true as const } : {}) });
+  const placedWords = () => `${addLayer.value === 'null' ? ' in Nullspace' : ''}${addNeg.checked ? ', weight negative' : ''}`;
   const scatterSec = section('scatter', 'Scatter', 'Random objects from the sector’s recipe, of varied weights, through the whole sector', true, addSec.body);
   const num = (value: string, min: string, max: string, step: string, what: string) => {
     const input = tip(el('input'), what);
@@ -187,8 +209,22 @@ export function startLab(deps: LabDeps): void {
     edge: () => latest?.edge ?? 3500,
   });
 
-  section('view', 'View', 'What is drawn: gravity made visible, and the hidden truth. Nothing here changes the world');
-  const fieldOn = tip(el('input'), 'Arrows spread evenly round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest of them (the status gives it). It only draws: the world is untouched');
+  const viewSec = section('view', 'View', 'What is drawn: the layers, gravity made visible, the hidden truth and the totals. Nothing here changes the world');
+  const layerPick = tip(el('select'), 'Which sightings are drawn: Realspace as the game shows it (no Nullspace sightings, no lab marks), Nullspace alone, or both (Nullspace sightings as ghosts in their own colour, negative weights tinted, and a faint sphere where Nullspace’s sightings will spawn). It only draws: the world, the Bodies panel and the truth are untouched');
+  layerPick.append(new Option('Realspace (as the game shows it)', 'real'), new Option('Nullspace', 'null'), new Option('both', 'both'));
+  layerPick.value = 'both';
+  row(rowName('Layers', layerPick.dataset.tip ?? ''), layerPick);
+  /** Nullspace's sphere: while Nullspace is in view, in a world that has a Nullspace sighting (or in the Nullspace view). */
+  const showSphere = () => {
+    const shown = layerPick.value as LayerView;
+    const any = (latest?.bodies ?? []).some((b) => b.layer === 'null');
+    nullSphere.set(shown === 'null' || (shown === 'both' && any), latest?.spawn?.radius ?? current?.radius ?? 1400);
+  };
+  layerPick.onchange = () => {
+    lab({ type: 'layerView', show: layerPick.value as LayerView });
+    showSphere();
+  };
+  const fieldOn = tip(el('input'), 'Arrows spread evenly round the selected body, and round any ticked in the Bodies panel: the pull at each point of everything else, scaled to the strongest of them (the status gives it). Each arrow is what a Realspace body would feel there, as a ship does, so round a Nullspace sighting they point away. It only draws: the world is untouched');
   fieldOn.type = 'checkbox';
   const pathsOn = tip(el('input'), 'Where every body would coast in the next 60 s with engines off');
   pathsOn.type = 'checkbox';
@@ -211,6 +247,11 @@ export function startLab(deps: LabDeps): void {
   const truthOn = tip(el('input'), 'Show each sighting’s hidden truth in its panel and on its plate: what perfect instruments would record now, and what the rules make of it. Marked as lab truth, never a discovery.');
   truthOn.type = 'checkbox';
   row(rowName('Hidden truth', 'Show what each sighting truly is, beyond what the ships have earned: lab only, never a discovery'), boxed(truthOn, 'panels, plates and holograms'));
+  const totalsWhat =
+    'The sightings’ momentum and energy (their motion, the pulls between them, the heat in their own motion, and the edge’s wall): Realspace’s, Nullspace’s, and together, with the pulls between the layers. Each drift is counted from the last load, edit or change of laws, or a sighting arriving or fading, and set against how much changes hands. While the layers act on each other, each layer alone is not kept (the push hands momentum and energy across); together is. Ships are left out: they fly by thrust, which keeps neither';
+  const totalsSec = section('totals', 'Totals', totalsWhat, true, viewSec.body);
+  const totalsOut = tip(el('pre', 'lab-readout'), totalsWhat);
+  into.append(totalsOut);
   into = body;
 
   // ---- laws: the scenario's as loaded, each one changed only when its own slider moves (the
@@ -229,11 +270,19 @@ export function startLab(deps: LabDeps): void {
     noLight.checked = l.c === null;
     cS.set(Math.log10(l.c ?? LAWS_01.c));
     relNote.hidden = l.c === null;
+    // A push of 0 is Nullspace unticked; the slider keeps the push it would go back to.
+    const cross = l.cross ?? -1;
+    nullOn.checked = cross !== 0;
+    xS.set(cross !== 0 ? cross : Number(xS.input.value) || -1);
   };
   gS.input.addEventListener('input', () => (gS.show(), setLaw({ G: lawsNow().G })));
   mS.input.addEventListener('input', () => (mS.show(), setLaw({ massScale: lawsNow().massScale })));
   cS.input.addEventListener('input', () => (cS.show(), setLaw({ c: lawsNow().c })));
   noLight.addEventListener('change', () => ((relNote.hidden = noLight.checked), setLaw({ c: lawsNow().c })));
+  // The push between layers: the slider's while Nullspace is ticked, 0 while it isn't.
+  const crossNow = () => (nullOn.checked ? Number(xS.input.value) : 0);
+  xS.input.addEventListener('input', () => (xS.show(), nullOn.checked && setLaw({ cross: crossNow() })));
+  nullOn.addEventListener('change', () => setLaw({ cross: crossNow() }));
   // The edge moves on release, as one edit (Undo goes back to the edge before).
   let shownEdge: number | null = null;
   eS.input.addEventListener('input', () => eS.show());
@@ -349,6 +398,8 @@ export function startLab(deps: LabDeps): void {
     if (!current) return;
     remember();
     lab({ type: 'edit', edit: e });
+    // Its weight or its layer changed: its truth is asked for again.
+    if (e.kind === 'sign' || e.kind === 'layer') forgetTruth(e.id);
   };
   /** Undo rebuilds the world as it stood; the camera stays where it is. */
   let keepCamera: { target: THREE.Vector3; distance: number; yaw: number; pitch: number } | null = null;
@@ -401,18 +452,18 @@ export function startLab(deps: LabDeps): void {
     const family = v.startsWith('f') ? familyOf(v.slice(1)) : null;
     controls.aimPoint({
       from: [t.x, t.y, t.z],
-      label: `Place ${entry ? entry.label : family ? family.label : v.slice(1).replace(/_/g, ' ')}`,
+      label: `Place ${entry ? entry.label : family ? family.label : v.slice(1).replace(/_/g, ' ')}${entry || family ? placedWords() : ''}`,
       onPick: (pos) => {
         if (family) {
           const id = freshId('an-l');
-          edit({ kind: 'add', sightings: [{ id, generator: family.id, params: ruleDefaults(family.id), radius: family.radius, pos }] });
+          edit({ kind: 'add', sightings: [{ id, generator: family.id, params: ruleDefaults(family.id), radius: family.radius, pos, ...placedAs() }] });
           controls.select([]);
           controls.selectAnomaly(id);
           return;
         }
         if (entry) {
           const id = freshId('an-l');
-          edit({ kind: 'add', sightings: [{ id, generator: entry.family, params: baseNumbers(entry), radius: entry.radius, pos }] });
+          edit({ kind: 'add', sightings: [{ id, generator: entry.family, params: baseNumbers(entry), radius: entry.radius, pos, ...placedAs() }] });
           controls.select([]);
           controls.selectAnomaly(id);
           return;
@@ -499,6 +550,10 @@ export function startLab(deps: LabDeps): void {
   // ---- Show hidden truth: asked once per sighting per lab world, kept until a new world loads
   const truths = new Map<string, LabTruth | null>();
   const asked = new Set<string>();
+  const forgetTruth = (id: string) => {
+    truths.delete(id);
+    asked.delete(id);
+  };
   const truthOf = (id: string): LabTruth | 'pending' | null => {
     if (truths.has(id)) return truths.get(id)!;
     if (!asked.has(id)) {
@@ -539,6 +594,8 @@ export function startLab(deps: LabDeps): void {
     spawn.newWorld();
     // A new world starts with no holograms: ask again.
     if (truthOn.checked) lab({ type: 'truthShadows', on: true });
+    // And it draws both layers: the layer view picked is asked for again.
+    if (layerPick.value !== 'both') lab({ type: 'layerView', show: layerPick.value as LayerView });
   });
 
   // ---- the speed actually reached: the game never lies, and neither does the lab
@@ -586,6 +643,10 @@ export function startLab(deps: LabDeps): void {
           : `fields of pull: ${shown.length}${tides} · ${sameOn.checked ? `one scale, strongest arrow ${u(most)}` : `each scaled to its own strongest (${nameOf(sphere.id)}: ${u(sphere.strongest)})`}`;
     status.textContent = [pace(m.state.tick), `tick ${m.state.tick} · ${m.state.bodies.length} bodies · ${lawsLine(m.state.laws, m.state.edge)}`, sphereLine].filter(Boolean).join('\n');
     chosen.update(m.state, shown.find((s) => s.id === selected())?.strongest);
+    totalsOut.textContent = totalsText(m.state.totals);
+    const all = m.state.totals.all;
+    totalsSec.setSummary(all.energyScale > 0 ? `energy drift ${(Math.abs(all.drift.energy) / all.energyScale).toExponential(0)}` : '');
+    showSphere();
   });
   setInterval(() => {
     const sel = selected();
@@ -603,8 +664,18 @@ export function startLab(deps: LabDeps): void {
   void list().then((names) => fetchAndLoad(names.includes('sandbox') ? 'sandbox' : names[0]));
 }
 
-/** The laws in one line, and the edge: the Laws section's summary and the status line. */
+/** The laws in one line, and the edge: the Laws section's summary and the status line. The push between layers only when it isn't the default. */
 function lawsLine(l: ScenarioLaws, edge: number | null): string {
   const e = edge === null || !Number.isFinite(edge) ? '' : ` · edge ${Math.round(edge).toLocaleString('en-US')}`;
-  return `G ${fmt(l.G)} · mass scale ${fmt(l.massScale, 3)} · c ${l.c === null ? '∞' : fmt(l.c, 0)}${e}`;
+  const x = l.cross === undefined || l.cross === -1 ? '' : ` · between layers ${l.cross === 0 ? 'nothing' : fmt(l.cross)}`;
+  return `G ${fmt(l.G)} · mass scale ${fmt(l.massScale, 3)} · c ${l.c === null ? '∞' : fmt(l.c, 0)}${x}${e}`;
+}
+
+/** View › Totals: momentum and energy for each layer and together, and how far each has drifted. */
+function totalsText(t: LabState['totals']): string {
+  const share = (d: number, of: number) => (of > 0 && d !== 0 ? `, ${(Math.abs(d) / of).toExponential(0)} of what changes hands` : '');
+  const line = (name: string, x: LabTotal) =>
+    `${name}: momentum ${fmtSmall(Math.hypot(x.momentum[0], x.momentum[1], x.momentum[2]))} · energy ${fmtSmall(x.energy)}\n` +
+    `  drifted: momentum ${fmtSmall(x.drift.momentum)}${share(x.drift.momentum, x.momentumScale)} · energy ${x.drift.energy > 0 ? '+' : ''}${fmtSmall(x.drift.energy)}${share(x.drift.energy, x.energyScale)}`;
+  return [line('Realspace', t.real), line('Nullspace', t.null), line('Together', t.all)].join('\n');
 }

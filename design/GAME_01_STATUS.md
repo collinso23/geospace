@@ -5,10 +5,10 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** build order step 9a, Nullspace in the lab: build Part 2 of
-[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (approved 2026-11-16 with its ten choices).
-Part 1, the sim's two layers and negative weight, was built on 2026-11-17: see the plan's
-*Progress* for what it measured and found.
+**The one next priority:** build order step 9a, Nullspace in the lab: build Part 3 of
+[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (approved 2026-11-16 with its ten choices),
+Nullspace spawning and the pair maker. Part 1 (the sim's two layers and negative weight) and
+Part 2 (the lab's layer and sign tools) were built on 2026-11-17: see the plan's *Progress*.
 
 **Where we are:** rules v36 (last rules change 77d5bad). Build order steps 1 to 8b are built.
 Nothing is pushed.

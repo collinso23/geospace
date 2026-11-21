@@ -24,7 +24,7 @@ import { fmtMass, fmtWhole } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
-import type { SpawnSettings } from '../shared/lab';
+import type { LayerView, SpawnSettings } from '../shared/lab';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
@@ -237,6 +237,11 @@ export class World {
    * hologram in a lab world's snapshots (null: off, and always in the game).
    */
   labTruthViews: Map<string, ViewAngles> | null = null;
+  /**
+   * The force lab's layer view (dev only): which sightings a lab world's snapshots carry, Realspace's
+   * (as the game shows it), Nullspace's, or both. It only draws; a game world never reads it.
+   */
+  labLayerView: LayerView = 'both';
   /** Where new sightings come from (sectors with a life), and when the next is due. */
   private source: SightingSource | null;
   private waiting: Omit<AnomalyDef, 'pos'> | null = null;
@@ -1997,6 +2002,41 @@ export class World {
   labSetVelocity(id: string, vel: Vec3): void {
     const b = this.anomaly(id) ?? this.unit(id);
     if (b) b.vel = [...vel] as Vec3;
+  }
+
+  /**
+   * Lab: move a sighting into Nullspace ('null') or back to Realspace (null). It keeps its place,
+   * motion and readings. Any ship at work on it is released: no order reaches Nullspace.
+   */
+  labSetLayer(id: string, layer: 'null' | null): void {
+    const an = this.anomaly(id);
+    if (!an) return;
+    const def = { ...an.def };
+    if (layer) def.layer = layer;
+    else delete def.layer;
+    an.def = def;
+    this.labRelease(new Set([id]));
+  }
+
+  /**
+   * Lab: make a sighting's weight negative (minus what its motion gives) or positive again, at once.
+   * A Gravimeter weighing it and an Anchor holding its place are released, since both work by a pull,
+   * and a weighing from before is marked as before the change.
+   */
+  labSetSign(id: string, negative: boolean): void {
+    const an = this.anomaly(id);
+    if (!an || !!an.def.negative === negative) return;
+    const def = { ...an.def };
+    if (negative) def.negative = true;
+    else delete def.negative;
+    an.def = def;
+    this.reweigh(an);
+    for (const u of this.units) {
+      const o = u.order;
+      if ((o?.type === 'weigh' || (o?.type === 'stabilize' && o.place)) && o.anomalyId === id) u.order = null;
+    }
+    const m = an.evidence.mass;
+    if (m) an.evidence = { ...an.evidence, mass: { ...m, changedSince: this.tick } };
   }
 
   /**

@@ -60,13 +60,24 @@ export function describe(s: LabState, b: LabBody, sphere?: number): string {
     `mass ${fmt(b.mass)}${factor !== null ? ` (×${fmt(factor, factor < 1 ? 2 : 1)} its standard size)` : ''} · radius ${fmt(b.radius, 1)}`,
     `speed ${fmt(len(b.vel))} u/s${s.laws.c !== null ? ` (${(len(b.vel) / s.laws.c).toFixed(2)} of light)` : ''} · pull ${fmt(len(b.pull), 3)} u/s²`,
   ];
+  const nature = layerWords(s, b);
+  if (nature) lines.splice(1, 0, nature);
   if (b.steps !== undefined) lines.push(`steps ${b.steps} a tick${b.steps > 1 ? ': a close pass, stepped finer' : ''}`);
-  const orbit = orbitLine(b, s.bodies, s.laws.G);
+  const orbit = orbitLine(b, s.bodies, s.laws);
   if (orbit) lines.push(orbit);
   if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
   if (s.laws.c !== null) lines.push(`clock rate ${b.clockRate.toFixed(4)}${b.spin ? ` · spin |J| ${fmt(len(b.spin))}` : ''}`);
   if (sphere !== undefined) lines.push(`field of pull: strongest arrow ${sphere.toExponential(2)} u/s²`);
   return lines.join('\n');
+}
+
+/** What its layer and the sign of its weight make it do, in plain words (build order step 9); null for a plain body. */
+function layerWords(s: LabState, b: LabBody): string | null {
+  if (!b.layer && !b.negative) return null;
+  const verb = (k: number) => (k > 0 ? 'pulls' : k < 0 ? 'pushes' : 'does nothing to');
+  const sign = b.negative ? -1 : 1;
+  if (b.layer === 'null') return `in Nullspace${b.negative ? ', its weight negative' : ''}: it ${verb(sign)} its own layer’s bodies and ${verb(sign * (s.laws.cross ?? -1))} Realspace’s, ships included`;
+  return 'its weight is negative: it pushes what it would pull, and still falls as everything does';
 }
 
 export class SelectedPanel {
@@ -190,6 +201,23 @@ export class SelectedPanel {
     const readout = el('pre', 'lab-readout');
     into.append(readout);
 
+    // ---- its layer, and the sign of its weight (build order step 9; the lab only)
+    let showLayer: ((a: LabBody) => void) | null = null;
+    if (anomaly) {
+      section('layer', 'Layer and weight', 'Which layer it is in, and whether its weight is negative (lab only). Each change is one Undo step');
+      const layerPick = tip(el('select'), 'Its layer: Realspace, ours, or Nullspace, the hidden second layer, whose sightings push ours where ours pull. Moving it releases any ship at work on it, since no order reaches Nullspace');
+      layerPick.append(new Option('Realspace', 'real'), new Option('Nullspace', 'null'));
+      layerPick.onchange = () => edit({ kind: 'layer', id: b.id, layer: layerPick.value === 'null' ? 'null' : null });
+      const negBox = tip(el('input'), 'Ticked: it weighs minus what its motion gives. It pushes what it would pull, and still falls as everything does. A Gravimeter weighing it, or an Anchor holding its place, is released');
+      negBox.type = 'checkbox';
+      negBox.onchange = () => edit({ kind: 'sign', id: b.id, negative: negBox.checked });
+      row(rowName('Layer', layerPick.dataset.tip ?? ''), layerPick, boxed(negBox, 'negative weight'));
+      showLayer = (a) => {
+        if (document.activeElement !== layerPick) layerPick.value = a.layer ?? 'real';
+        negBox.checked = !!a.negative;
+      };
+    }
+
     // ---- moving it
     let sizeIn: HTMLInputElement | null = null;
     let sizeShow: HTMLElement | null = null;
@@ -212,7 +240,7 @@ export class SelectedPanel {
       const about = tip(el('span', 'lab-note'), 'What it would orbit: the sighting whose sphere of influence it is in, though another may pull harder (the Truth readout then says so), or the one pulling hardest when none holds it. Never a ship: ships fly on their engines');
       row(rowName('Orbit', `A circular orbit (from both their weights) about ${holder}`), orbitFlat, orbitUp, about);
       const showAbout = (s: LabState, a: LabBody) => {
-        const found = orbitCentre(a, s.bodies, s.laws.G);
+        const found = orbitCentre(a, s.bodies, s.laws);
         about.textContent = found ? `about ${found.centre.label}` : 'nothing to orbit';
       };
       pushBtn.onclick = () => {
@@ -238,10 +266,10 @@ export class SelectedPanel {
         const a = this.now(b.id);
         if (!a || !this.state) return;
         const all = this.state.bodies;
-        const centre = orbitCentre(a, all, this.state.laws.G)?.centre;
+        const centre = orbitCentre(a, all, this.state.laws)?.centre;
         if (!centre)
           return toast(all.some((x) => x.id !== b.id && x.kind === 'anomaly') ? 'Nothing pulls on it (G, or the weights, are zero).' : 'There is no other sighting here to orbit (ships fly on their engines, so none can be orbited).', 'error');
-        const vel = circularOrbit(a, centre, this.state.laws.G, plane);
+        const vel = circularOrbit(a, centre, this.state.laws, plane);
         if (typeof vel === 'string') return toast(`Can’t orbit ${centre.label}: ${vel}.`, 'error');
         // The host works the circle out again as the edit applies: these numbers are a moment old.
         edit({ kind: 'orbit', id: b.id, plane });
@@ -446,6 +474,7 @@ export class SelectedPanel {
         showAbout(s, a);
         refreshSize(a);
         showClock?.(a);
+        showLayer?.(a);
         footer(a);
       };
     } else {

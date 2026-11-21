@@ -96,6 +96,11 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
 
   const found: { order: number; view: AnomalyView }[] = [];
   const signals: Signal[] = [];
+  // The force lab's layer view (dev only): a lab world's snapshots carry Realspace's sightings, as
+  // the game shows them, Nullspace's, or both. A game world carries what its ships found.
+  const lab = world.sector.lab === true;
+  const layers = lab ? world.labLayerView : 'both';
+  const shown = (an: AnomalyRuntime) => layers === 'both' || (layers === 'null') === (an.def.layer === 'null');
   for (const an of world.anomalies) {
     if (!an.detected) {
       // Faded, or in Nullspace (build order step 9): nothing of it reaches a ship's senses.
@@ -109,6 +114,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       }
       continue;
     }
+    if (!shown(an)) continue;
     const view: AnomalyView = {
       id: an.def.id,
       designation: an.designation,
@@ -138,18 +144,27 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       view.labTruth = true;
     }
     if (an.discovery) view.discoveryId = an.discovery.id;
+    // The lab's own marks (a lab world only, pillar 5), left off in the Realspace view: as the game shows it.
+    if (lab && layers !== 'real') {
+      if (an.def.layer) view.labLayer = an.def.layer;
+      if (an.def.negative) view.labNegative = true;
+    }
     found.push({ order: an.foundOrder, view });
   }
 
   // Listed in the order they were found: list position says nothing about what a sighting is.
   const anomalies = found.sort((a, b) => a.order - b.order).map((f) => f.view);
-  return { tick: world.tick, time: world.time, speed, units, anomalies, signals, logbook: logbookView(world) };
+  return { tick: world.tick, time: world.time, speed, units, anomalies, signals, logbook: logbookView(world, (id) => shown(world.anomaly(id)!)) };
 }
 
-/** The player's logbook: pooled readings per entry, contradictions, and seen/completed counts. */
-function logbookView(world: World): LogbookView {
-  const entries = world.logbook.entries.map((e): EntryView => {
-    const members = e.anomalyIds.map((id) => world.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+/**
+ * The player's logbook: pooled readings per entry, contradictions, and seen/completed counts. Only
+ * the sightings `shown` (all of them but in the force lab's layer view); an entry with none is left out.
+ */
+function logbookView(world: World, shown: (id: string) => boolean): LogbookView {
+  const entries = world.logbook.entries.flatMap((e): EntryView[] => {
+    const members = e.anomalyIds.filter(shown).map((id) => world.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+    if (!members.length) return [];
     const evidence = pooledEvidence(members.map((m) => m.evidence));
     const contradictions = world.entryContradictions(e.id);
     const confirmed = members.flatMap((m) => (m.discovery?.tier === 'confirmed' ? [m.discovery.id] : []));
@@ -166,7 +181,7 @@ function logbookView(world: World): LogbookView {
     if (pooled) view.pooled = pooled;
     const facets = contradictions.length ? [] : pooledFacets(evidence);
     if (facets.length) view.facets = facets;
-    return view;
+    return [view];
   });
   return { seen: entries.length, completed: entries.filter((x) => x.state === 'confirmed').length, entries };
 }

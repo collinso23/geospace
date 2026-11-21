@@ -2,7 +2,8 @@ import { SECTOR_01 } from '../content/sector01';
 import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, stepFree, wallPush, type Body, type Laws } from './physics';
-import { add3 } from './math/vec';
+import { add3, len3, sub3 } from './math/vec';
+import { layerTotals, type LayerTotals } from './totals';
 import { circularOrbit, orbitCentre } from './labOrbit';
 import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
@@ -45,8 +46,11 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'laws': {
       const w = host.world();
       const now = w.laws;
+      if (op.laws.cross !== undefined && !(Number.isFinite(op.laws.cross) && Math.abs(op.laws.cross) <= 1)) return host.send({ kind: 'commandResult', ok: false, error: 'lab: the push between layers is a number from −1 to +1' });
       const cross = op.laws.cross ?? now.cross;
       const slowed = w.labSetLaws(lawsOf({ G: op.laws.G ?? now.G, massScale: op.laws.massScale ?? now.massScale, c: op.laws.c === undefined ? (Number.isFinite(now.c) ? now.c : null) : op.laws.c, ...(cross !== undefined ? { cross } : {}) }));
+      // New laws change the pulls' energy: the totals' drift is counted from here.
+      rebase(w);
       // Nothing can move at or above light speed: what did is slowed, and the lab says so.
       if (slowed.length) {
         const who = slowed.length > 1 ? `${slowed.slice(0, -1).join(', ')} and ${slowed.at(-1)} were` : `${slowed[0]} was`;
@@ -85,6 +89,8 @@ export function runLabOp(op: LabOp, host: LabHost): void {
     case 'edit': {
       const w = host.world();
       const refused = applyEdit(w, op.edit);
+      // The totals' drift is counted from the world as edited.
+      rebase(w);
       if (refused) host.send({ kind: 'commandResult', ok: false, error: `lab: ${refused}` });
       // A sighting changed in itself is no longer what was measured: the client forgets its readings too.
       else if (op.edit.kind === 'resize' || op.edit.kind === 'motion' || op.edit.kind === 'rule') host.send({ kind: 'labForget', anomalyId: op.edit.id });
@@ -92,10 +98,40 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       host.snapshot();
       return;
     }
+    case 'layerView': {
+      const w = host.world();
+      if (op.show !== 'real' && op.show !== 'null' && op.show !== 'both') return host.send({ kind: 'commandResult', ok: false, error: "lab: the layer view is 'real', 'null' or 'both'" });
+      w.labLayerView = op.show;
+      host.snapshot();
+      return;
+    }
     case 'scenario':
       host.send({ kind: 'labScenario', purpose: op.purpose, scenario: scenarioFromWorld(host.world()) });
       return;
   }
+}
+
+/** Each lab world's totals when the lab last counted from them (dev only). */
+const bases = new WeakMap<World, { ids: string; totals: LayerTotals }>();
+const liveIds = (w: World) => w.anomalies.filter((a) => !a.faded).map((a) => a.def.id).join(',');
+
+/** The totals' drift is counted from the world as it is now. */
+function rebase(w: World): void {
+  bases.set(w, { ids: liveIds(w), totals: layerTotals(w) });
+}
+
+/**
+ * The totals of each layer and together, with how far each has drifted since the lab last counted
+ * from them: the world's first state, an edit, new laws, or a sighting arriving or going.
+ */
+function labTotals(w: World): LabState['totals'] {
+  const now = layerTotals(w);
+  const ids = liveIds(w);
+  let base = bases.get(w);
+  if (!base || base.ids !== ids) bases.set(w, (base = { ids, totals: now }));
+  const from = base.totals;
+  const one = (k: keyof LayerTotals) => ({ ...now[k], drift: { momentum: len3(sub3(now[k].momentum, from[k].momentum)), energy: now[k].energy - from[k].energy } });
+  return { real: one('real'), null: one('null'), all: one('all') };
 }
 
 /** Points spread evenly over a unit sphere (a Fibonacci spiral). */
@@ -149,6 +185,8 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       for (const a of e.sightings ?? []) {
         const problem = ruleProblem(a.generator, a.params);
         if (problem) return `${a.id}: ${problem}`;
+        if (a.layer !== undefined && a.layer !== 'null') return `${a.id}: its layer is 'null' (Nullspace) or left out (Realspace)`;
+        if (a.negative !== undefined && a.negative !== true) return `${a.id}: negative is true or left out`;
       }
       const c = scenarioLaws(w.laws).c;
       for (const b of [...(e.sightings ?? []), ...(e.ships ?? [])]) {
@@ -173,9 +211,9 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       const { bodies } = buildLabState(w, { type: 'state' });
       const b = bodies.find((x) => x.id === e.id && x.kind === 'anomaly');
       if (!b) return `${e.id} is not a sighting in this world`;
-      const found = orbitCentre(b, bodies, w.laws.G);
+      const found = orbitCentre(b, bodies, w.laws);
       if (!found) return bodies.some((x) => x.id !== e.id && x.kind === 'anomaly') ? 'nothing pulls on it (G, or the weights, are zero)' : 'there is no other sighting here to orbit (ships fly on their engines, so none can be orbited)';
-      const vel = circularOrbit(b, found.centre, w.laws.G, e.plane);
+      const vel = circularOrbit(b, found.centre, w.laws, e.plane);
       if (typeof vel === 'string') return `can’t orbit ${found.centre.label}: ${vel}`;
       if (tooFast(e.id, vel, scenarioLaws(w.laws).c)) return `can’t orbit ${found.centre.label}: a circle there would need light speed or more`;
       w.labSetVelocity(e.id, vel);
@@ -231,6 +269,20 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       if (!(Number.isFinite(e.radius) && e.radius > 0)) return 'an edge needs a distance above 0';
       w.labSetEdge(e.radius);
       return null;
+    case 'layer': {
+      const an = w.anomaly(e.id);
+      if (!an || an.faded) return `${e.id} is not a sighting in this world`;
+      if (e.layer !== null && e.layer !== 'null') return "a layer is 'null' (Nullspace) or null (Realspace)";
+      w.labSetLayer(e.id, e.layer);
+      return null;
+    }
+    case 'sign': {
+      const an = w.anomaly(e.id);
+      if (!an || an.faded) return `${e.id} is not a sighting in this world`;
+      if (typeof e.negative !== 'boolean') return 'negative is true or false';
+      w.labSetSign(e.id, e.negative);
+      return null;
+    }
   }
 }
 
@@ -255,9 +307,14 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius, layer: b.layer }),
       ...(b.spin ? { spin: b.spin } : {}),
       ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
+      ...(b.layer ? { layer: b.layer } : {}),
+      ...(an?.def.negative ? { negative: true as const } : {}),
     };
   });
-  const state: LabState = { tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, spawn: world.labSpawnSettings, edge: world.edge, bodies: out };
+  const state: LabState = {
+    tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, spawn: world.labSpawnSettings, edge: world.edge,
+    layerView: world.labLayerView, totals: labTotals(world), bodies: out,
+  };
   if (op.field) state.field = { spheres: gravitySpheres(bodies, laws, op.field) };
   if (op.paths) {
     // Everything coasting with engines off, sampled once a second.
