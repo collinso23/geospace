@@ -9,7 +9,7 @@ import type { AnomalyDef } from './anomalies/spec';
 import { rateProblem } from './labRates';
 import { ruleProblem } from './ruleFamilies';
 import { labTruth } from './labTruth';
-import { lifeOf, settingsProblem } from './labSpawn';
+import { lifeOf, nullLifeOf, settingsProblem } from './labSpawn';
 import { lawsOf, lightProblem, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef, tooFast } from './scenario';
 import { UNIT_STATS } from './units';
 import { LAB_LIGHT_CAP, World } from './world';
@@ -262,7 +262,7 @@ export function applyEdit(w: World, e: LabEdit): string | null {
         const problem = settingsProblem(e.settings, w.laws.c, w.edge);
         if (problem) return problem;
       }
-      w.labSetSpawnSettings(e.settings, e.settings ? lifeOf(e.settings) : SECTOR_01.life!);
+      w.labSetSpawnSettings(e.settings, e.settings ? lifeOf(e.settings) : SECTOR_01.life!, e.settings ? nullLifeOf(e.settings) : null);
       return null;
     }
     case 'edge':
@@ -281,6 +281,28 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       if (!an || an.faded) return `${e.id} is not a sighting in this world`;
       if (typeof e.negative !== 'boolean') return 'negative is true or false';
       w.labSetSign(e.id, e.negative);
+      return null;
+    }
+    case 'partner': {
+      // Copied as Save as writes it (numbers, size, rates, heat, clock), so the two weights match exactly.
+      const an = w.anomaly(e.id);
+      if (!an || an.faded) return `${e.id} is not a sighting in this world`;
+      if (typeof e.newId !== 'string' || !e.newId) return 'a partner needs an id';
+      if (w.anomaly(e.newId) || w.unit(e.newId)) return `${e.newId} is already in this world`;
+      if (!Array.isArray(e.offset) || e.offset.length !== 3 || !e.offset.every(Number.isFinite)) return 'an offset needs three numbers';
+      const entry = scenarioFromWorld(w).anomalies.find((a) => a.id === e.id)!;
+      const { spawned: _spawned, negative, ...rest } = entry;
+      w.labAddSighting(sightingDef({ ...rest, id: e.newId, pos: add3(entry.pos, e.offset), ...(negative ? {} : { negative: true as const }) }));
+      return null;
+    }
+    case 'swap': {
+      const a = w.anomaly(e.a), b = w.anomaly(e.b);
+      if (!a || a.faded) return `${e.a} is not a sighting in this world`;
+      if (!b || b.faded) return `${e.b} is not a sighting in this world`;
+      if (e.a === e.b) return 'a swap needs two different sightings';
+      const at = [...a.pos] as Vec3;
+      w.labSetPosition(e.a, b.pos);
+      w.labSetPosition(e.b, at);
       return null;
     }
   }

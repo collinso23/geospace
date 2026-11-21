@@ -218,7 +218,8 @@ export function startLab(deps: LabDeps): void {
   const showSphere = () => {
     const shown = layerPick.value as LayerView;
     const any = (latest?.bodies ?? []).some((b) => b.layer === 'null');
-    nullSphere.set(shown === 'null' || (shown === 'both' && any), latest?.spawn?.radius ?? current?.radius ?? 1400);
+    // At Nullspace's own spawn zone once its spawner has one (build order step 9), else the sector's.
+    nullSphere.set(shown === 'null' || (shown === 'both' && any), latest?.spawn?.nullspace?.radius ?? latest?.spawn?.radius ?? current?.radius ?? 1400);
   };
   layerPick.onchange = () => {
     lab({ type: 'layerView', show: layerPick.value as LayerView });

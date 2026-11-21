@@ -6,7 +6,7 @@ import type { Vec3 } from '../shared/protocol';
 import { TICK_DT } from '../shared/version';
 import { round } from './math/vec';
 import { EDGE_FACTOR, type SectorDef, type World } from './world';
-import { lifeOf } from './labSpawn';
+import { lifeOf, nullLifeOf } from './labSpawn';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity, ...(l.cross !== undefined ? { cross: l.cross } : {}) });
 
@@ -81,6 +81,8 @@ export function scenarioFromWorld(w: World): Scenario {
     ...(w.spawnedSoFar ? { spawnedSoFar: w.spawnedSoFar } : {}),
     ...(w.labSpawnSettings ? { spawn: JSON.parse(JSON.stringify(w.labSpawnSettings)) } : {}),
     ...(w.spawnDrawn !== w.spawnedSoFar ? { spawnDrawn: w.spawnDrawn } : {}),
+    ...(w.nullSpawnedSoFar ? { nullSpawnedSoFar: w.nullSpawnedSoFar } : {}),
+    ...(w.nullSpawnDrawn !== w.nullSpawnedSoFar ? { nullSpawnDrawn: w.nullSpawnDrawn } : {}),
     anomalies: w.anomalies
       .filter((a) => !a.faded)
       .map((an) => ({
@@ -124,6 +126,10 @@ export function scenarioSector(s: Scenario): SectorDef {
     ...(s.spawn ? { labSpawn: s.spawn } : {}),
     ...(s.spawnedSoFar ? { spawnedSoFar: s.spawnedSoFar } : {}),
     ...(s.spawnDrawn !== undefined ? { spawnDrawn: s.spawnDrawn } : {}),
+    // Nullspace's spawner (build order step 9), while its group is on, and how far it had got.
+    ...(s.spawn && nullLifeOf(s.spawn) ? { nullLife: nullLifeOf(s.spawn)! } : {}),
+    ...(s.nullSpawnedSoFar ? { nullSpawnedSoFar: s.nullSpawnedSoFar } : {}),
+    ...(s.nullSpawnDrawn !== undefined ? { nullSpawnDrawn: s.nullSpawnDrawn } : {}),
     ...(s.commands?.length ? { script: s.commands } : {}),
   };
 }

@@ -1,0 +1,208 @@
+// Nullspace's spawner (build order step 9a, Part 3; the force lab only): its sightings come and go by
+// their own counts, gap and zone, in Nullspace, named apart from ours; Realspace's spawner is left
+// exactly as it was; each counts and keeps clear of its own layer only; a push of 0 pauses it; Save
+// as and Undo keep how far it had got. The game never has one.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SECTOR_01 } from '../src/content/sector01';
+import type { NullspaceSpawn, Scenario, SpawnSettings } from '../src/shared/lab';
+import { drawGroup, gameSpawnSettings, lifeOf, nullLifeOf, settingsProblem, SPAWN_LIMITS } from '../src/sim/labSpawn';
+import { applyEdit } from '../src/sim/labView';
+import { len3 } from '../src/sim/math/vec';
+import { forkRng } from '../src/sim/rng';
+import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
+import { World } from '../src/sim/world';
+
+const file = (name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../lab/scenarios/${name}.json`), 'utf8')) as Scenario;
+const run = (w: World, ticks: number, each?: () => void) => {
+  for (let i = 0; i < ticks; i++) {
+    w.step();
+    each?.();
+  }
+};
+function empty(): World {
+  const w = new World(scenarioSector(file('empty')));
+  w.step();
+  return w;
+}
+/** The game's values, changed, with Nullspace's group as given. */
+const settings = (nullspace: NullspaceSpawn | undefined, change: (s: SpawnSettings) => void = () => {}): SpawnSettings => {
+  const s = gameSpawnSettings();
+  change(s);
+  return nullspace ? { ...s, nullspace } : s;
+};
+/** Apply settings and switch spawning on, as the lab's panel does. */
+const start = (w: World, s: SpawnSettings | null) => {
+  expect(applyEdit(w, { kind: 'spawnSettings', settings: s })).toBeNull();
+  expect(applyEdit(w, { kind: 'spawning', on: true })).toBeNull();
+};
+const inNull = (w: World) => w.anomalies.filter((a) => a.def.layer === 'null');
+const inReal = (w: World) => w.anomalies.filter((a) => a.def.layer !== 'null');
+const alive = (list: World['anomalies']) => list.filter((a) => !a.faded);
+const NULL_ON: NullspaceSpawn = { on: true, minAlive: 1, maxAlive: 2, spawnEvery: 20, radius: 900 };
+/** Nothing to keep apart from and long lives: arrivals come by the schedule alone. */
+const loose = (s: SpawnSettings) => Object.assign(s, { separation: 0, clearOfShips: 0, lifetime: 7200, minAlive: 0, maxAlive: 20, startAlive: 3, spawnEvery: 20 });
+
+describe('Nullspace’s spawner', () => {
+  it('with its group on, its sightings arrive by its own settings: all in Nullspace, named null-…, within its zone, never more than its most', () => {
+    const w = empty();
+    start(w, settings(NULL_ON));
+    let most = 0;
+    run(w, 3000, () => (most = Math.max(most, alive(inNull(w)).length)));
+    const made = inNull(w);
+    expect(made.length).toBeGreaterThanOrEqual(2);
+    expect(most).toBe(2);
+    for (const a of made) {
+      expect(a.spawned).toBe(true);
+      expect(a.def.id).toMatch(/^null-[0-9a-f]{4}$/);
+      expect(len3(a.def.pos)).toBeLessThanOrEqual(NULL_ON.radius);
+    }
+    expect(w.nullSpawnedSoFar).toBe(made.length);
+    // Realspace's own carry no Nullspace mark and keep their names.
+    for (const a of inReal(w)) expect(a.def.id).toMatch(/^an-/);
+  });
+
+  it('leaves Realspace’s arrivals as they were: the same objects in the same order, and with nothing to keep apart from, at the same places and times', () => {
+    const arrivals = (s: SpawnSettings) => {
+      const w = empty();
+      start(w, s);
+      const seen = new Map<string, string>();
+      const note = () => {
+        for (const a of inReal(w)) if (!seen.has(a.def.id)) seen.set(a.def.id, `${a.def.generator} ${JSON.stringify(a.def.params)} @${w.tick} ${a.def.pos.join(',')}`);
+      };
+      note();
+      run(w, 3000, note);
+      expect(inNull(w).length > 0).toBe(!!s.nullspace);
+      return [...seen];
+    };
+    const off = arrivals(settings(undefined, loose));
+    expect(off.length).toBeGreaterThan(10);
+    expect(arrivals(settings(NULL_ON, loose))).toEqual(off);
+    // With the game's spacing and lifetimes, the same objects still come in the same order (where and
+    // when depend on the world, which Nullspace's push changes).
+    const names = (list: [string, string][]) => list.map(([id, v]) => `${id} ${v.split(' @')[0]}`);
+    const game = names(arrivals(settings(undefined)));
+    const withNull = names(arrivals(settings({ ...NULL_ON, maxAlive: 4 })));
+    const shared = Math.min(game.length, withNull.length);
+    expect(shared).toBeGreaterThanOrEqual(5);
+    expect(withNull.slice(0, shared)).toEqual(game.slice(0, shared));
+  }, 20_000); // about 2.3 s alone (four worlds, 5 minutes each); more while the whole suite runs
+
+  it('counts and keeps clear of its own layer only: neither layer’s sightings fill the other’s places or its count', () => {
+    // Kept 5000 apart, a layer has room for one at a time; each layer still gets its first.
+    const w = empty();
+    start(w, settings({ ...NULL_ON, minAlive: 1, maxAlive: 3 }, (s) => Object.assign(s, { separation: 5000, startAlive: 1, minAlive: 1, maxAlive: 3 })));
+    expect(alive(inReal(w)).length).toBe(1);
+    expect(alive(inNull(w)).length).toBe(1);
+    run(w, 1200);
+    expect(alive(inReal(w)).length).toBe(1);
+    expect(alive(inNull(w)).length).toBe(1);
+
+    // Realspace at its most (1) with two in Nullspace: take Realspace's out, and another comes.
+    const v = empty();
+    start(v, settings({ ...NULL_ON, minAlive: 2, maxAlive: 2 }, (s) => Object.assign(s, { separation: 0, startAlive: 1, minAlive: 1, maxAlive: 1 })));
+    expect(alive(inReal(v)).length).toBe(1);
+    expect(alive(inNull(v)).length).toBe(2);
+    v.labRemove(alive(inReal(v)).map((a) => a.def.id));
+    run(v, 400);
+    expect(alive(inReal(v)).length).toBe(1);
+    expect(alive(inNull(v)).length).toBe(2);
+  });
+
+  it('is paused by a push of 0 between the layers (Laws › Nullspace unticked) while Realspace’s runs on, and goes on with a push again', () => {
+    const w = empty();
+    start(w, settings({ ...NULL_ON, minAlive: 1, maxAlive: 8, spawnEvery: 10 }, (s) => Object.assign(s, { maxAlive: 20, spawnEvery: 15 })));
+    run(w, 300);
+    const nulls = inNull(w).length, reals = inReal(w).length;
+    expect(nulls).toBeGreaterThan(1);
+    w.labSetLaws({ ...w.laws, cross: 0 });
+    run(w, 1200);
+    expect(inNull(w).length).toBe(nulls);
+    expect(inReal(w).length).toBeGreaterThan(reals);
+    w.labSetLaws({ ...w.laws, cross: -1 });
+    run(w, 1200);
+    expect(inNull(w).length).toBeGreaterThan(nulls);
+  });
+
+  it('saved and picked up again: the same Nullspace sightings, its count kept, no fresh top-up, no id repeated, and it carries on', () => {
+    const a = empty();
+    start(a, settings({ ...NULL_ON, minAlive: 2, maxAlive: 4, spawnEvery: 30 }));
+    run(a, 1500);
+    const saved = scenarioFromWorld(a);
+    expect(saved.nullSpawnedSoFar).toBe(a.nullSpawnedSoFar);
+    expect(saved.nullSpawnedSoFar).toBeGreaterThan(2);
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(saved)) as Scenario));
+    b.labFindAll();
+    const ids = (w: World) => alive(inNull(w)).map((x) => x.def.id);
+    expect(ids(b)).toEqual(ids(a));
+    expect(b.nullSpawnedSoFar).toBe(a.nullSpawnedSoFar);
+    run(b, 3000);
+    expect(b.nullSpawnedSoFar).toBeGreaterThan(a.nullSpawnedSoFar);
+    const all = b.anomalies.map((x) => x.def.id);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('saved with a full house, before and after a change of settings, carries on exactly', () => {
+    // When every spawner is at its most, nothing waits on a gap, so the world picked up again matches.
+    const a = empty();
+    start(a, settings({ ...NULL_ON, minAlive: 2, maxAlive: 3, spawnEvery: 15 }, (s) => Object.assign(s, { maxAlive: 6, spawnEvery: 30 })));
+    run(a, 1200);
+    expect(applyEdit(a, { kind: 'spawnSettings', settings: settings({ ...NULL_ON, minAlive: 3, maxAlive: 4, spawnEvery: 15 }, (s) => Object.assign(s, { maxAlive: 9, spawnEvery: 15, separation: 150 })) })).toBeNull();
+    run(a, 1200);
+    const saved = scenarioFromWorld(a);
+    expect(saved.nullSpawnDrawn).toBe(a.nullSpawnDrawn);
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(saved)) as Scenario));
+    b.labFindAll();
+    run(a, 2000);
+    run(b, 2000);
+    const picture = (w: World) => alive(w.anomalies).map((x) => ({ id: x.def.id, layer: x.def.layer, params: x.def.params, pos: x.pos, life: x.life }));
+    expect(picture(b)).toEqual(picture(a));
+    const ids = a.anomalies.map((x) => x.def.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  }, 20_000); // about 1.6 s alone; more while the whole suite runs
+
+  it('is never there with the game’s values, and never in a game world', () => {
+    expect(gameSpawnSettings().nullspace).toBeUndefined();
+    const w = empty();
+    start(w, null);
+    run(w, 3000);
+    expect(inNull(w)).toHaveLength(0);
+    // A game sector handed a Nullspace life by mistake still has none: only a lab world runs it.
+    const game = new World({ ...SECTOR_01, nullLife: nullLifeOf(settings(NULL_ON))! }, 'no-nullspace');
+    run(game, 3000);
+    expect(game.anomalies.length).toBeGreaterThan(0);
+    expect(inNull(game)).toHaveLength(0);
+    expect(game.nullSpawnedSoFar).toBe(0);
+    // Its group off: the life is null, and the Realspace life is unchanged.
+    expect(nullLifeOf(settings({ ...NULL_ON, on: false }))).toBeNull();
+    expect(nullLifeOf(settings(NULL_ON))).toEqual({ ...lifeOf(settings(NULL_ON)), startAlive: 1, minAlive: 1, maxAlive: 2, spawnEvery: 20, zone: 900 });
+  });
+
+  it('refuses Nullspace settings it can’t run, and says why; Draw at random stays within the limits, repeats, and leaves the on box alone', () => {
+    const edge = 3500;
+    const bad = (n: Partial<NullspaceSpawn>) => settingsProblem(settings({ ...NULL_ON, ...n }), 100, edge);
+    expect(bad({})).toBeNull();
+    expect(bad({ maxAlive: 0 })).toMatch(/Nullspace’s most alive must be from 1 to 20/);
+    expect(bad({ minAlive: 3, maxAlive: 2 })).toMatch(/Nullspace’s fewest alive can’t be more than its most alive/);
+    expect(bad({ spawnEvery: 2 })).toMatch(/Nullspace’s gap must be from 5/);
+    expect(bad({ radius: 4000 })).toMatch(/Nullspace’s spawn zone can’t reach past the edge \(3500\)/);
+    expect(bad({ minAlive: 1.5 })).toMatch(/Nullspace’s fewest alive must be a whole number/);
+    expect(settingsProblem({ ...settings(undefined), nullspace: { ...NULL_ON, on: 'yes' as unknown as boolean } }, 100, edge)).toMatch(/on or off/);
+    const w = empty();
+    expect(applyEdit(w, { kind: 'spawnSettings', settings: settings({ ...NULL_ON, radius: 9000 }) })).toMatch(/past the edge/);
+
+    for (let k = 0; k < 40; k++) {
+      const s = drawGroup('nullspace', settings({ ...NULL_ON, on: false }), forkRng('lab-spawn', String(k)), 100, edge);
+      const n = s.nullspace!;
+      expect(n.on).toBe(false);
+      expect(settingsProblem(s, 100, edge)).toBeNull();
+      expect(n.maxAlive).toBeGreaterThanOrEqual(SPAWN_LIMITS.maxAlive.draw[0]);
+      expect(n.radius).toBeLessThanOrEqual(edge);
+    }
+    const once = drawGroup('nullspace', settings(NULL_ON), forkRng('lab-spawn', '7'), 100, edge);
+    expect(drawGroup('nullspace', settings(NULL_ON), forkRng('lab-spawn', '7'), 100, edge)).toEqual(once);
+    expect(once.nullspace!.on).toBe(true);
+  });
+});

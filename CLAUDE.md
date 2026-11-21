@@ -49,8 +49,10 @@ On Windows:
 - `src/sim/`: the authoritative simulation. Fixed 10 Hz ticks, deterministic and seeded
   (`rng.ts`); it never calls `Math.random` or reads a clock. `world.ts` validates and applies
   commands and runs the tick; `physics.ts` is Newtonian gravity with relativistic motion (light
-  speed 100: nothing reaches it, clocks slow deep in a pull) and tides; `units.ts` holds ship stats, orders and steering; `visibility.ts` is the masking
-  layer.
+  speed 100: nothing reaches it, clocks slow deep in a pull) and tides, in two layers, Realspace
+  and the hidden Nullspace, which push each other where bodies in one layer pull (`layerFactor`;
+  the lab only until step 9b); `units.ts` holds ship stats, orders and steering; `visibility.ts`
+  is the masking layer.
 - `src/server/`: the host, running the sim in a Web Worker as a stand-in server.
 - `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and
   the sim. `version.ts` holds `RULES_VERSION`.
@@ -76,7 +78,10 @@ On Windows:
 - **Physics stays grounded in real maths and physics.** Flag anything invented, and keep the
   invented premises to these two:
   1. **some ships are built heavy** (today the Anchor; later the Mothership);
-  2. **negative weight** (Nullspace), from build order step 9.
+  2. **negative weight**, in two forms: a hidden layer whose pull on ours is reversed (Nullspace),
+     and, rarely, a body in our own layer whose weight is negative (from build order step 9; the
+     lab has both, the game neither until step 9b). The layer's push is equal and opposite, with
+     no runaways; a negative weight beside a positive one runs away with it.
 
   The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (today a soft
   spring; planned as a galaxy's rim), and inside it bodies coast with no galaxy-wide pull, a chosen

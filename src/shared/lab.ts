@@ -47,6 +47,23 @@ export interface SpawnSettings {
   opening: boolean;
   /** The check at spawn (src/sim/spawnCheck.ts): off, each object keeps its first numbers. */
   check: boolean;
+  /**
+   * Build order step 9, the force lab only: Nullspace's own spawner. It draws the same objects from
+   * the same entries, with the lifetimes, arrival speeds and spacing above, but counts, times and
+   * places its own, within its own zone (`radius`). Switched on, it tops up to its fewest at once.
+   * It runs while spawning is on and the layers act on each other (a push between layers that
+   * isn't 0). Absent: off.
+   */
+  nullspace?: NullspaceSpawn;
+}
+
+/** Nullspace's spawner (SpawnSettings.nullspace): on or off, fewest and most alive, the gap, and its zone. */
+export interface NullspaceSpawn {
+  on: boolean;
+  minAlive: number;
+  maxAlive: number;
+  spawnEvery: number;
+  radius: number;
 }
 
 /** Light speed `c: null` means none of its effects (JSON has no Infinity). */
@@ -80,6 +97,9 @@ export interface Scenario {
   spawn?: SpawnSettings;
   /** A world picked up again: how many its current spawner had made, since its settings last changed (absent: spawnedSoFar). */
   spawnDrawn?: number;
+  /** The same two counts for Nullspace's spawner (SpawnSettings.nullspace). */
+  nullSpawnedSoFar?: number;
+  nullSpawnDrawn?: number;
   anomalies: {
     id: string;
     generator: string;
@@ -232,7 +252,15 @@ export type LabEdit =
   /** Move a sighting into Nullspace ('null') or back to Realspace (null). Ships at work on it are released. */
   | { kind: 'layer'; id: string; layer: 'null' | null }
   /** Make a sighting's weight negative (minus what its motion gives) or positive again. */
-  | { kind: 'sign'; id: string; negative: boolean };
+  | { kind: 'sign'; id: string; negative: boolean }
+  /**
+   * The pair maker (build order step 9): a partner for a sighting, a copy of it as Save as writes it
+   * (its numbers, size, rates, heat and clock) with its weight's sign turned, so the two weights
+   * match exactly. It is placed `offset` from it, in its layer, moving as it moves.
+   */
+  | { kind: 'partner'; id: string; newId: string; offset: Vec3 }
+  /** Swap two sightings' places, each keeping how it moves (Flip pair: a runaway pair's drive turns round). */
+  | { kind: 'swap'; a: string; b: string };
 
 /**
  * The force lab's hidden truth about one sighting (dev only): what perfect instruments would record

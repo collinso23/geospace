@@ -1,5 +1,5 @@
-import type { LabEdit, LabState, SpawnEntry, SpawnSettings } from '../../shared/lab';
-import { drawGroup, gameSpawnSettings, settingsProblem, SPAWN_LIMITS, type SpawnGroup, type SpawnLimitKey } from '../../sim/labSpawn';
+import type { LabEdit, LabState, NullspaceSpawn, SpawnEntry, SpawnSettings } from '../../shared/lab';
+import { drawGroup, gameSpawnSettings, nullspaceDefaults, settingsProblem, SPAWN_LIMITS, type SpawnGroup, type SpawnLimitKey } from '../../sim/labSpawn';
 import { baseNumbers, triadNumbers } from '../../sim/recipe';
 import { forkRng } from '../../sim/rng';
 import { RULE_FAMILIES, familyOf, numbersInUse, ruleDefaults, type FamilyId, type RuleNumber } from '../../sim/ruleFamilies';
@@ -66,6 +66,7 @@ const GROUPS: { key: SpawnGroup | 'check'; title: string; what: string }[] = [
   { key: 'life', title: 'How long they last', what: 'How long each lasts, and how much watching slows its clock (this applies to every sighting in the lab world)' },
   { key: 'recipe', title: 'What appears', what: 'The kinds of object it draws, each on or off, how often, how big, and its numbers' },
   { key: 'check', title: 'The check at spawn', what: 'Numbers the game couldn’t read are drawn again, then fall back to the entry’s base' },
+  { key: 'nullspace', title: 'Nullspace', what: 'Nullspace’s own spawner (build order step 9, lab only): the same objects from the same entries, with the lifetimes, arrival speeds and spacing above, but its own counts, gap and zone. It runs while spawning is on and the layers act on each other (Laws › Nullspace ticked)' },
 ];
 
 export class SpawnControls {
@@ -147,7 +148,7 @@ export class SpawnControls {
     const s = this.staged;
     this.note.textContent = this.dirty ? 'changes not applied' : own ? 'the lab’s own settings' : 'the game’s values';
     const on = s.recipe.filter((e) => e.on).length;
-    this.section.setSummary(`${this.spawning ? 'on' : 'off'} · ${s.maxAlive} alive · every ${s.spawnEvery} s · ${on} of ${s.recipe.length} entries${this.dirty ? ' · not applied' : ''}`);
+    this.section.setSummary(`${this.spawning ? 'on' : 'off'} · ${s.maxAlive} alive · every ${s.spawnEvery} s · ${on} of ${s.recipe.length} entries${s.nullspace?.on ? ` · Nullspace ${s.nullspace.maxAlive} alive` : ''}${this.dirty ? ' · not applied' : ''}`);
   }
 
   /** A number field for one setting, writing into the staged settings. */
@@ -245,6 +246,21 @@ export class SpawnControls {
     check.addEventListener('change', () => ((s.check = check.checked), this.changed()));
     row(b, boxed(check, 'the check at spawn'));
     row(b, el('span', 'lab-note', 'Each entry’s own redraws, views and wanted flow are under its Numbers… (What appears).'));
+
+    // F. Nullspace (build order step 9): its own counts, gap and zone; shown at its defaults until changed
+    b = body('nullspace');
+    const n = (): NullspaceSpawn => s.nullspace ?? nullspaceDefaults(s);
+    const setN = (change: Partial<NullspaceSpawn>) => (s.nullspace = { ...n(), ...change });
+    const nOn = checkbox('Nullspace sightings come and go too, by the numbers below: switched on, it tops up to its fewest at once. Ships never find them; the lab shows them (View › Layers). Unticking Laws › Nullspace pauses it', n().on);
+    nOn.addEventListener('change', () => (setN({ on: nOn.checked }), this.changed()));
+    row(b, boxed(nOn, 'Nullspace sightings come and go'));
+    row(b, rowName('alive', 'How many Nullspace sightings of its own: the fewest before the next comes soon, and the most at once (it counts only its own)'),
+      words('fewest', 'Fewer of its own alive than this, and the next comes soon (20 s after the last); switched on, it tops up to this at once'),
+      this.field('minAlive', () => n().minAlive, (v) => setN({ minAlive: v })), words('most', 'Never more of its own Nullspace sightings alive at once'),
+      this.field('maxAlive', () => n().maxAlive, (v) => setN({ maxAlive: v })));
+    row(b, rowName('gap (s)', 'Seconds between new Nullspace sightings, on average (the spread is Realspace’s)'), this.field('spawnEvery', () => n().spawnEvery, (v) => setN({ spawnEvery: v })));
+    row(b, rowName('spawn zone', 'New Nullspace sightings appear within this distance of the centre (never past the edge): the ball Nullspace’s sphere shows'), this.field('radius', () => n().radius, (v) => setN({ radius: v })));
+    row(b, this.drawButton('nullspace'));
 
     this.showNote(!!this.shown && this.shown !== 'null');
   }

@@ -1,5 +1,5 @@
 import { SECTOR_01 } from '../content/sector01';
-import type { SpawnEntry, SpawnSettings } from '../shared/lab';
+import type { NullspaceSpawn, SpawnEntry, SpawnSettings } from '../shared/lab';
 import { ANCHOR_FACTOR, FADING_BELOW, RATE_FLOOR, WITNESS_FACTOR, type SectorLife } from './lifecycle';
 import { baseNumbers, type RecipeEntry } from './recipe';
 import { familyOf, numbersInUse, ruleProblem } from './ruleFamilies';
@@ -101,6 +101,24 @@ export function lifeOf(s: SpawnSettings): SectorLife {
   };
 }
 
+/**
+ * Nullspace's spawner when it is first shown (build order step 9): off, up to 2 alive, on the
+ * Realspace gap, in the Realspace zone.
+ */
+export function nullspaceDefaults(s: SpawnSettings): NullspaceSpawn {
+  return { on: false, minAlive: 0, maxAlive: 2, spawnEvery: s.spawnEvery, radius: s.radius };
+}
+
+/**
+ * The life Nullspace's spawner runs on (build order step 9), or null while its group is off: the
+ * Realspace life with Nullspace's own counts, gap and zone. It tops up to its fewest at the start.
+ */
+export function nullLifeOf(s: SpawnSettings): SectorLife | null {
+  const n = s.nullspace;
+  if (!n?.on) return null;
+  return { ...lifeOf(s), startAlive: n.minAlive, minAlive: n.minAlive, maxAlive: n.maxAlive, spawnEvery: n.spawnEvery, zone: n.radius };
+}
+
 /** What is wrong with these settings, in plain words, or null. `c`: light speed (Infinity for none); `edge`: the map's edge. */
 export function settingsProblem(s: SpawnSettings, c: number, edge: number): string | null {
   const within = (key: SpawnLimitKey, v: number, what: string = SPAWN_LIMITS[key].label): string | null => {
@@ -124,6 +142,21 @@ export function settingsProblem(s: SpawnSettings, c: number, edge: number): stri
   if (lo > hi) return 'the slowest arrival can’t be faster than the fastest';
   if (Number.isFinite(c) && hi >= c) return `arrivals must be slower than light speed (${c} u/s here)`;
   if (s.seed !== undefined && typeof s.seed !== 'string') return 'the spawn seed must be words';
+  if (s.nullspace !== undefined) {
+    const n = s.nullspace;
+    if (typeof n !== 'object' || n === null || typeof n.on !== 'boolean') return 'Nullspace’s spawner must be on or off';
+    for (const [key, v, what] of [
+      ['minAlive', n.minAlive, 'Nullspace’s fewest alive'],
+      ['maxAlive', n.maxAlive, 'Nullspace’s most alive'],
+      ['spawnEvery', n.spawnEvery, 'Nullspace’s gap'],
+      ['radius', n.radius, 'Nullspace’s spawn zone'],
+    ] as const) {
+      const problem = within(key, v, what);
+      if (problem) return problem;
+    }
+    if (n.minAlive > n.maxAlive) return 'Nullspace’s fewest alive can’t be more than its most alive';
+    if (n.radius > edge) return `Nullspace’s spawn zone can’t reach past the edge (${Math.round(edge)})`;
+  }
   if (!s.recipe.some((e) => e.on && e.weight > 0) && !(s.opening && s.recipe.some((e) => e.on))) return 'at least one entry must be on (with a weight above 0, or the opening on)';
   for (const e of s.recipe) {
     const name = e.label || e.family;
@@ -161,7 +194,7 @@ export function settingsProblem(s: SpawnSettings, c: number, edge: number): stri
 }
 
 /** The groups "draw at random" works on. */
-export type SpawnGroup = 'count' | 'place' | 'life' | 'recipe';
+export type SpawnGroup = 'count' | 'place' | 'life' | 'recipe' | 'nullspace';
 
 /** A value drawn on a setting's grid, within its draw reach (and within `cap`, if given). */
 function drawOn(key: SpawnLimitKey, rng: Rng, cap = Infinity, floor = -Infinity): number {
@@ -188,6 +221,16 @@ export function drawGroup(group: SpawnGroup, s: SpawnSettings, rng: Rng, c: numb
     const top = Number.isFinite(c) ? 0.5 * c : Infinity;
     const a = drawOn('arrival', rng, top), b = drawOn('arrival', rng, top);
     out.arrival = [Math.min(a, b), Math.max(a, b)];
+  } else if (group === 'nullspace') {
+    // Its counts, gap and zone; whether it is on stays as it was.
+    const maxAlive = drawOn('maxAlive', rng);
+    out.nullspace = {
+      on: out.nullspace?.on ?? false,
+      maxAlive,
+      minAlive: drawOn('minAlive', rng, maxAlive),
+      spawnEvery: drawOn('spawnEvery', rng),
+      radius: drawOn('radius', rng, edge),
+    };
   } else if (group === 'life') {
     out.lifetime = drawOn('lifetime', rng);
     out.lifeSpread = drawOn('lifeSpread', rng);

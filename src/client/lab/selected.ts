@@ -80,6 +80,57 @@ function layerWords(s: LabState, b: LabBody): string | null {
   return 'its weight is negative: it pushes what it would pull, and still falls as everything does';
 }
 
+/** The Pair section's tip: what it makes, and what to expect of a made pair (measured, step 9a). */
+const PAIR_WHAT =
+  'Make a runaway pair from it (lab only): a partner whose weight is its exact opposite. The positive one is pushed away, the negative one falls after it, and both speed up together for ever, nothing spent. ' +
+  'What to expect: it runs until the edge turns it back; its drive still points outward, so it slows, turns and runs at the edge again, bouncing there. The heavier the pair, the deeper it sinks past the edge first (a ring of 5 at its usual size: thousands of units). Flip pair is how to slow it';
+
+/** Which way a made pair will run: along or against the body's motion, or along an axis. */
+const PAIR_WAYS: [string, string][] = [
+  ['along', 'along its motion'],
+  ['against', 'against its motion'],
+  ['+x', '+x'], ['-x', '−x'], ['+y', '+y'], ['-y', '−y'], ['+z', '+z'], ['-z', '−z'],
+];
+
+/** The unit direction a made pair is to run: along its motion (+x when at rest), against it, or an axis. */
+export function pairDirection(way: string, vel: Vec3): Vec3 {
+  const speed = len(vel);
+  const along: Vec3 = speed > 1e-9 ? [vel[0] / speed, vel[1] / speed, vel[2] / speed] : [1, 0, 0];
+  if (way === 'along') return along;
+  if (way === 'against') return [-along[0], -along[1], -along[2]];
+  const axis = 'xyz'.indexOf(way[1]);
+  const out: Vec3 = [0, 0, 0];
+  out[axis < 0 ? 0 : axis] = way[0] === '-' ? -1 : 1;
+  return out;
+}
+
+/** A sighting's partner: the nearest other sighting whose weight has the opposite sign (either layer), or null. */
+export function partnerOf(s: LabState, id: string): LabBody | null {
+  const a = s.bodies.find((x) => x.id === id);
+  if (!a || a.kind !== 'anomaly' || a.mass === 0) return null;
+  let best: LabBody | null = null, bestD = Infinity;
+  for (const o of s.bodies) {
+    if (o.id === id || o.kind !== 'anomaly' || Math.sign(o.mass) !== -Math.sign(a.mass)) continue;
+    const d = len([o.pos[0] - a.pos[0], o.pos[1] - a.pos[1], o.pos[2] - a.pos[2]]);
+    if (d < bestD) (best = o), (bestD = d);
+  }
+  return best;
+}
+
+/** The Pair readout: its partner, the gap, how fast the pair moves, and how far the weights are from matching. */
+export function pairText(s: LabState, a: LabBody): string {
+  const p = partnerOf(s, a.id);
+  if (!p) return 'no partner: no sighting here has a weight of the opposite sign';
+  const gap = len([p.pos[0] - a.pos[0], p.pos[1] - a.pos[1], p.pos[2] - a.pos[2]]);
+  const speed = (len(a.vel) + len(p.vel)) / 2;
+  const off = Math.abs(a.mass + p.mass) / Math.max(Math.abs(a.mass), Math.abs(p.mass));
+  return [
+    `partner ${p.label}${p.layer !== a.layer ? ` (in ${p.layer === 'null' ? 'Nullspace' : 'Realspace'})` : ''} · gap ${fmt(gap)}`,
+    `speed ${fmt(speed)} u/s${s.laws.c !== null ? ` (${(speed / s.laws.c).toFixed(3)} of light)` : ''}`,
+    off === 0 ? 'weights match exactly' : `weights differ by ${off < 1e-3 ? off.toExponential(1) : `${(off * 100).toFixed(1)}%`}`,
+  ].join('\n');
+}
+
 export class SelectedPanel {
   readonly panel: Panel;
   /** What the panel was built for: the body's id and kind ('' for nothing selected). */
@@ -216,6 +267,42 @@ export class SelectedPanel {
         if (document.activeElement !== layerPick) layerPick.value = a.layer ?? 'real';
         negBox.checked = !!a.negative;
       };
+    }
+
+    // ---- the pair maker (build order step 9; the lab only): a runaway pair from it, and Flip pair
+    let showPair: ((s: LabState, a: LabBody) => void) | null = null;
+    if (anomaly) {
+      section('pair', 'Pair', PAIR_WHAT);
+      const gapIn = tip(el('input'), 'How far apart the two centres start, in units; Add partner uses it');
+      gapIn.type = 'number';
+      Object.assign(gapIn, { min: '1', step: '1', value: String(Math.round(4 * b.radius)) });
+      const way = tip(el('select'), 'Which way the pair will run. A pair in one layer is driven from its negative weight toward its positive one, so the partner is placed to give this way. Along its motion, with the body at rest, is along +x');
+      for (const [v, words] of PAIR_WAYS) way.append(new Option(words, v));
+      row(rowName('gap', gapIn.dataset.tip ?? ''), gapIn);
+      row(rowName('runs', way.dataset.tip ?? ''), way);
+      const add = button('Add partner', 'A copy of it with its weight’s sign turned, so the two weights match exactly: same object, size, rates, heat and clock, in its layer, moving as it moves, placed at the gap so the pair runs the way picked. One Undo step');
+      add.onclick = () => {
+        const a = this.now(b.id);
+        const gap = Number(gapIn.value);
+        if (!a || !(gap > 0)) return toast('Can’t add a partner: the gap needs a number of units above 0.', 'error');
+        const d = pairDirection(way.value, a.vel);
+        // It runs from the negative weight toward the positive one: the partner sits behind a positive body, ahead of a negative one.
+        const k = a.negative ? gap : -gap;
+        const taken = new Set(this.state?.bodies.map((x) => x.id));
+        let newId = `${b.id}-pair`;
+        for (let n = 2; taken.has(newId); n++) newId = `${b.id}-pair${n}`;
+        edit({ kind: 'partner', id: b.id, newId, offset: [d[0] * k, d[1] * k, d[2] * k] });
+      };
+      const flip = button('Flip pair', 'Swap it and its partner’s places, each keeping how it moves: the drive turns round, so the pair slows to rest in as long as it took to speed up, then runs back the other way. One Undo step');
+      flip.onclick = () => {
+        const p = this.state ? partnerOf(this.state, b.id) : null;
+        if (!p) return toast('Can’t flip: no sighting here has a weight of the opposite sign.', 'error');
+        edit({ kind: 'swap', a: b.id, b: p.id });
+      };
+      row(add, flip);
+      const pairOut = tip(el('pre', 'lab-readout'), 'Its partner (the nearest sighting whose weight has the opposite sign, in either layer), how far apart they are, how fast the pair moves, and how far the two weights are from matching');
+      into.append(pairOut);
+      showPair = (s, a) => (pairOut.textContent = pairText(s, a));
     }
 
     // ---- moving it
@@ -475,6 +562,7 @@ export class SelectedPanel {
         refreshSize(a);
         showClock?.(a);
         showLayer?.(a);
+        showPair?.(s, a);
         footer(a);
       };
     } else {

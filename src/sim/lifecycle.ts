@@ -120,6 +120,17 @@ export function objectTraits(seed: string, index: number, entry: RecipeEntry, op
 }
 
 /**
+ * A second sequence from the same world (build order step 9: Nullspace's spawner, the force lab
+ * only): its picks and ids come from streams of their own (`stream` added to their names), and its
+ * ids start with `idPrefix` (absent: 'an'). Each object's nature stays the world's, so a Nullspace
+ * sighting of an object is the same object as a Realspace one.
+ */
+export interface SourceStream {
+  stream?: string;
+  idPrefix?: string;
+}
+
+/**
  * The endless, seeded sequence of sightings: which object each one is (hidden), how big it
  * appears and its starting phase, and a fresh id. The recipe comes first in a shuffled order, every
  * object once; after that the seed picks, by each entry's weight,
@@ -132,9 +143,9 @@ export class SightingSource {
   private readonly used = new Set<string>();
   private readonly opening: number[];
 
-  constructor(private readonly seed: string, private readonly recipe: Recipe, private readonly opts: DrawOptions & { opening?: boolean } = {}) {
-    this.rng = forkRng(seed, 'sightings');
-    this.idRng = forkRng(seed, 'sighting-ids');
+  constructor(private readonly seed: string, private readonly recipe: Recipe, private readonly opts: DrawOptions & SourceStream & { opening?: boolean } = {}) {
+    this.rng = forkRng(seed, `sightings${opts.stream ?? ''}`);
+    this.idRng = forkRng(seed, `sighting-ids${opts.stream ?? ''}`);
     this.opening = recipe.map((_, i) => i);
     for (let i = this.opening.length - 1; i > 0; i--) {
       const j = Math.floor(this.rng.next() * (i + 1));
@@ -159,7 +170,7 @@ export class SightingSource {
     const ci = this.opening.length ? this.opening.shift()! : this.byWeight();
     const entry = this.recipe[ci];
     let id = '';
-    do id = `an-${Math.floor(this.idRng.next() * 0x10000).toString(16).padStart(4, '0')}`;
+    do id = `${this.opts.idPrefix ?? 'an'}-${Math.floor(this.idRng.next() * 0x10000).toString(16).padStart(4, '0')}`;
     while (this.used.has(id));
     this.used.add(id);
     const { generator, params, size } = objectTraits(this.seed, ci, entry, this.opts);

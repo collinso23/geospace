@@ -119,8 +119,9 @@ the deeper it sinks first, and no order goes past it.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor).
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
 - **Gravimeter:** weighs a sighting by a short fall and one timed orbit.
-- **Force lab:** `?lab` on the dev server: scenarios, laws, a gravity view, a guided tour;
-  every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it, and `npm run probe` follows one world's bodies over time.
+- **Force lab:** `?lab` on the dev server: scenarios, laws, a gravity view, a guided tour, and
+  Nullspace and negative weight (build order step 9: layers, signs, runaway pairs, Nullspace's own
+  spawner); every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it, and `npm run probe` follows one world's bodies over time.
   See `lab/README.md`.
 
 ## Architecture

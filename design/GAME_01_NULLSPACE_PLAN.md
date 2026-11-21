@@ -1,8 +1,9 @@
 # Build order step 9a: Nullspace in the lab (two layers, negative weight, lab tools)
 
-> **Status (2026-11-17):** **approved** by the operator on 2026-11-16, after Claude checked the
-> draft against the code and revised it the same day (see *Revised after review*). **Parts 1
-> and 2 are built** (see *Progress* at the end); Part 3 and the records are not.
+> **Status (2026-11-20):** **approved** by the operator on 2026-11-16, after Claude checked the
+> draft against the code and revised it the same day (see *Revised after review*). Part 3 was
+> worked out against the code on 2026-11-20 and approved (its section below). **Parts 1, 2 and 3
+> are built** (see *Progress* at the end); the records are not.
 > This file is the only copy (its twin under `~/.claude/plans/` was retired on 2026-11-16).
 > The brainstorm's *Build order* › *Reshaped 2026-11-14* names step 9;
 > the technical guide is `design/GAME_01_BUILD_ORDER_PLAN.md` › *Step 9*.
@@ -171,36 +172,45 @@ signs; the layer view's three settings; totals steady in a quiet world.
 
 ### Part 3. Lab tools: Nullspace spawning and the pair maker (lab only)
 
+Worked out against the code and approved on 2026-11-20. The operator also decided that day: Part 2
+is committed first, as its own commit; the Totals readout stays as built; this session builds it.
+
 **Nullspace spawning:**
 - **The world's spawner bookkeeping** (source, waiting, counts, next and last tick) becomes one
-  small record, used twice: Realspace's as now, and Nullspace's with a seed of its own. Realspace's
-  draws stay exactly today's (the golden entry and the spawning tests guard it).
-- **`SpawnSettings.nullspace`:** on or off, fewest and most alive, the gap, and **Nullspace's
-  radius** (the ball its sightings spawn in; at first the same as Realspace's). It draws from the
-  same entries. A new group in the Spawning section, with Draw at random like the others.
-- **Save as and Undo** keep how far it had got, as they do for Realspace.
-- **Ids of their own:** Nullspace's spawner names its sightings apart from ours (`null-…`), so a
-  hidden arrival never changes a visible id. Today a clash of ids adds a suffix to the newcomer's
-  (`world.ts`), which in 9b would give a hidden arrival away.
+  small record, used twice. Realspace's keeps today's seed, streams and on/off (`sector.life`)
+  exactly. Nullspace's runs only in a lab world, while spawning is on, its group is on and the push
+  between layers isn't 0 (so unticking Laws › Nullspace pauses it), after Realspace's each tick.
+- **Its draws are its own:** its picks, ids, places and gaps come from streams of their own (the
+  world's seed with `|nullspace`). Each object's nature stays the world's, so a Nullspace
+  sighting of an object is the same object as a Realspace one (Claude's choice, at the build: the
+  agreed "same kinds as ours").
+- **Ids of their own:** `null-…` (`SightingSource`'s id prefix), so a hidden arrival never renames
+  a visible one.
+- **Each spawner counts and keeps clear of its own layer only** (Claude's choice), and both keep
+  clear of ships: the layers are two copies of one space, and in 9b a Realspace sighting avoiding
+  a hidden one would give it away.
+- **`SpawnSettings.nullspace`:** `{ on, minAlive, maxAlive, spawnEvery, radius }`, absent in the
+  game's values. Everything else is shared. Switched on, it tops up to its fewest (Claude's choice:
+  no "alive at the start" of its own). `nullLifeOf`, its checks in `settingsProblem`, a
+  `'nullspace'` group for Draw at random. A new folded group in Spawning.
+- **Save as and Undo** keep its two counts (`nullSpawnedSoFar`, `nullSpawnDrawn`).
+- **Nullspace's sphere** is drawn at its zone once it has one.
 
-**The pair maker** (a "Pair" section in Selected, for a sighting):
-- **Add partner:** a copy of the selected object with the opposite sign, so the weights match
-  exactly, at a chosen gap and side.
-- **Flip pair:** swaps the two bodies' places, keeping how they move (a new `swap` edit).
-- **A readout:** the pair's speed, its gap, and how far the weights are from matching. Its partner is
-  the nearest body of the opposite sign.
-- **What to expect:** a made pair reaches the edge in under a minute and then sits bouncing there,
-  because its drive still points outward. Flip pair is how to stop it.
+**The pair maker** (Selected › Pair, for a sighting):
+- **`partner`** (`{ id, newId, offset }`): the sim copies the sighting from its own Save-as entry
+  (numbers, size, rates, heat, clock), turns its weight's sign, and places it at the offset, moving
+  as it moves, in its layer: the two weights match exactly (Claude's way, so heat counts too).
+- **`swap`** (`{ a, b }`): Flip pair, the two trade places, each keeping how it moves.
+- **The panel:** a gap (4 × its radius at first), which way the pair runs (along its motion,
+  against it, or an axis: the partner goes behind a positive body, ahead of a negative one), Add
+  partner, Flip pair, and a readout (its partner, the nearest sighting of the opposite sign; the
+  gap; the speed; how well the weights match).
 
-**Tests:** Nullspace sightings arrive by their settings while Realspace's arrive exactly as before,
-with the same ids; Save as exact mid-run; a made pair runs; a flipped one slows.
+**Tests:** `tests/labNullSpawning.test.ts` and `tests/labPair.test.ts`.
 
-**Docs:** `lab/README.md` (layers, signs, the view, totals, the Nullspace group, the pair maker,
-the new scenario fields and checks). In `CLAUDE.md`, the physics line names the two layers, and
-invented premise 2 is reworded (choice 10; a rule change, on the operator's yes) to: "**negative
-weight**, in two forms: a hidden layer whose pull on ours is reversed (Nullspace), and, rarely, a
-body in our own layer whose weight is negative". The two behave differently: the layer's push is
-equal and opposite, with no runaways; a negative weight beside a positive one runs away with it.
+**Docs:** `lab/README.md` (all of step 9a's tools, scenarios, checks, fields and known limits),
+`docs/PROTOCOL.md`, `README.md`, and in `CLAUDE.md` the physics line and invented premise 2
+reworded (choice 10).
 
 **Commit:** "Lab: Nullspace spawning and the pair maker".
 
@@ -507,3 +517,90 @@ mark), inert outside a lab world.
 - **The look at the operator's own screen size:** the pane was 800×600.
 - **Scatter into Nullspace:** not in the plan.
 - **`lab/README.md`:** left for Part 3, as the plan says.
+
+## Progress (2026-11-20): Part 3
+
+**Built, not yet committed.** `npm run check` passes: the typecheck, 674 tests in 56 files (658
+before; 16 new: 8 in `tests/labNullSpawning.test.ts`, 8 in `tests/labPair.test.ts`), and the golden
+guard. No rules change: `RULES_VERSION` is 36 and the golden v36 entry is untouched. Part 2 was
+committed first (e5a1078), as decided.
+
+**Nothing else moved.** Before the first edit I fingerprinted 44 worlds: all 40 scenarios, the
+demo session, two runs of the game's sector, and a lab world whose spawner is switched on, given
+settings of its own mid-run, saved and picked up again. After the change all 44 are identical.
+
+**What Part 3 built:** as its section says. Nullspace's spawner: its record, streams, `null-…` ids,
+counting by layer, its settings and checks, the panel group, Save as and Undo. The pair maker: the
+`partner` and `swap` edits and Selected › Pair. The docs, and the premise reworded.
+
+**Changed from the approved draft** (all small, all Claude's):
+1. **A Nullspace sighting of an object is the same object** as a Realspace one: its picks, ids,
+   places and gaps have streams of their own, but each object's nature stays the world's. The
+   draft gave Nullspace a seed of its own for everything, which would have made its ring of 5 a
+   different object from ours.
+2. **The Nullspace life comes in with the sector** (`SectorDef.nullLife`, as `life` does), so the
+   world needs nothing from the lab's settings code.
+3. **The pair tip says what a pair does at the edge, as measured** (below): it bounces there, and
+   the draft's "sits pressing against it" was wrong.
+4. **Flip pair's tip says what it does, as measured:** it slows to rest in as long as it took to
+   speed up, then runs back the other way. It doesn't stop the pair by itself.
+5. **The two slowest new tests have 20 s time limits,** as the repo's other slow tests do: one
+   (2.3 s alone) timed out at 5 s while the whole suite ran.
+6. **The Pair section's "runs" choice has its own row:** at the panel's default width it was cut
+   off.
+7. **A fix in `lab/README.md`:** it said a saved world's spawner "carries on exactly". It does only
+   while every spawner is at its most (found 1, below).
+
+**Measured** (throwaway scripts, before the tests):
+- **Realspace's arrivals with Nullspace on:** the same 18 arrivals, ids, places and times as with it
+  off (nothing to keep apart from, long lives). With the game's spacing, the same objects in the
+  same order.
+- **Nullspace's:** `null-6bb3` and `null-179f`, never more than its most (2), within its zone.
+- **A push of 0:** 4 Nullspace sightings, still 4 after 120 s at push 0, 5 after 120 s back at −1.
+- **A made pair** (a ring of 5 and its opposite, 136 apart, at rest): 7.0 units/s at 10 s, 38.9 at
+  60 s, 0.65 of light speed at 120 s; the gap 136 to rounding; the energy kept to parts in 10¹⁵.
+  Flipped at 60 s: 33.2, 27.1, 20.7, 13.9, 7.0 units/s, rest at +60 s, then back the other way.
+- **A made pair at the edge** (from rest 600 out, the edge at 1,500, 10 minutes): it bounces. The
+  depth past the edge grows with weight: 202 units at size 6 (weight 72), 715 at size 10, 2,722 at
+  size 17, 18,987 at its usual 34 (weight 13,027), at up to 0.999 of light speed. Every number
+  stayed finite.
+
+**In the browser** (`game-test` on 5174, my own tab at `?lab`): Spawning › Nullspace on, fewest 1,
+most 2, gap 20 s: `null-4051` and `null-de93` arrived beside Realspace's `an-a3cc`, `an-7512` and
+`an-8979`, the same ids the headless test gave. The summary read "Nullspace 2 alive"; Bodies marked
+both **N**; unticking Laws › Nullspace put "between layers nothing" on the status line. Add partner
+on Anomaly α made `an-a3cc-pair`: "weights match exactly", the Together totals drifted by 2 parts
+in a billion. Flip pair took it from 0.90 to 0.70 to 0.52 units/s. Every new control has a
+tooltip; no console or server errors. The pane was 800×600; my tab closed and `game-test`
+stopped afterwards (the operator's server wasn't running and wasn't touched).
+
+**Do the tests have teeth?** Eleven points were broken on purpose, one at a time: Realspace counting
+Nullspace's, keeping clear of both layers, Nullspace ids named `an-`, a push of 0 not pausing it, a
+game world running it, Save as dropping its count, spawned sightings not put in Nullspace, the
+partner keeping the sign, swap moving velocities too, Draw at random switching it on, and a new
+setting keeping the old Nullspace life. A test failed for each. Two needed better tests first: swap
+(a made pair's two velocities are equal, so a case with two different ones was added) and the game
+world (two gates guard it; the test catches them both gone).
+
+**What Part 3 found:**
+1. **A world picked up again works out afresh when its next sighting is due** (since step 8b, both
+   spawners): the next arrival comes a full gap after Save as or Undo, not when it was due, so a
+   saved world short of its most drifts apart from the one it was saved from. It carries on exactly
+   while every spawner is at its most. **To decide:** save each spawner's due tick and waiting
+   sighting too (a lab fix, no rules change).
+2. **A heavy made pair sinks far past the edge** (above): its drive grows as the edge squeezes the
+   two together, and the edge's push on a heavy body is weak. Worth knowing for step 10's crossing,
+   which leans on negative weight, and for the edge's planned rim.
+3. **The built worker carries the spawner's lab hooks** (the `|nullspace` stream and `null` prefix),
+   inert outside a lab world, as Parts 1 and 2's are; the built page has none of Part 3.
+4. **An arrival can land on top of a sighting in the other layer** (2026-11-21, from the
+   operator's saved world `examine-small-interactions`: one of each, spawn zone 200, edge 502),
+   since each spawner keeps clear of its own layer only. Over 2 hours, one Realspace arrival (weight
+   10,903) landed 96 units from a Nullspace one (3,584); the push threw the lighter one to 12 u/s,
+   twelve times its arrival speed. Energy was kept throughout (within 2 parts in 100,000 between
+   arrivals); the shove is the energy the arrival brought with it. A wide zone makes it rare, a
+   small one common. **To decide for 9b:** a sudden shove may give a hidden arrival away as surely
+   as keeping clear of it would.
+
+**Not checked:** a look at the operator's screen size (the pane was 800×600); Draw at random in
+the panel (the tests cover it); a long session with both spawners.

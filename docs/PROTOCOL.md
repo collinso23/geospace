@@ -128,7 +128,13 @@ two edits, `layer` (move a sighting into Nullspace or back; ships at work on it 
 `'both'`): which sightings a lab world's snapshots carry. In a lab world, outside the Realspace
 view, a sighting's view is marked `labLayer: 'null'` or `labNegative: true`; a game world never
 sets either. `labState` carries each body's `layer` and `negative`, the layer view, and `totals`
-(momentum and energy for each layer and together, with their drift). The host answers only on the dev server (`import.meta.env.DEV`), and a built game
+(momentum and energy for each layer and together, with their drift). Two more edits make and
+stop runaway pairs: `partner` (`{ id, newId, offset }`: a copy of a sighting as Save as writes it,
+its weight's sign turned so the two weights match exactly, placed `offset` from it in its layer,
+moving as it moves) and `swap` (`{ a, b }`: two sightings trade places, each keeping how it moves).
+The spawn settings may carry `nullspace` (`on`, `minAlive`, `maxAlive`, `spawnEvery`, `radius`):
+Nullspace's own spawner, whose sightings are named `null-…` and which runs only in a lab world,
+while spawning is on and the push between layers isn't 0. The host answers only on the dev server (`import.meta.env.DEV`), and a built game
 contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)

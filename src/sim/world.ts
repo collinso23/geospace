@@ -99,6 +99,14 @@ export interface SectorDef {
   labSpawn?: SpawnSettings;
   /** A force-lab world picked up again: how many sightings its current spawner had made (absent: spawnedSoFar). */
   spawnDrawn?: number;
+  /**
+   * A force-lab world (build order step 9): the life Nullspace's spawner runs on, from the lab's spawn
+   * settings with its group on (labSpawn.ts nullLifeOf). Absent: no Nullspace spawner.
+   */
+  nullLife?: SectorLife;
+  /** A force-lab world picked up again: the same two counts for Nullspace's spawner. */
+  nullSpawnedSoFar?: number;
+  nullSpawnDrawn?: number;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
 }
@@ -186,6 +194,27 @@ export const EDGE_FACTOR = 2.5;
 const SHORT_GAP_SECONDS = 20;
 
 /**
+ * One spawner's bookkeeping: where its sightings come from and when the next is due. A world has
+ * Realspace's, and in the force lab Nullspace's too (build order step 9), each counting, timing and
+ * placing only its own layer's sightings.
+ */
+interface Spawner {
+  /** Its layer: absent, Realspace; 'null', Nullspace. */
+  layer?: 'null';
+  source: SightingSource | null;
+  /** A sighting drawn that found nowhere clear to appear: it tries again before any other. */
+  waiting: Omit<AnomalyDef, 'pos'> | null;
+  /** Sightings it has made, and those from its current source (since the lab's spawn settings last changed). */
+  spawned: number;
+  drawn: number;
+  nextTick: number;
+  lastTick: number;
+}
+const newSpawner = (layer?: 'null'): Spawner => ({ ...(layer ? { layer } : {}), source: null, waiting: null, spawned: 0, drawn: 0, nextTick: 0, lastTick: 0 });
+/** Nullspace's spawner draws its picks, ids, places and gaps from streams of its own (the world's objects stay the same). */
+const NULL_STREAM = '|nullspace';
+
+/**
  * Lab: light speed switched on or lowered past something already moving at or above it, a speed no
  * body can have: it is slowed to this share of light speed, its direction kept, and the lab says so.
  */
@@ -243,15 +272,12 @@ export class World {
    */
   labLayerView: LayerView = 'both';
   /** Where new sightings come from (sectors with a life), and when the next is due. */
-  private source: SightingSource | null;
-  private waiting: Omit<AnomalyDef, 'pos'> | null = null;
-  private spawned = 0;
-  /** Sightings placed from the current source (since the lab's spawn settings last changed). */
-  private drawn = 0;
+  private readonly real: Spawner = newSpawner();
+  /** The force lab's Nullspace spawner (build order step 9), and the life it runs on while its group is on. */
+  private readonly nullSpawner: Spawner = newSpawner('null');
+  private nullSettingsLife: SectorLife | null = null;
   /** The force lab's own spawn settings (null: the game's). */
   private labSpawn: SpawnSettings | null = null;
-  private nextSpawnTick = 0;
-  private lastSpawnTick = 0;
   private pending: Command[] = [];
   private outbox: ServerMessage[] = [];
   private obsCounter = 0;
@@ -278,44 +304,73 @@ export class World {
     for (const b of [...this.anomalies.map((a) => ({ id: a.def.id, pos: a.pos })), ...this.units]) if (len3(b.pos) > this.edge) this.inWall.add(b.id);
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.labSpawn = sector.labSpawn ? (JSON.parse(JSON.stringify(sector.labSpawn)) as SpawnSettings) : null;
-    this.spawned = sector.spawnedSoFar ?? 0;
-    this.drawn = sector.spawnDrawn ?? this.spawned;
-    this.source = sector.life ? this.makeSource(sector.life) : null;
-    if (sector.life) this.startSpawning(sector.life);
+    this.real.spawned = sector.spawnedSoFar ?? 0;
+    this.real.drawn = sector.spawnDrawn ?? this.real.spawned;
+    this.real.source = sector.life ? this.makeSource(this.real, sector.life) : null;
+    if (sector.life) this.startSpawning(this.real, sector.life);
+    this.nullSettingsLife = sector.lab && sector.nullLife ? sector.nullLife : null;
+    this.nullSpawner.spawned = sector.nullSpawnedSoFar ?? 0;
+    this.nullSpawner.drawn = sector.nullSpawnDrawn ?? this.nullSpawner.spawned;
+    const nullLife = this.nullLife();
+    if (nullLife) this.startSpawning(this.nullSpawner, nullLife);
   }
 
   /**
-   * The spawner's source for this life, caught up with the sightings it had already placed (a lab
+   * A spawner's source for this life, caught up with the sightings it had already placed (a lab
    * world picked up again). The lab's settings may leave out the opening or the check, or change how
-   * sizes vary; the game's life sets none of these.
+   * sizes vary; the game's life sets none of these. Nullspace's draws its picks and ids apart.
    */
-  private makeSource(life: SectorLife): SightingSource {
-    const opts = life.opening === false || life.check === false || life.sizeSpread !== undefined ? { opening: life.opening, check: life.check, sizeSpread: life.sizeSpread } : {};
+  private makeSource(sp: Spawner, life: SectorLife): SightingSource {
+    const lab = life.opening === false || life.check === false || life.sizeSpread !== undefined;
+    const opts = { ...(lab ? { opening: life.opening, check: life.check, sizeSpread: life.sizeSpread } : {}), ...(sp.layer ? { stream: NULL_STREAM, idPrefix: 'null' } : {}) };
     const source = new SightingSource(life.seed ?? this.seed, life.recipe, opts);
-    for (let i = 0; i < this.drawn; i++) source.next();
+    for (let i = 0; i < sp.drawn; i++) source.next();
     return source;
   }
 
+  /** The seed a spawner's places, lifetimes and gaps are drawn from (Nullspace's apart from Realspace's). */
+  private spawnSeed(sp: Spawner, life: SectorLife): string {
+    return (life.seed ?? this.seed) + (sp.layer ? NULL_STREAM : '');
+  }
+
   /**
-   * The sector's first sightings, staggered so they don't all fade together, then the schedule. A
+   * The life Nullspace's spawner runs on now (build order step 9), or null: only in a lab world,
+   * while spawning is on, its group is on, and the layers act on each other (unticking the lab's
+   * Nullspace box sets the push to 0, which pauses it).
+   */
+  private nullLife(): SectorLife | null {
+    if (!this.nullSettingsLife || !this.sector.lab || !this.sector.life || (this.laws.cross ?? -1) === 0) return null;
+    return this.nullSettingsLife;
+  }
+
+  /**
+   * A spawner's first sightings, staggered so they don't all fade together, then the schedule. A
    * lab world picked up again carries on: its source has skipped what it had already made
    * (makeSource), and only the spawned sightings short of the starting few arrive (none in a game
    * world, which starts empty).
    */
-  private startSpawning(life: SectorLife): void {
-    const alive = this.anomalies.filter((a) => !a.faded && a.spawned).length;
-    for (let i = 0; i < life.startAlive - alive; i++) this.spawn(1 - 0.2 * i);
-    this.nextSpawnTick = this.tick + this.gapTicks();
+  private startSpawning(sp: Spawner, life: SectorLife): void {
+    const alive = this.anomalies.filter((a) => !a.faded && a.spawned && a.def.layer === sp.layer).length;
+    for (let i = 0; i < life.startAlive - alive; i++) this.spawn(sp, life, 1 - 0.2 * i);
+    sp.nextTick = this.tick + this.gapTicks(sp, life);
   }
 
   /** How many sightings the sector's spawner has made. */
   get spawnedSoFar(): number {
-    return this.spawned;
+    return this.real.spawned;
   }
 
   /** How many its current source has made, since the lab's spawn settings last changed. */
   get spawnDrawn(): number {
-    return this.drawn;
+    return this.real.drawn;
+  }
+
+  /** The same two counts for the force lab's Nullspace spawner (build order step 9). */
+  get nullSpawnedSoFar(): number {
+    return this.nullSpawner.spawned;
+  }
+  get nullSpawnDrawn(): number {
+    return this.nullSpawner.drawn;
   }
 
   /** The force lab's own spawn settings (null: the game's). */
@@ -779,7 +834,8 @@ export class World {
       }
       if (an.life <= 0) this.fade(an);
     }
-    this.spawnDue();
+    this.spawnDue(this.real, this.sector.life);
+    this.spawnDue(this.nullSpawner, this.nullLife());
   }
 
   /**
@@ -1099,47 +1155,50 @@ export class World {
     this.checkLogbook();
   }
 
-  /** A new sighting when one is due: on the schedule, sooner if too few are alive, never too many. */
-  private spawnDue(): void {
-    const life = this.sector.life;
+  /**
+   * A spawner's next sighting when one is due: on the schedule, sooner if too few are alive, never
+   * too many. Each spawner counts only its own layer's sightings.
+   */
+  private spawnDue(sp: Spawner, life: SectorLife | null | undefined): void {
     if (!life) return;
     // A lab world counts only the spawner's own: it adds the game's traffic to a hand-built scene.
-    const alive = this.anomalies.filter((a) => !a.faded && (!this.sector.lab || a.spawned)).length;
+    const alive = this.anomalies.filter((a) => !a.faded && (!this.sector.lab || a.spawned) && a.def.layer === sp.layer).length;
     if (alive >= life.maxAlive) return;
-    const short = alive < life.minAlive && this.tick - this.lastSpawnTick >= SHORT_GAP_SECONDS * TICK_HZ;
-    if (this.tick < this.nextSpawnTick && !short) return;
-    if (this.spawn(1, true)) this.nextSpawnTick = this.tick + this.gapTicks();
+    const short = alive < life.minAlive && this.tick - sp.lastTick >= SHORT_GAP_SECONDS * TICK_HZ;
+    if (this.tick < sp.nextTick && !short) return;
+    if (this.spawn(sp, life, 1, true)) sp.nextTick = this.tick + this.gapTicks(sp, life);
   }
 
-  private gapTicks(): number {
-    return Math.round(spawnGap(this.sector.life!.seed ?? this.seed, this.spawned, this.sector.life!) * TICK_HZ);
+  private gapTicks(sp: Spawner, life: SectorLife): number {
+    return Math.round(spawnGap(this.spawnSeed(sp, life), sp.spawned, life) * TICK_HZ);
   }
 
   /**
-   * The next sighting appears somewhere clear; `share` of its life left (staggered at the start).
-   * `afterMotion`: this tick's motion step has already run, so it starts moving on the next.
+   * A spawner's next sighting appears somewhere clear of ships and of its own layer's sightings;
+   * `share` of its life left (staggered at the start). `afterMotion`: this tick's motion step has
+   * already run, so it starts moving on the next.
    */
-  private spawn(share = 1, afterMotion = false): boolean {
-    const life = this.sector.life!;
-    let next = this.waiting ?? this.source!.next();
+  private spawn(sp: Spawner, life: SectorLife, share = 1, afterMotion = false): boolean {
+    sp.source ??= this.makeSource(sp, life);
+    let next = sp.waiting ?? sp.source.next();
     // A source rebuilt for new lab settings can draw an id already in use: it gets a fresh one.
-    if (this.anomalies.some((a) => a.def.id === next.id)) next = { ...next, id: `${next.id}-${this.spawned}` };
-    const alive = this.anomalies.filter((a) => !a.faded).map((a) => a.pos);
-    const plan = spawnPlan(life.seed ?? this.seed, this.spawned, life, this.sector.radius, next.radius, this.units.map((u) => u.pos), alive);
+    if (this.anomalies.some((a) => a.def.id === next.id)) next = { ...next, id: `${next.id}-${sp.spawned}` };
+    const alive = this.anomalies.filter((a) => !a.faded && a.def.layer === sp.layer).map((a) => a.pos);
+    const plan = spawnPlan(this.spawnSeed(sp, life), sp.spawned, life, this.sector.radius, next.radius, this.units.map((u) => u.pos), alive);
     // Nowhere clear right now: the same sighting tries again later.
     if (!plan) {
-      this.waiting = next;
+      sp.waiting = next;
       return false;
     }
-    this.waiting = null;
-    const an = this.runtime({ ...next, pos: plan.pos }, plan.lifetime, plan.vel);
+    sp.waiting = null;
+    const an = this.runtime({ ...next, pos: plan.pos, ...(sp.layer ? { layer: sp.layer } : {}) }, plan.lifetime, plan.vel);
     an.life = round(plan.lifetime * share, 1);
     an.born = this.tick + (afterMotion ? 1 : 0);
     an.spawned = true;
     this.anomalies.push(an);
-    this.spawned++;
-    this.drawn++;
-    this.lastSpawnTick = this.tick;
+    sp.spawned++;
+    sp.drawn++;
+    sp.lastTick = this.tick;
     this.log.push({ tick: this.tick, type: 'spawned', data: { anomaly: an.def.id } });
     return true;
   }
@@ -2104,26 +2163,35 @@ export class World {
     }
     if (this.sector.life) return;
     this.sector.life = life;
-    this.source ??= this.makeSource(life);
-    this.startSpawning(life);
+    this.real.source ??= this.makeSource(this.real, life);
+    this.startSpawning(this.real, life);
+    // Nullspace's too, if its group is on (build order step 9).
+    const nullLife = this.nullLife();
+    if (nullLife) this.startSpawning(this.nullSpawner, nullLife);
     // Found at once, even while paused (a lab sector finds everything).
     if (this.sector.revealAll) this.detect();
   }
 
   /**
-   * Lab: the spawner's own settings (null: the game's) and the life they make. Their clock factors
-   * apply to every sighting at once. With spawning on, the new life takes over now: a fresh source,
-   * counting its sightings from nought, topped up to its starting few, on its own schedule.
+   * Lab: the spawner's own settings (null: the game's) and the life they make, and Nullspace's (null
+   * while its group is off). Their clock factors apply to every sighting at once. With spawning on,
+   * the new lives take over now: fresh sources, counting their sightings from nought, topped up to
+   * their starting few, on their own schedules.
    */
-  labSetSpawnSettings(settings: SpawnSettings | null, life: SectorLife): void {
+  labSetSpawnSettings(settings: SpawnSettings | null, life: SectorLife, nullLife: SectorLife | null = null): void {
     this.labSpawn = settings ? (JSON.parse(JSON.stringify(settings)) as SpawnSettings) : null;
-    this.source = null;
-    this.drawn = 0;
-    this.waiting = null;
+    this.nullSettingsLife = nullLife;
+    for (const sp of [this.real, this.nullSpawner]) {
+      sp.source = null;
+      sp.drawn = 0;
+      sp.waiting = null;
+    }
     if (!this.sector.life) return;
     this.sector.life = life;
-    this.source = this.makeSource(life);
-    this.startSpawning(life);
+    this.real.source = this.makeSource(this.real, life);
+    this.startSpawning(this.real, life);
+    const running = this.nullLife();
+    if (running) this.startSpawning(this.nullSpawner, running);
     if (this.sector.revealAll) this.detect();
   }
 
