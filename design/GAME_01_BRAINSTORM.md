@@ -1183,7 +1183,10 @@ here"; field notes, the companion, the docs, rules v37, the golden entry and a p
   the new. To decide when the emergent rules let anomalies change.
   **Agreed 2026-11-08, in four layers** (nothing may use hidden truth: the player learns of a
   change only through their own ships):
-  1. Every reading shows its age. **Built in v24.**
+  1. Every reading shows its age. **Built in v24.** **Changed 2026-11-24 (agreed):** the age is in
+     the reading's hover tip, no longer printed on every row. The operator found the rows
+     cluttered, and an age only matters for a change no ship saw (rare until 9b). "Before the
+     change" stays in plain sight.
   2. Drift the player already knows about. A shape never shifts: kind, settings and size are
      fixed for an object's life. Only a chaotic flow's (Lorenz-96's) weight wanders, because it
      is the energy of its motion (measured: up to ×3 in half an hour, more than half within a

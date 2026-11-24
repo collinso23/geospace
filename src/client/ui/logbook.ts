@@ -1,7 +1,7 @@
 import { emptyFilter, matchDiscovery, matchFacets, type FacetFilter } from '../../shared/facets';
 import type { Command, Discovery, EntryView, Evidence, FacetForm, FacetMotion, ProjectionObservation } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
-import { AGE_TIP, ageWords } from './readingNotes';
+import { CHANGED_TIP, ageTip } from './readingNotes';
 import { shipPages } from './shipGuide';
 import type { ClientStore } from '../store';
 import { button, tip } from './framework/tooltips';
@@ -120,25 +120,15 @@ function evidenceTable(e: Evidence, store: ClientStore): HTMLElement {
     if (text) {
       cell.textContent = text;
       if (e[k]?.grade === 'weak') cell.className = 'weak';
+      // Its age is in its tip, worked out when the tip shows, so it never goes stale in an open logbook.
       const id = e[k]?.observationId;
-      const age = h('span', 'ev-age', ageWords(store.readingSeconds(id)));
-      age.dataset.tip = AGE_TIP;
-      if (id) age.dataset.obs = id;
-      cell.append(age);
-      if (e[k]?.changedSince !== undefined) cell.append(tip(h('span', 'ev-age', ' · before the change'), 'Taken before a change one of your ships saw: kept, but the rules no longer use it. A fresh reading replaces it.'));
+      if (id) tip(cell, () => ageTip(store.readingSeconds(id)));
+      if (e[k]?.changedSince !== undefined) cell.append(tip(h('span', 'ev-changed', 'before the change'), CHANGED_TIP));
     } else cell.append(h('span', 'lb-bar'));
     row.append(cell);
     t.append(row);
   }
   return t;
-}
-
-/** Readings in an open logbook age in place, so a redraw never takes its scroll or thumbnails. */
-export function refreshAges(store: ClientStore): void {
-  document.querySelectorAll<HTMLElement>('.lb-evidence .ev-age[data-obs]').forEach((el) => {
-    const text = ageWords(store.readingSeconds(el.dataset.obs));
-    if (el.textContent !== text) el.textContent = text;
-  });
 }
 
 /** The logbook: entries you have found (never a count of what remains), and the field guide. */

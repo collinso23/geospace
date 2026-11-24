@@ -1,7 +1,15 @@
 import type { Observation } from '../../shared/protocol';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 
-export const AGE_TIP = 'How long ago this reading was taken, in game time. Things can change after they are measured.';
+/** A reading's tooltip: how long ago it was taken. Shown on asking, not printed on every row. No age known: no tip. */
+export function ageTip(seconds: number | null): string | null {
+  if (seconds === null) return null;
+  const when = ageWords(seconds);
+  return `Taken ${when}${when === 'just now' ? '' : ' in game time'}. Things can change after they are measured.`;
+}
+
+/** The mark on a reading taken before a change one of your ships saw. It stays in plain sight. */
+export const CHANGED_TIP = 'Taken before a change one of your ships saw: kept, but the rules no longer use it. A fresh reading replaces it.';
 
 /** A reading's age in plain words, from its age in game seconds. No age known: nothing, never a guess. */
 export function ageWords(seconds: number | null): string {

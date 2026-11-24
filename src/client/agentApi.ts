@@ -19,7 +19,7 @@ Read:
                          edge, from the centre), lightSpeed (units/s: nothing reaches it)
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
-                         HUD shows beside each reading
+                         HUD shows in each reading's tooltip
   discoveries()        → classified anomalies: facets, kind, firstOfKind; a confirmed one
                          reveals its identity
   findDiscoveries(filter) → discoveries holding every facet asked for (see Facets below)

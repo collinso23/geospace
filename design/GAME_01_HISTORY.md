@@ -501,3 +501,11 @@ Decisions: the brainstorm's *Nullspace in the lab, step 9a*.
 - **Found, and left for 9b:** a slow pass across the layers isn't heated; an Anchor beside a
   negative weight becomes its runaway partner; a fast clock is never shown; a refusal's words can
   tell a sign; an arrival can land on a sighting in the other layer and shove it.
+
+## 2026-11-24: reading ages move into the hover tip
+
+Rules v36, unchanged: display only. A reading's age ("3 min ago") no longer sits on every row of
+the Anomaly panel and the logbook, nor on a row's logbook line; hovering the reading shows it
+("Taken 3 min ago in game time. Things can change after they are measured."). "Before the change"
+stays in plain sight. Agents are unchanged: each reading carries its `tick`. Why: the brainstorm's
+*Readings that go stale*, layer 1.

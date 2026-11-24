@@ -196,10 +196,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ev.weak .conf i { background: #ffb37a; }
 .ev-why { grid-column: 1 / -1; font-size: 11px; line-height: 1.35; color: #ffb37a; }
 .ev-why:empty { display: none; }
-.ev-age { color: var(--muted); font-size: 10px; text-transform: none; letter-spacing: 0; }
-.ev-label .ev-age { display: block; }
-.ev-label .ev-age:empty { display: none; }
-.lb-evidence .ev-age { margin-left: 8px; }
+.ev-changed { color: var(--muted); font-size: 10px; text-transform: none; letter-spacing: 0; }
+.ev-label .ev-changed { display: block; }
+.ev-label .ev-changed:empty { display: none; }
+.lb-evidence .ev-changed { margin-left: 8px; }
 .ev-status { grid-column: 1 / -1; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .ev-status:empty { display: none; }
 .ev.measuring .ev-status, .ev.remeasuring .ev-status { color: var(--cyan); }

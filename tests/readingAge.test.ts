@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageWords } from '../src/client/ui/readingNotes';
+import { ageTip, ageWords } from '../src/client/ui/readingNotes';
 
 describe('how old a reading is, in words', () => {
   it.each([
@@ -17,5 +17,11 @@ describe('how old a reading is, in words', () => {
 
   it('says nothing when the age is not known', () => {
     expect(ageWords(null)).toBe('');
+  });
+
+  it('puts the age in a tooltip, and gives no tip when the age is not known', () => {
+    expect(ageTip(3)).toBe('Taken just now. Things can change after they are measured.');
+    expect(ageTip(185)).toBe('Taken 3 min ago in game time. Things can change after they are measured.');
+    expect(ageTip(null)).toBeNull();
   });
 });
