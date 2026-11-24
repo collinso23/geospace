@@ -716,6 +716,6 @@
     }
   ],
   "units": [],
-  "note": "Nothing at all, under the sector's own laws (light speed 100): a blank world to build in. Place or Scatter something, or switch on Spawning.",
+  "note": "The operator's world from the first session with Nullspace (step 9a). Both spawners keep one sighting alive each, inside a spawn zone of 200 and an edge pulled in to 502, under the sector's laws with a mass scale of 0.15. Saved with a light self-similar cloud in Realspace (weight 26) and a heavy ring of 5 in Nullspace (10,903). Between the layers they push each other, equal and opposite, so the light one is driven off the heavy one's hill into the wall and back: from 0.93 units/s to 3.5 in ten minutes, on a path that never repeats, while the ring barely changes speed. With the push off (Laws › Nullspace unticked) each would coast straight from wall to wall. Energy is kept to 2 parts in 100,000 between arrivals. Each spawner keeps clear of its own layer only, so a new arrival can land close to the other layer's sighting and be thrown hard.",
   "ticks": 300
 }
