@@ -14,7 +14,7 @@ in the brainstorm's *Nullspace in the lab, step 9a*.
 
 **Waiting on you:**
 - Your session in the lab with Nullspace: what it shows shapes 9b's plan. You have begun it
-  (`examine-small-interactions`, saved in `lab/scenarios` and not committed: keep it or not).
+  (`examine-small-interactions`, in `lab/scenarios`).
 - A lab fix, no rules change: Save as and Undo should carry each spawner's due time (brainstorm ›
   *Nullspace in the lab, step 9a* › *Lab fixes to decide*).
 - The questions in the brainstorm's *Open — must be decided together*.
