@@ -62,6 +62,12 @@ plan before it is built.
 - **9. Nullspace:** the parallel layer, the push between the layers, finding it by its effects and
   the lab's view, as planned; plus rare true negative weight, in the lab first; and the lab checks
   that a runaway pair runs, and that flipping it slows it (decision 31). A playtest after it.
+  Split into two plans (agreed 2026-11-16; see *Nullspace in the lab, step 9a*):
+  - **9a. Nullspace in the lab** (no rules change): two layers, negative weight and the lab's
+    tools. Built 2026-11-21.
+  - **9b. Nullspace in the game** (rules v37): rare hidden Nullspace sightings, weighing with a
+    sign, the Gravimeter's `sense` order, then the playtest. Planned after the operator's session
+    in the lab.
 - **10. Two galaxies and one crossing**, in three plans:
   - **10a. Physics** (rules bumps): the sim's own maths functions (decision 35); the rim's pull in
     place of the spring wall (the same for every weight, escape a check on speed, thin places in
@@ -1088,6 +1094,83 @@ Claude's additions: measure it in the operator's time and attention; a cold star
 warm one; a status that can be trusted; a layout a later game can copy.
 
 **Check back** after step 10: did the status file stay short and right?
+
+## Nullspace in the lab, step 9a (2026-11-15 to 21, agreed)
+
+Built and closed on 2026-11-21 (lab only, rules v36): [GAME_01_NULLSPACE_PLAN.md](done/GAME_01_NULLSPACE_PLAN.md),
+whose *Progress* notes hold the measurements. Where it came from: *Exploration and the frontier* ›
+*A parallel layer of negative weight*, and decision 31 in *Galaxies, crossing the edge and
+multiplayer*.
+
+**Agreed in discussion (2026-11-15 and 16):**
+1. **Nullspace is the place:** a second copy of the same space, with the same coordinates and the
+   same edge. It has no pull of its own.
+2. **Nullspace sightings are the things in it:** the same kinds as ours, pushing ours where ours
+   pull. They attract each other, and their weight is positive: the push comes from the layer,
+   not from a sign on the weight (the operator asked, 2026-11-20).
+3. **Negative weight is a third thing:** a visible body in our own layer whose weight is negative,
+   not in Nullspace. The lab allows one in Nullspace too; the two signs multiply, so toward
+   Realspace it acts as an ordinary weight.
+4. **The lab gets** Nullspace on or off, Nullspace drawn, its sightings drawn, and tools to test
+   with.
+
+**Agreed with the plan (2026-11-16):**
+1. Step 9 is two plans: 9a, the lab (built); 9b, the game, planned after the operator's session
+   in the lab.
+2. Our layer is called **Realspace** where the two are contrasted.
+3. The lab tools: the push strength, a layer and a weight sign on Add and Selected, a layer view,
+   a Nullspace group in Spawning, a pair maker and a totals readout.
+4. "As the game shows it" is the Realspace view, one of three on one switch.
+5. Tides act across the layers by the same formula (measured: the book closes).
+6. Tides leave a negative weight alone in this stage; to settle before one enters the game.
+7. The edge turns a negative weight back by the size of its weight (a world rule).
+8. Weighing with a sign waits for 9b's rules bump.
+9. Until 9b, a negative weight can't be weighed or held in Place (both work by a pull).
+10. The second invented premise is reworded to name both forms, and stays one premise. Made in
+    `CLAUDE.md` with Part 3 (2026-11-20).
+
+**Decided while building (2026-11-17 to 21):**
+- `setAnchor` is refused too when it would switch Place on over a negative weight, and the lab's
+  edits keep a weight's sign (Part 1).
+- The Totals readout stays as built, every line with its drift (the operator, 2026-11-20).
+- Nullspace's spawner has its own picks, names (`null-…`), places and timing, but the same objects
+  as ours. It counts and keeps clear of its own layer only, and pauses while the push is 0
+  (Claude's choices, Part 3).
+- Add partner copies a sighting as Save as writes it, so the two weights match exactly, heat
+  included (Claude's choice, Part 3).
+
+**Measured, worth knowing for later steps:**
+- A made pair at the edge bounces, and sinks deeper the heavier it is: about 200 units for a small
+  ring of 5, about 19,000 at its usual size. For step 10's crossing and the rim.
+- Flip pair slows a pair to rest and then it runs back the other way; it doesn't stop it.
+- One sighting in each layer in a small edge wander on chaotic paths: each is pushed off the
+  other's hill inside the wall (the operator's world `examine-small-interactions`, 2026-11-21;
+  energy kept within 2 parts in 100,000).
+
+**Step 9b, in outline** (from the plan; its own plan comes after the lab session): rare Nullspace
+sightings in play (at most one alive, the first some minutes in), hidden from every message and
+view; weighing with a sign; the Gravimeter's `sense` order (drift, measure the pull, subtract what
+the weighed sightings give: an arrow); two readings crossed and a third to confirm "something unseen
+here"; field notes, the companion, the docs, rules v37, the golden entry and a playtest.
+
+**Questions 9a left for 9b:**
+1. **A slow pass across the layers isn't heated:** a push turns a slow body back before it has a
+   closest approach. Should being turned back count as a pass?
+2. **An Anchor beside a negative weight becomes its runaway partner** (Time hold and following are
+   allowed); settle with the two refused orders.
+3. **A fast clock is never shown:** a ship beside a Nullspace body works faster, but its view
+   carries its clock only when slow. Say so (pillar 2); it's also a clue.
+4. **A refusal's words can tell a negative weight's sign** ("it pushes") before any reading does;
+   and the built worker carries the refusal text "is in Nullspace". Pillar 5.
+5. **An arrival can land on a sighting in the other layer** and shove it hard: a sudden shove may
+   give a hidden arrival away as surely as keeping clear of it would.
+6. **To keep on purpose:** a weighing's "other masses pulled there too", and a visible sighting
+   heated by a hidden one with nothing in sight. Both are honest clues.
+
+**Lab fixes to decide** (no rules change):
+- **Save as and Undo recompute when the next sighting is due** (since step 8b, both spawners), so a
+  saved world short of its most drifts from the one it was saved from. The fix: save each
+  spawner's due tick and waiting sighting.
 
 ## Open — must be decided together
 

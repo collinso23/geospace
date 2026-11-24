@@ -3,7 +3,9 @@
 > **Status (2026-11-12):** approved. This file is the only copy (its twin under
 > `~/.claude/plans/` was retired on 2026-11-16). The
 > brainstorm's to-do item 21 points here; item 17 (gravity at scale) is folded into steps 6 and 10.
-> Nothing is built yet: each step gets its own plan first, starting with step 1.
+> Each step gets its own plan first. Steps 1 to 9a are built (2026-11-21), each by its own plan,
+> listed in `GAME_01_HISTORY.md`; where a step's plan differs from this guide, the plan wins (step 9,
+> for one, became 9a in the lab and 9b in the game, with true negative weight in the lab now).
 
 ## Context
 

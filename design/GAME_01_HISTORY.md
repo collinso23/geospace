@@ -274,7 +274,7 @@ The nine's close calls: 0%.
   a world up exactly.
 
 **Next:** **build order step 9,** Nullspace. Its lab stage (9a) is drafted in
-[GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md) (2026-11-16: saved for later, **not yet
+[GAME_01_NULLSPACE_PLAN.md](done/GAME_01_NULLSPACE_PLAN.md) (2026-11-16: saved for later, **not yet
 reviewed or approved**; it also holds what was agreed in discussion: Nullspace is the same size as
 the map, its sightings are the same kinds as ours, negative weight is a third thing, and the lab
 tools asked for). The step: the parallel layer, the push
@@ -392,7 +392,7 @@ After that: the future items (economy and upgrades as logistics only, with energ
 to discuss first: see *Energy as a resource*; a plate overhaul) and the *Tabled* list below.
 
 **Plans** (each a copy of a file under `~/.claude/plans/`; keep both in sync):
-- Draft, not yet approved: [GAME_01_NULLSPACE_PLAN.md](GAME_01_NULLSPACE_PLAN.md), from
+- Draft, not yet approved: [GAME_01_NULLSPACE_PLAN.md](done/GAME_01_NULLSPACE_PLAN.md), from
   `step9a-nullspace-lab.md`: build order step 9a, Nullspace in the lab (two layers, negative
   weight, lab tools; no rules change), with step 9b (the game) in outline.
 - Done: [GAME_01_LAB5_PLAN.md](done/GAME_01_LAB5_PLAN.md), from `step8b-lab-round-five.md`: build
@@ -476,3 +476,28 @@ comparison with the `geo` repo behind it, is in the brainstorm's *Docs tidy and 
   had sat in memory. The status memory shrank to a pointer.
 - The pre-commit hook skips the tests when only documents differ from the last commit, and checks
   the docs' links instead (the commit that adds this line).
+
+## 2026-11-21: build order step 9a, Nullspace in the lab
+
+Rules v36, unchanged: lab only, and the game never sees any of it. Commits: 148dd9d (the plan,
+approved), 02dcffb (Part 1, the sim), e5a1078 (Part 2, the lab's layers and signs), d15f4f3
+(Part 3, Nullspace spawning and the pair maker).
+Plan: [GAME_01_NULLSPACE_PLAN.md](done/GAME_01_NULLSPACE_PLAN.md) › *Progress* (one note per part).
+Decisions: the brainstorm's *Nullspace in the lab, step 9a*.
+
+- **Two layers:** a sighting can be in Nullspace, a second copy of the same space. Within a layer
+  bodies pull as before; across the layers they push, as hard, equal and opposite (`layerFactor`,
+  the lab's push slider from −1 to +1). Tides and clocks follow the sign: a clock beside a
+  Nullspace body runs fast.
+- **Negative weight,** the other form: a body in our own layer that pushes what it would pull and
+  still falls, so beside a positive weight the two run away together. The edge turns it back by
+  the size of its weight. `weigh` and the Anchor's Place hold are refused on one until 9b.
+- **The lab:** layer and sign on Add and Selected (`layer` and `sign` edits); a view of Realspace
+  (as the game shows it), Nullspace or both, with Nullspace as pale green ghosts; the Bodies marks
+  N and −; Totals per layer and together; Nullspace's own spawner (`null-…` ids, its own settings,
+  paused while the push is 0); and the pair maker (Add partner, an exact opposite; Flip pair).
+- **Nine new scenarios** (pairs, the edge, hidden pushes, layers, clocks) and five new test files;
+  674 tests at d15f4f3.
+- **Found, and left for 9b:** a slow pass across the layers isn't heated; an Anchor beside a
+  negative weight becomes its runaway partner; a fast clock is never shown; a refusal's words can
+  tell a sign; an arrival can land on a sighting in the other layer and shove it.

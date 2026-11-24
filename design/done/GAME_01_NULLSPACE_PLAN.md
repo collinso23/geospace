@@ -1,9 +1,11 @@
 # Build order step 9a: Nullspace in the lab (two layers, negative weight, lab tools)
 
-> **Status (2026-11-20):** **approved** by the operator on 2026-11-16, after Claude checked the
+> **Status (2026-11-21): done.** Approved by the operator on 2026-11-16, after Claude checked the
 > draft against the code and revised it the same day (see *Revised after review*). Part 3 was
 > worked out against the code on 2026-11-20 and approved (its section below). **Parts 1, 2 and 3
-> are built** (see *Progress* at the end); the records are not.
+> are built and committed** (02dcffb, e5a1078, d15f4f3; see *Progress* at the end), and the
+> records were made on 2026-11-21: the history entry, this move to `design/done/`, and the
+> brainstorm's *Nullspace in the lab, step 9a*. Step 9b gets its own plan.
 > This file is the only copy (its twin under `~/.claude/plans/` was retired on 2026-11-16).
 > The brainstorm's *Build order* › *Reshaped 2026-11-14* names step 9;
 > the technical guide is `design/GAME_01_BUILD_ORDER_PLAN.md` › *Step 9*.
@@ -520,7 +522,7 @@ mark), inert outside a lab world.
 
 ## Progress (2026-11-20): Part 3
 
-**Built, not yet committed.** `npm run check` passes: the typecheck, 674 tests in 56 files (658
+**Built, then committed on 2026-11-21 as d15f4f3** (the full check passed again). `npm run check` passes: the typecheck, 674 tests in 56 files (658
 before; 16 new: 8 in `tests/labNullSpawning.test.ts`, 8 in `tests/labPair.test.ts`), and the golden
 guard. No rules change: `RULES_VERSION` is 36 and the golden v36 entry is untouched. Part 2 was
 committed first (e5a1078), as decided.

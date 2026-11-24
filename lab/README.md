@@ -346,7 +346,7 @@ pair of bodies in a close pass steps finer (`src/sim/physics.ts`, `CLOSE_PASS`):
 
 ## Nullspace and negative weight
 
-Build order step 9's lab stage (`design/GAME_01_NULLSPACE_PLAN.md`). Both are the game's second
+Build order step 9's lab stage (`design/done/GAME_01_NULLSPACE_PLAN.md`). Both are the game's second
 invented premise, negative weight, in its two forms; the game has neither until step 9b.
 
 - **Nullspace** is a second copy of the same space: the same coordinates and the same edge, with no
