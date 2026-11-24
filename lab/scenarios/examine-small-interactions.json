@@ -1,0 +1,721 @@
+{
+  "name": "examine-small-interactions",
+  "seed": "lab-empty",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "radius": 1400,
+  "edge": 502,
+  "tick": 314077,
+  "spawning": true,
+  "spawnedSoFar": 41,
+  "spawn": {
+    "startAlive": 0,
+    "minAlive": 1,
+    "maxAlive": 1,
+    "spawnEvery": 10,
+    "gapSpread": 0.25,
+    "radius": 200,
+    "clearOfShips": 500,
+    "separation": 420,
+    "arrival": [
+      0.5,
+      1
+    ],
+    "lifetime": 2024,
+    "lifeSpread": 0.15,
+    "fading": 0.2,
+    "witness": 0.85,
+    "anchor": 0.4,
+    "floor": 0.25,
+    "recipe": [
+      {
+        "label": "24-cell",
+        "family": "mirrorShape",
+        "weight": 1,
+        "radius": 26,
+        "numbers": {
+          "mirrors": 4,
+          "m1": 3,
+          "m2": 4,
+          "m3": 3,
+          "off": 1,
+          "omega1": [
+            0.28,
+            0.34
+          ],
+          "omega2": [
+            0.16,
+            0.18
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "tesseract",
+        "family": "mirrorShape",
+        "weight": 1,
+        "radius": 24,
+        "numbers": {
+          "mirrors": 4,
+          "m1": 4,
+          "m2": 3,
+          "m3": 3,
+          "off": 1,
+          "omega1": [
+            0.25,
+            0.29
+          ],
+          "omega2": [
+            0.18,
+            0.2
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "16-cell",
+        "family": "mirrorShape",
+        "weight": 1,
+        "radius": 22,
+        "numbers": {
+          "mirrors": 4,
+          "m1": 4,
+          "m2": 3,
+          "m3": 3,
+          "off": 8,
+          "omega1": [
+            0.21,
+            0.25
+          ],
+          "omega2": [
+            0.27,
+            0.31
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "5-cell",
+        "family": "mirrorShape",
+        "weight": 1,
+        "radius": 20,
+        "numbers": {
+          "mirrors": 4,
+          "m1": 3,
+          "m2": 3,
+          "m3": 3,
+          "off": 1,
+          "omega1": [
+            0.32,
+            0.38
+          ],
+          "omega2": [
+            0.19,
+            0.23
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "Lorenz-96 ring of 5",
+        "family": "ringFlow",
+        "weight": 1,
+        "radius": 34,
+        "numbers": {
+          "N": 5,
+          "F": [
+            8.35,
+            8.7
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "Lorenz-96 ring of 6",
+        "family": "ringFlow",
+        "weight": 1,
+        "radius": 36,
+        "numbers": {
+          "N": 6,
+          "F": [
+            7.6,
+            8.4
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "torus",
+        "family": "phaseFlow",
+        "weight": 1,
+        "radius": 30,
+        "numbers": {
+          "paths": 2,
+          "w1": 0.21,
+          "w2": 0.34,
+          "faint": 0
+        },
+        "on": true
+      },
+      {
+        "label": "torus with a faint direction",
+        "family": "phaseFlow",
+        "weight": 1,
+        "radius": 30,
+        "numbers": {
+          "paths": 2,
+          "w1": 0.19,
+          "w2": 0.31,
+          "faint": [
+            0.37,
+            0.4
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "loop",
+        "family": "phaseFlow",
+        "weight": 1,
+        "radius": 30,
+        "numbers": {
+          "paths": 1,
+          "period": [
+            36,
+            44
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "rectified tesseract",
+        "family": "mirrorShape",
+        "weight": 0.5,
+        "radius": 24,
+        "numbers": {
+          "mirrors": 4,
+          "m1": 4,
+          "m2": 3,
+          "m3": 3,
+          "off": 2,
+          "omega1": [
+            0.25,
+            0.31
+          ],
+          "omega2": [
+            0.17,
+            0.21
+          ]
+        },
+        "on": true
+      },
+      {
+        "label": "triad flow, chaotic, 4D",
+        "family": "triadFlow",
+        "weight": 0.5,
+        "radius": 32,
+        "numbers": {
+          "dims": 4,
+          "pace": 0.3,
+          "t123a": [
+            -2,
+            2
+          ],
+          "t123b": [
+            -2,
+            2
+          ],
+          "t124a": [
+            -2,
+            2
+          ],
+          "t124b": [
+            -2,
+            2
+          ],
+          "t134a": [
+            -2,
+            2
+          ],
+          "t134b": [
+            -2,
+            2
+          ],
+          "t234a": [
+            -2,
+            2
+          ],
+          "t234b": [
+            -2,
+            2
+          ],
+          "w12": [
+            -1,
+            1
+          ],
+          "w13": [
+            -1,
+            1
+          ],
+          "w14": [
+            -1,
+            1
+          ],
+          "w23": [
+            -1,
+            1
+          ],
+          "w24": [
+            -1,
+            1
+          ],
+          "w34": [
+            -1,
+            1
+          ],
+          "F1": [
+            0,
+            12
+          ],
+          "F2": [
+            0,
+            12
+          ],
+          "F3": [
+            0,
+            12
+          ],
+          "F4": [
+            0,
+            12
+          ]
+        },
+        "want": "chaotic",
+        "base": {
+          "dims": 4,
+          "pace": 0.3,
+          "t123a": 2,
+          "t123b": 1,
+          "t124a": 1,
+          "t124b": -2,
+          "t134a": 2,
+          "t134b": 1,
+          "t234a": 2,
+          "t234b": 0,
+          "w12": 0,
+          "w13": -1,
+          "w14": 0,
+          "w23": 1,
+          "w24": -1,
+          "w34": -1,
+          "F1": 6.5,
+          "F2": 7.5,
+          "F3": 11.5,
+          "F4": 1.5
+        },
+        "redraws": 100,
+        "clearShare": [
+          0.18,
+          0.55
+        ],
+        "energy": [
+          0,
+          2.5
+        ],
+        "on": true
+      },
+      {
+        "label": "triad flow, chaotic, 5D",
+        "family": "triadFlow",
+        "weight": 0.5,
+        "radius": 32,
+        "numbers": {
+          "dims": 5,
+          "pace": 0.3,
+          "t123a": [
+            -2,
+            2
+          ],
+          "t123b": [
+            -2,
+            2
+          ],
+          "t124a": [
+            -2,
+            2
+          ],
+          "t124b": [
+            -2,
+            2
+          ],
+          "t125a": [
+            -2,
+            2
+          ],
+          "t125b": [
+            -2,
+            2
+          ],
+          "t134a": [
+            -2,
+            2
+          ],
+          "t134b": [
+            -2,
+            2
+          ],
+          "t135a": [
+            -2,
+            2
+          ],
+          "t135b": [
+            -2,
+            2
+          ],
+          "t145a": [
+            -2,
+            2
+          ],
+          "t145b": [
+            -2,
+            2
+          ],
+          "t234a": [
+            -2,
+            2
+          ],
+          "t234b": [
+            -2,
+            2
+          ],
+          "t235a": [
+            -2,
+            2
+          ],
+          "t235b": [
+            -2,
+            2
+          ],
+          "t245a": [
+            -2,
+            2
+          ],
+          "t245b": [
+            -2,
+            2
+          ],
+          "t345a": [
+            -2,
+            2
+          ],
+          "t345b": [
+            -2,
+            2
+          ],
+          "w12": [
+            -1,
+            1
+          ],
+          "w13": [
+            -1,
+            1
+          ],
+          "w14": [
+            -1,
+            1
+          ],
+          "w15": [
+            -1,
+            1
+          ],
+          "w23": [
+            -1,
+            1
+          ],
+          "w24": [
+            -1,
+            1
+          ],
+          "w25": [
+            -1,
+            1
+          ],
+          "w34": [
+            -1,
+            1
+          ],
+          "w35": [
+            -1,
+            1
+          ],
+          "w45": [
+            -1,
+            1
+          ],
+          "F1": [
+            0,
+            12
+          ],
+          "F2": [
+            0,
+            12
+          ],
+          "F3": [
+            0,
+            12
+          ],
+          "F4": [
+            0,
+            12
+          ],
+          "F5": [
+            0,
+            12
+          ]
+        },
+        "want": "chaotic",
+        "base": {
+          "dims": 5,
+          "pace": 0.3,
+          "t123a": -1,
+          "t123b": -1,
+          "t124a": -2,
+          "t124b": 1,
+          "t125a": 2,
+          "t125b": -1,
+          "t134a": 2,
+          "t134b": 1,
+          "t135a": 2,
+          "t135b": -2,
+          "t145a": -2,
+          "t145b": 1,
+          "t234a": 1,
+          "t234b": 1,
+          "t235a": -1,
+          "t235b": 2,
+          "t245a": 1,
+          "t245b": 0,
+          "t345a": 1,
+          "t345b": 2,
+          "w12": 1,
+          "w13": 1,
+          "w14": 1,
+          "w15": -1,
+          "w23": -1,
+          "w24": -1,
+          "w25": -1,
+          "w34": 0,
+          "w35": -1,
+          "w45": -1,
+          "F1": 6.5,
+          "F2": 4.5,
+          "F3": 2,
+          "F4": 4,
+          "F5": 10.5
+        },
+        "redraws": 100,
+        "clearShare": [
+          0.18,
+          0.55
+        ],
+        "energy": [
+          0,
+          2.5
+        ],
+        "on": true
+      },
+      {
+        "label": "self-similar cloud, 4D",
+        "family": "shrinkingMaps",
+        "weight": 0.5,
+        "radius": 24,
+        "numbers": {
+          "base": [
+            1,
+            2
+          ],
+          "dims": 4,
+          "ratio": [
+            0.35,
+            0.4
+          ],
+          "twist1": [
+            0,
+            90
+          ],
+          "twist2": [
+            0,
+            90
+          ],
+          "midpoints": 0,
+          "omega1": [
+            0.24,
+            0.32
+          ],
+          "omega2": [
+            0.16,
+            0.22
+          ]
+        },
+        "base": {
+          "base": 1,
+          "dims": 4,
+          "ratio": 0.4,
+          "twist1": 45,
+          "twist2": 60,
+          "midpoints": 0,
+          "omega1": 0.24,
+          "omega2": 0.16
+        },
+        "redraws": 24,
+        "clearShare": [
+          0.18,
+          0.55
+        ],
+        "clearViews": 96,
+        "on": true
+      },
+      {
+        "label": "self-similar cloud, 5D",
+        "family": "shrinkingMaps",
+        "weight": 0.5,
+        "radius": 24,
+        "numbers": {
+          "base": [
+            1,
+            2
+          ],
+          "dims": 5,
+          "ratio": [
+            0.25,
+            0.3
+          ],
+          "twist1": [
+            0,
+            90
+          ],
+          "twist2": [
+            0,
+            90
+          ],
+          "midpoints": 0,
+          "omega1": [
+            0.24,
+            0.32
+          ],
+          "omega2": [
+            0.16,
+            0.22
+          ]
+        },
+        "base": {
+          "base": 1,
+          "dims": 5,
+          "ratio": 0.3,
+          "twist1": 0,
+          "twist2": 30,
+          "midpoints": 0,
+          "omega1": 0.25,
+          "omega2": 0.22
+        },
+        "redraws": 24,
+        "clearShare": [
+          0.18,
+          0.55
+        ],
+        "clearViews": 96,
+        "on": true
+      }
+    ],
+    "sizeSpread": 0.1,
+    "opening": true,
+    "check": true,
+    "nullspace": {
+      "on": true,
+      "minAlive": 1,
+      "maxAlive": 1,
+      "spawnEvery": 10,
+      "radius": 200
+    }
+  },
+  "spawnDrawn": 6,
+  "nullSpawnedSoFar": 36,
+  "nullSpawnDrawn": 6,
+  "anomalies": [
+    {
+      "id": "an-4fdb-40",
+      "generator": "shrinkingMaps",
+      "params": {
+        "base": 2,
+        "dims": 5,
+        "ratio": 0.25,
+        "twist1": 90,
+        "twist2": 60,
+        "midpoints": 0,
+        "omega1": 0.25,
+        "omega2": 0.21
+      },
+      "radius": 24.6,
+      "size": 22.79,
+      "pos": [
+        328.666181,
+        -116.381969,
+        274.407218
+      ],
+      "vel": [
+        -0.134512,
+        0.493287,
+        -0.779689
+      ],
+      "phase": 1458.3,
+      "life": 898.3745758055655,
+      "lifeMax": 2294.4,
+      "spawned": true,
+      "paces": [
+        {
+          "step": 2257,
+          "pace": 1.0000000000085638
+        },
+        {
+          "step": 4468,
+          "pace": 1.0000000000188844
+        },
+        {
+          "step": 5555,
+          "pace": 1.0000000000474494
+        }
+      ]
+    },
+    {
+      "id": "null-91c6-35",
+      "generator": "ringFlow",
+      "params": {
+        "N": 5,
+        "F": 8.65
+      },
+      "radius": 32.2,
+      "size": 31.8,
+      "pos": [
+        -217.231166,
+        215.670794,
+        -103.472172
+      ],
+      "vel": [
+        0.355347,
+        -0.751358,
+        0.370014
+      ],
+      "phase": 850.8,
+      "life": 1442.1261710330668,
+      "lifeMax": 2182.5,
+      "spawned": true,
+      "layer": "null"
+    }
+  ],
+  "units": [],
+  "note": "Nothing at all, under the sector's own laws (light speed 100): a blank world to build in. Place or Scatter something, or switch on Spawning.",
+  "ticks": 300
+}
