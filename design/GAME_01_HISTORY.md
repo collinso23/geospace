@@ -539,7 +539,7 @@ the operator the same day: no comments. Closed in 89bb70b.
 
 ## 2026-11-25: lab fix, Save as and Undo keep each spawner's timing
 
-Rules v37, unchanged: lab only. A world picked up again (Save as, Undo) used to work out afresh
+Rules v37, unchanged: lab only. Commit: 831ece4. A world picked up again (Save as, Undo) used to work out afresh
 when each spawner's next sighting was due, and topped up to its starting few, so a saved world short
 of its most drifted from the one it was saved from (since step 8b; found in 9a). Scenarios now carry
 `spawnDue` and `nullSpawnDue` (the tick the next sighting is due, and the tick of the last one); a
