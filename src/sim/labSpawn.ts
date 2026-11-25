@@ -47,9 +47,13 @@ export type SpawnLimitKey = keyof typeof SPAWN_LIMITS;
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
-/** The game's own values (Sector 01's life and recipe, and the spawner's fixed spreads and clock factors). */
+/**
+ * The game's own values (Sector 01's life and recipe, the spawner's fixed spreads and clock factors,
+ * and its Nullspace spawner: build order step 9b).
+ */
 export function gameSpawnSettings(): SpawnSettings {
   const life = SECTOR_01.life!;
+  const nul = SECTOR_01.nullLife;
   return {
     startAlive: life.startAlive,
     minAlive: life.minAlive,
@@ -70,6 +74,7 @@ export function gameSpawnSettings(): SpawnSettings {
     sizeSpread: 0.1,
     opening: true,
     check: true,
+    ...(nul ? { nullspace: { on: true, minAlive: nul.minAlive, maxAlive: nul.maxAlive, spawnEvery: nul.spawnEvery, radius: nul.zone ?? SECTOR_01.radius } } : {}),
   };
 }
 

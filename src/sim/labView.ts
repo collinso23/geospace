@@ -262,7 +262,8 @@ export function applyEdit(w: World, e: LabEdit): string | null {
         const problem = settingsProblem(e.settings, w.laws.c, w.edge);
         if (problem) return problem;
       }
-      w.labSetSpawnSettings(e.settings, e.settings ? lifeOf(e.settings) : SECTOR_01.life!, e.settings ? nullLifeOf(e.settings) : null);
+      // No settings of its own: the game's, its Nullspace spawner included (build order step 9b).
+      w.labSetSpawnSettings(e.settings, e.settings ? lifeOf(e.settings) : SECTOR_01.life!, e.settings ? nullLifeOf(e.settings) : (SECTOR_01.nullLife ?? null));
       return null;
     }
     case 'edge':

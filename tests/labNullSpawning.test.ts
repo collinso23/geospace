@@ -1,7 +1,7 @@
 // Nullspace's spawner (build order step 9a, Part 3; the force lab only): its sightings come and go by
 // their own counts, gap and zone, in Nullspace, named apart from ours; Realspace's spawner is left
 // exactly as it was; each counts and keeps clear of its own layer only; a push of 0 pauses it; Save
-// as and Undo keep how far it had got. The game never has one.
+// as and Undo keep how far it had got. The game has its own since step 9b, rare and hidden.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,9 +27,9 @@ function empty(): World {
   w.step();
   return w;
 }
-/** The game's values, changed, with Nullspace's group as given. */
+/** The game's values, changed, with Nullspace's group as given (undefined: left out). */
 const settings = (nullspace: NullspaceSpawn | undefined, change: (s: SpawnSettings) => void = () => {}): SpawnSettings => {
-  const s = gameSpawnSettings();
+  const { nullspace: _game, ...s } = gameSpawnSettings();
   change(s);
   return nullspace ? { ...s, nullspace } : s;
 };
@@ -163,18 +163,23 @@ describe('Nullspace’s spawner', () => {
     expect(new Set(ids).size).toBe(ids.length);
   }, 20_000); // about 1.6 s alone; more while the whole suite runs
 
-  it('is never there with the game’s values, and never in a game world', () => {
-    expect(gameSpawnSettings().nullspace).toBeUndefined();
+  it('the game’s values carry the game’s own Nullspace spawner (step 9b), and a game world runs it: none at first, then one at a time', () => {
+    expect(gameSpawnSettings().nullspace).toEqual({ on: true, minAlive: 0, maxAlive: 1, spawnEvery: 600, radius: SECTOR_01.radius });
+    const life = nullLifeOf(gameSpawnSettings())!;
+    const game = SECTOR_01.nullLife!;
+    for (const k of ['startAlive', 'minAlive', 'maxAlive', 'spawnEvery', 'lifetime', 'arrival', 'clearOfShips', 'separation'] as const) expect(life[k]).toEqual(game[k]);
+    // With the group left out, nothing arrives in Nullspace.
     const w = empty();
-    start(w, null);
+    start(w, settings(undefined));
     run(w, 3000);
     expect(inNull(w)).toHaveLength(0);
-    // A game sector handed a Nullspace life by mistake still has none: only a lab world runs it.
-    const game = new World({ ...SECTOR_01, nullLife: nullLifeOf(settings(NULL_ON))! }, 'no-nullspace');
-    run(game, 3000);
-    expect(game.anomalies.length).toBeGreaterThan(0);
-    expect(inNull(game)).toHaveLength(0);
-    expect(game.nullSpawnedSoFar).toBe(0);
+    // A game world: none at the start; then, hurried (a gap of 30 s in place of 10 minutes), never more than one alive.
+    expect(inNull(new World(SECTOR_01, 'nullspace-in-game'))).toHaveLength(0);
+    const g = new World({ ...SECTOR_01, nullLife: { ...SECTOR_01.nullLife!, spawnEvery: 30 } }, 'nullspace-in-game');
+    let most = 0;
+    run(g, 3000, () => (most = Math.max(most, alive(inNull(g)).length)));
+    expect(g.nullSpawnedSoFar).toBeGreaterThan(0);
+    expect(most).toBe(1);
     // Its group off: the life is null, and the Realspace life is unchanged.
     expect(nullLifeOf(settings({ ...NULL_ON, on: false }))).toBeNull();
     expect(nullLifeOf(settings(NULL_ON))).toEqual({ ...lifeOf(settings(NULL_ON)), startAlive: 1, minAlive: 1, maxAlive: 2, spawnEvery: 20, zone: 900 });

@@ -100,8 +100,9 @@ export interface SectorDef {
   /** A force-lab world picked up again: how many sightings its current spawner had made (absent: spawnedSoFar). */
   spawnDrawn?: number;
   /**
-   * A force-lab world (build order step 9): the life Nullspace's spawner runs on, from the lab's spawn
-   * settings with its group on (labSpawn.ts nullLifeOf). Absent: no Nullspace spawner.
+   * The life Nullspace's spawner runs on (build order step 9): the game's own, rare and hidden (Sector
+   * 01, step 9b), or a force-lab world's, from its spawn settings with the group on (labSpawn.ts
+   * nullLifeOf). Absent: no Nullspace spawner.
    */
   nullLife?: SectorLife;
   /** A force-lab world picked up again: the same two counts for Nullspace's spawner. */
@@ -252,7 +253,7 @@ export class World {
   /** Found sightings that reached the edge and were turned back, oldest first. */
   readonly edgeBounces: { anomalyId: string; tick: number }[] = [];
   /** For the field guide: the first time something the player sees nears light speed, and the first time one of their ships' clocks runs 1% slow. */
-  readonly lightMoments: { tick: number; kind: 'fast' | 'slow'; who: string; anomalyId?: string; share: number; lightSpeed: number }[] = [];
+  readonly lightMoments: { tick: number; kind: 'fast' | 'slow' | 'pushed'; who: string; anomalyId?: string; share: number; lightSpeed: number }[] = [];
   /** Changes a ship saw, oldest first. */
   readonly seenChanges: { anomalyId: string; tick: number; why: string }[] = [];
   /** Readings taken while gravity pulled the ship off its station. */
@@ -308,11 +309,15 @@ export class World {
     this.real.drawn = sector.spawnDrawn ?? this.real.spawned;
     this.real.source = sector.life ? this.makeSource(this.real, sector.life) : null;
     if (sector.life) this.startSpawning(this.real, sector.life);
-    this.nullSettingsLife = sector.lab && sector.nullLife ? sector.nullLife : null;
+    this.nullSettingsLife = sector.nullLife ?? null;
     this.nullSpawner.spawned = sector.nullSpawnedSoFar ?? 0;
     this.nullSpawner.drawn = sector.nullSpawnDrawn ?? this.nullSpawner.spawned;
     const nullLife = this.nullLife();
-    if (nullLife) this.startSpawning(this.nullSpawner, nullLife);
+    if (nullLife) {
+      // Built at load, as Realspace's is, rather than at its first arrival.
+      this.nullSpawner.source = this.makeSource(this.nullSpawner, nullLife);
+      this.startSpawning(this.nullSpawner, nullLife);
+    }
   }
 
   /**
@@ -334,12 +339,13 @@ export class World {
   }
 
   /**
-   * The life Nullspace's spawner runs on now (build order step 9), or null: only in a lab world,
-   * while spawning is on, its group is on, and the layers act on each other (unticking the lab's
-   * Nullspace box sets the push to 0, which pauses it).
+   * The life Nullspace's spawner runs on now (build order step 9), or null: while the sector has
+   * one and its spawning is on, and the layers act on each other (unticking the lab's Nullspace box
+   * sets the push to 0, which pauses it). The game's is rare and hidden (Sector 01, step 9b); a lab
+   * world's comes from its spawn settings.
    */
   private nullLife(): SectorLife | null {
-    if (!this.nullSettingsLife || !this.sector.lab || !this.sector.life || (this.laws.cross ?? -1) === 0) return null;
+    if (!this.nullSettingsLife || !this.sector.life || (this.laws.cross ?? -1) === 0) return null;
     return this.nullSettingsLife;
   }
 
@@ -931,14 +937,15 @@ export class World {
 
   /**
    * For the field guide, once each: the first time one of the player's ships, or a sighting they
-   * found, moves at a third of light speed or more, and the first time a ship at work beside a
-   * sighting has a clock 1% slow (deep in a heavy pull, or moving fast), so its work takes longer.
+   * found, moves at a third of light speed or more, the first time a ship at work beside a sighting
+   * has a clock 1% slow (deep in a heavy pull, or moving fast), so its work takes longer, and the
+   * first time one has a clock 1% fast (something pushes there), so its work ends sooner.
    * (A ship in flight is slowed too, but nothing it does waits on its clock.)
    */
   private noteLight(): void {
     const c = this.laws.c;
     if (!Number.isFinite(c)) return;
-    const has = (k: 'fast' | 'slow') => this.lightMoments.some((m) => m.kind === k);
+    const has = (k: 'fast' | 'slow' | 'pushed') => this.lightMoments.some((m) => m.kind === k);
     let noted = false;
     if (!has('fast')) {
       const u = this.units.find((x) => len3(x.vel) >= c / 3);
@@ -953,6 +960,16 @@ export class World {
       if (u && o && o.type !== 'move' && o.type !== 'follow') {
         const near = this.anomaly(o.anomalyId);
         this.lightMoments.push({ tick: this.tick, kind: 'slow', who: u.name, ...(near?.detected ? { anomalyId: near.def.id } : {}), share: 1 - u.clock!, lightSpeed: c });
+        noted = true;
+      }
+    }
+    // A clock 1% fast at work: only a push does that, a hill rather than a well (build order step 9b).
+    if (!has('pushed')) {
+      const u = this.units.find((x) => (x.clock ?? 1) >= 1.01 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.phase !== 'travel');
+      const o = u?.order;
+      if (u && o && o.type !== 'move' && o.type !== 'follow') {
+        const near = this.anomaly(o.anomalyId);
+        this.lightMoments.push({ tick: this.tick, kind: 'pushed', who: u.name, ...(near?.detected ? { anomalyId: near.def.id } : {}), share: u.clock! - 1, lightSpeed: c });
         noted = true;
       }
     }
@@ -1579,7 +1596,7 @@ export class World {
     const reasons: string[] = [];
     if (short === 'fall') reasons.push(`too light to orbit in under ${GRAVIMETER.maxOrbitSeconds / 60} minutes: weighed by its fall alone, which other masses sway`);
     if (short === 'lost') reasons.push('lost its orbit (another mass pulled it off, or the rough mass was far out): weighed by its fall alone');
-    if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
+    if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled or pushed there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
     if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the edge pushed on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther from the edge`);
     const slot = {
       value: obs.mass, sigma: obs.sigma, orbits, observationId: id,

@@ -127,8 +127,9 @@ export interface UnitView {
   /** A Tender's beam: its mode, the ships it reaches now, and the share of its output they draw (0..1). */
   beam?: { mode: 'wide' | 'narrow'; targetId?: string; to: string[]; drawing: number };
   /**
-   * How fast its clock runs against one far away and at rest, when 1% slow or more (deep in a heavy
-   * pull, or moving fast): its work takes that much longer. Absent: within 1%.
+   * How fast its clock runs against one far away and at rest, when 1% off or more: slow deep in a
+   * heavy pull or moving fast, fast where something pushes it away (a hill rather than a well). Its
+   * work takes that much longer, or ends that much sooner. Absent: within 1%.
    */
   clock?: number;
 }
@@ -385,7 +386,7 @@ export interface GravimeterObservation extends ObservationBase {
   sigma: number;
   /** Whole orbits timed (0: weighed by its fall alone). */
   orbits: number;
-  /** How hard other masses pulled there, against this one's pull (0..). */
+  /** How hard other masses pulled or pushed there, against this one's pull (0..). */
   perturbation: number;
   seconds: number;
   /** The orbit's mean radius (or the fall's start), units. */

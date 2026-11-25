@@ -38,8 +38,11 @@ export interface GuideContext {
   faded: readonly { anomalyId: string; tick: number }[];
   /** Sightings the player found that reached the edge and were turned back, oldest first. */
   edgeBounces: readonly { anomalyId: string; tick: number }[];
-  /** The first time something the player sees neared light speed, and the first time one of their ships' clocks ran 1% slow. */
-  light: readonly { tick: number; kind: 'fast' | 'slow'; who: string; anomalyId?: string; share: number; lightSpeed: number }[];
+  /**
+   * The first time something the player sees neared light speed, the first time one of their ships'
+   * clocks ran 1% slow at work, and the first time one ran 1% fast at work (pushed: build order step 9b).
+   */
+  light: readonly { tick: number; kind: 'fast' | 'slow' | 'pushed'; who: string; anomalyId?: string; share: number; lightSpeed: number }[];
   /** Changes a ship saw, oldest first. */
   changes: readonly { anomalyId: string; tick: number; why: string }[];
   /** Readings taken while gravity pulled the ship off its station, oldest first. */
@@ -296,7 +299,7 @@ const NOTES: NoteDef[] = [
   {
     id: 'light-1', page: 'forces', depth: 3, title: 'Light speed',
     find: (c) => {
-      const m = c.light[0];
+      const m = c.light.find((x) => x.kind !== 'pushed');
       if (!m) return null;
       const cites = m.anomalyId ? c.observations.filter((o) => o.anomalyId === m.anomalyId).map((o) => o.id).slice(-3) : [];
       const limit = `Nothing with weight reaches light speed, ${m.lightSpeed} units a second here: push harder and it gains momentum, but its speed only creeps closer.`;
@@ -306,6 +309,18 @@ const NOTES: NoteDef[] = [
           m.kind === 'fast'
             ? `${m.who} moved at ${Math.round(m.share * 100)}% of light speed. ${limit} Moving that fast, its clock runs slow, and so does any clock deep in a heavy pull.`
             : `${m.who}'s clock ran ${Math.max(1, Math.round(m.share * 100))}% slow${m.anomalyId ? ` beside ${c.designation(m.anomalyId)}` : ''}. Deep in a heavy pull, or moving fast, time itself passes slower (it was measured on airliners in 1971), so work there takes that much longer, and the ship's status says so. ${limit}`,
+      };
+    },
+  },
+  {
+    id: 'push-1', page: 'forces', depth: 3, title: 'A clock that runs fast',
+    find: (c) => {
+      const m = c.light.find((x) => x.kind === 'pushed');
+      if (!m) return null;
+      const cites = m.anomalyId ? c.observations.filter((o) => o.anomalyId === m.anomalyId).map((o) => o.id).slice(-3) : [];
+      return {
+        cites,
+        text: `${m.who}'s clock ran ${Math.max(1, Math.round(m.share * 100))}% fast${m.anomalyId ? ` beside ${c.designation(m.anomalyId)}` : ''}, so its work there ended that much sooner. A clock runs slow at the bottom of a well, deep in a pull, and fast on a hill, where something pushes it away. Every sighting you have weighed pulls, so what pushes there is something you haven't weighed, or can't see.`,
       };
     },
   },

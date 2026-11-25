@@ -89,8 +89,9 @@ Act (all orders are high-level and take game time):
   harder than its engines can give, a ship slides off its station: readings taken while off
   station are weaker and say why. Light speed (getView().lightSpeed, 100) limits everything: a
   push adds momentum, and speed only nears it; stats.maxSpeed is a ship's top speed under its own
-  power. Deep in a heavy pull, or moving fast, a ship's clock runs slow: unit.clock (present when
-  1% slow or more) is its rate, and its work takes that much longer. Sightings pull far harder than ships, and not all alike.
+  power. Deep in a heavy pull, or moving fast, a ship's clock runs slow, and where something pushes
+  it away it runs fast: unit.clock (present when 1% off or more) is its rate, and its work takes
+  that much longer, or ends that much sooner. Sightings pull far harder than ships, and not all alike.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
                                                  evidence.dynamics.swing: how much its motion's
                                                  energy swung while watched (×; 1: steady). Weight

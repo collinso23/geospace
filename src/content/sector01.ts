@@ -1,4 +1,5 @@
 import type { UnitKind, Vec3 } from '../shared/protocol';
+import type { SectorLife } from '../sim/lifecycle';
 import type { Laws } from '../sim/physics';
 import { generateSector } from '../sim/sectorGen';
 import type { SectorDef } from '../sim/world';
@@ -33,35 +34,53 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
  */
 export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: 100 };
 
-/** The playable sector: seeded, anomalies anywhere in the 3D volume. */
-export const SECTOR_01: SectorDef = generateSector({
-  id: 'sector-01',
-  name: 'Sector 01 · First Reach',
-  seed: 'geometrica-p2',
-  radius: 1400,
-  // The map's edge: a soft wall 2.5 × as far out as sightings spawn, beyond the landmarks
-  // (1.7–2.3 × 1,400). Everything turns back there, the heavier the deeper it sinks first.
-  edge: 3500,
-  units: START_FLEET,
+/**
+ * Sightings come and go: about 8 minutes each unwatched, 3 to 5 alive, a new one about every
+ * 2 minutes, coasting in slowly (in a vacuum nothing slows them: faster arrivals mostly coasted
+ * out of the sector before their clocks ran out). Tuning numbers, to be adjusted after playtesting.
+ */
+const LIFE_01: SectorLife = {
   recipe: SECTOR_01_RECIPE,
-  clearZone: 420,
+  lifetime: 480,
+  startAlive: 3,
+  minAlive: 3,
+  maxAlive: 5,
+  spawnEvery: 120,
+  arrival: [0.5, 1],
+  clearOfShips: 500,
   separation: 420,
-  // Sightings come and go: about 8 minutes each unwatched, 3 to 5 alive, a new one about every
-  // 2 minutes, coasting in slowly (in a vacuum nothing slows them: faster arrivals mostly coasted
-  // out of the sector before their clocks ran out). Tuning numbers, to be adjusted after playtesting.
-  laws: LAWS_01,
-  life: {
+};
+
+/**
+ * Nullspace (build order step 9b): rare sightings in the hidden layer, which push ours where ours
+ * pull. Nothing of them reaches a ship's senses; they are found only by what they do. At most one
+ * alive, none at the start, a new one about every 10 minutes (the first some 7 to 12 minutes in),
+ * otherwise as Realspace's: the same objects, lifetimes, zone and arrival speeds, clear of ships,
+ * kept apart only from its own layer. The chaotic flows stay in: measured over 8 worlds of an hour,
+ * a heavy hidden flow shoves visible sightings by a few units a second but drove none into the edge,
+ * and without them a hidden body is barely felt (GAME_01_NULLSPACE_GAME_PLAN.md › Progress).
+ */
+const NULL_LIFE_01: SectorLife = { ...LIFE_01, startAlive: 0, minAlive: 0, maxAlive: 1, spawnEvery: 600 };
+
+/** The playable sector: seeded, anomalies anywhere in the 3D volume. */
+export const SECTOR_01: SectorDef = {
+  ...generateSector({
+    id: 'sector-01',
+    name: 'Sector 01 · First Reach',
+    seed: 'geometrica-p2',
+    radius: 1400,
+    // The map's edge: a soft wall 2.5 × as far out as sightings spawn, beyond the landmarks
+    // (1.7–2.3 × 1,400). Everything turns back there, the heavier the deeper it sinks first.
+    edge: 3500,
+    units: START_FLEET,
     recipe: SECTOR_01_RECIPE,
-    lifetime: 480,
-    startAlive: 3,
-    minAlive: 3,
-    maxAlive: 5,
-    spawnEvery: 120,
-    arrival: [0.5, 1],
-    clearOfShips: 500,
+    clearZone: 420,
     separation: 420,
-  },
-});
+    laws: LAWS_01,
+    life: LIFE_01,
+  }),
+  nullLife: NULL_LIFE_01,
+};
 
 /** A recipe entry's own object, placed by hand: its family and numbers (the middle of its ranges). */
 const placed = (e: (typeof CLASSIC)[keyof typeof CLASSIC], numbers: Record<string, number> = {}) => {

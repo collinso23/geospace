@@ -82,6 +82,8 @@ export const LINES = {
     `${designation} changed while we watched. Whatever the change touched that we measured before is kept, marked as from before the change, and the rules no longer lean on it. Measure it again to know it as it is now.`,
   slowClock: (ship: string, slow: number) =>
     `${ship}'s clock runs ${slow}% slow here. Deep in a heavy pull, or moving fast, time itself passes slower, so its work takes that much longer. Its status says so while it works.`,
+  fastClock: (ship: string, fast: number) =>
+    `${ship}'s clock runs ${fast}% fast here, so its work ends that much sooner. A clock runs slow deep in a pull and fast where something pushes it away: something here pushes rather than pulls. Its status says so while it works.`,
   edge: (designation: string) =>
     `${designation} has reached the edge of the sector. Nothing slows it out here, but the edge turns everything back: the heavier it is, the deeper it sinks first.`,
 };

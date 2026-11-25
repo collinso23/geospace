@@ -32,7 +32,7 @@ describe('the Gravimeter', () => {
     const neighbour: AnomalyDef = { id: 'an-n', generator: 'mirrorShape', params: { mirrors: 4, m1: 3, m2: 4, m3: 3, off: 1, omega1: 0.31, omega2: 0.17 }, pos: [0, 0, 190], radius: 26 };
     const m = weigh(new World(sector([tesseract, neighbour], heavy)));
     expect(m.grade).toBe('weak');
-    expect(m.reasons.some((r) => r.startsWith('other masses pulled there too'))).toBe(true);
+    expect(m.reasons.some((r) => r.startsWith('other masses pulled or pushed there too'))).toBe(true);
   });
 
   it('weighs a chaotic flow as steadily as a shape: its weight follows its long-run motion', () => {

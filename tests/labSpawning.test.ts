@@ -41,7 +41,7 @@ describe('lab spawning', () => {
     // fling things, and the edge's wall turns them back).
     expect(w.anomalies.filter((a) => !a.spawned)).toHaveLength(placed);
     expect(w.anomalies.filter((a) => !a.spawned && a.faded)).toHaveLength(0);
-  });
+  }, 20_000); // about 2.2 s alone; more while the whole suite runs
 
   it('off and straight back on brings none while three are alive; with one left, two', () => {
     const w = lab('empty');

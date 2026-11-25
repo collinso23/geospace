@@ -76,7 +76,7 @@ export interface Weighing {
   orbitTicks: number;
   /** Mass from each tick's ranging: its acceleration toward the sighting × r² / G. */
   samples: number[];
-  /** The most that other masses pulled there, against the sighting's own pull. */
+  /** The most that other masses pulled or pushed there, against the sighting's own pull. */
   worst: number;
   /** The most the edge's wall pushed there, against the sighting's own pull (absent: none yet). */
   walled?: number;

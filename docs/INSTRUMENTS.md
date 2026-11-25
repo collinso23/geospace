@@ -136,7 +136,7 @@ Share of random views that are clear, and of crowded views that mislead
   minutes (`src/sim/weight.ts`), so a weight holds steady however the motion surges and ebbs (a
   chaotic flow's energy swings ×1.5 to ×39), and every sighting of one object weighs the same.
 - **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
-  lost, or other masses pulled there at over 5% of the sighting's own pull.
+  lost, or other masses pulled or pushed there at over 5% of the sighting's own pull.
 
 **Dynamics probe** (Flow Probe; range 30; 20 s)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.

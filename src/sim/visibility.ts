@@ -90,7 +90,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
     strain: round(u.strain ?? 0, 3),
     ...(u.boost ? { boost: round(u.boost, 3) } : {}),
-    ...(u.clock !== undefined && u.clock <= 0.99 ? { clock: round(u.clock, 3) } : {}),
+    // Its own clock, when 1% off or more: slow deep in a pull or moving fast, fast where something pushes it away.
+    ...(u.clock !== undefined && (u.clock <= 0.99 || u.clock >= 1.01) ? { clock: round(u.clock, 3) } : {}),
     ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
   }));
 

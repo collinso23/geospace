@@ -45,7 +45,7 @@ describe('sightings that come and go', () => {
     const trace = (w: World) => w.anomalies.map((x) => `${x.def.id}@${x.def.pos.join(',')}:${x.faded}`);
     expect(trace(a)).toEqual(trace(b));
     expect(trace(a)).not.toEqual(trace(c));
-  });
+  }, 20_000); // about 2.5 s alone; more while the whole suite runs
 
   it('a clock slows with each watcher, with diminishing returns and a floor, and never stops', () => {
     expect(clockRate(0, false)).toBe(1);
