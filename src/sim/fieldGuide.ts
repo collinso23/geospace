@@ -376,6 +376,19 @@ const NOTES: NoteDef[] = [
     },
   },
   {
+    id: 'life-1', page: 'sightings', depth: 2, title: 'Heavier lasts longer', requires: 'fade-1',
+    find: (c) => {
+      const weighed = c.observations.filter((x): x is GravimeterObservation => x.instrument === 'gravimeter');
+      if (weighed.length < 2) return null;
+      const light = weighed.reduce((a, b) => (b.mass < a.mass ? b : a)), heavy = weighed.reduce((a, b) => (b.mass > a.mass ? b : a));
+      if (!(heavy.mass >= 10 * light.mass) || light.anomalyId === heavy.anomalyId) return null;
+      return {
+        cites: [light.id, heavy.id],
+        text: `You weighed ${c.designation(light.anomalyId)} at about ${fmtMass(light.mass)} and ${c.designation(heavy.anomalyId)} at about ${fmtMass(heavy.mass)}. The heavier a sighting, the longer its clock lasts, though not by much: something a hundred times heavier lasts about half as long again. Each still varies by about a sixth either way, so a ring that empties slowly only hints that a sighting is heavy.`,
+      };
+    },
+  },
+  {
     id: 'link-3', page: 'sightings', depth: 3, title: 'Second chances', requires: 'link-1',
     find: (c) => {
       for (const d of c.discoveries) {

@@ -73,7 +73,9 @@ Act (all orders are high-level and take game time):
   A crowded view can mislead: a moving path may seem to close when it doesn't. A path also
   needs a long watch before it can show whether it returns. anomaly.pair.history holds the
   last 30 s of clarity there ({tick, clarity, view}; view steps when the view moved).
-  Sightings come and go: each lasts a while on its own clock and then fades. anomaly.clock.left
+  Sightings come and go: each lasts a while on its own clock and then fades (the heavier, the
+  longer, a little: a heavy flow lasts about 1.3 to 1.7 times a light shape, and each varies ±15%,
+  so how long one lasts only hints at its weight). anomaly.clock.left
   is the share of its life left (0..1) and clock.rate how fast that drains now: 1 unwatched,
   slower while ships work on it from their stations (each one slows it a little, with
   diminishing returns), never below 0.25. Space is a vacuum: a sighting coasts in slowly and

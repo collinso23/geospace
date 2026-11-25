@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SECTOR_01_RECIPE } from '../src/content/recipes';
-import { START_FLEET } from '../src/content/sector01';
-import { RATE_FLOOR, clockRate, type SectorLife } from '../src/sim/lifecycle';
+import { SECTOR_01, START_FLEET } from '../src/content/sector01';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Scenario } from '../src/shared/lab';
+import { applyEdit } from '../src/sim/labView';
+import { gameSpawnSettings } from '../src/sim/labSpawn';
+import { LIFE_WEIGHT_REF, RATE_FLOOR, clockRate, lifeByWeight, type SectorLife } from '../src/sim/lifecycle';
+import { scenarioSector } from '../src/sim/scenario';
 import { add3, dist3 } from '../src/sim/math/vec';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World, type AnomalyRuntime, type SectorDef } from '../src/sim/world';
@@ -123,5 +129,56 @@ describe('sightings that come and go', () => {
     run(w, 600);
     const all = JSON.stringify([w.drainOutbox(), buildSnapshot(w, 1)]);
     for (const word of ['identity', 'object-', 'generator', 'lifeMax', '"life"', 'drift', '"mass"', '"size"', 'energy']) expect(all).not.toContain(word);
+  });
+});
+
+describe('heavier lasts longer (build order step 10a, Part 3)', () => {
+  it('a life is the lifetime drawn × (|weight| ÷ 100) to the weight’s share; no weight or no share leaves it as drawn', () => {
+    expect(LIFE_WEIGHT_REF).toBe(100);
+    expect(lifeByWeight(480, 100, 0.1)).toBe(480);
+    expect(lifeByWeight(480, 10000, 0.1)).toBeCloseTo(480 * 100 ** 0.1, 1);
+    expect(lifeByWeight(480, 10000, 0.1) / 480).toBeCloseTo(1.585, 3);
+    expect(lifeByWeight(480, -10000, 0.1)).toBe(lifeByWeight(480, 10000, 0.1));
+    expect(lifeByWeight(480, 10000, 0)).toBe(480);
+    expect(lifeByWeight(480, 10000)).toBe(480);
+    expect(lifeByWeight(480, 0, 0.1)).toBe(480);
+    expect(lifeByWeight(Infinity, 10000, 0.1)).toBe(Infinity);
+    expect(Number.isInteger(lifeByWeight(480, 37, 0.1) * 10)).toBe(true);
+  });
+
+  it('in the game, every sighting’s life is its draw (8 minutes ±15%) stretched by its weight: the heavy flows last 1.3 to 1.7 times as long', () => {
+    expect(SECTOR_01.life!.lifeWeight).toBe(0.1);
+    const w = new World(SECTOR_01);
+    run(w, 36000);
+    const born = w.anomalies.filter((a) => a.spawned && a.def.layer !== 'null');
+    expect(born.length).toBeGreaterThan(20);
+    const light: number[] = [], heavy: number[] = [];
+    for (const a of born) {
+      const drawn = a.lifeMax / (a.restMass / LIFE_WEIGHT_REF) ** 0.1;
+      expect(drawn, a.def.id).toBeGreaterThanOrEqual(480 * 0.85 - 0.2);
+      expect(drawn, a.def.id).toBeLessThanOrEqual(480 * 1.15 + 0.2);
+      (a.restMass > 1000 ? heavy : light).push(a.lifeMax / 480);
+    }
+    expect(heavy.length).toBeGreaterThan(3);
+    const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    expect(mean(heavy)).toBeGreaterThan(1.3);
+    expect(mean(heavy) / mean(light)).toBeGreaterThan(1.4);
+  });
+
+  it('one line for fading: the view says fading exactly when the warning comes, with the lab’s line as with the game’s', () => {
+    const w = new World(scenarioSector(JSON.parse(fs.readFileSync(path.resolve(__dirname, '../lab/scenarios/empty.json'), 'utf8')) as Scenario));
+    w.step();
+    const s = gameSpawnSettings();
+    s.fading = 0.5;
+    expect(applyEdit(w, { kind: 'spawnSettings', settings: s })).toBeNull();
+    expect(applyEdit(w, { kind: 'spawning', on: true })).toBeNull();
+    expect(w.fadingBelow).toBe(0.5);
+    for (let t = 0; t < 6000 && !w.events.some((e) => e.type === 'anomaly_fading'); t++) w.step();
+    const warned = w.events.find((e) => e.type === 'anomaly_fading')!;
+    expect(warned).toBeDefined();
+    const view = buildSnapshot(w, 1).anomalies.find((a) => a.id === warned.refs.anomalyId)!;
+    expect(view.fading).toBe(true);
+    // (The share it shows is rounded: 0.4998 shows as 0.5, fading all the same.)
+    expect(view.clock!.left).toBeLessThanOrEqual(0.5);
   });
 });

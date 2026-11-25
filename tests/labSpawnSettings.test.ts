@@ -106,7 +106,7 @@ describe('the lab’s spawn settings', () => {
 
   it('arrival speed and lifetime are the ones set, and the clock factors slow every watched sighting', () => {
     const w = empty();
-    start(w, settings((s) => Object.assign(s, { arrival: [5, 5], lifetime: 100, lifeSpread: 0, witness: 0.5 })));
+    start(w, settings((s) => Object.assign(s, { arrival: [5, 5], lifetime: 100, lifeSpread: 0, lifeWeight: 0, witness: 0.5 })));
     const first = alive(w);
     for (const a of first) {
       expect(len3(a.vel)).toBeCloseTo(5, 2);

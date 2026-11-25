@@ -2,7 +2,6 @@ import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, 
 import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
 import { SURVEY } from './instruments/survey';
-import { FADING_BELOW } from './lifecycle';
 import { entryState, pooledEvidence, pooledFacets, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, type Unit } from './units';
@@ -134,7 +133,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     if (Number.isFinite(an.life) && !an.faded) {
       const left = round(an.life / an.lifeMax, 3);
       view.clock = { left, rate: round(an.rate, 2) };
-      if (left < FADING_BELOW) view.fading = true;
+      // The warning's own test (World.ageSightings), unrounded, so the two never disagree.
+      if (an.life < world.fadingBelow * an.lifeMax) view.fading = true;
     }
     // A faded sighting is no longer in space: no live view, nothing to draw.
     const live = an.faded ? null : livePair(world, an);

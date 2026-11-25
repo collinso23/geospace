@@ -215,6 +215,7 @@ export class SpawnControls {
     b = body('life');
     row(b, rowName('lifetime (s)', SPAWN_LIMITS.lifetime.what), this.field('lifetime', () => s.lifetime, (v) => (s.lifetime = v)),
       words('spread ±', SPAWN_LIMITS.lifeSpread.what), this.field('lifeSpread', () => s.lifeSpread, (v) => (s.lifeSpread = v)));
+    row(b, rowName('weight’s share', SPAWN_LIMITS.lifeWeight.what), this.field('lifeWeight', () => s.lifeWeight ?? 0, (v) => (s.lifeWeight = v)));
     row(b, rowName('fading warning', SPAWN_LIMITS.fading.what), this.field('fading', () => s.fading, (v) => (s.fading = v)));
     row(b, rowName('clock ×', 'How much watching slows a sighting’s clock: each watching ship, the Anchor’s hold, and the slowest it may run (every sighting in the lab world)'),
       words('each ship', SPAWN_LIMITS.witness.what), this.field('witness', () => s.witness, (v) => (s.witness = v)),

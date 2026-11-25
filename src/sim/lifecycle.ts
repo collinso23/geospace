@@ -4,7 +4,7 @@ import { dist3, len3, round, scale3 } from './math/vec';
 import { forkRng, type Rng } from './rng';
 import { baseNumbers, drawNumbers, identityOf, type Recipe, type RecipeEntry } from './recipe';
 import { spawnProblem } from './spawnCheck';
-import { sin, cos, cbrt, powInt } from './math/strict';
+import { sin, cos, cbrt, pow, powInt } from './math/strict';
 
 /**
  * Sightings that come and go. A sector with a `life` spawns sightings on a seeded schedule;
@@ -37,6 +37,12 @@ export interface SectorLife {
   gapSpread?: number;
   /** How much each lifetime varies either way (0.15). */
   lifeSpread?: number;
+  /**
+   * How much its weight stretches a sighting's life (build order step 10a, Part 3): the lifetime
+   * drawn × (|weight| ÷ LIFE_WEIGHT_REF) to this power (lifeByWeight). The game's is 0.1; absent, 0:
+   * weight counts for nothing.
+   */
+  lifeWeight?: number;
   /** How much each object's size, and each sighting's apparent size, varies either way (0.1). */
   sizeSpread?: number;
   /** New sightings appear within this of the centre (the sector's radius). */
@@ -64,6 +70,27 @@ export const ANCHOR_FACTOR = 0.4;
 export const RATE_FLOOR = 0.25;
 /** The last part of a sighting's life, when it is fading. */
 export const FADING_BELOW = 0.2;
+
+/**
+ * The weight a sighting's life is measured against (lifeByWeight): at it the lifetime drawn stands;
+ * the light shapes (12 to 275) come out at 0.8 to 1.1 of it, the heavy flows (about 1,900 to
+ * 20,000) at 1.3 to 1.7 (build order step 10a, Part 0 measured it).
+ */
+export const LIFE_WEIGHT_REF = 100;
+
+/**
+ * Heavier lasts longer (build order step 10a, Part 3): the lifetime drawn × (|weight| ÷
+ * LIFE_WEIGHT_REF) to the power `power`. Grounded in the heaviest things in the sky lasting longest
+ * (a black hole above about the Moon's weight takes in more than it gives off), a game rule all
+ * the same. At 0.1, within each class the weight moves a life less than its ±15% spread, so a
+ * ring that empties slowly hints at a heavy sighting and never measures it. The size of the weight:
+ * a negative one lasts as a positive one of its size. No weight, or no power: the lifetime as drawn.
+ */
+export function lifeByWeight(lifetime: number, weight: number, power = 0): number {
+  const w = Math.abs(weight);
+  if (!(power > 0) || !(w > 0) || !Number.isFinite(lifetime)) return lifetime;
+  return round(lifetime * pow(w / LIFE_WEIGHT_REF, power), 1);
+}
 
 /** How fast a sighting's clock runs: diminishing returns per watcher, a floor, never zero. */
 export function clockRate(watchers: number, anchored: boolean, f?: ClockFactors): number {
@@ -136,7 +163,8 @@ export interface SourceStream {
  * appears and its starting phase, and a fresh id. The recipe comes first in a shuffled order, every
  * object once; after that the seed picks, by each entry's weight,
  * so every object appears early; after that the seed picks. Nothing about a sighting's timing,
- * place, lifetime or drift is drawn from this stream, so none of it says what the sighting is.
+ * place, lifetime or drift is drawn from this stream, so none of it says what the sighting is
+ * (its weight then stretches the lifetime drawn, on purpose: lifeByWeight).
  */
 export class SightingSource {
   private readonly rng: Rng;
@@ -191,7 +219,8 @@ export class SightingSource {
 
 /**
  * Where, how long and how a new sighting lives: drawn from its own stream (the k-th spawn),
- * never from what it is. Null if no place in the sector is clear enough (it tries again later).
+ * never from what it is (its weight stretches the lifetime afterwards, on purpose: lifeByWeight).
+ * Null if no place in the sector is clear enough (it tries again later).
  */
 export function spawnPlan(
   seed: string,

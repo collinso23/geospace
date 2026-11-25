@@ -34,6 +34,8 @@ export interface SpawnSettings {
   /** Seconds of its own clock a sighting lasts unwatched, and how much each varies either way. */
   lifetime: number;
   lifeSpread: number;
+  /** How much its weight stretches a sighting's life (lifecycle.ts lifeByWeight; build order step 10a). Absent (settings saved before): 0. */
+  lifeWeight?: number;
   /** The last share of its life, when it is said to be fading. */
   fading: number;
   /** Each watching ship, and the Anchor's hold, multiply a clock by these; it never runs slower than `floor`. */

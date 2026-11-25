@@ -32,6 +32,7 @@ export const SPAWN_LIMITS = {
   arrival: { min: 0, max: 1000, step: 0.1, label: 'arrival speed', what: 'The speed a new sighting coasts in at, units a second, in a random direction (below light speed); after that only gravity changes it', draw: [0, 10] },
   lifetime: { min: 10, max: 7200, step: 10, label: 'lifetime', what: 'Seconds of its own clock a sighting lasts unwatched', draw: [60, 1200] },
   lifeSpread: { min: 0, max: 0.9, step: 0.05, label: 'spread', what: 'How much each lifetime varies either way (0.15: ±15%)', draw: [0, 0.5] },
+  lifeWeight: { min: 0, max: 1, step: 0.01, label: 'weight’s share', what: 'How much its weight stretches a sighting’s life: the lifetime × (weight ÷ 100) to this power. 0: weight counts for nothing; the game’s 0.1 makes a heavy flow last 1.3 to 1.7 times a light shape', draw: [0, 0.4] },
   fading: { min: 0, max: 0.9, step: 0.05, label: 'fading warning', what: 'The last share of its life, when it is said to be fading', draw: [0.05, 0.5] },
   witness: { min: 0.05, max: 1, step: 0.05, label: 'each watching ship', what: 'Each ship working on a sighting multiplies its clock by this (1: watching doesn’t slow it)', draw: [0.5, 1] },
   anchor: { min: 0.05, max: 1, step: 0.05, label: 'the Anchor’s hold', what: 'The Anchor holding a sighting’s clock multiplies it by this as well', draw: [0.1, 1] },
@@ -66,6 +67,7 @@ export function gameSpawnSettings(): SpawnSettings {
     arrival: [life.arrival[0], life.arrival[1]],
     lifetime: life.lifetime,
     lifeSpread: 0.15,
+    lifeWeight: life.lifeWeight ?? 0,
     fading: FADING_BELOW,
     witness: WITNESS_FACTOR,
     anchor: ANCHOR_FACTOR,
@@ -98,6 +100,7 @@ export function lifeOf(s: SpawnSettings): SectorLife {
     separation: s.separation,
     gapSpread: s.gapSpread,
     lifeSpread: s.lifeSpread,
+    lifeWeight: s.lifeWeight ?? 0,
     sizeSpread: s.sizeSpread,
     zone: s.radius,
     ...(s.seed ? { seed: s.seed } : {}),
@@ -136,6 +139,8 @@ export function settingsProblem(s: SpawnSettings, c: number, edge: number): stri
     const problem = within(key, s[key]);
     if (problem) return problem;
   }
+  const weightShare = within('lifeWeight', s.lifeWeight ?? 0);
+  if (weightShare) return weightShare;
   if (s.minAlive > s.maxAlive) return 'fewest alive can’t be more than most alive';
   if (s.startAlive > s.maxAlive) return 'alive at the start can’t be more than most alive';
   if (s.radius > edge) return `the spawn zone can’t reach past the edge (${Math.round(edge)})`;
@@ -239,6 +244,7 @@ export function drawGroup(group: SpawnGroup, s: SpawnSettings, rng: Rng, c: numb
   } else if (group === 'life') {
     out.lifetime = drawOn('lifetime', rng);
     out.lifeSpread = drawOn('lifeSpread', rng);
+    out.lifeWeight = drawOn('lifeWeight', rng);
     out.fading = drawOn('fading', rng);
     out.witness = drawOn('witness', rng);
     out.anchor = drawOn('anchor', rng);

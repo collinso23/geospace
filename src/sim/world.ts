@@ -31,7 +31,7 @@ import { classify } from './classify';
 import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
-import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
+import { FADING_BELOW, SightingSource, clockRate, lifeByWeight, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
 import { NO_GRAVITY, RIM, TIDES, closePass, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, internalEnergy, kickVelocity, kineticEnergy, layerFactor, lorentzFactor, potentialAt, properVelocity, rimAccel, rimDepth, rimLevel, rimLobes, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type RimLobe, type TidalBody } from './physics';
 import {
@@ -445,6 +445,11 @@ export class World {
   /** The force lab's own spawn settings (null: the game's). */
   get labSpawnSettings(): SpawnSettings | null {
     return this.labSpawn;
+  }
+
+  /** The share of its life left below which a sighting is fading: the lab's, or the game's (one line for the warning and the view). */
+  get fadingBelow(): number {
+    return this.labSpawn ? this.labSpawn.fading : FADING_BELOW;
   }
 
   /** A ship as the sector places it: at rest unless given a velocity, no orders, full charge. */
@@ -902,7 +907,7 @@ export class World {
     // The lab's own clock factors, if it has set them (the game's otherwise).
     const lab = this.labSpawn;
     const clocks = lab ? { witness: lab.witness, anchor: lab.anchor, floor: lab.floor } : undefined;
-    const fadingBelow = lab ? lab.fading : FADING_BELOW;
+    const fadingBelow = this.fadingBelow;
     for (const an of this.anomalies) {
       if (an.faded) continue;
       an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id), clocks);
@@ -1442,7 +1447,9 @@ export class World {
     }
     sp.waiting = null;
     const an = this.runtime({ ...next, pos: plan.pos, ...(sp.layer ? { layer: sp.layer } : {}) }, plan.lifetime, plan.vel);
-    an.life = round(plan.lifetime * share, 1);
+    // Heavier lasts longer (build order step 10a, Part 3): its weight stretches the lifetime drawn.
+    an.lifeMax = lifeByWeight(plan.lifetime, an.mass, life.lifeWeight);
+    an.life = round(an.lifeMax * share, 1);
     an.born = this.tick + (afterMotion ? 1 : 0);
     an.spawned = true;
     this.anomalies.push(an);

@@ -35,13 +35,15 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
 export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: 100 };
 
 /**
- * Sightings come and go: about 8 minutes each unwatched, 3 to 5 alive, a new one about every
- * 2 minutes, coasting in slowly (in a vacuum nothing slows them: faster arrivals mostly coasted
- * out of the sector before their clocks ran out). Tuning numbers, to be adjusted after playtesting.
+ * Sightings come and go: about 8 minutes each unwatched (the heavy flows 1.3 to 1.7 times as long:
+ * lifeByWeight, build order step 10a), 3 to 5 alive, a new one about every 2 minutes, coasting in
+ * slowly (in a vacuum nothing slows them: faster arrivals mostly coasted out of the sector before
+ * their clocks ran out). Tuning numbers, to be adjusted after playtesting.
  */
 const LIFE_01: SectorLife = {
   recipe: SECTOR_01_RECIPE,
   lifetime: 480,
+  lifeWeight: 0.1,
   startAlive: 3,
   minAlive: 3,
   maxAlive: 5,

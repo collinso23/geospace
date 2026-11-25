@@ -138,7 +138,8 @@ describe('Nullspace’s spawner', () => {
     const ids = (w: World) => alive(inNull(w)).map((x) => x.def.id);
     expect(ids(b)).toEqual(ids(a));
     expect(b.nullSpawnedSoFar).toBe(a.nullSpawnedSoFar);
-    run(b, 3000);
+    // Long enough for one to fade and the next to come (heavy ones last longer: build order step 10a).
+    run(b, 6000);
     expect(b.nullSpawnedSoFar).toBeGreaterThan(a.nullSpawnedSoFar);
     const all = b.anomalies.map((x) => x.def.id);
     expect(new Set(all).size).toBe(all.length);

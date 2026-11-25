@@ -330,7 +330,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
 | 1 | the sim's own maths functions (rules v38, 30cb18d) |
 | — | Part 0's measurements and your choices, this plan revised (documents only, f5c503e) |
 | 2 | the rim (rules v39, 286a3bf) |
-| 2b | close passes counted truly (rules v40) |
+| 2b | close passes counted truly (rules v40, 9cf0387) |
 | 3 | lifetimes that follow weight (rules v41) |
 | 4 | negative weight in the game (rules v42) |
 | 5 | docs and records |
@@ -437,7 +437,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     expected; no console or server errors. The pane was hidden, so no screenshot, and the
     boundary's absence was not seen.
   - **Docs** (README, PROTOCOL, INSTRUMENTS, lab README, Ships page) wait for Part 5, as planned.
-- **Part 2b, built 2026-11-25 (rules v40, golden `b298419c`), not committed yet:** `closePass` in
+- **Part 2b, done 2026-11-25 (rules v40, golden `b298419c`, commit 9cf0387):** `closePass` in
   `physics.ts` decides both when a pass counts and how much it heats; `tides()` calls it, and
   `tidalPass` takes the share.
   - **Changed while building:** the heat factor alone (as planned) wasn't enough. On the built
@@ -467,3 +467,23 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     its share; in a world, a round orbit takes no heat for 10 minutes and stays within 1%; an
     eccentric one is heated once at each nearest point. The tidal-capture test and every scenario
     pass unchanged. 732 tests in all. Not checked in the browser: nothing it shows changed.
+- **Part 3, built 2026-11-25 (rules v41, golden `e4145535`), not committed yet:** `lifeByWeight`
+  and `LIFE_WEIGHT_REF` (100) in `lifecycle.ts`; the spawner stretches each sighting's drawn
+  lifetime by (|weight| ÷ 100)^0.1 into `lifeMax` (never `rate`); `SectorLife.lifeWeight` (the
+  game's 0.1, Nullspace's spawner too) and the lab's spawn setting "weight's share" (Life group,
+  saved with the settings; settings saved before read as 0).
+  - **One fading line:** `World.fadingBelow` (the lab's or the game's) for the warning and the
+    view. Found while testing: the view compared the rounded share left, so at 0.4998 it showed
+    no fading though the warning had come; it now uses the warning's own unrounded test.
+  - **Sector 01, 8 seeds × 2 hours** (before → after): heavy flows' lives 1.18 to 1.89 times the
+    8 minutes (mean 1.58; median life unwatched 476 s → 748 s); light shapes 0.74 to 1.23 (mean
+    0.95: a light shape weighs under 100 on average, so it lasts about 5% less, as Part 0 had it).
+    Arrivals 31.3 → 29.5 an hour, alive on average 4.0 → 4.2 (longer lives fill the five places).
+  - **Words:** the field note "Heavier lasts longer" (Sightings page, after "Nothing waits", once
+    two weighings ten times apart are in), the agent help, the two `lifecycle.ts` comments.
+  - **Tests:** 3 new in `lifecycle.test.ts` (the rule; every Sector 01 sighting's life is its draw
+    stretched by its weight; one fading line under the lab's 0.5); `labSpawnSettings` (lifetime set
+    with no weight's share) and `labNullSpawning` (runs longer: heavy ones last longer) adjusted.
+    735 tests in all. **In the browser** (game-test, lab): the spawn panel's "weight's share" shows
+    0.1; no console errors.
+  - **The refill** waits for our talk, as planned.
