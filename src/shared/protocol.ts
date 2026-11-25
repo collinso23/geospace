@@ -319,6 +319,8 @@ export interface Snapshot {
   anomalies: AnomalyView[];
   signals: Signal[];
   logbook: LogbookView;
+  /** Fixes on something unseen, from the player's own soundings (build order step 9b). */
+  unseen: UnseenView[];
 }
 
 // ---------------------------------------------------------------- observations (produced by instruments, never by players)
@@ -427,6 +429,31 @@ export interface Sounding {
   weighed: { anomalyId: string; mass: number }[];
   /** Found sightings with no weighing: their pull is in what is left. */
   unweighed: string[];
+}
+
+/**
+ * A fix on something unseen (build order step 9b): the rules' deduction from the player's own
+ * soundings alone (sim/unseen.ts), never from the world. `fix`: two soundings' lines cross;
+ * `confirmed`: a third agrees; `disagree`: they don't fit one mass. Its id is the player's own, never
+ * a hidden one.
+ */
+export interface UnseenView {
+  id: string;
+  tier: 'fix' | 'confirmed' | 'disagree';
+  /** As of the newest sounding in its group. */
+  tick: number;
+  soundingIds: string[];
+  /** Found sightings unweighed in its soundings: their pull is in it too. */
+  unweighed: string[];
+  /** Where it is, ± (absent when the soundings disagree). */
+  pos?: Vec3;
+  posError?: number;
+  /** About how heavy, ±. */
+  weight?: number;
+  weightError?: number;
+  /** It pushes (in Nullspace: nothing in our space weighs below zero) or pulls (a sighting nobody has found). */
+  pushes?: boolean;
+  text: string;
 }
 
 // ---------------------------------------------------------------- discoveries (rules decide)
@@ -557,7 +584,9 @@ export type GameEventType =
   /** A found sighting, or a ship, reached the edge of the sector: its wall turns it back. */
   | 'edge_bounce'
   /** The Gravimeter sensed the pull at a point (build order step 9b). */
-  | 'sounding';
+  | 'sounding'
+  /** Soundings crossed into a fix on something unseen, or a fix was confirmed, or they disagree (build order step 9b). */
+  | 'unseen';
 
 export interface GameEvent {
   id: string;

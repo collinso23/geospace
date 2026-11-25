@@ -272,7 +272,7 @@ Nothing is pushed.
   counts, signals, refusals word for word, the save) and `fastClock`. Two tests already near
   vitest's 5 s limit (`lifecycle`, `labSpawning`) were given 20 s, as other heavy tests have. In my test tab the game ran 18
   game-minutes at 8× with nothing hidden in 248 reads of `getView()` and no console errors.
-- **Part 2, built and committed 2026-11-25:** the Gravimeter's `sense` order, by the
+- **Part 2, built and committed 2026-11-25 (5bc6726):** the Gravimeter's `sense` order, by the
   new-command checklist (protocol, sim, view, HUD, key, map, agent API, docs, tests). Choices made
   while building:
   - **Unweighed sightings:** every found sighting without a weighing is listed, near or far, not
@@ -296,3 +296,30 @@ Nothing is pushed.
   - **In the browser** (my test tab): the button and the key both sense; the status reads "Sensing
     the pull · drifting · N%"; a sounding beside a freshly found, unweighed Anomaly α drew an arrow
     pointing at it to within 3 degrees and named it; no console errors.
+- **Part 3, built and committed 2026-11-25:** the fix and the Unseen list.
+  - **The deduction** (`src/sim/unseen.ts`, a pure function of soundings): soundings within **5
+    minutes** of a group's first are read together (not 180 s as planned: three soundings 1,000
+    units apart take over 3 minutes to fly). The two unexplained ones whose lines cross most squarely
+    set the place and the strength; **every** sounding in the group, those two included, must read
+    what the fix predicts, or the soundings disagree. The place's ± allows for 3 units/s of motion
+    through the group (as of its newest sounding); agreement allows 1.5 units/s as a bound, so a
+    faster body reads "disagree: more than one unseen mass, or it moved between them". The weight is
+    shown as a range ("about 13,000 (5,640 to 20,400)"), since a body that may have moved a few
+    hundred units can't be weighed closely.
+  - **Measured** (throwaway script, three soundings round a body): at rest, the place exact and the
+    weight within 1% at every distance (300 to 1,500 units; a light body to 250); moving 3 and 6
+    units/s, confirmed within its stated ± (151 and 285 units off, ± 386); beside an unweighed heavy
+    sighting, "disagree"; nearly parallel lines or soundings below the floor, no fix. Known limit: a
+    heavy unfound sighting 1,200 units from a hidden one still read as one confirmed body, place 211
+    off and weight 22,900 (truth 13,000), both within what it stated.
+  - **The game:** a fourth logbook tab, **Unseen** (fixes, newest first, each with "Show on the
+    map", then the soundings, ages in tooltips; not counted in completed of seen); on the map a wire
+    sphere at each fix, as big as its ±, pale green if it pushes, amber if it pulls, fading over 10
+    minutes; chronicle lines ("Unseen: Three soundings agree: a body in Nullspace, …"); field notes
+    *Something unseen* (`sense-1`) and *Nullspace* (`nullspace-1`); three companion lines; agents read
+    `geometrica.unseen()`. A sounding never counts a Nullspace sighting as known, even where the lab
+    shows it as found.
+  - **Tests:** `unseen` (7), and the sense tests read their own chronicle line. **In the browser**
+    (`hidden-push` in the lab): three soundings round the ring gave a confirmed push 2 units from it
+    (± 285), named Nullspace, with both notes, the Unseen tab and the sphere on the map; no console
+    errors.

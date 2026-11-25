@@ -21,6 +21,10 @@ Read:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows in each reading's tooltip
   soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
+  unseen()             → fixes on something unseen, the rules' deduction from your soundings
+                         alone: tier 'fix' (two lines cross), 'confirmed' (another agrees) or
+                         'disagree'; pos ± posError, weight ± weightError, pushes (Nullspace) or
+                         pulls (a sighting nobody has found), text, soundingIds, unweighed
   discoveries()        → classified anomalies: facets, kind, firstOfKind; a confirmed one
                          reveals its identity
   findDiscoveries(filter) → discoveries holding every facet asked for (see Facets below)
@@ -270,6 +274,7 @@ export function installAgentApi(deps: AgentDeps): void {
       });
     },
     soundings: () => [...store.soundings.values()],
+    unseen: () => store.latest?.unseen ?? [],
     observations: (anomalyId?: string) =>
       anomalyId ? store.observationsFor(anomalyId) : [...store.observations.values()],
     discoveries: () => [...store.discoveries.values()],

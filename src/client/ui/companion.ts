@@ -73,6 +73,9 @@ export class Companion {
         if (s.latest?.units.some((u) => u.strain >= 0.5)) this.seen.add('tip:gravity');
         if (s.latest?.units.some((u) => u.clock !== undefined && u.clock < 1 && atWork(u))) this.seen.add('tip:slowClock');
         if (s.latest?.units.some((u) => u.clock !== undefined && u.clock > 1 && atWork(u))) this.seen.add('tip:fastClock');
+        if ([...s.soundings.values()].some((x) => x.unexplained)) this.seen.add('tip:sounding');
+        if (s.latest?.unseen.some((f) => f.tier !== 'disagree')) this.seen.add('tip:fix');
+        if (s.latest?.unseen.some((f) => f.tier === 'confirmed' && f.pushes)) this.seen.add('tip:nullspace');
         return;
       }
       case 'event': {
@@ -139,6 +142,12 @@ export class Companion {
       case 'fieldNote':
         this.say(LINES.fieldNote(e.note.title), e.note.cites, 'note:' + e.note.id);
         return;
+      case 'sounding': {
+        // The first pull nothing known accounts for (build order step 9b).
+        const ship = s.latest?.units.find((u) => u.id === e.sounding.unitId)?.name ?? 'The Gravimeter';
+        if (e.sounding.unexplained) this.say(LINES.firstUnexplained(ship), [], 'tip:sounding');
+        return;
+      }
       case 'discovery': {
         const d = e.discovery;
         if (d.tier === 'provisional') {
@@ -168,6 +177,9 @@ export class Companion {
     // The first time one runs fast: only a push does that (build order step 9b).
     const fast = this.store.latest?.units.find((u) => u.clock !== undefined && u.clock > 1 && atWork(u));
     if (fast) this.say(LINES.fastClock(fast.name, Math.max(1, Math.round((fast.clock! - 1) * 100))), [], 'tip:fastClock');
+    // The first fix on something unseen, and the first confirmed push: Nullspace (build order step 9b).
+    if (this.store.latest?.unseen.some((f) => f.tier !== 'disagree')) this.say(LINES.firstFix, [], 'tip:fix');
+    if (this.store.latest?.unseen.some((f) => f.tier === 'confirmed' && f.pushes)) this.say(LINES.nullspaceFound, [], 'tip:nullspace');
     if (!this.current) {
       let next = this.queue.shift();
       while (next?.stale?.()) next = this.queue.shift();

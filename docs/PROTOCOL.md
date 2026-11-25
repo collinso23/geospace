@@ -74,6 +74,15 @@ The command log, together with the seed, is the save.
   behind if it pushes; one sounding can't tell which. Built only from what the player knows, plus
   the ship's own fall, so it names nothing hidden. An event `sounding` says it in words; `resync`
   carries every sounding so far.
+- **Fixes on something unseen:** `snapshot.unseen` (`UnseenView[]`), the rules' deduction from the
+  player's own soundings alone (`src/sim/unseen.ts`), never from the world. Soundings within 5
+  minutes of a group's first are read together. Two unexplained ones whose lines cross give tier
+  `fix`: `pos ± posError` (as of its newest sounding, allowing for 3 units/s of motion), `weight ±
+  weightError`, `pushes`. Every sounding in the group must read what it predicts; one more makes it
+  `confirmed`; otherwise `disagree` (more than one unseen mass, or it moved). A push names Nullspace
+  (nothing in our space weighs below zero); a pull is a sighting nobody has found. Its ids
+  (`unseen-1`, …) are the player's own, never a hidden one. Event `unseen` when one appears or
+  changes tier; agents read `geometrica.unseen()`.
 - **The edge** (`welcome.layout.edge`, distance from the centre; absent: none): a soft wall that
   turns everything back, the heavier the deeper it sinks first. Event `edge_bounce` when a found
   sighting (`refs.anomalyId`) or a ship (`refs.unitIds`) reaches it, once until it is back

@@ -373,7 +373,7 @@ export class Hud {
     // Completed of seen — never how many exist.
     const lb = store.latest?.logbook;
     if (this.logbookButton) this.logbookButton.textContent = lb && lb.seen > 0 ? `Logbook ${lb.completed}/${lb.seen}` : 'Logbook';
-    const lbKey = `${JSON.stringify(lb?.entries ?? [])}|${store.fieldNotes.size}|${store.discoveries.size}`;
+    const lbKey = `${JSON.stringify(lb?.entries ?? [])}|${store.fieldNotes.size}|${store.discoveries.size}|${store.soundings.size}|${JSON.stringify(store.latest?.unseen ?? [])}`;
     if (lbKey !== this.logbookKey) {
       this.logbookKey = lbKey;
       this.logbookDeps().refresh();
@@ -1088,6 +1088,7 @@ export class Hud {
         controls.selectAnomaly(id);
         controls.focusAnomaly(id, 'logbook');
       },
+      goToPoint: (pos, radius) => controls.focusPoint(pos, radius, 'logbook'),
       openLinkChooser: (id) => this.openLinkChooser(id),
       refresh: () => {
         if (this.panels.get('logbook')!.isOpen)

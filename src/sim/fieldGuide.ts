@@ -6,6 +6,8 @@ import type {
   GravimeterObservation,
   FieldNote,
   FieldPage,
+  Sounding,
+  UnseenView,
   Observation,
   ProjectionObservation,
   SpatialObservation,
@@ -47,6 +49,9 @@ export interface GuideContext {
   changes: readonly { anomalyId: string; tick: number; why: string }[];
   /** Readings taken while gravity pulled the ship off its station, oldest first. */
   pulledOff: readonly { anomalyId: string; observationId: string; seconds: number }[];
+  /** The Gravimeter's soundings, oldest first, and the fixes they add up to (build order step 9b). */
+  soundings: readonly Sounding[];
+  unseen: readonly UnseenView[];
 }
 
 interface NoteDef {
@@ -321,6 +326,28 @@ const NOTES: NoteDef[] = [
       return {
         cites,
         text: `${m.who}'s clock ran ${Math.max(1, Math.round(m.share * 100))}% fast${m.anomalyId ? ` beside ${c.designation(m.anomalyId)}` : ''}, so its work there ended that much sooner. A clock runs slow at the bottom of a well, deep in a pull, and fast on a hill, where something pushes it away. Every sighting you have weighed pulls, so what pushes there is something you haven't weighed, or can't see.`,
+      };
+    },
+  },
+  {
+    id: 'sense-1', page: 'forces', depth: 3, title: 'Something unseen',
+    find: (c) => {
+      const s = c.soundings.find((x) => x.unexplained);
+      if (!s) return null;
+      return {
+        cites: [],
+        text: `The Gravimeter drifted with its engines off and found a pull nothing you know accounts for: its fall, less what the sightings you have weighed and your own ships give there, left ${s.size < 0.01 ? s.size.toFixed(4) : s.size.toFixed(3)} units/s² over, ${Math.round(s.size / s.sigma)} times its error. Whatever gives it lies along that line: ahead if it pulls, behind if it pushes, and one sounding can't tell which. Sense from somewhere else: where the two lines cross is where it is. This is how Neptune was found, from what Uranus did.`,
+      };
+    },
+  },
+  {
+    id: 'nullspace-1', page: 'forces', depth: 3, title: 'Nullspace', requires: 'sense-1',
+    find: (c) => {
+      const f = c.unseen.find((x) => x.tier === 'confirmed' && x.pushes);
+      if (!f) return null;
+      return {
+        cites: [],
+        text: `Three soundings agree: something about ${fmtMass(f.weight!)} pushes from a place where nothing can be seen. Nothing in our space weighs below zero, so it isn't here: it is in Nullspace, a layer beside ours. Things there pull each other as ours do, and push ours away, equal and opposite, so the books still balance. Nothing of it reaches a ship's senses. It is found only by what it does: a push from an empty place, a clock that runs fast, a sighting shoved by nothing.`,
       };
     },
   },

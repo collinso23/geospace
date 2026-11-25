@@ -120,7 +120,9 @@ the deeper it sinks first, and no order goes past it.
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
 - **Gravimeter:** weighs a sighting by a short fall and one timed orbit, and senses the pull at a
   point: a 10 s drift with its engines off, less what the known masses give there. What is left
-  shows as an arrow: something nothing known accounts for pulls or pushes along its line.
+  shows as an arrow: something nothing known accounts for pulls or pushes along its line. Soundings
+  whose lines cross fix whatever gives them (the logbook's Unseen tab, and a sphere on the map); a
+  push is a body in Nullspace, the hidden layer beside ours.
 - **Force lab:** `?lab` on the dev server: scenarios, laws, a gravity view, a guided tour, and
   Nullspace and negative weight (build order step 9: layers, signs, runaway pairs, Nullspace's own
   spawner); every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it, and `npm run probe` follows one world's bodies over time.

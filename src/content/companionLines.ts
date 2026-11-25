@@ -82,6 +82,12 @@ export const LINES = {
     `${designation} changed while we watched. Whatever the change touched that we measured before is kept, marked as from before the change, and the rules no longer lean on it. Measure it again to know it as it is now.`,
   slowClock: (ship: string, slow: number) =>
     `${ship}'s clock runs ${slow}% slow here. Deep in a heavy pull, or moving fast, time itself passes slower, so its work takes that much longer. Its status says so while it works.`,
+  firstUnexplained: (ship: string) =>
+    `${ship} found a pull nothing you know accounts for: the amber arrow where it drifted. Whatever gives it lies along that line, ahead if it pulls, behind if it pushes. Sense from another side, and where the lines cross is where it is.`,
+  firstFix:
+    'Two soundings cross. The sphere on the map is where they put it, as big as the error, and the logbook\'s Unseen tab says how sure. Another sounding from a third side would confirm it.',
+  nullspaceFound:
+    'Confirmed: something pushes from where nothing can be seen. Nothing in our space weighs below zero, so it is in Nullspace, the layer beside ours. No instrument reaches it; only what it does gives it away.',
   fastClock: (ship: string, fast: number) =>
     `${ship}'s clock runs ${fast}% fast here, so its work ends that much sooner. A clock runs slow deep in a pull and fast where something pushes it away: something here pushes rather than pulls. Its status says so while it works.`,
   edge: (designation: string) =>

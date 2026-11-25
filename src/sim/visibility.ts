@@ -159,7 +159,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
 
   // Listed in the order they were found: list position says nothing about what a sighting is.
   const anomalies = found.sort((a, b) => a.order - b.order).map((f) => f.view);
-  return { tick: world.tick, time: world.time, speed, units, anomalies, signals, logbook: logbookView(world, (id) => shown(world.anomaly(id)!)) };
+  // Fixes on something unseen come from the player's own soundings alone (sim/unseen.ts).
+  return { tick: world.tick, time: world.time, speed, units, anomalies, signals, logbook: logbookView(world, (id) => shown(world.anomaly(id)!)), unseen: structuredCloneJson(world.unseen) };
 }
 
 /**

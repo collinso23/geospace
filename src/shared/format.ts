@@ -1,3 +1,8 @@
+/** A pull in plain figures, units/s²: a few significant digits, never a power of ten (build order step 9b). */
+export function fmtPull(x: number): string {
+  return x >= 0.1 ? x.toFixed(2) : x >= 0.01 ? x.toFixed(3) : x.toFixed(4);
+}
+
 /** A whole number, grouped (3,500). */
 export const fmtWhole = (x: number): string => Math.round(x).toLocaleString('en-US');
 

@@ -148,6 +148,8 @@ describe('field guide: folded paths', () => {
     light: [],
     changes: [],
     pulledOff: [],
+    soundings: [],
+    unseen: [],
   });
 
   it('a crowded "return" later shown false teaches folded paths, not slow returns', () => {

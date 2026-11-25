@@ -17,11 +17,12 @@ import type {
   ServerMessage,
   Sounding,
   SpatialObservation,
+  UnseenView,
   UnitKind,
   Vec3,
   ViewAngles,
 } from '../shared/protocol';
-import { fmtMass, fmtWhole } from '../shared/format';
+import { fmtMass, fmtPull, fmtWhole } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
@@ -52,6 +53,7 @@ import { Logbook, better, contradictions, type Member } from './logbook';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
+import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 
@@ -246,6 +248,8 @@ export class World {
   readonly observations: Observation[] = [];
   /** The Gravimeter's soundings of the pull (build order step 9b), oldest first. */
   readonly soundings: Sounding[] = [];
+  /** Fixes on something unseen, the rules' deduction from those soundings alone (sim/unseen.ts). */
+  unseen: UnseenView[] = [];
   readonly discoveries: Discovery[] = [];
   readonly events: GameEvent[] = [];
   readonly log: LogEntry[] = [];
@@ -1656,7 +1660,9 @@ export class World {
     let variance = 0;
     for (const an of this.anomalies) {
       const m = an.evidence.mass;
-      if (an.faded || !an.detected || !m) continue;
+      // A Nullspace sighting is never found in the game; the lab shows them all, but no ship can weigh
+      // or reach one, so a sounding never counts one as known.
+      if (an.faded || !an.detected || !m || an.def.layer === 'null') continue;
       weighed.push({ id: an.def.id, pos: an.pos, vel: an.vel, mass: m.value, radius: an.def.radius });
       const r = Math.max(dist3(u.pos, an.pos), an.def.radius);
       variance += ((this.laws.G * m.sigma) / (r * r)) ** 2;
@@ -1674,7 +1680,7 @@ export class World {
     const sigma = Math.sqrt(GRAVIMETER.sense.floor ** 2 + s.variance / n);
     const size = len3(residual);
     const unexplained = size >= 2 * sigma;
-    const found = this.anomalies.filter((a) => a.detected && !a.faded).sort((a, b) => a.foundOrder - b.foundOrder);
+    const found = this.anomalies.filter((a) => a.detected && !a.faded && a.def.layer !== 'null').sort((a, b) => a.foundOrder - b.foundOrder);
     // Every found sighting with no weighing, near or far: the heaviest pulls about 0.002 units/s² from
     // 3,000 units, several times the floor, so no distance would be safe to leave out.
     const unweighed = found.filter((a) => !a.evidence.mass);
@@ -1702,6 +1708,16 @@ export class World {
       ? ` ${unweighed.map((a) => a.designation).join(', ')} ${unweighed.length > 1 ? "aren't" : "isn't"} weighed, so ${unweighed.length > 1 ? 'their' : 'its'} pull is in this too.`
       : '';
     this.emit('sounding', `${u.name} sensed ${what}${left}`, { unitIds: [u.id] });
+    // What the soundings now add up to: a new fix, or one confirmed, or soundings that disagree.
+    const before = new Map(this.unseen.map((f) => [f.id, f.tier]));
+    this.unseen = findUnseen(this.soundings, this.laws.G);
+    for (const f of this.unseen) {
+      if (before.get(f.id) === f.tier) continue;
+      this.log.push({ tick: this.tick, type: 'unseen', data: { id: f.id, tier: f.tier } });
+      const text = nameUnweighed(f.text, f.unweighed.map((id) => this.anomaly(id)?.designation ?? id));
+      this.emit('unseen', `Unseen: ${text}`, { unitIds: [u.id] });
+    }
+    this.checkLogbook();
   }
 
   /** The weighing is done: record what it weighs, how sure, and why not surer. */
@@ -2078,6 +2094,8 @@ export class World {
       light: this.lightMoments,
       changes: this.seenChanges,
       pulledOff: this.pulledOff,
+      soundings: this.soundings,
+      unseen: this.unseen,
     };
   }
 
@@ -2387,11 +2405,6 @@ export class World {
   logHash(): string {
     return hashString(JSON.stringify(this.log)).toString(16).padStart(8, '0');
   }
-}
-
-/** A sounding's pull in plain figures: a few significant digits, never a power of ten. */
-function fmtPull(x: number): string {
-  return x >= 0.1 ? x.toFixed(2) : x >= 0.01 ? x.toFixed(3) : x.toFixed(4);
 }
 
 /** One tick of easing `from` toward `to`, over about `seconds`. */

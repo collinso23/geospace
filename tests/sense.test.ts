@@ -44,7 +44,7 @@ describe('sensing the pull', () => {
     expect(Math.abs(s.size - expected) / expected).toBeLessThan(0.02);
     expect(s.sigma).toBeCloseTo(GRAVIMETER.sense.floor, 6);
     expect(JSON.stringify(s)).not.toContain('null-');
-    expect(w.events.at(-1)!.text).toMatch(/^Gravimeter sensed an unexplained pull of 0\.0\d\d units\/s², \d+ times its error/);
+    expect(w.events.filter((e) => e.type === 'sounding').at(-1)!.text).toMatch(/^Gravimeter sensed an unexplained pull of 0\.0\d\d units\/s², \d+ times its error/);
   });
 
   it('beside a weighed heavy flow and nothing else: the known masses explain it', () => {
@@ -57,7 +57,7 @@ describe('sensing the pull', () => {
     expect(s.weighed).toEqual([{ anomalyId: 'an-r', mass: w.anomaly('an-r')!.evidence.mass!.value }]);
     // The weighing's own ± carries to here, and counts in the error.
     expect(s.sigma).toBeGreaterThan(GRAVIMETER.sense.floor);
-    expect(w.events.at(-1)!.text).toMatch(/^Gravimeter sensed the pull: the known masses explain it/);
+    expect(w.events.filter((e) => e.type === 'sounding').at(-1)!.text).toMatch(/^Gravimeter sensed the pull: the known masses explain it/);
   });
 
   it('a found sighting not yet weighed is named, and its pull is in what is left', () => {
@@ -69,7 +69,7 @@ describe('sensing the pull', () => {
     expect(s.unweighed).toEqual(['an-r']);
     expect(s.unexplained).toBe(true);
     expect(dot3(norm3(s.residual), norm3(sub3(w.anomaly('an-r')!.pos, s.pos)))).toBeGreaterThan(0.999);
-    expect(w.events.at(-1)!.text).toMatch(/Anomaly α isn't weighed, so its pull is in this too\.$/);
+    expect(w.events.filter((e) => e.type === 'sounding').at(-1)!.text).toMatch(/Anomaly α isn't weighed, so its pull is in this too\.$/);
   });
 
   it('a sighting nobody has found leaves its pull too: the arrow points at it, as Uranus pointed at Neptune', () => {
@@ -105,6 +105,16 @@ describe('sensing the pull', () => {
     expect(len3(sub3(s.pos, [200, 0, 0]))).toBeLessThan(1);
     expect(s.seconds).toBeCloseTo(GRAVIMETER.sense.seconds, 0);
     expect(w.units[0].order).toBeNull();
+  });
+
+  it('never counts a Nullspace sighting as known, even in the lab, where everything is shown as found', () => {
+    const w = new World({ ...sector([ring('null-h', [800, 0, 0], 'null')]), lab: true });
+    w.step();
+    w.anomaly('null-h')!.detected = true; // as the lab shows it: found
+    const s = sense(w);
+    expect(s.unweighed).toEqual([]);
+    expect(s.weighed).toEqual([]);
+    expect(s.unexplained).toBe(true);
   });
 
   it('refuses what it can’t do, and says why', () => {

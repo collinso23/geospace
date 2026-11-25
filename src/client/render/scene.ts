@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SectorLayout, Sounding, Vec3 } from '../../shared/protocol';
+import type { SectorLayout, Sounding, UnseenView, Vec3 } from '../../shared/protocol';
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
@@ -21,8 +21,9 @@ export interface ViewState {
   cloudPointSize: number;
   /** How brightly the map's edge is drawn, a multiple of its standard brightness (0 hides it). */
   edgeBrightness: number;
-  /** The Gravimeter's soundings, drawn where each drift was (build order step 9b). */
+  /** The Gravimeter's soundings, drawn where each drift was, and the fixes they add up to (build order step 9b). */
   soundings: readonly Sounding[];
+  unseen: readonly UnseenView[];
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -104,7 +105,7 @@ export class GameView {
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance, state.edgeBrightness);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
     this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
-    this.soundings.update(state.soundings, frame.tick, this.camera);
+    this.soundings.update(state.soundings, state.unseen, frame.tick, this.camera);
     this.renderer.render(this.scene, this.camera);
   }
 

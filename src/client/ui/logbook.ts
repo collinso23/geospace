@@ -1,5 +1,8 @@
 import { emptyFilter, matchDiscovery, matchFacets, type FacetFilter } from '../../shared/facets';
-import type { Command, Discovery, EntryView, Evidence, FacetForm, FacetMotion, ProjectionObservation } from '../../shared/protocol';
+import { fmtPull } from '../../shared/format';
+import type { Command, Discovery, EntryView, Evidence, FacetForm, FacetMotion, ProjectionObservation, Vec3 } from '../../shared/protocol';
+import { TICK_HZ } from '../../shared/version';
+import { nameUnweighed } from '../../sim/unseen';
 import { keymap } from '../input/keymap';
 import { CHANGED_TIP, ageTip } from './readingNotes';
 import { shipPages } from './shipGuide';
@@ -17,6 +20,8 @@ export interface LogbookDeps {
   openPlate(anomalyId: string): void;
   /** Select a sighting and bring the camera to it. */
   goTo(anomalyId: string): void;
+  /** Bring the camera to a place, seen whole with its error round it (a fix on something unseen). */
+  goToPoint(pos: Vec3, radius: number): void;
   /** Choose an entry to file this sighting under, coming back to the logbook afterwards. */
   openLinkChooser(anomalyId: string): void;
   /** Redraw whatever logbook view is open, after a link or unlink lands. */
@@ -132,7 +137,7 @@ function evidenceTable(e: Evidence, store: ClientStore): HTMLElement {
 }
 
 /** The logbook: entries you have found (never a count of what remains), and the field guide. */
-export type LogbookTab = 'entries' | 'guide' | 'ships';
+export type LogbookTab = 'entries' | 'guide' | 'ships' | 'unseen';
 
 export function buildLogbook(deps: LogbookDeps, tab: LogbookTab, switchTab: (t: LogbookTab) => void): HTMLElement {
   const { store } = deps;
@@ -148,6 +153,7 @@ export function buildLogbook(deps: LogbookDeps, tab: LogbookTab, switchTab: (t: 
     ['entries', `Entries · ${lb ? `${lb.completed}/${lb.seen}` : '0/0'}`, 'Every entry you have found so far'],
     ['guide', `Field guide · ${notes.length}/${total}`, 'What the field guide has written from your play'],
     ['ships', `Ships · ${fleet}`, 'Your fleet: what each ship is for, how to use it, and what to mind'],
+    ['unseen', `Unseen · ${(store.latest?.unseen ?? []).filter((f) => f.tier !== 'disagree').length}`, 'The Gravimeter\'s soundings of the pull, and the fixes they add up to on what nothing known accounts for'],
   ] as const) {
     const b = button(id === tab ? 'on' : '', label, what);
     b.onclick = () => switchTab(id);
@@ -156,8 +162,54 @@ export function buildLogbook(deps: LogbookDeps, tab: LogbookTab, switchTab: (t: 
   box.append(tabs);
   if (tab === 'entries') box.append(entriesTab(deps));
   else if (tab === 'guide') box.append(guideTab(deps));
+  else if (tab === 'unseen') box.append(unseenTab(deps));
   else box.append(shipsTab(deps));
   return box;
+}
+
+/**
+ * The Unseen tab (build order step 9b): fixes on whatever nothing known accounts for, newest first,
+ * and the soundings behind them. All of it is the player's own: soundings, and the rules' deduction
+ * from them alone. None of it counts toward completed of seen.
+ */
+function unseenTab(deps: LogbookDeps): HTMLElement {
+  const { store } = deps;
+  const wrap = h('div');
+  wrap.append(h('p', 'muted', 'A sounding is the pull the Gravimeter found where it drifted, less what everything you know gives there. Two unexplained ones whose lines cross fix a place; another that agrees confirms it. Nothing here counts toward completed of seen: nothing unseen can be scanned or classified.'));
+  const now = store.latest?.tick ?? 0;
+  const des = (id: string) => store.latest?.anomalies.find((a) => a.id === id)?.designation ?? id;
+  const age = (tick: number) => ageTip((now - tick) / TICK_HZ) ?? '';
+  const fixes = [...(store.latest?.unseen ?? [])].reverse();
+  const soundings = [...store.soundings.values()].reverse();
+  if (!soundings.length) {
+    wrap.append(h('p', 'muted', 'No soundings yet. Select the Gravimeter and press Sense: it drifts with its engines off and feels for whatever nothing known accounts for.'));
+    return wrap;
+  }
+  if (fixes.length) {
+    wrap.append(h('div', 'lb-ship-head', 'Fixes'));
+    for (const f of fixes) {
+      const card = h('div', 'lb-note');
+      const what = f.tier === 'disagree' ? 'the soundings disagree' : `${f.tier === 'confirmed' ? 'confirmed' : 'a fix'} · ${f.pushes ? 'pushes' : 'pulls'}`;
+      card.append(tip(h('div', 'lb-note-title', `${f.id.replace('unseen-', 'Unseen ')} · ${what}`), age(f.tick)));
+      card.append(h('p', '', nameUnweighed(f.text, f.unweighed.map(des))));
+      if (f.pos) {
+        card.append(h('div', 'lb-cites', `near ${f.pos.map((x) => Math.round(x)).join(', ')}, ± ${Math.round(f.posError ?? 0)} units, as of its newest sounding · from ${f.soundingIds.length} soundings`));
+        const go = button('', 'Show on the map', 'Bring the camera to where the fix puts it, as of its newest sounding: it may have moved since');
+        go.onclick = () => deps.goToPoint(f.pos!, f.posError ?? 100);
+        card.append(go);
+      }
+      wrap.append(card);
+    }
+  }
+  wrap.append(h('div', 'lb-ship-head', 'Soundings'));
+  const ul = h('ul');
+  for (const s of soundings) {
+    const words = s.unexplained ? `an unexplained pull of ${fmtPull(s.size)} units/s², ${Math.round(s.size / s.sigma)} times its error` : `the known masses explain it, to within ${fmtPull(2 * s.sigma)}`;
+    const left = s.unweighed.length ? ` · not weighed: ${s.unweighed.map(des).join(', ')}` : '';
+    ul.append(tip(h('li', '', `${s.id.replace('snd-', 'Sounding ')} · ${words}${left}`), age(s.tick)));
+  }
+  wrap.append(ul);
+  return wrap;
 }
 
 /** The fleet, kind by kind: what each ship is for, its numbers, how to use it, what to mind. */

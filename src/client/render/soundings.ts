@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Sounding } from '../../shared/protocol';
+import type { Sounding, UnseenView } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 
 /** How long a sounding stays drawn, in game seconds: it fades over that time, since what it read may have moved on. */
@@ -8,20 +8,34 @@ const SHOWN_SECONDS = 600;
 const MAX = 16;
 const AMBER = 0xffb37a;
 const PALE = 0x9fb4d8;
+/** A fix that pushes: the pale green the force lab draws Nullspace in. */
+const GHOST = 0x9fe6c8;
+/** The most fixes drawn at once (the newest). */
+const MAX_FIXES = 6;
 
 /**
  * The Gravimeter's soundings (build order step 9b), each drawn where its drift was. An unexplained
  * one is an amber arrow along the pull left over, longer the more it stands clear of its error:
  * whatever gives it lies along its line, ahead if it pulls, behind if it pushes. An explained one is
- * a small pale ring: the known masses account for the pull there. Each fades with age. Drawn only
- * from the player's own soundings, so it shows nothing they haven't measured.
+ * a small pale ring: the known masses account for the pull there. A fix on something unseen is a
+ * wire sphere where it puts it, as big as its error: pale green if it pushes (Nullspace), amber if it
+ * pulls (a sighting nobody has found). Each fades with age. Drawn only from the player's own
+ * soundings and the rules' deduction from them, so it shows nothing they haven't measured.
  */
 export class SoundingLayer {
   readonly group = new THREE.Group();
   private readonly arrows: THREE.ArrowHelper[] = [];
   private readonly rings: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = [];
+  private readonly fixes: THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>[] = [];
 
   constructor() {
+    for (let i = 0; i < MAX_FIXES; i++) {
+      const s = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1, 2)), new THREE.LineBasicMaterial({ color: GHOST, transparent: true, depthWrite: false }));
+      s.visible = false;
+      s.frustumCulled = false;
+      this.fixes.push(s);
+      this.group.add(s);
+    }
     for (let i = 0; i < MAX; i++) {
       const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 60, AMBER, 16, 8);
       for (const part of [arrow.line, arrow.cone]) {
@@ -38,7 +52,17 @@ export class SoundingLayer {
     }
   }
 
-  update(soundings: readonly Sounding[], tick: number, camera: THREE.Camera): void {
+  update(soundings: readonly Sounding[], unseen: readonly UnseenView[], tick: number, camera: THREE.Camera): void {
+    const placed = unseen.filter((f) => f.pos && f.tick <= tick && (tick - f.tick) / TICK_HZ < SHOWN_SECONDS).slice(-MAX_FIXES);
+    for (let i = 0; i < MAX_FIXES; i++) {
+      const f = placed[i], s = this.fixes[i];
+      s.visible = !!f;
+      if (!f) continue;
+      s.position.set(...f.pos!);
+      s.scale.setScalar(Math.max(30, f.posError ?? 30));
+      s.material.color.setHex(f.pushes ? GHOST : AMBER);
+      s.material.opacity = (f.tier === 'confirmed' ? 0.7 : 0.4) * (1 - (tick - f.tick) / TICK_HZ / SHOWN_SECONDS) + 0.1;
+    }
     const shown = soundings.filter((s) => s.tick <= tick && (tick - s.tick) / TICK_HZ < SHOWN_SECONDS).slice(-MAX);
     for (let i = 0; i < MAX; i++) {
       const s = shown[i];

@@ -364,6 +364,11 @@ export class Controls {
     if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, a.state === 'faded' ? null : id, why);
   }
 
+  /** A place with nothing to follow there (a fix on something unseen), seen whole with its error round it. */
+  focusPoint(pos: Vec3, radius: number, why = 'focus'): void {
+    this.view.rig.focus(new THREE.Vector3(...pos), Math.max(150, radius * 3), null, why);
+  }
+
   private pick(clientX: number, clientY: number): { type: 'unit' | 'anomaly'; id: string } | null {
     const f = this.lastFrame;
     if (!f) return null;
