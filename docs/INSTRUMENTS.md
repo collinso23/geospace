@@ -138,6 +138,28 @@ Share of random views that are clear, and of crowded views that mislead
 - **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
   lost, or other masses pulled or pushed there at over 5% of the sighting's own pull.
 
+**Gravimeter's sounding** (`sense`, build order step 9b; not used by the rules)
+- **Method:** to a point and to rest, then a drift of 10 s on its own clock with its engines off.
+  Each tick it ranges its own fall (three positions in a row) and takes away what the known masses
+  give there: found sightings at their weighed values, every ship at its known weight, the edge's
+  wall (their velocity change under light speed, as its own). How gravity is mapped by tracking a
+  spacecraft in free fall (GRACE, GRAIL), and how Uranus's drift pointed Le Verrier at Neptune.
+- **The reading:** what is left, averaged: a direction, a size and an error. The error is the
+  floor (0.0003 units/s², what its ranging tells apart from nothing over the drift) with each
+  weighing's own ± as it carries to there (G·σ/r²). At twice its error or more it is unexplained:
+  whatever gives it lies along its line, ahead if it pulls, behind if it pushes; one sounding can't
+  tell which. Found sightings with no weighing are named: their pull is in what is left. A
+  Nullspace sighting is never counted as known.
+- **Reach:** the heaviest hidden bodies read from beyond 2,000 units, a light one from about 250.
+- **The fix** (`src/sim/unseen.ts`, from the soundings alone): soundings within 5 minutes of a
+  group's first are read together. The two unexplained ones whose lines cross most squarely set
+  the place (where the lines come closest) and the strength (each one's size × its distance²);
+  every sounding in the group must read what that predicts, within its own error and a body that
+  moved at most 1.5 units/s. Two give a fix, another that fits confirms it, and any that doesn't
+  means they disagree. The place's ± allows 3 units/s of motion over the group (as of its newest
+  sounding); the weight is given as a range. A push names Nullspace (nothing in our space weighs
+  below zero); a pull is a sighting nobody has found.
+
 **Dynamics probe** (Flow Probe; range 30; 20 s)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
 - **Regime:** chaotic if λ̂ > 4σ, neutral if |λ̂| < 3σ, ambiguous otherwise.
@@ -293,4 +315,5 @@ a short watch overturned by a longer one, a "return" from a crowded view that a 
 showed false, a link that contradicted itself. Each note quotes
 the player's data and cites the observations, and never states a threshold. Pages:
 Dimension, Shadow, Dynamics, Sightings, Forces (a reading pulled off station, a first weighing,
-a sighting turned back at the edge).
+a sighting turned back at the edge, a clock that ran fast, a first unexplained sounding, a confirmed
+push: Nullspace).

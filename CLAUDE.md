@@ -51,8 +51,8 @@ On Windows:
   commands and runs the tick; `physics.ts` is Newtonian gravity with relativistic motion (light
   speed 100: nothing reaches it, clocks slow deep in a pull) and tides, in two layers, Realspace
   and the hidden Nullspace, which push each other where bodies in one layer pull (`layerFactor`;
-  the lab only until step 9b); `units.ts` holds ship stats, orders and steering; `visibility.ts`
-  is the masking layer.
+  in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `units.ts`
+  holds ship stats, orders and steering; `visibility.ts` is the masking layer.
 - `src/server/`: the host, running the sim in a Web Worker as a stand-in server.
 - `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and
   the sim. `version.ts` holds `RULES_VERSION`.
@@ -80,8 +80,9 @@ On Windows:
   1. **some ships are built heavy** (today the Anchor; later the Mothership);
   2. **negative weight**, in two forms: a hidden layer whose pull on ours is reversed (Nullspace),
      and, rarely, a body in our own layer whose weight is negative (from build order step 9; the
-     lab has both, the game neither until step 9b). The layer's push is equal and opposite, with
-     no runaways; a negative weight beside a positive one runs away with it.
+     lab has both; the game has Nullspace since step 9b, negative weight not yet). The layer's
+     push is equal and opposite, with no runaways; a negative weight beside a positive one runs
+     away with it.
 
   The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (today a soft
   spring; planned as a galaxy's rim), and inside it bodies coast with no galaxy-wide pull, a chosen

@@ -347,25 +347,30 @@ pair of bodies in a close pass steps finer (`src/sim/physics.ts`, `CLOSE_PASS`):
 ## Nullspace and negative weight
 
 Build order step 9's lab stage (`design/done/GAME_01_NULLSPACE_PLAN.md`). Both are the game's second
-invented premise, negative weight, in its two forms; the game has neither until step 9b.
+invented premise, negative weight, in its two forms. The game has Nullspace since step 9b (rare and
+hidden: `design/GAME_01_NULLSPACE_GAME_PLAN.md`); negative weight not yet.
 
 - **Nullspace** is a second copy of the same space: the same coordinates and the same edge, with no
   pull of its own. Its sightings are the same kinds as ours. Within a layer bodies pull as ever;
   across the layers they push, as hard as they would pull (Laws › Push between layers changes
   that). Every push is equal and opposite, so momentum and energy are kept. Ships are always in
   Realspace.
-- **Hidden in the game:** ships never find a Nullspace sighting and never sense its faint signal,
-  and every order naming one is refused. In a game world the refusal is word for word the one for
-  an id that doesn't exist, so a guessed id tells nothing. Only its push says it is there: a ship
-  beside one strains to hold its place, and a clock beside one runs slightly fast. The lab shows
-  them (View › Layers).
+- **Hidden in the game:** Sector 01 has at most one alive, a new one about every 10 minutes. Ships
+  never find a Nullspace sighting and never sense its faint signal, and every order naming one is
+  refused. In a game world the refusal is word for word the one for an id that doesn't exist, so a
+  guessed id tells nothing. Only its push says it is there: a ship beside one strains to hold its
+  place, a clock beside one runs fast (and says so), and the Gravimeter's `sense` order reads the
+  push; soundings that cross fix it (the logbook's Unseen tab), and a confirmed push is named
+  Nullspace. The lab shows them (View › Layers), except in a world that finds as the game does
+  (the `game` scenario).
 - **A negative weight** is a body in either layer that weighs minus what its motion gives. It
   pushes whatever it would pull, and still falls as everything does, so beside a positive weight
   the two run away together (Bondi's runaway pair). In Nullspace the two factors multiply: a
   negative weight there attracts Realspace's bodies and pushes its own layer's. Tides leave a
   weight that isn't above zero alone. The edge turns it back as hard as a positive weight of its
-  size. It is in plain sight, so most orders work on it, but two are refused until 9b: `weigh`
-  (nothing falls toward it or orbits it) and an Anchor holding its place (it would be driven off).
+  size. It is in plain sight, so most orders work on it, but two are refused: `weigh` (nothing
+  falls toward it or orbits it) and an Anchor holding its place (it would be driven off). It isn't
+  in the game; both are settled if it comes (planned with step 10's crossing).
   Orbit is refused about anything that pushes.
 - **Where they are:** the Laws section's Nullspace box and push slider; Add's **placed in**;
   Selected's **Layer and weight** and **Pair**; View's **Layers** and **Totals**; Spawning's
@@ -390,12 +395,13 @@ invented premise, negative weight, in its two forms; the game has neither until 
 - **A slow pass across the layers is not heated.** Tides look for a closest approach along a
   straight line within the tick; under a push a slow body is turned back and never has one. Under
   30 units/s and aimed within 15 units of the centre, no pass was heated; from 40 units/s up, all
-  but grazing ones were. Within a layer every pass is. To settle in step 9b.
+  but grazing ones were. Within a layer every pass is. Left as it is in step 9b: at sighting speeds
+  (up to 10 units/s) such a pass would heat by a thousandth of a percent at most, as real physics
+  says (a slow encounter barely heats), so counting a turn-back would show nothing.
 - **An Anchor beside a negative weight becomes its runaway partner:** the negative weight falls
   toward the heavy Anchor, which is pushed away and keeps its station, so the two run (480 units in
-  150 s). Following it and holding its clock are allowed. To settle in step 9b.
-- **A ship's clock running fast beside a Nullspace body is never shown:** a ship's view carries its
-  clock only when it runs 1% slow or more. Its work ends that much sooner. To settle in step 9b.
+  150 s). Following it and holding its clock are allowed. Negative weight isn't in the game: to
+  settle if it comes.
 - **Refusals name a negative weight's sign** ("it pushes") before any reading does. Fine in the
   lab; to settle before a negative weight enters the game.
 - **A heavy made pair sinks far past the edge** before it is turned back (about 19,000 units for a
@@ -504,7 +510,7 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `rules` | One body of each rule family, gravity off so nothing drifts: a mirror tesseract, two rhythms just too loosely coupled to lock (0.08), a ring driven at 1.2 (a loop), and 12 settling points. The scenario's note says what to try with each. | none moves |
 | `clouds` | Five shrinking-map clouds, gravity off: 5 parts at 0.4 in 4D, 6 parts at 0.3 in 5D (twisted), 8 parts at 0.35 in 4D, a tesseract's 16 crowded parts, and the Sierpinski tetrahedron, whose parts touch. With Show hidden truth on, the first three read as self-similar clouds with the dimension they fill; the last two stay provisional. | none moves |
 | `layers-push` | One ring of 5 in each layer, 120 apart, at rest: they push each other apart, 524 apart after 30 s at 9.1 units/s each. | 350+ further apart; momentum and energy kept within 10⁻⁵ |
-| `hidden-push` | A Gravimeter and a Witness Frame beside a Nullspace ring of 5 about three times the game's weight: the Gravimeter, pushed at 21 units/s² (its engines give 10), is driven 45 to 97 units out in about 6 s, then holds at 47%; the Witness Frame holds from the start; both clocks run 4% fast. What step 9b's `sense` order will read. | the Gravimeter 40+ further off; the Witness Frame within 1 unit of its place |
+| `hidden-push` | A Gravimeter and a Witness Frame beside a Nullspace ring of 5 about three times the game's weight: the Gravimeter, pushed at 21 units/s² (its engines give 10), is driven 45 to 97 units out in about 6 s, then holds at 47%; the Witness Frame holds from the start; both clocks run 4% fast. What the Gravimeter's `sense` order reads. | the Gravimeter 40+ further off; the Witness Frame within 1 unit of its place |
 | `null-clock` | Clocks beside a Nullspace mass: 80 out it runs fast, at 1.0912; 1,300 out at 1.0059; a Nullspace clock beside the same mass runs slow, at 0.8996. | each within 0.002 of √(1 − cross·2GM/(rc²)) |
 | `layers-tide` | A fast pass across the layers, at 50 units/s, 18 from the centre: the light one's motion runs 54% faster and it weighs 0.13% more; the heavy one is heated a little; the book closes. | the light one 1.4× as fast and under 1.01× its weight; the heavy one heated; energy kept within 10⁻⁴ |
 | `runaway-pair` | A ring of 5 and its exact opposite, 80 apart, at rest: both speed up at 2.04 units/s² together, past 0.9 of light speed at 101 s and never reaching it, with nothing spent. | both under light speed and past 0.9 of it; the gap and the totals within 10⁻⁹ |

@@ -331,3 +331,9 @@ Nothing is pushed.
   found by the same ships under the same designations (`tests/labGame.test.ts`). The Bodies panel
   still lists every body (one nobody has found shows its id, "(not found)"); the views draw only
   found ones. Save as keeps the setting, not what was found. For the 9b playtest in the lab.
+- **Part 4, done 2026-11-25:** the docs (`docs/INSTRUMENTS.md` gains the Gravimeter's sounding and the
+  fix; `lab/README.md`'s Nullspace section and known limits; the Ships page's fixes; the
+  `hidden-push` note), `CLAUDE.md`'s stale facts (the game has Nullspace since step 9b; `unseen.ts`
+  named), the brainstorm's *Nullspace in the game, step 9b* (the agreement, the choices, the known
+  limits, what to look at in the playtest), the technical guide's step 9 marked as replaced, and
+  the status. **Next:** the operator's playtest, then the close (`close-step`).

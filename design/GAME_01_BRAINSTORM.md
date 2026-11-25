@@ -65,9 +65,9 @@ plan before it is built.
   Split into two plans (agreed 2026-11-16; see *Nullspace in the lab, step 9a*):
   - **9a. Nullspace in the lab** (no rules change): two layers, negative weight and the lab's
     tools. Built 2026-11-21.
-  - **9b. Nullspace in the game** (rules v37): rare hidden Nullspace sightings, weighing with a
-    sign, the Gravimeter's `sense` order, then the playtest. Planned after the operator's session
-    in the lab.
+  - **9b. Nullspace in the game** (rules v37): rare hidden Nullspace sightings, the Gravimeter's
+    `sense` order, fixes on something unseen, then the playtest. Built 2026-11-25 (see *Nullspace
+    in the game, step 9b*); the playtest is next.
 - **10. Two galaxies and one crossing**, in three plans:
   - **10a. Physics** (rules bumps): the sim's own maths functions (decision 35); the rim's pull in
     place of the spring wall (the same for every weight, escape a check on speed, thin places in
@@ -1167,10 +1167,65 @@ here"; field notes, the companion, the docs, rules v37, the golden entry and a p
 6. **To keep on purpose:** a weighing's "other masses pulled there too", and a visible sighting
    heated by a hidden one with nothing in sight. Both are honest clues.
 
+All six were answered in step 9b (see *Nullspace in the game, step 9b*).
+
 **Lab fixes to decide** (no rules change):
 - **Save as and Undo recompute when the next sighting is due** (since step 8b, both spawners), so a
   saved world short of its most drifts from the one it was saved from. The fix: save each
   spawner's due tick and waiting sighting.
+
+## Nullspace in the game, step 9b (2026-11-24 to 25, agreed)
+
+Plan: [GAME_01_NULLSPACE_GAME_PLAN.md](GAME_01_NULLSPACE_GAME_PLAN.md) (its *Progress* holds the
+measurements). Rules v37.
+
+**Agreed before the plan (the operator, 2026-11-24), numbered as discussed:**
+1. Rare Nullspace sightings in play: at most one alive, the first some minutes in.
+2. Fully hidden: nothing in any message, view or the agent API, with a test that nothing leaks.
+3. The Gravimeter's `sense` order: a drift with engines off, its fall less what the known masses
+   give: an arrow.
+4. A fix: two soundings crossed, a third to confirm; a push names Nullspace.
+5. Field notes, companion lines, docs, rules v37, the golden entry, a playtest.
+6. **Dropped on new evidence:** counting a slow, turned-back pass across the layers as a tidal pass.
+   At sighting speeds (up to 10 units/s) it would heat by a thousandth of a percent at most: a slow
+   encounter barely heats, and a heavy hidden body turns a sighting back thousands of units away.
+7. Fast clocks are shown ("clock N% fast (something pushes here)").
+8. Refusals never give away a sign or a layer.
+9. A Nullspace arrival may land on a Realspace sighting (no keeping apart across the layers).
+10. Two clues kept on purpose: a weighing's "other masses pulled or pushed there too", and a visible
+    sighting heated by a hidden one (rare, per point 6).
+- **Where a fix lives:** an Unseen tab in the logbook and a sphere on the map, neither counted in
+  completed of seen.
+- **Not in 9b:** negative weight in our own layer (not agreed; it would come with step 10's
+  crossing), so the Anchor's runaway and the two refusals on a negative weight stay as 9a left them.
+  Weighing with a sign shrank to the fix's push.
+
+**Decided while building (Claude's choices, reported as made):**
+- **The heavyweights stay in Nullspace's draw** (the plan's rule, after 8 measured hours): they shove
+  visible sightings by a few units a second but drove none into the edge; without them a hidden body
+  is barely felt.
+- **`sense`:** a 10 s drift and a floor of 0.0003 units/s² (the heaviest read from beyond 2,000
+  units, a light one from about 250); every found sighting without a weighing is named, at any
+  distance (the heaviest pulls several times the floor from 3,000 units); key N; a Sense button on
+  the Gravimeter's card; an amber arrow on the map, a pale ring when nothing is left.
+- **The fix:** soundings within 5 minutes read together; the place's ± allows 3 units/s of motion,
+  agreement 1.5 units/s as a bound, so a faster body reads as soundings that disagree; every
+  sounding must fit, the two that made the fix included; the weight given as a range. A sounding
+  never counts a Nullspace sighting as known, even where the lab shows it found.
+- **The test runner's default limit went from 5 s to 20 s:** with every file running at once, a test
+  of 2 s alone took up to 6.5 s.
+- **At the operator's ask, a lab tool:** the scenario setting `finding: "game"` and the `game`
+  scenario, the game's own start with the lab's tools (the same arrivals and finds as a new game).
+
+**Known limits, for the playtest:**
+- A fix's weight range is wide when its soundings span minutes: a body that may have moved a few
+  hundred units can't be weighed closely.
+- A heavy unfound sighting near a hidden one can read as one confirmed body, within what it states.
+- In a lab world that finds as the game does, Save as and Undo keep only what the ships are near.
+
+**For the playtest:** whether a hidden body is ever noticed without being told (a strained ship, a
+fast clock, a sighting shoved by nothing); whether `sense` and the Unseen tab read clearly; whether
+one hidden body every 10 minutes is too rare or too often; whether the fix's ranges are too wide.
 
 ## Open — must be decided together
 

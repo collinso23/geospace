@@ -584,6 +584,10 @@ replays and saves rebuild it. This mechanism already exists (`anomalies/create.t
 
 ## Step 9: Nullspace (lab, then the game; medium–large)
 
+> **Replaced by the step's own plans:** 9a by `done/GAME_01_NULLSPACE_PLAN.md`, 9b by
+> `GAME_01_NULLSPACE_GAME_PLAN.md`. Kept as first written, for history; where it differs
+> (Body.layer's form, weighing with a sign, the `sense` order's details), the plans win.
+
 **The invented premise** (the second, recorded in `CLAUDE.md`'s physics rule): a parallel layer
 exists, and its pull on ours is reversed.
 
