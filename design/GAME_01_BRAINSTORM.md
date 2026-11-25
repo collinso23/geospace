@@ -1362,10 +1362,44 @@ weigh 27 to 122 and are about three quarters of arrivals; the chaotic ones (the 
 flows) weigh 6,700 to 18,000, about a quarter. Nothing in any family's own maths wears out: fading
 is a game rule.
 
+**Decided after measuring** (the operator, 2026-11-25; the numbers are in
+[GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md](GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md), and how each is
+built in [GAME_01_GALAXY_PHYSICS_PLAN.md](GAME_01_GALAXY_PHYSICS_PLAN.md)):
+1. **Escape speed 40 units/s.** The fastest sighting crossing the edge in 80 world-hours went 27.3
+   straight out, and the best fling past a heavy pair 36.4, so nothing leaves by accident and only an
+   aimed fling can, at a thin place.
+2. **Thin places:** 3 per galaxy, each 40% shallower and 30° across (about 5% of the sky). A
+   centre lets out 31.8 units/s.
+3. **Ships may be sent past the rim** (the operator): a refused click would mark where the edge is.
+   So the rim holds ships by physics: its pull is steeper than any engine, which makes it about 10
+   units thick (an engine adds its push × the height it climbs, so only a short, steep climb beats
+   them all while keeping the escape speed). Measured: every ship stalls 3 to 7 units in, and the
+   Scout would need 19% more energy at the thinnest point. The cost: whatever reaches the rim turns
+   back in about a second. This replaces the 250 units first recommended.
+4. **The map no longer shows the rim:** not drawn in the game, its distance not sent to players or
+   agents; ships find it by going there, and 10b's rim sounding maps it. A galaxy's lit disc can be
+   seen; where its pull ends can't. The lab still draws it.
+5. **One warning when a ship's engines can't hold it** against a pull or a push: at the rim, in a
+   deep well, or for an idle Anchor beside a negative heavyweight (which runs away with it).
+6. **Close passes are counted truly first.** The measuring found that on a near-round orbit about
+   a hundred "passes" a minute were counted, so a companion spirals into its core within minutes;
+   real tides put almost no heat into a round orbit. Fixed before lifetimes change (10a Part 2b).
+7. **Lifetimes follow weight** with a power of 0.1: heavyweights last 1.3 to 1.7 times as long, and
+   within a class the weight moves a life less than its ±15% spread.
+8. **Changed (point 5 above): what refills a sighting waits for a talk.** Heat never feeds a core:
+   a heavyweight takes about a millionth of the heat its light companions do, and no refill strength
+   from 1 to 100 kept any sighting alive for good. The lean: a sighting refills while it holds bodies
+   bound to it, which says point 5's "a heavy core holding companions can last forever" directly.
+   Talked through on honest numbers after the fix.
+9. **Negative weight: 4% of Realspace arrivals** (about one every 50 minutes, at most one alive),
+   heavyweights included: none of 12 drove a sighting out within its life.
+
 ## Open — must be decided together
 
-- **Step 10's thresholds (2026-11-25):** to measure first, then decide together. Listed in
-  *Two galaxies and one crossing, step 10* › *Open, to measure first*.
+- **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
+  crossing, step 10* › *Decided after measuring*). Still open there: what refills a sighting (after
+  the tides fix), the Mothership's weight, the cone's width, and how many live galaxies the worker
+  carries.
 - **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly
@@ -1446,3 +1480,9 @@ is a game rule.
     12).
   - **Ready when it comes:** the judge and the check at spawn support `want: 'calm'`, so a calm
     one is a single recipe entry (`design/done/GAME_01_TRIAD_FLOWS_PLAN.md` › *Progress*).
+
+**Tabled 2026-11-25 (from step 10a's measuring):**
+- **Engines with a fuel budget.** A rim that no engine can climb must be steep, so things turn back
+  from it in about a second. The real reason rockets can't leave a galaxy is their fuel, not their
+  thrust: with a budget for each burn, the rim could be gentle again. New design (a cost for every
+  move), so it waits.

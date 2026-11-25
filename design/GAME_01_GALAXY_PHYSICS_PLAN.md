@@ -1,8 +1,12 @@
-# Build order step 10a: the physics for two galaxies (rules v38 to v41)
+# Build order step 10a: the physics for two galaxies (rules v38 to v42)
 
-> **Status (2026-11-25): approved, being built.** Approved by the operator the day it was drafted.
+> **Status (2026-11-25): approved, being built.** Approved by the operator the day it was drafted,
+> and revised the same day once Part 0's measurements were in: the thresholds chosen, Part 2
+> reshaped (a thin rim no engine climbs, ships may be sent past it, the map no longer shows it),
+> a tides fix added as Part 2b, and Part 3's refill set aside for a talk. Part 1 is built.
 > This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
-> notes (*Progress*, at the end).
+> notes (*Progress*, at the end). The measurements are in
+> [GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md](GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md).
 > Background: the brainstorm's *Two galaxies and one crossing, step 10* (the 16 agreed points and the
 > thresholds still to measure) and *Galaxies, crossing the edge and multiplayer* (decisions 10 to 36).
 
@@ -18,7 +22,9 @@ Step 10 brings a second galaxy and one crossing. 10a lays its physics, before an
    on speed, not weight; broad thin places; whatever leaves is gone, and the galaxy's books say what
    it carried off.
 3. **Lifetimes that last while fed:** heavier sightings last longer, and heat they take in refills
-   them, so a core that holds companions can last forever.
+   them, so a core that holds companions can last forever. (Revised: the weight part now; what
+   refills a sighting waits for a talk, see Part 3. Before it, Part 2b fixes how close passes are
+   counted.)
 4. **Rare negative weight in the game,** with its own on/off setting, settling what 9a parked.
 
 The thresholds (escape speed, thin places, the lifetime curve, the refill, how rare a negative
@@ -30,6 +36,19 @@ weight is) are measured first and **come back to you to choose** before Parts 2 
   over about a minute, not in a jump.
 - **The rim affects clocks** (real physics: clocks run faster higher up a galaxy's pull), and the
   clock text names the rim as the reason.
+
+**Your answers after Part 0 (2026-11-25):**
+- **Thresholds:** escape speed 40 units/s; thin places 3, each 40% shallower and 30° across; the
+  lifetime's weight power 0.1; negative weight 4% of Realspace arrivals, heavyweights included.
+- **Ships may be sent past the rim** (a refused click would mark where the edge is): the rim is made
+  too steep for any engine, so it holds them by physics. That makes it about 10 units thick, not
+  the 250 first recommended.
+- **The map no longer shows the rim:** not drawn in the game, its distance not sent; ships find it
+  by going there, and 10b's rim sounding maps it.
+- **Close passes are counted truly** (Part 2b) before lifetimes; Part 3 brings the weight part, and
+  what feeds a sighting is talked through after (the lean: what it holds bound to it).
+- **One warning when a ship's engines can't hold it** against a pull or a push: the rim, a deep
+  well, or the Anchor beside a negative heavyweight.
 
 **Not in 10a:** ships leaving on purpose, the tow, rim sounding and the Mothership (10b); the second
 galaxy, the trip, several live galaxies, snapshots and the path ahead (10c).
@@ -93,27 +112,67 @@ to you with a recommendation for each threshold.
 
 ## Part 2. The rim (rules v39)
 
+Revised after Part 0: a thin rim no engine climbs, ships may be sent past it, and the map no
+longer shows where it is.
+
 **The shape** (`src/sim/physics.ts`, in place of `WALL`, `wallPush`, `wallEnergy`):
 - Today's edge (3,500) becomes the rim's inner side. Past it, a potential rises across a shell of
   width w: Φ = D(n̂)·S((r − edge)/w), with S a smootherstep (smoothstep's force jumps at both ends,
   which loses energy in the step). The acceleration is −∇Φ, the same for every weight, sign
   included, so a negative weight is held as any is. The true gradient everywhere, so energy is kept;
   beyond the shell Φ stays at D(n̂).
-- **The depth comes from the escape speed** you choose (a world setting, kept as a speed):
-  D = c²(γ_esc − 1), worked out from the light speed of the moment (the lab can change it).
-- **Thin places:** 3 broad lobes from the seed (directions and depths), each D(n̂) lowered by
-  a·exp(κ(n̂·ĉ − 1)) (no `acos` needed), worked out only past the edge. Hidden; never drawn in the
-  game.
-- **Where it plugs in:** `stepFree` (`physics.ts:285`) takes `rimAccel(pos)` with no weight term, so
+- **The depth comes from the escape speed** (a world setting, kept as a speed, 40 units/s):
+  D = c²(γ_esc − 1), worked out from the light speed of the moment (the lab can change it): 911 at
+  light speed 100.
+- **Width 10 units, so no engine climbs it.** An engine adds its push × the height it climbs, so
+  only a short, steep climb beats every engine while keeping the escape speed. Its pull peaks at 171
+  units/s² (103 at a thin place's centre) against engines of 6 to 14. Measured: every ship stalls 3
+  to 7 units in, at full depth and at a thin place's centre, and the Scout would need 19% more
+  energy to climb the thinnest point; at 20 units the Scout gets out there. The cost: whatever
+  reaches it turns back in about a second (today's wall takes 6 to 12). Settings, built to change.
+- **Thin places:** 3 lobes from the seed, at least 60° apart, each D(n̂) lowered by
+  0.4·D·exp(κ(n̂·ĉ − 1)) with κ = 20.3 (30° across at half depth, about 5% of the sky; no `acos`
+  needed). A lobe's centre lets out 31.8 units/s: more than any sighting reached in 80 world-hours
+  (27.3), less than the best flings (32.5 to 36.4). Hidden; never drawn in the game.
+- **Finer steps in the rim:** a body whose step starts or ends past the edge takes the rim's pull at
+  1/32 of a tick, as a level of `stepFree`'s own (a close pair's way), chosen from where it is and
+  where drifting would take it, so it stays time-symmetric. Ships likewise in `updateUnit`. Few
+  bodies are ever there, so it costs little; energy kept through a bounce is checked at every
+  weight.
+- **Where it plugs in:** `stepFree` (`physics.ts:267`) takes the rim's pull with no weight term, so
   the kick-drift-kick step keeps γmc² + mΦ. `totals.ts:48` adds m·Φ with its sign. Ships feel it in
-  `updateUnit` (`world.ts:1374, 1376`), the Anchor in `tractor` (`:1528`), weighing's `walled`
-  (`:1597`, "the rim pulled on it too"), `knownPull` (`:1699`: it takes away the rim as everyone knows
-  it, without the thin places, so a sounding at a thin place reads a leftover, which 10b's rim
-  sounding builds on), the lab's pull and paths (`labView.ts:329, 348`), `steps.test.ts:21`.
+  `updateUnit` (`world.ts:1375, 1377`), the Anchor in `tractor` (`:1527`), weighing's `walled`
+  (`:1597`, "the rim pulled on it too"), `knownPull` (`:1699`: the rim without its thin places, so a
+  sounding taken inside the rim reads its pull and says so, and a thin place leaves a leftover,
+  which 10b's rim sounding builds on), the lab's pull and paths (`labView.ts:329, 348`),
+  `steps.test.ts:21`.
 - **Clocks (your answer):** `clockRate` adds the rim's potential, so clocks run faster high in the
   rim (sightings' lives too). The ship view already sends a fast clock; the HUD's `withClock`
-  (`hud.ts:153`) says "(high in the rim)" for a ship past the edge, "(something pushes here)"
-  otherwise. The agent help says the same.
+  (`hud.ts:153`) says "(high in the rim)" for a ship in it, "(something pushes here)" otherwise.
+  The agent help says the same.
+
+**Ships at the rim (your answer):**
+- **Moves past the rim are accepted.** The refusals go (`world.ts:538` for a move, `:573` for a
+  sounding's point); formation slots and stations are no longer kept inside the edge
+  (`formation.ts:61`, `insideEdge` at `world.ts:1284, 1406`, the move preview at `controls.ts:287`);
+  the rule that turns an idle ship back inside goes (`:1386`). Physics does all of it.
+- **One stall warning:** a ship flat out toward its goal that makes no headway, because the pull
+  against it is stronger than its engines, ends its order: "Scout can't go further: the pull here
+  is stronger than its engines." An idle ship that can't hold its place says "can't hold its place:
+  …". Said once until it holds again; the honest record always. The same check covers a deep well
+  and a push (Part 4's Anchor beside a negative heavyweight). It replaces `stopAtEdge`
+  (`world.ts:1116`) and the ships' `edge_bounce`.
+- **Ships still never leave in 10a,** now by physics: no engine climbs out, and no ship coasts past
+  its top speed until 10b's coasting order. One flung out would fall back in, downhill.
+
+**Hidden from the map (your answer):**
+- The game's layout stops sending the edge (`host.ts:44`); the lab keeps its own (`lab.ts:626`).
+  The boundary is drawn only where the edge is known (the lab), the camera's farthest pull-back no
+  longer comes from it (a fixed distance, as far as today's), `getView().edge` and its help go
+  (`agentApi.ts:81, 257`), and the edge brightness setting becomes the lab's.
+- **A found sighting at the rim:** `edge_bounce` says what is seen without naming the rim: "α turned
+  back sharply, as if pulled from outside."
+- Player-facing docs and help stop giving the rim's distance (Part 5).
 
 **Leaving:**
 - A sighting past the shell, moving outward and unbound from the bodies still inside (its motion
@@ -127,40 +186,62 @@ to you with a recommendation for each threshold.
   `labView.ts:116`). Ships working on it are released (as `fade` and `labRelease` do); its logbook
   entry stays.
 - **Nullspace sightings** feel the same rim and leave too, silently. Only sightings leave in 10a.
-- **Ships never leave in 10a:** a move past the edge stays refused, an idle ship steers back, and one
-  flung past the shell turns and comes back. Leaving on purpose comes with 10b and 10c.
 - **The books:** the Totals readout gains what was carried off (energy and momentum), decision 23.
 - **The lab:** shrinking the edge (`labSetEdge`, `world.ts:2418`) never removes bodies already past
-  it. The World section gains the escape speed and thin places on or off; Save as keeps them.
-- **Words:** `edge_bounce` (`world.ts:985`) says it reached the rim, and that it turns back only once
-  its outward speed changes sign. The `edge-1` note, companion lines, `tour.ts`, `selected.ts:86`,
-  `agentApi.ts:81-83` and the sweep scripts follow.
+  it. The World section gains the escape speed, the width and thin places on or off; Save as keeps
+  them. The boundary stays drawn there.
+- **Words:** the `edge-1` note, companion lines, `tour.ts`, `selected.ts:86`, `agentApi.ts:81-83`
+  and the sweep scripts follow.
 - **Rules version** 39.
 
-## Part 3. Lifetimes that last while fed (rules v40)
+## Part 2b. Close passes counted truly (rules v40)
 
-- **Weight:** at spawn, after `runtime()` (`world.ts:1264`), `lifeMax` = the lifetime × (|W| /
-  W_ref)^p × its spread. The size of the weight (a fractional power of a negative one is NaN). Into
-  `lifeMax` only, never `rate`, which the client reads as "held" when low (`clock.ts:18`).
-- **Heat:** in `tides()` (`world.ts:948`), the heat a pass gives (its share of the internal energy
-  E, taken before the pace changes) adds κ × that share × `lifeMax`, never past `lifeMax`, and
-  climbs in over about a minute. Rising back above the fading line resets `fadingWarned`; a "no
-  longer fading: heat from close passes keeps it going" event fires only when a ship sees it.
-- **One fading line:** `visibility.ts:136` uses the same threshold as `ageSightings` (`:883`); today
-  one reads the lab's and one the game's.
-- **Settings, built to change:** p, κ and the refill time in `SectorLife` and the lab's spawn
-  settings. The two comments saying a lifetime tells nothing about what a sighting is
-  (`lifecycle.ts:137, 192`) become wrong, and change: the weight now sets part of it, on purpose.
-  A field note on the Sightings page ("Fed by heat"), a companion line, the agent help.
+Added after Part 0 found it (the measurements' item 6).
+- **The fault:** `tides()` (`world.ts:932`) takes a pass in any tick where a pair is closing and its
+  straight-line closest approach falls within the tick. On a near-round orbit the pair is barely
+  closing, so that holds in about one tick in five: about a hundred "passes" a minute, each taking
+  motion away, and a companion spirals into its core within minutes. Real tides put almost no heat
+  into a round orbit, since its tide never changes.
+- **The fix:** a pass heats by how much the tide changes over it. From where the pair are now (no
+  stored state, so a world picked up again finds the same passes), their two-body orbit gives its
+  farthest and closest points, and the heat is scaled by (1 − (r_closest/r_farthest)³)²: 1 for a
+  fly-by (unbound), nothing for a round orbit, in between for an eccentric one. A pass that heats
+  nothing worth noting isn't logged. Flagged as an approximation: measured against Part 0's built
+  system and Sector 01 before it is kept, with another form if it misbehaves.
+- **Checks:** the built system's companions keep their orbits for an hour; falls through a
+  heavyweight still heat as now (`tides.test.ts`); the energy book; heat shares in Sector 01 before
+  and after, which also give the numbers for Part 3's talk.
 - **Rules version** 40.
 
-## Part 4. Negative weight in the game (rules v41)
+## Part 3. Lifetimes that follow weight (rules v41)
 
-- **Arrivals:** a small share of Realspace's own arrivals is negative, drawn from a fork of its own
-  (`sign/k`), so no other draw shifts and ids and designations are as any (nothing gives the sign
-  away). At most one alive. Never in Nullspace (a negative one there would pull our bodies, which
-  would break "a pull from nowhere is an unfound sighting"). Heavyweights left out if Part 0's rule
-  says so.
+Revised after Part 0: the weight part now; what refills a sighting waits for a talk.
+- **Weight:** at spawn, after `runtime()` (`world.ts:1264`), `lifeMax` = the lifetime × (|W| /
+  W_ref)^p × its spread, with p = 0.1: heavyweights last 1.3 to 1.7 times as long, and within each
+  class the weight moves a life less than its ±15% spread, so the ring hints. The size of the weight
+  (a fractional power of a negative one is NaN). Into `lifeMax` only, never `rate`, which the client
+  reads as "held" when low (`clock.ts:18`).
+- **One fading line:** `visibility.ts:136` uses the same threshold as `ageSightings` (`:883`); today
+  one reads the lab's and one the game's.
+- **Settings, built to change:** p in `SectorLife` and the lab's spawn settings. The two comments
+  saying a lifetime tells nothing about what a sighting is (`lifecycle.ts:137, 192`) become wrong,
+  and change: the weight now sets part of it, on purpose. A field note on the Sightings page
+  ("Heavier lasts longer"), the agent help.
+- **The refill waits.** Heat as fuel never feeds a core: a heavyweight takes about a millionth of
+  the heat its light companions do, and no refill strength from 1 to 100 made any sighting last for
+  good. The lean, to talk through on Part 2b's honest numbers: a sighting refills while it holds
+  bodies bound to it, which says step 10's point 5 directly (a heavy core holding companions can
+  last forever, a lone one fades, a system that breaks up starts fading again). Heat was only one
+  way to it. Then a part of its own, with the refill climbing in over about a minute (your answer).
+- **Rules version** 41.
+
+## Part 4. Negative weight in the game (rules v42)
+
+- **Arrivals:** 4% of Realspace's own arrivals are negative (about one every 50 minutes), drawn from
+  a fork of its own (`sign/k`), so no other draw shifts and ids and designations are as any (nothing
+  gives the sign away). At most one alive. Never in Nullspace (a negative one there would pull our
+  bodies, which would break "a pull from nowhere is an unfound sighting"). Heavyweights included:
+  none of the 12 measured drove a sighting out within its life.
 - **The safeguard:** an on/off setting (with the share and the most alive) in `SectorLife` and the
   lab's spawn settings. Off, nothing negative spawns, and one line in `sector01.ts` turns it off.
 - **Weighing with a sign** (`weighStep`, `world.ts:1575-1634`):
@@ -172,8 +253,10 @@ to you with a recommendation for each threshold.
     body. A test pins this.
 - **The Anchor:** Place on a negative weight is allowed. The Anchor's own pull still pulls the
   sighting; the Anchor holds itself against the push with its engines, and Place drains its charge
-  by the strain. Beside a heavy one it slides off and the pair runs away, which is real. Part 0's
-  second measurement decides whether that needs a warning.
+  by the strain (measured: up to 35% more than on a positive one). An idle Anchor beside a heavy one
+  can't hold against the push once the sighting falls to it, and the pair runs away (47 to 60
+  units/s in 10 minutes), which is real; Part 2's stall warning says so as it starts. Measured again
+  after Part 2, since the rim changes what happens at the edge.
 - **Refusals that read the true sign go:** `pushes()` (`world.ts:526`), with the weigh, Place and
   `setAnchor` refusals (`:565, 582, 604`, `drivenOff` `:2460`). `labSetSign` still releases a
   weighing or Place in progress (its samples would be wrong).
@@ -188,14 +271,15 @@ to you with a recommendation for each threshold.
   sightings with their sign.
 - **New:** a field note on the Forces page for the first weighing below zero ("A weight below
   zero"), a companion line, the agent help.
-- **Rules version** 41.
+- **Rules version** 42.
 
 ## Part 5. Docs and records
 
-- `README.md`, `docs/PROTOCOL.md` (the rim, `anomaly_left`, the state `left`, signed weights, the
-  fix's words), `docs/INSTRUMENTS.md` (weighing with a sign, the rim in a weighing and a sounding),
-  `lab/README.md` (the rim, lifetimes, negative weight, the new settings), the Ships page
-  (`shipGuide.ts`: the Gravimeter and the Anchor).
+- `README.md`, `docs/PROTOCOL.md` (the rim, the layout without the edge, the stall warning,
+  `anomaly_left`, the state `left`, signed weights, the fix's words), `docs/INSTRUMENTS.md`
+  (weighing with a sign, the rim in a weighing and a sounding), `lab/README.md` (the rim, lifetimes,
+  negative weight, the new settings), the Ships page (`shipGuide.ts`: the Gravimeter, the Anchor,
+  the stall). Player-facing text no longer gives the rim's distance.
 - `CLAUDE.md`'s stale facts: the edge "planned as a galaxy's rim" is now the rim; the game has
   negative weight since 10a. Facts only; any rule wording comes to you.
 - The brainstorm (choices made while building), the status, and this plan's *Progress*.
@@ -219,38 +303,69 @@ to you with a recommendation for each threshold.
 - **Part 2:** `edge.test.ts` rewritten for the rim: same pull for every weight, energy kept through a
   bounce, escape exactly at the chosen speed, a thin place lets a slower body out, a bound pair
   leaves together, `anomaly_left` only for found ones, its logbook entry kept, orders released,
-  totals carry what left. Updated: `negativeWeight.test.ts:81-117`, `steps.test.ts`,
-  `labPair.test.ts:135-157` (a made pair now escapes), `physics.test.ts:150-162`, `edge-bounce.json`,
-  `edge-negative.json`, plus a new `rim-escape` scenario. Clocks: a ship high in the rim runs fast
-  and the HUD names the rim.
-- **Part 3:** heavier lasts longer within the spread; a fed core stays alive while heated and fades
-  once alone; refills climb, never past full; the event only when seen. `lifecycle.test.ts`,
+  totals carry what left. Ships: a move past the rim is accepted, every kind of ship stalls in it
+  at full depth and at a thin place's centre, the stall warning comes once, nothing it sends
+  carries the edge (the leak test's style). Updated: `negativeWeight.test.ts:81-117`,
+  `steps.test.ts`, `labPair.test.ts:135-157` (a made pair now escapes), `physics.test.ts:150-162`,
+  `edge-bounce.json`, `edge-negative.json`, plus a new `rim-escape` scenario. Clocks: a ship high in
+  the rim runs fast and the HUD names the rim.
+- **Part 2b:** a round orbit takes no heat and keeps its shape; an eccentric one and a fly-by are
+  heated; a world picked up again finds the same passes.
+- **Part 3:** heavier lasts longer within the spread. `lifecycle.test.ts`,
   `labNullSpawning.test.ts` and `anchor.test.ts` updated.
 - **Part 4:** the share and "at most one" hold; the on/off setting stops them; a weighing below zero
   is finite and signed (no NaN anywhere); Place holds a light one; refusals gone; the leak test
   (`nullHidden`'s style): ids, designations and messages carry no sign before a weighing; the fix's
   new words. `negativeWeight.test.ts:196-201`, `unseen.test.ts`, `physics.test.ts` updated.
-- **In the browser** (game-test server, `verify-in-browser`): the rim drawn as before at the edge, a
-  sighting leaving with its event, a fast clock high in the rim, a ring refilling, a weighing below
-  zero in the HUD; the lab's new settings. Screenshots as proof.
+- **In the browser** (game-test server, `verify-in-browser`): no boundary in the game and one in the
+  lab, a ship sent past the rim stalling with its warning, a sighting leaving with its event, a fast
+  clock high in the rim, a weighing below zero in the HUD; the lab's new settings. Screenshots as
+  proof.
 
 ## Commits (each when you say so)
 
 | Part | What |
 |---|---|
-| Plan | this plan into `design/` |
-| 1 | the sim's own maths functions (rules v38) |
-| — | Part 0's measurements and your thresholds, in *Progress* (documents only) |
+| Plan | this plan into `design/` (2d76077) |
+| 1 | the sim's own maths functions (rules v38, 30cb18d) |
+| — | Part 0's measurements and your choices, this plan revised (documents only) |
 | 2 | the rim (rules v39) |
-| 3 | lifetimes that last while fed (rules v40) |
-| 4 | negative weight in the game (rules v41) |
+| 2b | close passes counted truly (rules v40) |
+| 3 | lifetimes that follow weight (rules v41) |
+| 4 | negative weight in the game (rules v42) |
 | 5 | docs and records |
 
 ## Progress
 
-- **Part 0:** proposed on 2026-11-25 as a session of its own (a clean worktree, measurements only),
-  since it needs nothing from Part 1. Started the same day; its results come here.
-- **Part 1, done 2026-11-25 (rules v38, golden `b1158b69`):** `src/sim/math/strict.ts` holds `sin`,
+- **Part 0, done 2026-11-25** in a session of its own (branch commit 0c9e611, on rules v37). The
+  whole of it: [GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md](GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md); its
+  scripts were throwaway and are not kept. What it found, and what you chose:
+  - **Who leaves:** 80 world-hours gave 44 outward crossings of the edge (0.55 an hour), the fastest
+    27.3 units/s straight out; none would leave at an escape speed of 40, 50, 60 or 70. **Chosen:
+    40.**
+  - **Flings:** the best exit past a heavy pair is 36.4 units/s (the heaviest, smallest rings), so no
+    fling beats 40; only an aimed one can leave, at a thin place's centre.
+  - **Thin places:** 3 lobes, 40% shallower, 30° across leak nothing at 40 (their centres let out
+    31.8). **Chosen as recommended.**
+  - **The shell:** at 250 units energy is kept to a few millionths a bounce, but ships' engines
+    climb it under power at almost every candidate. **Changed:** you chose to let ships be sent past
+    the rim, so the rim must hold them by physics. A check here (a smootherstep rim, each ship
+    reaching it at top speed and thrusting straight out): at 10 units thick every ship stalls 3 to 7
+    units in, at full depth and at a thin place's centre, and the Scout would need 19% more energy
+    at the thinnest point (13% at 12 units; at 20 units it gets out there). **Chosen: 10.**
+  - **Feeding:** a heavyweight takes about a millionth of the heat its light companions do, and no
+    refill from 1 to 100 kept any sighting alive for good. It also found a fault: on a near-round
+    orbit about a hundred "passes" a minute are counted, and the companion spirals in. **Chosen:**
+    fix the counting first (Part 2b), bring the weight part (power 0.1), then talk through what
+    feeds a sighting (the lean: what it holds bound to it).
+  - **Negative weight:** 31 Realspace arrivals an hour, so **4%** gives about one every 50 minutes.
+    No negative heavyweight drove a sighting out within its life (one runaway pair, with Nullspace's
+    copy of the same object, reached the edge 4.5 minutes after it faded), so **heavyweights stay
+    in**. An idle Anchor beside one runs away with it; Place holds either sign. **Chosen:** one
+    warning when a ship's engines can't hold it (built in Part 2).
+  - **Speed:** 2 hours of Sector 01 in 5.46 s on rules v37 (each run in a fresh process), the demo
+    session in 113 ms.
+- **Part 1, done 2026-11-25 (rules v38, golden `b1158b69`, commit 30cb18d; the plan in 2d76077):** `src/sim/math/strict.ts` holds `sin`,
   `cos`, `atan`, `atan2`, `asin`, `acos`, `exp`, `log` and `cbrt` from fdlibm (the FreeBSD kernels,
   rem_pio2's medium path), with Sun's notice. The reduction of a huge angle is done exactly in
   integers (BigInt) with fdlibm's 1,280 bits of 2/π, in place of `__kernel_rem_pio2`; a test
