@@ -33,7 +33,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, RIM, TIDES, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, internalEnergy, kickVelocity, kineticEnergy, layerFactor, lorentzFactor, potentialAt, properVelocity, rimAccel, rimDepth, rimLevel, rimLobes, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type RimLobe, type TidalBody } from './physics';
+import { NO_GRAVITY, RIM, TIDES, closePass, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, internalEnergy, kickVelocity, kineticEnergy, layerFactor, lorentzFactor, potentialAt, properVelocity, rimAccel, rimDepth, rimLevel, rimLobes, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type RimLobe, type TidalBody } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -1047,8 +1047,9 @@ export class World {
 
   /**
    * Close passes heat both bodies (physics.ts tidalPass), fly-bys and falls alike, paid for by their
-   * motion past each other. A pass is taken in the tick its closest approach falls in, judged from
-   * where things are now, so a world picked up again finds the same passes. A body whose own motion
+   * motion past each other, by how much the tide changes over the pass (tideChange: nothing on a
+   * round orbit). A pass is taken in the tick its closest approach falls in, judged from where
+   * things are now, so a world picked up again finds the same passes. A body whose own motion
    * runs TIDES.notice.pace faster, or whose weight has moved TIDES.notice.weight, since its last noted
    * change has changed: in the honest record, and said if a ship sees it. Only a weight change marks
    * a reading: no other depends on how fast its motion runs.
@@ -1058,15 +1059,12 @@ export class World {
     for (let i = 0; i < live.length; i++)
       for (let j = i + 1; j < live.length; j++) {
         const a = live[i], b = live[j];
-        const r = sub3(a.pos, b.pos), v = sub3(a.vel, b.vel);
-        const closing = dot3(r, v), v2 = dot3(v, v);
-        if (closing >= 0 || !(v2 > 0)) continue;
-        const t = -closing / v2;
-        if (t >= TICK_DT) continue;
-        const minDist = len3(add3(r, scale3(v, t)));
-        if (minDist > TIDES.reach) continue;
+        const ta = this.tidalBody(a), tb = this.tidalBody(b);
+        const near = closePass(ta, tb, this.laws, TICK_DT);
+        if (!near || near.minDist > TIDES.reach) continue;
+        const { minDist, change } = near;
         const others = [...this.sightingBodies().filter((x) => x.id !== a.def.id && x.id !== b.def.id), ...this.unitBodies()];
-        const pass = tidalPass(this.tidalBody(a), this.tidalBody(b), others, this.laws, minDist);
+        const pass = tidalPass(ta, tb, others, this.laws, minDist, change);
         if (!pass) continue;
         this.log.push({ tick: this.tick, type: 'tide', data: { a: a.def.id, b: b.def.id, minDist: round(minDist, 3), heat: [pass.a.heat, pass.b.heat], weight: [pass.a.mass / a.mass, pass.b.mass / b.mass] } });
         for (const [an, out, other] of [[a, pass.a, b], [b, pass.b, a]] as const) {

@@ -1,6 +1,6 @@
 import type { Vec3 } from '../shared/protocol';
 import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
-import { cos, exp, sin, sq } from './math/strict';
+import { acos, cos, exp, sin, sq } from './math/strict';
 import type { Rng } from './rng';
 
 /**
@@ -478,7 +478,58 @@ export function rimLevel(pos: Vec3, vel: Vec3, dt: number, rim: Rim | null): num
  * `notice`: a change counts once its own motion runs `pace` faster, or its weight has moved
  * `weight` (beyond a weighing's own error), since the last change counted.
  */
-export const TIDES = { reach: 600, notice: { pace: 0.05, weight: 0.01 } } as const;
+export const TIDES = { reach: 600, notice: { pace: 0.05, weight: 0.01 }, least: 0.001 } as const;
+
+/**
+ * A close pass, if two bodies are at their nearest within the next `dt` (build order step 10a,
+ * Part 2b): how near, and how much of a fly-by's tidal shock it gives. Judged from their two-body
+ * orbit as it stands now, with nothing stored, so a world picked up again finds the same passes.
+ *
+ * - **How much:** (1 − (r_near/r_far)³)², from the orbit's nearest and farthest points. A tide falls
+ *   as 1/r³ and a shock's heat goes as the square of the change in it, so a fly-by from far off
+ *   (unbound, or a push) gives all of it, an eccentric orbit part of it at each close approach, and
+ *   a round orbit, whose tide never changes, nothing. Below `TIDES.least`, no pass.
+ * - **When:** on a bound orbit that stays outside both bodies, only as the orbit reaches its nearest
+ *   point (Kepler's equation gives the time to it): once an orbit. A fly-by, or a fall through a
+ *   body (whose pull inside isn't Kepler's), when the straight-line closest approach falls in `dt`.
+ *
+ * An approximation, flagged. It replaces taking every tick a pair was closing and its straight-line
+ * closest approach fell in the tick, which on a near-round orbit was about a hundred "passes" a
+ * minute and spiralled companions into their cores within minutes.
+ */
+export function closePass(a: Body, b: Body, laws: Laws, dt: number): { minDist: number; change: number } | null {
+  const r = sub3(a.pos, b.pos), v = sub3(a.vel, b.vel);
+  const closing = dot3(r, v), v2 = dot3(v, v);
+  if (closing >= 0 || !(v2 > 0)) return null;
+  const straight = () => {
+    const t = -closing / v2;
+    return t < dt ? len3(add3(r, scale3(v, t))) : null;
+  };
+  const mu = laws.G * layerFactor(a.layer, b.layer, laws) * (a.mass + b.mass);
+  const d = len3(r);
+  const R = Math.max(a.radius, b.radius, 1e-6);
+  // Its energy in the softened well (inside a ball the well is shallower).
+  const eps = mu > 0 ? 0.5 * v2 - (d >= R ? mu / d : (mu * (3 * R * R - d * d)) / (2 * R * R * R)) : 1;
+  if (eps >= 0) {
+    const minDist = straight();
+    return minDist === null ? null : { minDist, change: 1 };
+  }
+  const h = len3(cross3(r, v));
+  const e = Math.min(1, Math.sqrt(Math.max(0, 1 + (2 * eps * h * h) / (mu * mu))));
+  const k = (1 - e) / (1 + e);
+  const change = (1 - k * k * k) * (1 - k * k * k);
+  if (change < TIDES.least) return null;
+  const axis = -mu / (2 * eps);
+  const near = axis * (1 - e);
+  if (near < R) {
+    const minDist = straight();
+    return minDist === null ? null : { minDist, change };
+  }
+  // Closing, so past its farthest point: the time to its nearest, from its eccentric anomaly.
+  const E = acos(Math.min(1, Math.max(-1, (1 - d / axis) / e)));
+  const t = (E - e * sin(E)) / Math.sqrt(mu / (axis * axis * axis));
+  return t < dt ? { minDist: near, change } : null;
+}
 
 /** What a body's tides depend on: its weight and radius (Body), its hidden size, the long-run energy of its motion per unit size, and its pace. */
 export interface TidalBody extends Body {
@@ -541,8 +592,9 @@ export interface TidalOutcome {
  *
  * Across the layers (build order step 9) the pull counts by `Laws.cross`, and the tide with it: the
  * stretch is real whichever way the pull points. A weight that isn't above zero is left alone.
+ * `change`: the share of a fly-by's shock this pass gives (tideChange; 1 for a fly-by).
  */
-export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], laws: Laws, minDist: number): TidalOutcome | null {
+export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], laws: Laws, minDist: number, change = 1): TidalOutcome | null {
   const rel = sub3(a.vel, b.vel);
   const speed = len3(rel);
   if (!(laws.G > 0) || !(speed > 0) || !(a.mass > 0) || !(b.mass > 0)) return null;
@@ -556,7 +608,7 @@ export function tidalPass(a: TidalBody, b: TidalBody, others: readonly Body[], l
   const small = Math.min(a.radius, b.radius);
   if (f > 0 && Math.max(minDist, speed / Math.sqrt((f * laws.G * (a.mass + b.mass)) / (R * R * R))) + small <= R) return null;
   const g = Math.abs(f) * laws.G;
-  const heatA = tidalHeat(a, b, minDist, speed, R, g), heatB = tidalHeat(b, a, minDist, speed, R, g);
+  const heatA = change * tidalHeat(a, b, minDist, speed, R, g), heatB = change * tidalHeat(b, a, minDist, speed, R, g);
   const Ea = internalEnergy(a), Eb = internalEnergy(b);
   if (!(Ea > 0 && Eb > 0) || heatA + heatB <= 1e-12 * (Ea + Eb)) return null;
   const Ua = -a.mass * potentialAt(a.pos, others, laws, { radius: a.radius, layer: a.layer });

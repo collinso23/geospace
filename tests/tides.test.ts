@@ -7,9 +7,10 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
+import type { AnomalyDef } from '../src/sim/anomalies/spec';
 import { labTruth } from '../src/sim/labTruth';
 import { add3, dist3, len3, scale3, sub3 } from '../src/sim/math/vec';
-import { heatedMass, internalEnergy, potentialAt, tidalHeat, tidalPass, type Body, type Laws, type TidalBody } from '../src/sim/physics';
+import { closePass, heatedMass, internalEnergy, potentialAt, tidalHeat, tidalPass, type Body, type Laws, type TidalBody } from '../src/sim/physics';
 import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
@@ -154,5 +155,88 @@ describe('tides in the world', () => {
       b.step();
     }
     expect(state(b)).toEqual(state(w));
+  });
+});
+
+describe('when a pass counts, and how much it heats (build order step 10a, Part 2b)', () => {
+  const M = 13000;
+  const core = (): Body => ({ id: 'c', pos: [0, 0, 0], vel: [0, 0, 0], mass: M, radius: 34 });
+  const light = (pos: Vec3, vel: Vec3): Body => ({ id: 'l', pos, vel, mass: 50, radius: 20 });
+  const mu = GAME.G * (M + 50);
+  /** A point on an orbit of nearest point `near` and eccentricity `e`, `theta` from its nearest point (negative: still closing). */
+  const onOrbit = (near: number, e: number, theta: number): Body => {
+    const p = near * (1 + e), r = p / (1 + e * Math.cos(theta)), s = Math.sqrt(mu / p);
+    const vr = s * e * Math.sin(theta), vt = s * (1 + e * Math.cos(theta));
+    const c = Math.cos(theta), n = Math.sin(theta);
+    return light([r * c, r * n, 0], [vr * c - vt * n, vr * n + vt * c, 0]);
+  };
+
+  it('a fly-by from far off gives all of a shock, at its closest', () => {
+    const p = closePass(core(), light([-2, 60, 0], [40, 0, 0]), GAME, 0.1);
+    expect(p?.change).toBe(1);
+    expect(p?.minDist).toBeCloseTo(60, 6);
+    // Not yet at its closest within the tick: no pass.
+    expect(closePass(core(), light([-20, 60, 0], [40, 0, 0]), GAME, 0.1)).toBeNull();
+  });
+
+  it('a round orbit gives none, even barely closing', () => {
+    const v = Math.sqrt(mu / 150);
+    expect(closePass(core(), light([150, 0, 0], [-0.001, v, 0]), GAME, 0.1)).toBeNull();
+    expect(closePass(core(), light([150, 0, 0], [-0.05, v, 0]), GAME, 0.1)).toBeNull();
+  });
+
+  it('an eccentric orbit counts once an orbit, at its nearest point, with the share its tide changes by', () => {
+    const at = closePass(core(), onOrbit(150, 0.4, -0.005), GAME, 0.1);
+    expect(at?.minDist).toBeCloseTo(150, 3);
+    expect(at?.change).toBeCloseTo((1 - (0.6 / 1.4) ** 3) ** 2, 6);
+    // Closing, but far from its nearest point: no pass (the straight-line test took many such ticks).
+    for (const theta of [-0.3, -1, -2.5]) expect(closePass(core(), onOrbit(150, 0.4, theta), GAME, 0.1), `θ ${theta}`).toBeNull();
+  });
+
+  /** A heavy tesseract and a 5-cell 300 out, moving about their centre of weight: round, or from its farthest point with eccentricity `e`. */
+  function system(e: number) {
+    const shape = (id: string, pos: Vec3, extra: Pick<AnomalyDef, 'params' | 'radius' | 'size'>): AnomalyDef => ({ id, generator: 'mirrorShape', pos, ...extra });
+    const w = new World({
+      id: 'sys', name: 'sys', seed: 'sys', radius: 200, edge: 1e9, units: [], landmarks: [], laws: GAME, lab: true, revealAll: true,
+      anomalies: [
+        shape('core', [0, 0, 0], { params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, omega1: 0.27, omega2: 0.19 }, radius: 60, size: 120 }),
+        shape('l', [300, 0, 0], { params: { mirrors: 4, m1: 3, m2: 3, m3: 3, off: 1, omega1: 0.35, omega2: 0.21 }, radius: 20 }),
+      ],
+    });
+    const c = w.anomaly('core')!, l = w.anomaly('l')!;
+    const k = GAME.G * (c.mass + l.mass);
+    const v = Math.sqrt((k / 300) * (1 - e));
+    c.vel = [0, (-v * l.mass) / (c.mass + l.mass), 0];
+    l.vel = [0, (v * c.mass) / (c.mass + l.mass), 0];
+    const a = 300 / (1 + e);
+    return { w, period: 2 * Math.PI * Math.sqrt((a * a * a) / k), near: a * (1 - e) };
+  }
+  const tides = (w: World) => w.log.filter((x) => x.type === 'tide');
+
+  it('in a world, a round orbit takes no heat and keeps its shape', () => {
+    const { w } = system(0);
+    let least = Infinity, most = 0;
+    for (let t = 0; t < 6000; t++) {
+      w.step();
+      const d = dist3(w.anomaly('l')!.pos, w.anomaly('core')!.pos);
+      least = Math.min(least, d);
+      most = Math.max(most, d);
+    }
+    expect(tides(w)).toHaveLength(0);
+    expect(least).toBeGreaterThan(297);
+    expect(most).toBeLessThan(303);
+    expect(w.anomaly('l')!.pace).toBe(1);
+  });
+
+  it('in a world, an eccentric orbit is heated once at each nearest point', () => {
+    const { w, period, near } = system(0.4);
+    expect(near).toBeGreaterThan(60 + 20);
+    for (let t = 0; t < Math.round(3 * period * 10); t++) w.step();
+    const passes = tides(w);
+    expect(passes.length).toBeGreaterThanOrEqual(2);
+    expect(passes.length).toBeLessThanOrEqual(4);
+    for (let i = 1; i < passes.length; i++) expect((passes[i].tick - passes[i - 1].tick) / 10).toBeGreaterThan(0.8 * period);
+    for (const p of passes) expect((p.data as { minDist: number }).minDist / near).toBeCloseTo(1, 1);
+    expect(w.anomaly('l')!.pace).toBeGreaterThan(1);
   });
 });

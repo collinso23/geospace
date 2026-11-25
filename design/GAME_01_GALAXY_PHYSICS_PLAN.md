@@ -328,8 +328,8 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
 |---|---|
 | Plan | this plan into `design/` (2d76077) |
 | 1 | the sim's own maths functions (rules v38, 30cb18d) |
-| — | Part 0's measurements and your choices, this plan revised (documents only) |
-| 2 | the rim (rules v39) |
+| — | Part 0's measurements and your choices, this plan revised (documents only, f5c503e) |
+| 2 | the rim (rules v39, 286a3bf) |
 | 2b | close passes counted truly (rules v40) |
 | 3 | lifetimes that follow weight (rules v41) |
 | 4 | negative weight in the game (rules v42) |
@@ -391,7 +391,8 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     ignoring comments and strings), accuracy, special values, a table of 69 exact outputs, the bits
     of 2/π, the helpers, numbers in words. 712 tests in all. **In the browser** (game-test): the game
     and the lab's scatter run on it, numbers grouped as before, no console errors.
-- **Part 2, built 2026-11-25 (rules v39, golden `38cd8860`), not committed yet:** the rim in
+- **Part 2, done 2026-11-25 (rules v39, golden `38cd8860`, commit 286a3bf; Part 0's record in
+  f5c503e):** the rim in
   `physics.ts` (`RIM`, `rimDepth`, `rimPotential`, `rimAccel`, `rimLevel`, `rimLobes`) in place of
   the wall; `World.rim()` builds it from the edge, the light speed and `rimSettings` (thin places
   from the seed's `rim/lobes` stream).
@@ -436,3 +437,33 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     expected; no console or server errors. The pane was hidden, so no screenshot, and the
     boundary's absence was not seen.
   - **Docs** (README, PROTOCOL, INSTRUMENTS, lab README, Ships page) wait for Part 5, as planned.
+- **Part 2b, built 2026-11-25 (rules v40, golden `b298419c`), not committed yet:** `closePass` in
+  `physics.ts` decides both when a pass counts and how much it heats; `tides()` calls it, and
+  `tidalPass` takes the share.
+  - **Changed while building:** the heat factor alone (as planned) wasn't enough. On the built
+    system's round orbits the inner companion still fell from 100 to 10 units: the straight-line
+    test still took dozens of ticks an orbit once the orbit was a little eccentric. So the timing
+    changed too: on a bound orbit that stays outside both bodies, a pass counts only as Kepler's
+    equation puts its nearest point inside the tick, once an orbit. Fly-bys and falls through a
+    body keep the straight-line test (inside a ball the pull isn't Kepler's). Below a share of
+    0.001 (an orbit rounder than about 0.5%) nothing is taken.
+  - **The built system, one hour** (Part 0's ring of 5 with three companions; before → after):
+    - round orbits: passes 3,627 to 130 for the core and 4,361 to 400 for the inner companion,
+      whose heat share an hour fell from 3.8 to 0.48 and pace growth from ×6.5 to ×1.27, and
+      which now stays at 73 to 103 units (it fell to 2 before; its neighbours nudge it). The
+      energy book drifts 7 millionths, from 1.8 thousandths.
+    - eccentric orbits (nearest point a third of the farthest): the companions still heat
+      strongly and fall in. That is real: the inner one's nearest point is inside the core, and
+      the middle one's skims it.
+    - the core's heat share stays a few millionths an hour or less, so heat still can't feed a
+      core: Part 3's talk starts from that.
+  - **Sector 01, 8 seeds × 2 hours** (before → after): about the same number of passes (50 to 56
+    an hour; the worlds part ways), the same 214 of 501 sightings heated, the 90th percentile of
+    heat share 0.48 to 0.28, pace growth at the 90th percentile ×1.24 to ×1.13, the largest
+    unchanged (×9.8: light sightings captured falling through heavyweights, which is real). No
+    cost in speed.
+  - **Tests:** 5 new in `tides.test.ts`: a fly-by gives all of a shock at its closest; a round
+    orbit gives none, even barely closing; an eccentric one counts only at its nearest point, with
+    its share; in a world, a round orbit takes no heat for 10 minutes and stays within 1%; an
+    eccentric one is heated once at each nearest point. The tidal-capture test and every scenario
+    pass unchanged. 732 tests in all. Not checked in the browser: nothing it shows changed.
