@@ -5,33 +5,35 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** your playtest of step 9b, Nullspace in the game (built; its plan is
-[GAME_01_NULLSPACE_GAME_PLAN.md](GAME_01_NULLSPACE_GAME_PLAN.md)), then the step's close. What to
-look at is in the brainstorm's *Nullspace in the game, step 9b*; the lab's `game` scenario plays it
-with the lab's tools.
+**The one next priority:** step 10, two galaxies and one crossing: draft the plan for 10a
+(physics). It starts with the sim's own maths functions, alone on their own rules bump. What was
+agreed, and the thresholds still to measure, are in the brainstorm's *Two galaxies and one
+crossing, step 10*.
 
-**Where we are:** rules v37 (last rules change 4923165). Build order steps 1 to 9b are built; 9b
-(Nullspace in the game) is built and waits on its playtest. Nothing is pushed.
+**Where we are:** rules v37 (last rules change 4923165). Build order steps 1 to 9b are built and
+closed; 9b was playtested on 2026-11-25 with no comments. Nothing is pushed.
 
 **Waiting on you:**
-- The 9b playtest.
-- A lab fix, no rules change: Save as and Undo should carry each spawner's due time (brainstorm ›
-  *Nullspace in the lab, step 9a* › *Lab fixes to decide*).
-- The questions in the brainstorm's *Open — must be decided together*.
+- Approving 10a's plan once it is drafted.
+- Later, your lab session on negative weight, once more of step 10 is in (brainstorm › *Two
+  galaxies and one crossing, step 10*, point 16).
 
 **After that, in order** (details in the brainstorm's *Build order*):
-- 10. Two galaxies and one crossing (physics, ships, the second galaxy), then a playtest.
+- 10. Two galaxies and one crossing: 10a physics (the maths functions, the rim, lifetimes that
+  last while fed, rare negative weight), 10b ships (tow, rim sounding, the Mothership), 10c the
+  second galaxy (several live at once, the trip, snapshots, the path ahead); then a playtest.
 - 11. Building and the economy (a design round first).
 - 12. Multiplayer elements.
 - 13. The wider universe.
 - 14. Technology to discover (tabled).
 
 **Tabled or parked:** the End-of-Part-2 and Honest-AI playtests; calm triad flows; energy as a
-resource (after the build order); AI players, hand-off and co-op. See the brainstorm's *Tabled*
-and each topic's own section.
+resource (after the build order); AI players, hand-off and co-op; what a galaxy's conditions
+decide (brainstorm › *Open*). See the brainstorm's *Tabled* and each topic's own section.
 
-**Live plans:** [GAME_01_NULLSPACE_GAME_PLAN.md](GAME_01_NULLSPACE_GAME_PLAN.md) (step 9b) and
-[GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide). Finished plans are in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
+**Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide;
+its steps 10 to 12 predate the reshape, and step 10's own plans replace them). Finished plans are
+in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far.

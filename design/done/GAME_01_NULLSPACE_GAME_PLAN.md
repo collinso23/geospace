@@ -1,6 +1,7 @@
 # Build order step 9b: Nullspace in the game (rules v37)
 
-> **Status (2026-11-24): approved, being built.** Approved by the operator the day it was drafted.
+> **Status (2026-11-25): done.** Approved by the operator the day it was drafted (2026-11-24); built,
+> playtested and closed on 2026-11-25.
 > This file is the only copy (its draft under `~/.claude/plans/` was retired) and takes the
 > progress notes (*Progress*, at the end). Step 9a's plan (`design/done/GAME_01_NULLSPACE_PLAN.md`) and the brainstorm's *Nullspace in the
 > lab, step 9a* hold the background.
@@ -336,4 +337,6 @@ Nothing is pushed.
   `hidden-push` note), `CLAUDE.md`'s stale facts (the game has Nullspace since step 9b; `unseen.ts`
   named), the brainstorm's *Nullspace in the game, step 9b* (the agreement, the choices, the known
   limits, what to look at in the playtest), the technical guide's step 9 marked as replaced, and
-  the status. **Next:** the operator's playtest, then the close (`close-step`).
+  the status.
+- **Closed 2026-11-25:** the operator played it and had no comments. The plan moved to
+  `design/done/`.

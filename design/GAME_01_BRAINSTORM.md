@@ -67,7 +67,7 @@ plan before it is built.
     tools. Built 2026-11-21.
   - **9b. Nullspace in the game** (rules v37): rare hidden Nullspace sightings, the Gravimeter's
     `sense` order, fixes on something unseen, then the playtest. Built 2026-11-25 (see *Nullspace
-    in the game, step 9b*); the playtest is next.
+    in the game, step 9b*); playtested and closed the same day.
 - **10. Two galaxies and one crossing**, in three plans:
   - **10a. Physics** (rules bumps): the sim's own maths functions (decision 35); the rim's pull in
     place of the spring wall (the same for every weight, escape a check on speed, thin places in
@@ -444,6 +444,41 @@ discussed since. The panel shown as World is called Force lab in the game.
 | A standing rule | Once built, `CLAUDE.md`'s interface standards gain one line: a panel with sections uses the framework's folding. |
 | Dropped from this round | **Another sighting of the same object** (the spawner already repeats objects once all 9 have appeared) and **a fresh orientation** (each sighting already gets its own). |
 | Stale readings | **Agreed:** changing a sighting's size, rates or kind clears what was learned about it (its logbook entry). The devil's-advocate case is recorded under *Open*, for later. |
+
+## Readings that go stale (2026-11-05 to 13, agreed and built)
+
+Moved here from *Open* on 2026-11-25: all four layers are built.
+
+**How it came up (2026-11-05):** in the lab, changing a sighting clears what
+was learned about it. But the game already has truth that drifts after it is measured (a
+chaotic flow's weight rises and falls), and emergent rules may make anomalies change in play
+(spun up, slowed, trading energy through tides). Then players' readings go stale mid-game, and
+the game must say so honestly (e.g. "weighed 4 minutes ago; it has changed since") rather than
+clear a discovery, and a half-done survey must restart rather than mix the old object with
+the new. To decide when the emergent rules let anomalies change.
+
+**Agreed 2026-11-08, in four layers** (nothing may use hidden truth: the player learns of a
+change only through their own ships):
+1. Every reading shows its age. **Built in v24.** **Changed 2026-11-24 (agreed):** the age is in
+   the reading's hover tip, no longer printed on every row. The operator found the rows
+   cluttered, and an age only matters for a change no ship saw (rare until 9b). "Before the
+   change" stays in plain sight.
+2. Drift the player already knows about. A shape never shifts: kind, settings and size are
+   fixed for an object's life. Only a chaotic flow's (Lorenz-96's) weight wanders, because it
+   is the energy of its motion (measured: up to ×3 in half an hour, more than half within a
+   minute). The Gravimeter already says when the pull rose and fell during a weighing; such a
+   weighing's range would widen as it ages.
+3. A change a ship sees (once emergent rules allow changes): an event line, a "before the
+   change" mark on earlier readings in the Anomaly panel and the logbook, and a survey in
+   progress starts again. With no ship there, a reading only carries its age.
+4. The logbook never clears a discovery in the game, only dates it ("it has changed since").
+
+Layers 2 to 4 wait for the emergent ruleset discussion, which the operator wants to have.
+
+**Built (2026-11-13, build order step 7):** weight now follows the long-run average of its motion, so
+nothing drifts (layer 2); a change a ship sees marks what it touched, restarts work and dates the
+discovery, and an unseen one leaves only ages (layers 3 and 4). Tides in close fly-bys are the first
+change in play.
 
 ## Force lab: what a body orbits, and the field of pull (2026-11-08)
 
@@ -1183,8 +1218,8 @@ All six were answered in step 9b (see *Nullspace in the game, step 9b*).
 
 ## Nullspace in the game, step 9b (2026-11-24 to 25, agreed)
 
-Plan: [GAME_01_NULLSPACE_GAME_PLAN.md](GAME_01_NULLSPACE_GAME_PLAN.md) (its *Progress* holds the
-measurements). Rules v37.
+Plan: [GAME_01_NULLSPACE_GAME_PLAN.md](done/GAME_01_NULLSPACE_GAME_PLAN.md) (its *Progress* holds
+the measurements). Rules v37. Built, playtested and closed on 2026-11-25.
 
 **Agreed before the plan (the operator, 2026-11-24), numbered as discussed:**
 1. Rare Nullspace sightings in play: at most one alive, the first some minutes in.
@@ -1233,6 +1268,8 @@ measurements). Rules v37.
 **For the playtest:** whether a hidden body is ever noticed without being told (a strained ship, a
 fast clock, a sighting shoved by nothing); whether `sense` and the Unseen tab read clearly; whether
 one hidden body every 10 minutes is too rare or too often; whether the fix's ranges are too wide.
+
+**Playtest (the operator, 2026-11-25):** no comments. The questions above stay open for later play.
 
 ## Two galaxies and one crossing, step 10 (2026-11-25, agreed in discussion)
 
@@ -1331,33 +1368,8 @@ is a game rule.
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly
   they are hunting, worth a base. What those conditions are needs its own design time.
-- **Readings that go stale (for later, 2026-11-05).** In the lab, changing a sighting clears what
-  was learned about it. But the game already has truth that drifts after it is measured (a
-  chaotic flow's weight rises and falls), and emergent rules may make anomalies change in play
-  (spun up, slowed, trading energy through tides). Then players' readings go stale mid-game, and
-  the game must say so honestly (e.g. "weighed 4 minutes ago; it has changed since") rather than
-  clear a discovery, and a half-done survey must restart rather than mix the old object with
-  the new. To decide when the emergent rules let anomalies change.
-  **Agreed 2026-11-08, in four layers** (nothing may use hidden truth: the player learns of a
-  change only through their own ships):
-  1. Every reading shows its age. **Built in v24.** **Changed 2026-11-24 (agreed):** the age is in
-     the reading's hover tip, no longer printed on every row. The operator found the rows
-     cluttered, and an age only matters for a change no ship saw (rare until 9b). "Before the
-     change" stays in plain sight.
-  2. Drift the player already knows about. A shape never shifts: kind, settings and size are
-     fixed for an object's life. Only a chaotic flow's (Lorenz-96's) weight wanders, because it
-     is the energy of its motion (measured: up to ×3 in half an hour, more than half within a
-     minute). The Gravimeter already says when the pull rose and fell during a weighing; such a
-     weighing's range would widen as it ages.
-  3. A change a ship sees (once emergent rules allow changes): an event line, a "before the
-     change" mark on earlier readings in the Anomaly panel and the logbook, and a survey in
-     progress starts again. With no ship there, a reading only carries its age.
-  4. The logbook never clears a discovery in the game, only dates it ("it has changed since").
-  Layers 2 to 4 wait for the emergent ruleset discussion, which the operator wants to have.
-  **Built (2026-11-13, build order step 7):** weight now follows the long-run average of its motion, so
-  nothing drifts (layer 2); a change a ship sees marks what it touched, restarts work and dates the
-  discovery, and an unseen one leaves only ages (layers 3 and 4). Tides in close fly-bys are the first
-  change in play.
+- **Readings that go stale:** agreed and built; moved to its own section, *Readings that go stale*
+  (2026-11-25).
 - The interlude-playtest questions were settled on 2026-10-29 (above), and the fixes are
   interlude Step 3 in [GAME_01_INTERLUDE_PLAN.md](done/GAME_01_INTERLUDE_PLAN.md).
 

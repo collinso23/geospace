@@ -504,8 +504,35 @@ Decisions: the brainstorm's *Nullspace in the lab, step 9a*.
 
 ## 2026-11-24: reading ages move into the hover tip
 
-Rules v36, unchanged: display only. A reading's age ("3 min ago") no longer sits on every row of
+Rules v36, unchanged: display only. Commit: b106d38. A reading's age ("3 min ago") no longer sits on every row of
 the Anomaly panel and the logbook, nor on a row's logbook line; hovering the reading shows it
 ("Taken 3 min ago in game time. Things can change after they are measured."). "Before the change"
 stays in plain sight. Agents are unchanged: each reading carries its `tick`. Why: the brainstorm's
 *Readings that go stale*, layer 1.
+
+## 2026-11-25: build order step 9b, Nullspace in the game
+
+Rules v37 (bumped in 4923165). Commits: abd5912 (the plan, approved), 4923165 (Part 1, hidden
+Nullspace sightings), 5bc6726 (Part 2, the Gravimeter's `sense` order), bb68e92 (Part 3, fixes and
+the Unseen tab), c446834 (the lab's `game` scenario, at the operator's ask), d1b40de (Part 4, docs
+and records).
+Plan: [GAME_01_NULLSPACE_GAME_PLAN.md](done/GAME_01_NULLSPACE_GAME_PLAN.md) › *Progress* (Part 0's
+measurements first). Decisions: the brainstorm's *Nullspace in the game, step 9b*. Playtested by
+the operator the same day: no comments.
+
+- **Hidden Nullspace sightings in the game:** at most one alive in Sector 01, the first some 7 to
+  12 minutes in, then about one every 10 minutes. Nothing about one reaches any message, view or
+  the agent API (a test checks), and refusals never give away a sign or a layer. A ship's clock
+  beside one runs fast, and its view now says so.
+- **The Gravimeter's `sense` order** (key N, a Sense button on its card): to a point and to rest,
+  then a 10 s drift with engines off. Its fall less what the known masses give leaves an arrow with
+  an error; found sightings with no weighing are named.
+- **The fix:** soundings within 5 minutes are read together. Two whose lines cross give a place and
+  a weight range, another that fits confirms it, and a misfit means they disagree. A push names
+  Nullspace. The logbook's Unseen tab, a sphere on the map, `geometrica.unseen()`, three field notes
+  and companion lines.
+- **The lab's `game` scenario** (`finding: "game"`): the game's own start with the lab's tools,
+  finding sightings as the game does.
+- **Dropped on evidence:** counting a slow, turned-back pass across the layers as a tidal pass; it
+  would heat by a thousandth of a percent at most.
+- 701 tests at d1b40de. The test runner's default limit went from 5 s to 20 s.
