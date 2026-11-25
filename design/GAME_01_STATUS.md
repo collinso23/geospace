@@ -5,22 +5,19 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** build order step 9b, Nullspace in the game: draft its plan once your
-session in the lab has shown what it should hold. The outline and the questions 9a left for it are
-in the brainstorm's *Nullspace in the lab, step 9a*.
+**The one next priority:** build order step 9b, Nullspace in the game, by its plan
+[GAME_01_NULLSPACE_GAME_PLAN.md](GAME_01_NULLSPACE_GAME_PLAN.md) (approved 2026-11-24, being built).
 
 **Where we are:** rules v36 (last rules change 77d5bad). Build order steps 1 to 9a are built; 9a
 (Nullspace in the lab, no rules change) closed on 2026-11-21. Nothing is pushed.
 
 **Waiting on you:**
-- Your session in the lab with Nullspace: what it shows shapes 9b's plan. You have begun it
-  (`examine-small-interactions`, in `lab/scenarios`).
 - A lab fix, no rules change: Save as and Undo should carry each spawner's due time (brainstorm ›
   *Nullspace in the lab, step 9a* › *Lab fixes to decide*).
 - The questions in the brainstorm's *Open — must be decided together*.
 
 **After that, in order** (details in the brainstorm's *Build order*):
-- 9b. Nullspace in the game (rules v37), then a playtest.
+- 9b's playtest, once it is built.
 - 10. Two galaxies and one crossing (physics, ships, the second galaxy), then a playtest.
 - 11. Building and the economy (a design round first).
 - 12. Multiplayer elements.
@@ -31,8 +28,8 @@ in the brainstorm's *Nullspace in the lab, step 9a*.
 resource (after the build order); AI players, hand-off and co-op. See the brainstorm's *Tabled*
 and each topic's own section.
 
-**Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical
-guide). Finished plans are in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
+**Live plans:** [GAME_01_NULLSPACE_GAME_PLAN.md](GAME_01_NULLSPACE_GAME_PLAN.md) (step 9b) and
+[GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide). Finished plans are in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far.
