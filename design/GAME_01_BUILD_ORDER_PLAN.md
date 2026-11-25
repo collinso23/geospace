@@ -3,7 +3,7 @@
 > **Status (2026-11-12):** approved. This file is the only copy (its twin under
 > `~/.claude/plans/` was retired on 2026-11-16). The
 > brainstorm's to-do item 21 points here; item 17 (gravity at scale) is folded into steps 6 and 10.
-> Each step gets its own plan first. Steps 1 to 9a are built (2026-11-21), each by its own plan,
+> Each step gets its own plan first. Steps 1 to 9b are built (2026-11-25), each by its own plan,
 > listed in `GAME_01_HISTORY.md`; where a step's plan differs from this guide, the plan wins (step 9,
 > for one, became 9a in the lab and 9b in the game, with true negative weight in the lab now).
 
@@ -622,6 +622,12 @@ exists, and its pull on ours is reversed.
 ---
 
 ## Step 10: The larger world (several plans; very large)
+
+> **Reshaped on 2026-11-14:** steps 10 to 12 here predate it. Step 10 is now *Two galaxies and one
+> crossing* (10a physics, 10b ships, 10c the second galaxy; the brainstorm's *Build order* and
+> *Two galaxies and one crossing, step 10*). Of what follows, the path ahead and saves as snapshots moved to 10c; tree gravity, chunks,
+> regions and detail by distance to step 13. Kept as first written, for history; step 10's own plans
+> replace it.
 
 Each part below gets its own plan, in this order.
 

@@ -71,15 +71,15 @@ plan before it is built.
 - **10. Two galaxies and one crossing**, in three plans:
   - **10a. Physics** (rules bumps): the sim's own maths functions (decision 35); the rim's pull in
     place of the spring wall (the same for every weight, escape a check on speed, thin places in
-    broad lobes); lifetimes that follow weight, with a measure of how many sightings a held heavy
-    core catches.
+    broad lobes); lifetimes that follow weight and last while fed; rare negative weight in the game,
+    with its own on/off setting.
   - **10b. Ships:** the Anchor's tow order and the Gravimeter's rim sounding; the Mothership (built
     heavy, docking, carrying, and the pair's ride and flip orders).
   - **10c. The second galaxy:** made from the seed; the trip across the gap (a distance that takes
     minutes) and arrival; saves as snapshots carrying the fingerprint chain, in the browser's larger
     storage; the path-ahead line, to plan flings and pairs.
 
-  A playtest after it.
+  A playtest after it. Discussed on 2026-11-25, before any plan: see *Two galaxies and one crossing, step 10*.
 - **11. Building and the economy** (decision 30; a design round first): energy as a resource (fuel,
   the Tender as the fleet's battery, slingshots as the real harvest); the Mothership builds units;
   structures, the first the signal tower; upgrades that extend reach.
@@ -904,9 +904,12 @@ meets the plans for multiplayer.
     caught, ships and structures in orbit round it).
 15. **Lifetimes follow weight:** heavier sightings last longer, so heavy cores stay long enough to
     gather companions, and systems form on their own. Nothing lasts forever, even when held.
+    **Changed 2026-11-25:** a sighting lasts while it is fed, so a core holding companions can last
+    forever (*Two galaxies and one crossing, step 10*, point 5).
 16. **Gathering sightings round a held heavy one is intended play** (system-building), limited by
     lifetimes, the Anchor's charge, and a heavy core's pull, which makes work near it hard. How many
-    sightings a held core catches per hour is to be measured first.
+    sightings a held core catches per hour is to be measured first. **Changed 2026-11-25:** the
+    measure is now how much heat a held core takes in per hour (*Two galaxies and one crossing, step 10*, point 5).
 17. **The space between galaxies is a journey,** not simulated space: galaxies sit where the
     universe's seed puts them; crossing a rim puts an object in transit along the line it left by,
     which decides where it is headed; it arrives at the other galaxy's rim after the distance over
@@ -942,13 +945,17 @@ meets the plans for multiplayer.
       match, so ships are docked or undocked to match its partner.
     - **Built heavy,** since sightings weigh tens to many thousands: the one invented premise, "the
       Anchor is built heavy", becomes "some ships are built heavy" (the same premise, not a second).
-      It is also why crossing needs a Mothership: small ships are too light to pair.
+      It is also why crossing needs a Mothership: small ships are too light to pair. **Changed
+      2026-11-25:** any ship may cross by a fling, if the physics allows one; the runaway pair
+      stays the Mothership's way (*Two galaxies and one crossing, step 10*, point 2).
 27. **The Anchor becomes the tug:** it tows sightings to build systems, and holds their clock and
     place. Its size stays: its model already follows its hull radius (10); a Mothership would be the
     largest hull.
 28. **A solo player discovers and crosses to new galaxies alone:** the next galaxy is generated from
     the seed in the browser and saved there; the galaxy left behind catches up on return. The
     multiplayer layers are optional; discoveries made offline are credited online once re-run.
+    **Changed 2026-11-25:** every galaxy holding the player's units runs live, and only one left
+    entirely catches up (*Two galaxies and one crossing, step 10*, point 12).
 29. **Sightings read separately** even when one is caught inside another, for now; mixed readings
     wait for the merging session.
 
@@ -1227,8 +1234,103 @@ measurements). Rules v37.
 fast clock, a sighting shoved by nothing); whether `sense` and the Unseen tab read clearly; whether
 one hidden body every 10 minutes is too rare or too often; whether the fix's ranges are too wide.
 
+## Two galaxies and one crossing, step 10 (2026-11-25, agreed in discussion)
+
+Before any plan, and after the 9b playtest. Where it comes from: *Galaxies, crossing the edge and
+multiplayer* (decisions 10 to 36) and *Build order* › *Reshaped 2026-11-14*. Each of 10a, 10b and
+10c gets its own plan. Numbered as discussed.
+
+**Agreed (the operator, 2026-11-25):**
+1. **Negative weight enters the game,** rare, as its own part of 10a. Its plan settles what 9a
+   parked: tides on a negative weight, weighing one (with its sign), the Anchor's Place on one and
+   the Anchor becoming its runaway partner, and the fix's wording "nothing in our space weighs below
+   zero" (9b). Also how rare it is, and what it does to sightings beside it.
+2. **Flings stay if the physics lets one escape the rim.** Then any ship may cross by a fling, alone,
+   with no Mothership. The runaway pair stays the Mothership's way across.
+3. **The rim's escape speed** sits above every ship's top speed (26 units/s today), above anything an
+   ordinary sighting reaches, and below light speed, with a clear margin, set by measurement.
+   Whatever leaves is reported and gone; nothing that leaks turns up in galaxy 2 yet.
+4. **Thin places:** a few broad lobes per galaxy, from the seed. Found only by the Gravimeter's rim
+   sounding, never drawn on the map (pillar 5).
+5. **A sighting lasts while it is fed:** its life drains more slowly the heavier it is, and heat it
+   takes in refills it (tides already put heat into sightings). A heavy core holding companions can
+   last forever; a lone one fades; a system that breaks up starts fading again. The "is fading"
+   warning lifts while it is fed, with an event saying so. Grounded in a black hole above about the
+   Moon's weight taking in more than it gives off, and a star living as long as its fuel. Not the
+   other two ways: lasting by calm motion would make about three quarters of arrivals permanent
+   (all the light ones), and by weight alone about a quarter (every ring and triad flow).
+6. **The sim's own maths functions** come first in 10a, alone, on their own rules bump, so the
+   changed last digits are the only thing that moves the golden hash.
+7. **The Mothership's weight** is chosen after measuring how closely docking can match a partner's
+   weight. The fleet starts with it as its home.
+8. **Docking is new** (nothing docks today): a docked ship does nothing and rides as part of the
+   Mothership's weight.
+9. **The Anchor's tow and the Gravimeter's rim sounding:** as agreed in outline; details in 10b's
+   plan.
+10. **Aiming:** a departure inside a cone round galaxy 2 reaches it. Players should need to aim, but
+    the first cone is generous: 30° either side of its smudge (about a fifteenth of the sky),
+    narrowed after playtests. Outside it a departure carries on into empty space; the path-ahead
+    line says so before leaving, and a flipped pair comes back (9a measured it).
+11. **The trip:** only what travels is simulated (the pair or the flung ship, with anything docked),
+    so the flip is real physics; the gap holds no bodies.
+12. **Units in several galaxies at once** (the operator's example: a base in a galaxy rich in what
+    they hunt, handled there while exploring elsewhere):
+    - every galaxy holding any of the player's units runs live, on one clock; pause and speed-up act
+      on all of them together; a galaxy left entirely sleeps and catches up on return;
+    - the camera jumps between galaxies (a galaxy switcher; jumping to a unit goes to its galaxy),
+      and the agent API gets views and orders by galaxy (pillar 3);
+    - orders and views reach units at once in any galaxy. A world rule, already true inside one: the
+      player has no place in the sim, and two ships 3,000 units apart (30 light-seconds at light
+      speed 100) obey at the same instant. It goes into `CLAUDE.md` beside the map edge with 10c.
+      Light delay stays for what passes between players (signal towers, decision 19);
+    - built into 10c from the start: every ship, sighting and event carries its galaxy;
+    - **built to change** (the operator): how many galaxies run live, what sleeps and how catching up
+      works are settings, retuned after testing and measuring.
+13. **Moving between galaxies:** each trip is a crossing (a pair or a fling) of 10 minutes or more of
+    game time, back and forth as often as the means allow. Jumping between galaxies means the
+    camera, which is instant. Fast trips for ships stay tabled (warp routes, step 14).
+14. **Galaxy 2 is a copy for now:** the same rules and recipe from its own seed (the same kinds, in
+    new places and at new times). What a galaxy's conditions could change needs design time (see
+    *Open*).
+15. **Saves:** snapshots (the whole world at one moment, plus the orders since) replace replaying
+    from the start, so long games load fast and fit. A rules bump still starts a fresh world; old
+    saves aren't converted.
+16. **Testing:** the operator tests negative weight in a dedicated lab session once more of step 10
+    is in, to see how the pieces interact. Claude measures the numbers (escape speed, flings,
+    weight matching, lifetimes) with scripts and the probe, as each plan's first part.
+    **The safeguard:** negative weight's spawning in the game gets its own on/off setting, so trouble
+    found in that session is switched off in one line while the lab keeps everything. It is built
+    with that spawner in 10a: nothing spawns a negative weight today (the lab places them by hand),
+    so there is nothing to switch yet.
+
+**Open, to measure first and decide together after** (the operator, 2026-11-25):
+- The rim's escape speed, and whether any fling reaches it. A rough sum: a ship at full speed
+  swinging past two rings orbiting 100 units apart might leave at 40 to 45 units/s.
+- Thin places: how many, how broad, how much shallower.
+- Lasting while fed: how fast life drains by weight, how much heat refills it, and where "forever"
+  begins. Measure how much heat a held core takes in per hour, and how many cores reach forever with
+  no player's help; if too many, the threshold moves.
+- How rare a negative weight is, and what happens to sightings beside one.
+- The Mothership's weight: small ships weigh 1 to 8 and the Anchor 250, while sightings weigh tens
+  to thousands, so docking fine-tunes a weight but can't carry it far.
+- The cone's width, after playtests.
+- How many live galaxies the worker carries: one of today's size runs about 1,000 times faster than
+  real time headless.
+
+**Measured while discussing** (2026-11-25, two hours of a new game, headless): every sighting gets
+480 s of its own clock (±15%), whatever it is. The calm movers (mirror shapes, tori, loops, clouds)
+weigh 27 to 122 and are about three quarters of arrivals; the chaotic ones (the rings and triad
+flows) weigh 6,700 to 18,000, about a quarter. Nothing in any family's own maths wears out: fading
+is a game rule.
+
 ## Open — must be decided together
 
+- **Step 10's thresholds (2026-11-25):** to measure first, then decide together. Listed in
+  *Two galaxies and one crossing, step 10* › *Open, to measure first*.
+- **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
+  the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
+  shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly
+  they are hunting, worth a base. What those conditions are needs its own design time.
 - **Readings that go stale (for later, 2026-11-05).** In the lab, changing a sighting clears what
   was learned about it. But the game already has truth that drifts after it is measured (a
   chaotic flow's weight rises and falls), and emergent rules may make anomalies change in play
