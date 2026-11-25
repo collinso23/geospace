@@ -47,9 +47,9 @@ export const TOUR: TourStop[] = [
       'The same flow, about three times heavier. At the station the pull beats the probe\'s engines (100%): it slides in while it works, and its reading says "pulled off station by gravity".',
   },
   {
-    scenario: 'edge-bounce', title: 'The edge', select: 'an-h', paths: true, speed: 4, distance: 1500, seconds: 34,
+    scenario: 'edge-bounce', title: 'The rim', select: 'an-h', paths: true, speed: 4, distance: 1500, seconds: 34,
     caption:
-      'In a vacuum nothing slows a coasting body, but the map has an edge: a soft wall that turns everything back. Two bodies head out at the same speed. The light 5-cell sinks a little way in and is back within seconds; the heavy tesseract sinks far deeper and takes about a minute and a half to turn round. Nothing is lost, and the Chronicle says when each reaches it.',
+      'In a vacuum nothing slows a coasting body, but a galaxy has a rim: past its edge a steep hill, the same for every weight, turns back whatever coasts out slower than its escape speed. Two bodies, one 140 times heavier, head out at the same speed: both turn round in about half a second and come back as fast as they left. Nothing is lost. Faster than the escape speed, a body leaves for good (rim-escape).',
   },
   {
     scenario: 'clock-in-a-well', title: 'Clocks in a well (relativity preview)', select: 'an-near', speed: 1, distance: 900, seconds: 12,

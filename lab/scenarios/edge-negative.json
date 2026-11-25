@@ -1,8 +1,9 @@
 {
   "name": "edge-negative",
-  "note": "The map's edge (500 from the centre here) turns a negative weight back as it does a positive one of the same size: the edge is a world rule, not physics. Gravity is off, so only the wall acts. A light 5-cell with a negative weight and the same 5-cell with a positive one head out opposite ways at 10 units/s: they mirror each other exactly, 28 units into the wall and back out in 8 s. A heavy tesseract with a negative weight (141 times heavier) sinks 285 units in and takes 90 s. The energy book carries the weight's sign: a negative weight being slowed gains energy of motion (it rises toward zero), so its share of the wall's energy is below zero, and the total is kept to 2 parts in a million through every bounce. (The wall takes the momentum, as at any bounce.)",
+  "note": "The galaxy's rim (beginning 500 from the centre here) turns a negative weight back exactly as it does a positive one: its pull is the same for every weight, sign included, as any galaxy's pull is. Gravity is off and the thin places are off, so only the rim acts. A light 5-cell with a negative weight and the same 5-cell with a positive one head out opposite ways at 10 units/s: they mirror each other exactly, about 1.5 units into the rim and back out in half a second. A heavy tesseract with a negative weight (141 times heavier) does the same. The energy book carries the weight's sign: a negative weight climbing the rim gains energy of motion (it rises toward zero), so its height on the rim, as energy, is below zero, and the total is kept to a few parts in a million through every bounce. (The rim takes the momentum, as at any bounce.)",
   "radius": 200,
   "edge": 500,
+  "rim": { "thin": false },
   "laws": { "G": 0, "massScale": 0.15, "c": null },
   "anomalies": [
     { "id": "an-n", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [0, 0, 100], "vel": [0, 0, 10], "negative": true },
@@ -10,11 +11,11 @@
     { "id": "an-h", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 60, "size": 120, "pos": [100, 0, 0], "vel": [10, 0, 0], "negative": true }
   ],
   "units": [],
-  "ticks": 2000,
+  "ticks": 1000,
   "expect": [
     { "type": "returns", "body": "an-n", "after": 60, "within": 5 },
     { "type": "returns", "body": "an-p", "after": 60, "within": 5 },
-    { "type": "returns", "body": "an-h", "after": 150, "within": 5 },
+    { "type": "returns", "body": "an-h", "after": 60, "within": 5 },
     { "type": "conserved", "within": 1e-5, "energyOnly": true }
   ]
 }

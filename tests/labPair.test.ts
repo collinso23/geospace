@@ -132,28 +132,21 @@ describe('a made pair', () => {
     expect(applyEdit(w, { kind: 'swap', a: 'an-a', b: 'an-none' })).toMatch(/not a sighting/);
   });
 
-  it('at the edge, bounces there: the edge turns it back, its drive turns it out again; the heavier it is, the deeper it sinks first; every number stays finite', () => {
-    const deepest = (size: number) => {
+  it('at the rim, leaves the galaxy once its drive has carried it past the escape speed, both of it, every number finite', () => {
+    for (const size of [6, 17]) {
       const w = single([600, 0, 0], { edge: 1500 });
-      if (size !== 34) expect(applyEdit(w, { kind: 'resize', id: 'an-a', size, radius: size })).toBeNull();
+      expect(applyEdit(w, { kind: 'resize', id: 'an-a', size, radius: size })).toBeNull();
       const r = w.anomaly('an-a')!.def.radius;
       applyEdit(w, { kind: 'partner', id: 'an-a', newId: 'an-p', offset: [-4 * r, 0, 0] });
-      const a = w.anomaly('an-a')!;
-      let deep = 0, out = false, backIn = false;
+      let fastest = 0;
       run(w, 6000, () => {
-        const past = len3(a.pos) - w.edge;
-        deep = Math.max(deep, past);
-        if (past > 0) out = true;
-        else if (out) backIn = true;
+        const a = w.anomaly('an-a')!;
+        if (!a.faded) fastest = Math.max(fastest, len3(a.vel));
       });
       expect(finite(w)).toBe(true);
-      expect(out && backIn).toBe(true);
-      return deep;
-    };
-    // Measured over 10 minutes: 202 units past the edge for a ring of size 6, 2,722 for size 17.
-    const light = deepest(6), mid = deepest(17);
-    expect(light).toBeGreaterThan(50);
-    expect(mid).toBeGreaterThan(5 * light);
+      expect(w.anomaly('an-a')!.left && w.anomaly('an-p')!.left, `size ${size}`).toBe(true);
+      expect(fastest).toBeGreaterThan(40);
+    }
   });
 });
 

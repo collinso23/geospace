@@ -201,6 +201,12 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       if (e.weighsUnder !== undefined) expect(a.mass / b.mass, `${e.anomaly}'s weight`).toBeLessThan(e.weighsUnder);
       return;
     }
+    case 'leaves': {
+      expect(world.anomaly(e.body)!.left, `${e.body} leaves the galaxy`).toBe(true);
+      const tick = world.log.find((l) => l.type === 'left' && (l.data as { anomaly: string }).anomaly === e.body)!.tick;
+      if (e.by !== undefined) expect(tick / 10, `${e.body} leaves by ${e.by} s`).toBeLessThanOrEqual(e.by);
+      return;
+    }
     case 'returns': {
       const p = trace.pos.get(e.body)!;
       const later = p.slice(Math.round(e.after * 10));

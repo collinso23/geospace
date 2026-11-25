@@ -22,18 +22,18 @@ import type {
   Vec3,
   ViewAngles,
 } from '../shared/protocol';
-import { fmtMass, fmtPull, fmtWhole } from '../shared/format';
+import { fmtMass, fmtPull } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
-import type { LayerView, SpawnDue, SpawnSettings } from '../shared/lab';
+import type { LayerView, RimSettings, SpawnDue, SpawnSettings } from '../shared/lab';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, SightingSource, clockRate, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
-import { NO_GRAVITY, TIDES, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, insideEdge, kickVelocity, lorentzFactor, stepFree, tidalPass, wallPush, type Body, type Laws, type TidalBody } from './physics';
+import { NO_GRAVITY, RIM, TIDES, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, internalEnergy, kickVelocity, kineticEnergy, layerFactor, lorentzFactor, potentialAt, properVelocity, rimAccel, rimDepth, rimLevel, rimLobes, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type RimLobe, type TidalBody } from './physics';
 import {
   CLEAR,
   PAIR_HALF_BASELINE,
@@ -55,7 +55,7 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, STALL, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 import { sin, cos, atan2, acos, hypot, sq } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -80,10 +80,12 @@ export interface SectorDef {
   /** Where sightings spawn (and the lab's Scatter places them): within this of the origin. */
   radius: number;
   /**
-   * The edge of the map, from the origin: a soft wall there turns everything back (physics.ts WALL).
-   * Absent: EDGE_FACTOR × `radius`.
+   * Where the galaxy's rim begins, from the origin (physics.ts RIM): past it a steep hill holds
+   * whatever coasts slower than its escape speed. Absent: EDGE_FACTOR × `radius`.
    */
   edge?: number;
+  /** The rim's escape speed, thickness and thin places (absent: RIM's, with its thin places). */
+  rim?: Partial<RimSettings>;
   /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
   tides?: false;
   units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3 }[];
@@ -156,8 +158,10 @@ export interface AnomalyRuntime {
   lifeMax: number;
   /** How fast its clock runs now: 1 unwatched, slower while ships work on it, never below the floor. */
   rate: number;
-  /** Its clock ran out: gone from space, kept in the record and the logbook. */
+  /** Gone from space, kept in the record and the logbook: its clock ran out, or it left the galaxy (`left`). */
   faded: boolean;
+  /** It coasted out past the rim (build order step 10a): gone for good, as `faded` is. */
+  left?: boolean;
   fadingWarned: boolean;
   /** Given when first detected, in the order sightings are found ('' until then). */
   designation: string;
@@ -268,8 +272,16 @@ export class World {
   readonly fieldNotes: FieldNote[] = [];
   /** Sightings the player found that have faded since. */
   readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
-  /** Found sightings that reached the edge and were turned back, oldest first. */
+  /** Found sightings that reached the rim and were turned back, oldest first. */
   readonly edgeBounces: { anomalyId: string; tick: number }[] = [];
+  /** Found sightings that left the galaxy, oldest first. */
+  readonly leftSightings: { anomalyId: string; tick: number }[] = [];
+  /**
+   * What the sightings that left carried off (build order step 10a, decision 23), so the galaxy's
+   * books still close: each layer's own (its motion, its height on the rim, its heat, and the pulls
+   * within the layer it no longer feels) and the pulls between the layers.
+   */
+  readonly carriedOff = { real: { momentum: [0, 0, 0] as Vec3, energy: 0 }, null: { momentum: [0, 0, 0] as Vec3, energy: 0 }, cross: 0 };
   /** For the field guide: the first time something the player sees nears light speed, and the first time one of their ships' clocks runs 1% slow. */
   readonly lightMoments: { tick: number; kind: 'fast' | 'slow' | 'pushed'; who: string; anomalyId?: string; share: number; lightSpeed: number }[] = [];
   /** Changes a ship saw, oldest first. */
@@ -278,8 +290,12 @@ export class World {
   readonly pulledOff: { anomalyId: string; observationId: string; seconds: number }[] = [];
   /** The sector's physics (the force lab changes it live). */
   laws: Laws;
-  /** The map's edge, from the origin (the force lab moves it live): a soft wall turns everything back there. */
+  /** Where the rim begins, from the origin (the force lab moves it live). */
   edge: number;
+  /** The rim's escape speed, thickness and thin places (the force lab changes them live). */
+  rimSettings: RimSettings;
+  /** The thin places' directions, from the seed (worked out once). */
+  private lobes: RimLobe[] | null = null;
   /**
    * The force lab's Show hidden truth (dev only): each sighting's clearest view, for a live
    * hologram in a lab world's snapshots (null: off, and always in the game).
@@ -306,13 +322,19 @@ export class World {
   /** Every kind confirmed so far in this world: the next confirmation of one is not the first. */
   private firstKinds = new Set<string>();
   private reportedContradictions = new Set<string>();
-  /** Bodies past the edge now, in its wall: reaching it is said once, until they are back inside. */
+  /** Bodies past the edge now, in the rim: a found sighting turning back from it is said once it is back inside. */
   private readonly inWall = new Set<string>();
+  /**
+   * Bodies past the rim's shell when the world was made or the lab moved the edge: they leave only
+   * once they have come back inside and gone out again (the lab never removes what it placed).
+   */
+  private readonly startedOutside = new Set<string>();
 
   constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
     this.tick = sector.startTick ?? 0;
     this.laws = sector.laws ?? NO_GRAVITY;
     this.edge = sector.edge ?? EDGE_FACTOR * sector.radius;
+    this.rimSettings = { escape: RIM.escape, width: RIM.width, thin: true, ...sector.rim };
     this.units = sector.units.map((u) => this.makeUnit(u));
     this.anomalies = sector.anomalies.map((def) => {
       const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
@@ -320,8 +342,9 @@ export class World {
       if (def.spawned) an.spawned = true;
       return an;
     });
-    // Whatever starts past the edge (a world picked up again) is already in its wall: nothing to say.
+    // Whatever starts past the edge (a world picked up again) is already in the rim: nothing to say.
     for (const b of [...this.anomalies.map((a) => ({ id: a.def.id, pos: a.pos })), ...this.units]) if (len3(b.pos) > this.edge) this.inWall.add(b.id);
+    this.noteStartedOutside();
     this.log.push({ tick: 0, type: 'world_created', data: { sector: sector.id, seed, rulesVersion: RULES_VERSION } });
     this.labSpawn = sector.labSpawn ? (JSON.parse(JSON.stringify(sector.labSpawn)) as SpawnSettings) : null;
     this.real.spawned = sector.spawnedSoFar ?? 0;
@@ -528,14 +551,14 @@ export class World {
     // Instruments need it in space; the logbook works on faded sightings too.
     const needLive = (id: string): string | null => {
       const err = needAnomaly(id);
-      return err ?? (this.anomaly(id)!.faded ? `${this.anomaly(id)!.designation} has faded` : null);
+      const an = this.anomaly(id)!;
+      return err ?? (an.left ? `${an.designation} has left the galaxy` : an.faded ? `${an.designation} has faded` : null);
     };
     switch (cmd.type) {
       case 'move': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
-        if (len3(cmd.target) > this.edge) return `that point is past the sector's edge, ${fmtWhole(this.edge)} from the centre`;
         if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
         for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
         return null;
@@ -570,7 +593,7 @@ export class World {
         if (err) return err;
         if (cmd.target === undefined) return null;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
-        return len3(cmd.target) > this.edge ? `that point is past the sector's edge, ${fmtWhole(this.edge)} from the centre` : null;
+        return null;
       }
       case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
@@ -635,7 +658,6 @@ export class World {
         const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
           ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
           target: cmd.target,
-          edge: this.edge,
           others: this.units.filter((u) => !cmd.unitIds.includes(u.id)).map((u) => ({ pos: restPoint(u), radius: UNIT_STATS[u.kind].radius })),
         });
         units.forEach((u, i) => {
@@ -653,7 +675,6 @@ export class World {
         const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
           ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
           target: lead.pos,
-          edge: this.edge,
           others: this.units
             .filter((u) => !cmd.unitIds.includes(u.id))
             .map((u) => ({ pos: u === lead ? lead.pos : restPoint(u), radius: UNIT_STATS[u.kind].radius })),
@@ -901,20 +922,122 @@ export class World {
   /**
    * Sightings coast through the vacuum, each pulled by every other's gravity, in world time:
    * watching slows a clock, not motion. Each weighs what its long-run motion gives it, steady from
-   * tick to tick. At the edge a soft wall turns them back, so none is lost.
+   * tick to tick. At the edge the rim turns them back, unless one coasts out fast enough to leave.
    */
   private moveSightings(): void {
     const live = this.anomalies.filter((a) => !a.faded);
     for (const an of live) an.spin = Number.isFinite(this.laws.c) ? this.spinOf(an) : undefined;
     const bodies = this.sightingBodies();
     // Ships pull on sightings too: slightly, unless one is built heavy.
-    stepFree(bodies, this.unitBodies(), this.laws, TICK_DT, this.edge);
+    stepFree(bodies, this.unitBodies(), this.laws, TICK_DT, this.rim());
     live.forEach((an, i) => {
       an.pos = bodies[i].pos;
       an.vel = bodies[i].vel;
       an.steps = bodies[i].steps;
     });
     this.tides(live);
+    this.leaveGalaxy();
+  }
+
+  /** The rim as the physics sees it now (null: a map with no edge). */
+  rim(): Rim | null {
+    if (!Number.isFinite(this.edge)) return null;
+    const { escape, width, thin } = this.rimSettings;
+    this.lobes ??= rimLobes(forkRng(this.seed, 'rim/lobes'));
+    // Under a light speed below its escape speed nothing coasting could leave: the rim is then as
+    // deep as a speed just under light (the lab can slow light that far).
+    const c = this.laws.c;
+    const speed = Number.isFinite(c) && c > 0 ? Math.min(escape, 0.99 * c) : escape;
+    return { edge: this.edge, width, depth: rimDepth(speed, c), lobes: thin ? this.lobes : [] };
+  }
+
+  /** Bodies past the rim's shell now: they never count as leaving until they have come back inside. */
+  private noteStartedOutside(): void {
+    this.startedOutside.clear();
+    const rim = this.rim();
+    if (!rim) return;
+    for (const a of this.anomalies) if (!a.faded && len3(a.pos) > rim.edge + rim.width) this.startedOutside.add(a.def.id);
+  }
+
+  /**
+   * Who has left the galaxy: a sighting past the rim's shell, moving outward, whose motion beats
+   * the pull of everything still inside. Sightings out there that hold each other are judged
+   * together (their centre of weight and its motion), so a bound pair leaves as one. Gone for good;
+   * what each carried off goes on the galaxy's books.
+   */
+  private leaveGalaxy(): void {
+    const rim = this.rim();
+    if (!rim) return;
+    const live = this.anomalies.filter((a) => !a.faded);
+    for (const a of live) if (this.startedOutside.has(a.def.id) && len3(a.pos) <= rim.edge) this.startedOutside.delete(a.def.id);
+    const beyond = live.filter((a) => len3(a.pos) > rim.edge + rim.width && !this.startedOutside.has(a.def.id));
+    if (beyond.length === 0) return;
+    const out = new Set(beyond);
+    const inside: Body[] = [...this.sightingBodies().filter((b) => !beyond.some((a) => a.def.id === b.id)), ...this.unitBodies()];
+    // Which of them hold each other: two positive weights whose motion past each other is short of
+    // what would part them.
+    const group = beyond.map((_, i) => i);
+    const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i])));
+    const G = this.laws.G;
+    for (let i = 0; i < beyond.length; i++)
+      for (let j = i + 1; j < beyond.length; j++) {
+        const a = beyond[i], b = beyond[j];
+        const f = layerFactor(a.def.layer, b.def.layer, this.laws);
+        if (!(G > 0 && a.mass > 0 && b.mass > 0 && f > 0)) continue;
+        const v = sub3(a.vel, b.vel);
+        if (0.5 * dot3(v, v) < (G * f * (a.mass + b.mass)) / Math.max(dist3(a.pos, b.pos), a.def.radius + b.def.radius)) group[root(i)] = root(j);
+      }
+    const groups = new Map<number, AnomalyRuntime[]>();
+    beyond.forEach((a, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), a]));
+    for (const members of groups.values()) {
+      const m = members.reduce((s, a) => s + Math.abs(a.mass), 0) || members.length;
+      const w = (a: AnomalyRuntime) => (m > 0 ? Math.abs(a.mass) / m : 1 / members.length);
+      const pos = members.reduce<Vec3>((s, a) => add3(s, scale3(a.pos, w(a))), [0, 0, 0]);
+      const vel = members.reduce<Vec3>((s, a) => add3(s, scale3(a.vel, w(a))), [0, 0, 0]);
+      if (dot3(pos, vel) <= 0) continue;
+      const c = this.laws.c;
+      const motion = Number.isFinite(c) && c > 0 ? c * c * (lorentzFactor(len3(vel), c) - 1) : 0.5 * dot3(vel, vel);
+      const well = potentialAt(pos, inside, this.laws, { layer: members[0].def.layer });
+      if (motion <= well) continue;
+      for (const a of members) this.leave(a, out);
+    }
+  }
+
+  /** A sighting leaves the galaxy: gone for good, ships at work on it released, what it carried off booked. */
+  private leave(an: AnomalyRuntime, leaving: ReadonlySet<AnomalyRuntime>): void {
+    // Its books, first: the pulls between it and the sightings it leaves behind go with it.
+    const c = this.laws.c;
+    const book = an.def.layer === 'null' ? this.carriedOff.null : this.carriedOff.real;
+    book.momentum = add3(book.momentum, scale3(properVelocity(an.vel, c), an.mass));
+    book.energy += kineticEnergy(an.mass, an.vel, c) + an.mass * rimPotential(an.pos, this.rim());
+    book.energy += internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
+    for (const o of this.anomalies) {
+      if (o === an || o.faded || leaving.has(o)) continue;
+      const pull = -an.mass * potentialAt(an.pos, [{ id: o.def.id, pos: o.pos, vel: o.vel, mass: o.mass, radius: o.def.radius, ...(o.def.layer ? { layer: o.def.layer } : {}) }], this.laws, { radius: an.def.radius, layer: an.def.layer });
+      if ((o.def.layer ?? 'real') === (an.def.layer ?? 'real')) book.energy += pull;
+      else this.carriedOff.cross += pull;
+    }
+    // Leaving with others (a bound pair): the pulls among them go too, each pair once, by the first.
+    for (const o of leaving) {
+      if (o === an || o.faded) continue;
+      const pull = -an.mass * potentialAt(an.pos, [{ id: o.def.id, pos: o.pos, vel: o.vel, mass: o.mass, radius: o.def.radius, ...(o.def.layer ? { layer: o.def.layer } : {}) }], this.laws, { radius: an.def.radius, layer: an.def.layer });
+      if ((o.def.layer ?? 'real') === (an.def.layer ?? 'real')) book.energy += pull;
+      else this.carriedOff.cross += pull;
+    }
+    an.faded = true;
+    an.left = true;
+    this.inWall.delete(an.def.id);
+    this.log.push({ tick: this.tick, type: 'left', data: { anomaly: an.def.id, pos: an.pos.map((x) => round(x, 1)), vel: an.vel.map((x) => round(x, 3)) } });
+    const released = this.units.filter((u) => sightingOf(u.order) === an.def.id);
+    for (const u of released) u.order = null;
+    // Never found: nothing is said, so nothing hints it was there.
+    if (!an.detected) return;
+    this.leftSightings.push({ anomalyId: an.def.id, tick: this.tick });
+    this.emit('anomaly_left', `${an.designation} has left the galaxy${released.length ? `; ${names(released)} released` : ''}.`, {
+      anomalyId: an.def.id,
+      unitIds: released.map((u) => u.id),
+    });
+    this.checkLogbook();
   }
 
   /** A sighting as tides see it: its weight, size, long-run motion and pace, and its layer. */
@@ -964,29 +1087,31 @@ export class World {
   }
 
   /**
-   * Who has just reached the edge. A found sighting or a ship entering its wall is said once, until
-   * it is back inside (pillar 2: nothing turns round unexplained); a sighting nobody has found says
-   * nothing, so nothing hints it is there. The honest record notes every one.
+   * Who is in the rim. A found sighting that turns back from it is said once it is back inside
+   * (pillar 2: nothing turns round unexplained), in words for what is seen: the map doesn't show
+   * the rim, so nothing names it (build order step 10a). A sighting nobody has found says nothing,
+   * so nothing hints it is there; a ship that can't go further says so itself (`cant_hold`). The
+   * honest record notes every body entering it.
    */
   private noteEdge(): void {
     if (!Number.isFinite(this.edge)) return;
-    const reached = (id: string, pos: Vec3): boolean => {
-      if (len3(pos) <= this.edge) {
-        this.inWall.delete(id);
+    const turned = (id: string, pos: Vec3): boolean => {
+      if (len3(pos) > this.edge) {
+        if (!this.inWall.has(id)) {
+          this.inWall.add(id);
+          this.log.push({ tick: this.tick, type: 'edge', data: { body: id } });
+        }
         return false;
       }
-      if (this.inWall.has(id)) return false;
-      this.inWall.add(id);
-      this.log.push({ tick: this.tick, type: 'edge', data: { body: id } });
-      return true;
+      return this.inWall.delete(id);
     };
     for (const an of this.anomalies) {
-      if (an.faded || !reached(an.def.id, an.pos) || !an.detected) continue;
+      if (an.faded || !turned(an.def.id, an.pos) || !an.detected) continue;
       this.edgeBounces.push({ anomalyId: an.def.id, tick: this.tick });
-      this.emit('edge_bounce', `${an.designation} reached the edge of the sector and is turning back.`, { anomalyId: an.def.id });
+      this.emit('edge_bounce', `${an.designation} turned back sharply, as if pulled from outside.`, { anomalyId: an.def.id });
       this.checkLogbook();
     }
-    for (const u of this.units) if (reached(u.id, u.pos)) this.emit('edge_bounce', `${u.name} reached the edge of the sector and is turning back.`, { unitIds: [u.id] });
+    for (const u of this.units) turned(u.id, u.pos);
   }
 
   /**
@@ -1113,17 +1238,73 @@ export class World {
     return out;
   }
 
-  /** Work beside a sighting whose station is past the edge stops: the wall keeps the ship from it. Readings already taken stay. */
-  private stopAtEdge(u: Unit, an: AnomalyRuntime): void {
+  /**
+   * Whether a ship has stalled on its way: `STALL.seconds` without getting `STALL.headway` nearer
+   * `goal`, having felt a pull against it of at least `STALL.against` of what its engines give (a
+   * ship merely slower than the one it follows hasn't stalled). Pushing into the rim it bounces, as a
+   * ball does on a floor, so it is judged over that time, not tick by tick. Something drags it back:
+   * the rim (which no engine climbs), a deep well, or a push. Never said what, since a ship feels a
+   * force, not what makes it.
+   */
+  private stalled(u: Unit, goal: Vec3, pull: Vec3): boolean {
+    const d = dist3(u.pos, goal);
+    let s = u.stall;
+    if (!s || s.order !== u.order) s = u.stall = { order: u.order!, best: d, ticks: 0, felt: 0 };
+    if (d < s.best - STALL.headway) {
+      s.best = d;
+      s.ticks = 0;
+      s.felt = 0;
+      return false;
+    }
+    s.felt = Math.max(s.felt, -dot3(pull, scale3(sub3(goal, u.pos), 1 / Math.max(d, 1e-9))) / engines(u));
+    return ++s.ticks >= STALL.seconds * TICK_HZ && s.felt >= STALL.against;
+  }
+
+  /** A stalled ship's order ends, and it says why (`cant_hold`). */
+  private stall(u: Unit, text: string, anomalyId?: string): void {
     const o = u.order;
     const partner = o?.type === 'pair' ? this.unit(o.partnerId) : undefined;
     u.order = null;
+    u.stall = undefined;
     if (partner?.order?.type === 'pair' && partner.order.partnerId === u.id) partner.order = null;
-    const who = partner ? `${u.name} + ${partner.name}` : u.name;
-    this.emit('order_cancelled', `${who}: stopped work beside ${an.designation}: it is too near the edge, and the station is past it.`, {
-      unitIds: partner ? [u.id, partner.id] : [u.id],
-      anomalyId: an.def.id,
-    });
+    this.log.push({ tick: this.tick, type: 'stall', data: { unit: u.id } });
+    this.emit('cant_hold', text, { unitIds: partner ? [u.id, partner.id] : [u.id], ...(anomalyId ? { anomalyId } : {}) });
+  }
+
+  /**
+   * A ship waiting where it is, dragged harder than its engines can push for `STALL.holdSeconds`,
+   * says it can't hold its place, once, until it holds again (beside a heavy push, say, or deep in a
+   * well).
+   */
+  private holdCheck(u: Unit, pull: Vec3): void {
+    const most = engines(u);
+    if (len3(pull) <= most) {
+      u.overpowered = 0;
+      // It holds again once the pull has stayed well within its engines a while (not just while
+      // it passes through a well).
+      u.calm = len3(pull) <= STALL.rearm * most ? (u.calm ?? 0) + 1 : 0;
+      if (u.calm >= STALL.calmSeconds * TICK_HZ) u.holdWarned = false;
+      return;
+    }
+    u.calm = 0;
+    u.overpowered = (u.overpowered ?? 0) + 1;
+    if (u.holdWarned || u.overpowered < STALL.holdSeconds * TICK_HZ) return;
+    u.holdWarned = true;
+    this.log.push({ tick: this.tick, type: 'stall', data: { unit: u.id, idle: true } });
+    this.emit('cant_hold', `${u.name} can't hold its place: something drags it harder than its engines can push.`, { unitIds: [u.id] });
+  }
+
+  /**
+   * A ship's motion over one tick: `run` is given the step and the pull, in one step, or in
+   * 2^RIM.level while its step touches the rim, whose pull is steeper than a tick can follow.
+   * `g`: the pull of everything else, held over the tick; the rim's is added where the ship is.
+   */
+  private fly<T>(u: Unit, g: Vec3, run: (h: number, g: Vec3) => T): T {
+    const rim = this.rim();
+    const n = 1 << rimLevel(u.pos, u.vel, TICK_DT, rim);
+    let out!: T;
+    for (let k = 0; k < n; k++) out = run(TICK_DT / n, add3(g, rimAccel(u.pos, rim)));
+    return out;
   }
 
   /**
@@ -1207,7 +1388,7 @@ export class World {
    */
   properRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], excludeId?: string, radius = 0, layer?: Body['layer']): number {
     if (!Number.isFinite(this.laws.c)) return 1;
-    return relativeClock(pos, vel, bodies, this.laws, { exclude: excludeId, radius, layer });
+    return relativeClock(pos, vel, bodies, this.laws, { exclude: excludeId, radius, layer }, this.rim());
   }
 
   /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
@@ -1274,14 +1455,14 @@ export class World {
     return true;
   }
 
-  /** Stations ride along with a moving sighting (the Anchor's is kept inside the edge). */
+  /** Stations ride along with a moving sighting. */
   private follow(o: AtSighting, an: AnomalyRuntime): void {
     if (o.type === 'pair') {
       const [sa, sb] = pairStations(an.pos, an.def.radius, o.view);
       o.station = o.leader ? sa : sb;
     } else if (o.type === 'stabilize') {
       // It pulls from wherever it hovers, and nothing is measured from there.
-      o.station = insideEdge(add3(an.pos, o.offset), this.edge, UNIT_STATS.anchor.radius);
+      o.station = add3(an.pos, o.offset);
     } else o.station = add3(an.pos, o.offset);
   }
 
@@ -1370,30 +1551,31 @@ export class World {
     const o = u.order;
     // The pull here, from every sighting and every other ship (and a spinning one's drag, in the preview).
     const radius = UNIT_STATS[u.kind].radius;
-    const mass = UNIT_STATS[u.kind].mass;
-    // Past the edge its wall pushes too, adding to the pull like any force.
-    const g = add3(accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel }), wallPush(u.pos, mass, this.edge));
-    /** The pull where it is going: it brakes for the strongest pull on the way in. */
-    const there = (p: Vec3) => add3(accelAt(p, bodies, this.laws, { exclude: u.id, radius }), wallPush(p, mass, this.edge));
+    const c = this.laws.c;
+    // Every pull but the rim's, which fly() adds step by step (it is steeper than a tick can follow).
+    const g = accelAt(u.pos, bodies, this.laws, { exclude: u.id, radius, vel: u.vel });
+    /** The pull where it is going: it brakes for the strongest pull on the way in (of the masses it knows of; the rim isn't one). */
+    const there = (p: Vec3) => accelAt(p, bodies, this.laws, { exclude: u.id, radius });
+    /** Everything pulling on it where it is now, the rim included. */
+    const pullHere = () => add3(g, rimAccel(u.pos, this.rim()));
     // The ship's own clock: its work takes longer deep in a well, or moving fast.
     const tick = this.properRate(u.pos, u.vel, bodies, u.id, radius);
     u.clock = tick;
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
     if (!o) {
-      // Past the edge with nothing to do, it heads back to just inside: holding where it is, a heavy
-      // ship's engines would keep it deep in the wall.
-      if (len3(u.pos) > this.edge) {
-        const back = insideEdge(u.pos, this.edge, radius);
-        steer(u, back, dt, [0, 0, 0], g, there(back), this.laws.c);
-      } else brake(u, dt, g, this.laws.c);
+      // Nothing to do: it holds where it is, as far as its engines can.
+      this.fly(u, g, (h, gNow) => brake(u, h, gNow, c));
+      this.holdCheck(u, pullHere());
       return;
     }
+    u.overpowered = 0;
     if (o.type === 'move') {
-      if (steer(u, o.target, dt, [0, 0, 0], g, there(o.target), this.laws.c)) {
+      const thereTarget = there(o.target);
+      if (this.fly(u, g, (h, gNow) => steer(u, o.target, h, [0, 0, 0], gNow, thereTarget, c))) {
         u.order = null;
         this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
-      }
+      } else if (this.stalled(u, o.target, pullHere())) this.stall(u, `${u.name} can't go further: something drags it back harder than its engines can push.`);
       return;
     }
     if (o.type === 'follow') {
@@ -1402,16 +1584,16 @@ export class World {
         u.order = null;
         return;
       }
-      // Its station rides with the ship it follows, at that ship's pace, kept inside the edge.
-      o.station = insideEdge(add3(lead.pos, o.offset), this.edge, radius);
-      steer(u, o.station, dt, lead.vel, g, there(o.station), this.laws.c);
+      // Its station rides with the ship it follows, at that ship's pace.
+      o.station = add3(lead.pos, o.offset);
+      const thereStation = there(o.station);
+      this.fly(u, g, (h, gNow) => steer(u, o.station, h, lead.vel, gNow, thereStation, c));
+      if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't keep up with ${lead.name}: something drags it back harder than its engines can push.`);
       return;
     }
-    if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station));
+    if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station), pullHere);
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
-    // A station past the edge can't be held (the wall pushes the ship back), so the work there stops.
-    if (o.type !== 'stabilize' && !(o.type === 'weigh' && o.phase !== 'travel') && len3(o.station) > this.edge) return this.stopAtEdge(u, an);
     // The station moves with the sighting; the ship matches its pace.
     const stationVel = an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
@@ -1423,8 +1605,14 @@ export class World {
     if (o.phase === 'travel') {
       // Settled there, or reached it where the pull beats its engines (it can't settle): the work
       // begins either way, and a ship that can't hold is pushed off its station while it works.
-      const settled = steer(u, o.station, dt, stationVel, g, there(o.station), this.laws.c);
-      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > engines(u))) {
+      const thereStation = there(o.station);
+      const settled = this.fly(u, g, (h, gNow) => steer(u, o.station, h, stationVel, gNow, thereStation, c));
+      if (!settled && dist3(u.pos, o.station) >= OFF_STATION && this.stalled(u, o.station, pullHere())) {
+        const partner = o.type === 'pair' ? this.unit(o.partnerId) : undefined;
+        const who = partner ? `${u.name} + ${partner.name}` : u.name;
+        return this.stall(u, `${who}: stopped work beside ${an.designation}: can't reach its station, something drags it back harder than its engines can push.`, an.def.id);
+      }
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(pullHere()) > engines(u))) {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
         else if (o.type === 'stabilize') o.phase = o.time || o.place ? 'holding' : 'following';
@@ -1452,7 +1640,7 @@ export class World {
       this.follow(o, an);
     }
     // On station: keep it, as the sighting moves. Pulled harder than its engines can give, it slides off.
-    steer(u, o.station, dt, stationVel, g, g, this.laws.c);
+    this.fly(u, g, (h, gNow) => steer(u, o.station, h, stationVel, gNow, gNow, c));
     if (dist3(u.pos, o.station) > OFF_STATION) o.pushedTicks = (o.pushedTicks ?? 0) + 1;
     if (o.type === 'stabilize') {
       if (o.phase === 'following') return;
@@ -1524,9 +1712,9 @@ export class World {
     // to fight (they would end in a tug of war, close in, at full cost), and each gives its share.
     const crew = this.units.filter((x) => x.order?.type === 'stabilize' && x.order.anomalyId === an.def.id && x.order.phase === 'holding' && x.order.place);
     const crewIds = new Set([u.id, ...crew.map((x) => x.id)]);
-    // Other masses pull on it too (and past the edge, its wall). A chaotic flow's mass rises and falls
+    // Other masses pull on it too (and in the rim, the rim). A chaotic flow's mass rises and falls
     // within seconds, so their pull wobbles; the Anchor answers its average, which moves slowly, not every wobble.
-    const pulled = add3(accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R, layer: an.def.layer }), wallPush(an.pos, an.mass, this.edge));
+    const pulled = add3(accelAt(an.pos, bodies.filter((b) => !crewIds.has(b.id)), this.laws, { exclude: an.def.id, radius: R, layer: an.def.layer }), rimAccel(an.pos, this.rim()));
     const others = (o.outside = o.outside ? ease(o.outside, pulled, ANCHOR.outside) : pulled);
     // Its own pull nudges the sighting, which changes what is wanted, which moves where it hovers:
     // chasing that loop tick by tick only burns charge, so it smooths what it wants over a few seconds.
@@ -1577,8 +1765,10 @@ export class World {
     const dt = TICK_DT;
     const w = o.w!;
     const G = Math.max(this.laws.G, 1e-12);
-    u.vel = kickVelocity(u.vel, g, dt, this.laws.c);
-    u.pos = add3(u.pos, scale3(u.vel, dt));
+    this.fly(u, g, (h, gNow) => {
+      u.vel = kickVelocity(u.vel, gNow, h, this.laws.c);
+      u.pos = add3(u.pos, scale3(u.vel, h));
+    });
     u.strain = 0;
     u.thrustUsed = 0;
     o.ticks++;
@@ -1590,12 +1780,12 @@ export class World {
     }
     w.prev2 = w.prev;
     w.prev = rel;
-    // Other masses pulling here, and the edge's wall pushing, against the sighting's own pull.
+    // Other masses pulling here, and the rim, against the sighting's own pull.
     const radius = UNIT_STATS[u.kind].radius;
     const own = len3(accelAt(u.pos, bodies.filter((b) => b.id === an.def.id), this.laws, { radius }));
     const rest = len3(accelAt(u.pos, bodies.filter((b) => b.id !== an.def.id), this.laws, { exclude: u.id, radius }));
     w.worst = Math.max(w.worst, rest / Math.max(own, 1e-12));
-    w.walled = Math.max(w.walled ?? 0, len3(wallPush(u.pos, UNIT_STATS[u.kind].mass, this.edge)) / Math.max(own, 1e-12));
+    w.walled = Math.max(w.walled ?? 0, len3(rimAccel(u.pos, this.rim())) / Math.max(own, 1e-12));
     if (o.phase === 'falling') {
       // A short fall: until it has dropped a twentieth of the way in, or the fall time is up.
       if (o.ticks < GRAVIMETER.fallSeconds * TICK_HZ && w.r0 - r < GRAVIMETER.fallShare * w.r0) return;
@@ -1638,16 +1828,20 @@ export class World {
    * Sensing the pull at a point (build order step 9b). To its station and to rest; then, engines off,
    * it drifts on its own clock and ranges its own fall each tick, from three positions in a row (as
    * a weighing does). From that it takes away what the known masses give there and then: found
-   * sightings at their weighed values, every other ship at its known weight, and the edge's wall
-   * (their velocity change under light speed, as its own). It never asks what is really there: what
-   * is left is whatever nothing known accounts for, a hidden body's push or an unfound sighting's pull.
+   * sightings at their weighed values, every other ship at its known weight, and the rim without its
+   * thin places (their velocity change under light speed, as its own). It never asks what is really
+   * there: what is left is whatever nothing known accounts for, a hidden body's push, an unfound
+   * sighting's pull, or a thin place in the rim.
    */
-  private senseStep(u: Unit, o: SenseOrder, g: Vec3, clock: number, gThere: Vec3): void {
+  private senseStep(u: Unit, o: SenseOrder, g: Vec3, clock: number, gThere: Vec3, pullHere: () => Vec3): void {
     const dt = TICK_DT;
     if (o.phase === 'travel') {
-      const settled = steer(u, o.station, dt, [0, 0, 0], g, gThere, this.laws.c);
+      const settled = this.fly(u, g, (h, gNow) => steer(u, o.station, h, [0, 0, 0], gNow, gThere, this.laws.c));
+      if (!settled && dist3(u.pos, o.station) >= OFF_STATION && this.stalled(u, o.station, pullHere())) {
+        return this.stall(u, `${u.name} can't reach the point: something drags it back harder than its engines can push.`);
+      }
       // Come to rest there, or reached it where the pull beats its engines: the drift begins either way.
-      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > engines(u))) {
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(pullHere()) > engines(u))) {
         o.phase = 'drifting';
         o.ticks = 0;
         o.s = { p1: [...u.pos] as Vec3, sum: [0, 0, 0], samples: 0, variance: 0, posSum: [0, 0, 0], positions: 0, from: this.tick };
@@ -1657,8 +1851,10 @@ export class World {
     const s = o.s!;
     const c = this.laws.c;
     const known = this.knownPull(u);
-    u.vel = kickVelocity(u.vel, g, dt, c);
-    u.pos = add3(u.pos, scale3(u.vel, dt));
+    this.fly(u, g, (h, gNow) => {
+      u.vel = kickVelocity(u.vel, gNow, h, c);
+      u.pos = add3(u.pos, scale3(u.vel, h));
+    });
     u.strain = 0;
     u.thrustUsed = 0;
     if (s.p2) {
@@ -1697,7 +1893,9 @@ export class World {
       variance += sq((this.laws.G * m.sigma) / (r * r));
     }
     const ships = this.unitBodies().filter((b) => b.id !== u.id);
-    const pull = add3(accelAt(u.pos, [...weighed, ...ships], this.laws, { exclude: u.id, radius }), wallPush(u.pos, UNIT_STATS[u.kind].mass, this.edge));
+    // The rim as the galaxy's own law gives it, without the thin places nobody has charted.
+    const rim = this.rim();
+    const pull = add3(accelAt(u.pos, [...weighed, ...ships], this.laws, { exclude: u.id, radius }), rimAccel(u.pos, rim && { ...rim, lobes: [] }));
     return { pull, variance };
   }
 
@@ -1726,6 +1924,7 @@ export class World {
       weighed: found.filter((a) => a.evidence.mass).map((a) => ({ anomalyId: a.def.id, mass: a.evidence.mass!.value })),
       unweighed: unweighed.map((a) => a.def.id),
     };
+    if (Number.isFinite(this.edge) && len3(sounding.pos) > this.edge) sounding.rim = true;
     this.soundings.push(sounding);
     this.outbox.push({ kind: 'sounding', sounding });
     this.log.push({ tick: this.tick, type: 'sounding', data: { unit: u.id, residual: sounding.residual, sigma: sounding.sigma } });
@@ -1767,7 +1966,7 @@ export class World {
     if (short === 'fall') reasons.push(`too light to orbit in under ${GRAVIMETER.maxOrbitSeconds / 60} minutes: weighed by its fall alone, which other masses sway`);
     if (short === 'lost') reasons.push('lost its orbit (another mass pulled it off, or the rough mass was far out): weighed by its fall alone');
     if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled or pushed there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
-    if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the edge pushed on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther from the edge`);
+    if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the galaxy's rim pulled on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther in`);
     const slot = {
       value: obs.mass, sigma: obs.sigma, orbits, observationId: id,
       confidence: round(Math.max(0.3, 1 - Math.min(0.7, Math.max(w.worst, w.walled ?? 0) * 5) - (orbits ? 0 : 0.3)), 3),
@@ -2415,9 +2614,16 @@ export class World {
     return slowed;
   }
 
-  /** Lab: move the map's edge. Bodies already past the new edge are pushed back hard. */
+  /** Lab: move the rim's edge. Bodies already past its new shell stay (they never count as leaving until back inside). */
   labSetEdge(radius: number): void {
     this.edge = radius;
+    this.noteStartedOutside();
+  }
+
+  /** Lab: the rim's escape speed, thickness and thin places. */
+  labSetRim(settings: Partial<RimSettings>): void {
+    this.rimSettings = { ...this.rimSettings, ...settings };
+    this.noteStartedOutside();
   }
 
   /** Lab: find everything at once, without running a tick (a world picked up again resumes exactly). */

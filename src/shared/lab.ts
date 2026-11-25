@@ -75,6 +75,16 @@ export interface SpawnDue {
   last: number;
 }
 
+/**
+ * A galaxy's rim (build order step 10a; src/sim/physics.ts RIM): the speed that just leaves where
+ * it is deepest (units/s), its shell's thickness (units), and whether it has thin places.
+ */
+export interface RimSettings {
+  escape: number;
+  width: number;
+  thin: boolean;
+}
+
 /** Light speed `c: null` means none of its effects (JSON has no Infinity). */
 export interface ScenarioLaws {
   G: number;
@@ -92,8 +102,10 @@ export interface Scenario {
   laws: ScenarioLaws;
   /** Where the spawner and Scatter place sightings: within this of the centre (default 1400). */
   radius?: number;
-  /** The map's edge, from the centre (default 2.5 × `radius`): a soft wall there turns everything back. */
+  /** Where the galaxy's rim begins, from the centre (default 2.5 × `radius`). */
   edge?: number;
+  /** The rim's escape speed, thickness and thin places (absent: the game's). */
+  rim?: Partial<RimSettings>;
   /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
   tides?: false;
   /**
@@ -191,6 +203,8 @@ export type Expectation =
   | { type: 'heated'; anomaly: string; atLeast: number; weighsUnder?: number }
   /** Some tick after `after` seconds brings `body` back within `within` of where it began. */
   | { type: 'returns'; body: string; after: number; within: number }
+  /** `body` leaves the galaxy (coasts out past the rim faster than its escape speed there), by `by` seconds if given. */
+  | { type: 'leaves'; body: string; by?: number }
   /** Through the run, `body`'s orbit about `around` keeps its plane: its angular momentum stays within `within` degrees of `normal` (either way round). */
   | { type: 'orbitPlane'; body: string; around: string; normal: Vec3; within: number }
   /**
@@ -269,8 +283,10 @@ export type LabEdit =
   | { kind: 'spawning'; on: boolean }
   /** The lab's own spawn settings, or null for the game's: with spawning on, they take over at once. */
   | { kind: 'spawnSettings'; settings: SpawnSettings | null }
-  /** Move the map's edge, from the centre (bodies already past it are pushed back hard). */
+  /** Move the rim's edge, from the centre (bodies already past its shell stay there). */
   | { kind: 'edge'; radius: number }
+  /** The rim's escape speed, thickness, or thin places on or off (build order step 10a). */
+  | { kind: 'rim'; escape?: number; width?: number; thin?: boolean }
   /** Move a sighting into Nullspace ('null') or back to Realspace (null). Ships at work on it are released. */
   | { kind: 'layer'; id: string; layer: 'null' | null }
   /** Make a sighting's weight negative (minus what its motion gives) or positive again. */
@@ -363,13 +379,15 @@ export interface LabState {
   spawning: boolean;
   /** The lab's own spawn settings (null: the game's). */
   spawn: SpawnSettings | null;
-  /** The map's edge, from the centre. */
+  /** Where the rim begins, from the centre. */
   edge: number;
+  /** The rim's escape speed, thickness and thin places. */
+  rim: RimSettings;
   /** Which sightings the snapshots carry (the layer view). */
   layerView: LayerView;
   /**
    * The sightings' momentum and energy (their motion, the pulls between them, the heat in their own
-   * motion, and the edge's wall): Realspace's, Nullspace's, and together (with the pulls between the
+   * motion, their height on the rim, and what sightings that left carried off): Realspace's, Nullspace's, and together (with the pulls between the
    * layers). Ships are left out: they fly by thrust, which keeps neither.
    */
   totals: Record<'real' | 'null' | 'all', LabTotal>;

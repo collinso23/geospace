@@ -41,7 +41,7 @@ export class GameHost {
       tickHz: TICK_HZ,
       layout: {
         radius: this.sector.radius,
-        ...(Number.isFinite(this.world.edge) ? { edge: this.world.edge } : {}),
+        // Never the rim's edge (build order step 10a): ships find it by going there. The lab sends its own.
         ...(Number.isFinite(this.world.laws.c) ? { lightSpeed: this.world.laws.c } : {}),
         landmarks: this.sector.landmarks,
       },

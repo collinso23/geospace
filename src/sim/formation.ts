@@ -1,5 +1,5 @@
 import type { FormationId, Vec3 } from '../shared/protocol';
-import { add3, cross3, dist3, len3, norm3, round, scale3, sub3 } from './math/vec';
+import { add3, cross3, dist3, norm3, round, scale3, sub3 } from './math/vec';
 
 export type { FormationId };
 
@@ -24,8 +24,6 @@ export interface FormationInput {
   target: Vec3;
   /** Where every ship not in the move will come to rest: slots keep clear of them. */
   others: readonly { pos: Vec3; radius: number }[];
-  /** The map's edge, from the origin: no slot lies past it (absent: none). */
-  edge?: number;
 }
 
 export interface Formation {
@@ -44,12 +42,12 @@ const MAX_SHELLS = 40;
  * Even spacing: the ships close round the target as tightly as their hulls allow without
  * touching, on a face-centred cubic lattice (the densest packing of equal spheres), one cell
  * per largest hull. The lattice faces the direction of travel. Points nearest the target come
- * first, and any that would overlap another ship's resting place, or lie past the edge, are skipped. Each point,
+ * first, and any that would overlap another ship's resting place are skipped. Each point,
  * nearest first, takes the nearest ship still without one, so a lone ship lands exactly on the
  * target unless another ship rests there.
  */
 function evenSlots(input: FormationInput, heading: Vec3): Vec3[] {
-  const { ships, target, others, edge = Infinity } = input;
+  const { ships, target, others } = input;
   if (ships.length === 0) return [];
   const r = Math.max(...ships.map((s) => s.radius));
   // Lattice points (i, j, l)·k with i + j + l even sit exactly `spacing` apart.
@@ -58,7 +56,7 @@ function evenSlots(input: FormationInput, heading: Vec3): Vec3[] {
   const up: Vec3 = [0, 1, 0];
   const fwd = heading;
   const side = cross3(up, fwd);
-  const free = (p: Vec3) => len3(p) <= edge - r && others.every((o) => dist3(p, o.pos) >= o.radius + r + FORMATION_CLEARANCE);
+  const free = (p: Vec3) => others.every((o) => dist3(p, o.pos) >= o.radius + r + FORMATION_CLEARANCE);
   // Grow the search until enough free points lie within it: everything outside shell n is
   // further away than anything inside, so the nearest ones are then all found.
   let points: { p: Vec3; d2: number; key: number[] }[] = [];

@@ -102,7 +102,7 @@ export interface Weighing {
   samples: number[];
   /** The most that other masses pulled or pushed there, against the sighting's own pull. */
   worst: number;
-  /** The most the edge's wall pushed there, against the sighting's own pull (absent: none yet). */
+  /** The most the rim pulled there, against the sighting's own pull (absent: none yet). */
   walled?: number;
 }
 
@@ -207,6 +207,12 @@ export interface Unit {
   charge?: number;
   /** How much of its engines' thrust it spent last tick, 0..1 (against gravity and to steer). */
   strain?: number;
+  /** On its way under an order: the nearest it has come to its goal, ticks since, and the strongest pull against it since, over its engines (STALL). */
+  stall?: { order: Order; best: number; ticks: number; felt: number };
+  /** Waiting: ticks dragged harder than its engines can push, whether it has said so, and ticks since it held well within them. */
+  overpowered?: number;
+  holdWarned?: boolean;
+  calm?: number;
   /** What its engines gave last tick, units/s² (how much of a Tender's power it drew follows from this). */
   thrustUsed?: number;
   /** Extra acceleration from beamed power this tick, units/s². */
@@ -224,6 +230,16 @@ export const engines = (u: Unit): number => UNIT_STATS[u.kind].accel + (u.boost 
 
 /** A ship farther than this from its station is off it: the work there suffers. */
 export const OFF_STATION = 3;
+
+/**
+ * When a ship has stalled (build order step 10a): no `headway` nearer its goal for `seconds`,
+ * having felt a pull against its way of at least `against` of what its engines give. Waiting, it
+ * says it can't hold its place after `holdSeconds` dragged harder than its engines, and says it
+ * again only once the pull has stayed below `rearm` of them for `calmSeconds` (a heavy sighting
+ * drifting through an idle fleet swings each ship through its well for a minute or more: one word
+ * each, not one a swing).
+ */
+export const STALL = { seconds: 3, headway: 0.5, against: 0.9, holdSeconds: 1, rearm: 0.9, calmSeconds: 30 } as const;
 
 function limit(v: Vec3, max: number): Vec3 {
   const l = len3(v);

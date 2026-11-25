@@ -13,6 +13,8 @@ import { LAB_LIGHT_CAP, World } from '../src/sim/world';
 const cell5 = { mirrors: 4, m1: 3, m2: 3, m3: 3, off: 1, omega1: 0.35, omega2: 0.21 };
 const scenario = (c: number | null, vel: Vec3 = [0, 0, 0], massScale = 0.15): Scenario => ({
   name: 'light',
+  // So far out that nothing here reaches the rim (a body at 205,000 units/s would leave in a tick).
+  edge: 1e9,
   laws: { G: 1, massScale, c },
   anomalies: [
     { id: 'an-a', generator: 'mirrorShape', params: cell5, radius: 20, pos: [0, 0, 0], vel },

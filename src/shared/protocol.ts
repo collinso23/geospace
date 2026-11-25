@@ -106,7 +106,10 @@ export interface Landmark {
 
 export interface SectorLayout {
   radius: number;
-  /** The map's edge, from the centre: a soft wall there turns everything back (absent: none). */
+  /**
+   * Where the galaxy's rim begins, from the centre: the force lab only. The game never sends it
+   * (build order step 10a): ships find the rim by going there.
+   */
   edge?: number;
   /** Light speed, units a second: nothing with weight reaches it, and clocks run slow deep in a pull or moving fast (absent: none). */
   lightSpeed?: number;
@@ -280,7 +283,8 @@ export interface AnomalyView {
   vel: Vec3;
   radius: number;
   /** provisional: named from evidence that might mislead. classified: confirmed. faded: its clock ran out; gone from space, kept in the logbook. */
-  state: 'detected' | 'projected' | 'provisional' | 'classified' | 'faded';
+  /** `faded`: its clock ran out; `left`: it coasted out of the galaxy (build order step 10a). Either way, gone from space (goneFromSpace). */
+  state: 'detected' | 'projected' | 'provisional' | 'classified' | 'faded' | 'left';
   evidence: Evidence;
   /**
    * Its clock, in sectors where sightings come and go: `left` is the share of its life
@@ -429,6 +433,8 @@ export interface Sounding {
   weighed: { anomalyId: string; mass: number }[];
   /** Found sightings with no weighing: their pull is in what is left. */
   unweighed: string[];
+  /** It drifted inside the galaxy's rim, whose pull (as the galaxy's law gives it, without thin places) was taken away too. */
+  rim?: true;
 }
 
 /**
@@ -556,6 +562,11 @@ export interface FieldGuideLayout {
   pages: { id: FieldPage; title: string; notes: number }[];
 }
 
+/** A sighting no longer in space: its clock ran out, or it left the galaxy. The logbook keeps it either way. */
+export function goneFromSpace(a: { state: AnomalyView['state'] }): boolean {
+  return a.state === 'faded' || a.state === 'left';
+}
+
 // ---------------------------------------------------------------- events (player-visible chronicle)
 
 export type GameEventType =
@@ -581,8 +592,15 @@ export type GameEventType =
   | 'anomaly_faded'
   /** A ship saw a sighting change: what it touched is marked "before the change", work in progress starts again. */
   | 'anomaly_changed'
-  /** A found sighting, or a ship, reached the edge of the sector: its wall turns it back. */
+  /** A found sighting left the galaxy (build order step 10a): gone for good; work on it stopped. */
+  | 'anomaly_left'
+  /** A found sighting turned back sharply from something unseen outside (the galaxy's rim, which the map doesn't show). */
   | 'edge_bounce'
+  /**
+   * A ship can't go further, or can't hold its place: something drags it harder than its engines can
+   * push (the rim, which no engine climbs; a deep well; a push). An order it was on ends.
+   */
+  | 'cant_hold'
   /** The Gravimeter sensed the pull at a point (build order step 9b). */
   | 'sounding'
   /** Soundings crossed into a fix on something unseen, or a fix was confirmed, or they disagree (build order step 9b). */

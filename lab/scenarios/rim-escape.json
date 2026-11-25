@@ -1,0 +1,22 @@
+{
+  "name": "rim-escape",
+  "note": "Leaving the galaxy (build order step 10a). The rim begins 500 from the centre here; its escape speed is the game's, 40 units/s, and light speed is the game's, 100. Gravity is off, so only the rim acts. A 5-cell heading out at 45 units/s leaves for good; one at 38 turns back, and so does a tesseract 140 times heavier at the same speed: the rim's pull is the same for every weight. A fourth 5-cell heads out at 34 units/s straight at the centre of a thin place, where the rim is 40% shallower (an escape speed of 31.8 there), and leaves. What leaves is gone: the galaxy's books keep what it carried off, so the energy still closes.",
+  "radius": 200,
+  "edge": 500,
+  "laws": { "G": 0, "massScale": 0.15, "c": 100 },
+  "anomalies": [
+    { "id": "an-out", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [200, 0, 0], "vel": [45, 0, 0] },
+    { "id": "an-back", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [-200, 0, 0], "vel": [-38, 0, 0] },
+    { "id": "an-heavy", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 60, "size": 120, "pos": [0, -200, 0], "vel": [0, -38, 0] },
+    { "id": "an-thin", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [5.94, 99.74, -173.24], "vel": [1.0098, 16.9558, -29.4508] }
+  ],
+  "units": [],
+  "ticks": 300,
+  "expect": [
+    { "type": "leaves", "body": "an-out", "by": 20 },
+    { "type": "leaves", "body": "an-thin", "by": 20 },
+    { "type": "returns", "body": "an-back", "after": 10, "within": 5 },
+    { "type": "returns", "body": "an-heavy", "after": 10, "within": 5 },
+    { "type": "conserved", "within": 1e-5, "energyOnly": true }
+  ]
+}

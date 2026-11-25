@@ -206,7 +206,8 @@ function unseenTab(deps: LogbookDeps): HTMLElement {
   for (const s of soundings) {
     const words = s.unexplained ? `an unexplained pull of ${fmtPull(s.size)} units/s², ${Math.round(s.size / s.sigma)} times its error` : `the known masses explain it, to within ${fmtPull(2 * s.sigma)}`;
     const left = s.unweighed.length ? ` · not weighed: ${s.unweighed.map(des).join(', ')}` : '';
-    ul.append(tip(h('li', '', `${s.id.replace('snd-', 'Sounding ')} · ${words}${left}`), age(s.tick)));
+    const rim = s.rim ? ' · taken inside the galaxy’s rim: its pull, as the galaxy’s law gives it, was taken away too' : '';
+    ul.append(tip(h('li', '', `${s.id.replace('snd-', 'Sounding ')} · ${words}${left}${rim}`), age(s.tick)));
   }
   wrap.append(ul);
   return wrap;
@@ -341,12 +342,13 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
     for (const c of e.contradictions) row.append(h('div', 'lb-contra', `Readings disagree — ${c.text}`));
     const sightings = h('div', 'lb-sightings');
     for (const id of e.anomalyIds) {
-      const faded = store.latest?.anomalies.find((a) => a.id === id)?.state === 'faded';
+      const state = store.latest?.anomalies.find((a) => a.id === id)?.state;
+      const faded = state === 'faded' || state === 'left';
       const chip = h('span', `lb-chip${faded ? ' faded' : ''}`);
       const go = button(
         'lb-go',
-        faded ? `${designation(store, id)} · faded` : designation(store, id),
-        faded ? 'Faded: gone from space; what you learned stays here. Shows where it was last.' : 'Select it and bring the camera there',
+        faded ? `${designation(store, id)} · ${state === 'left' ? 'left the galaxy' : 'faded'}` : designation(store, id),
+        faded ? `${state === 'left' ? 'Left the galaxy: gone for good' : 'Faded: gone from space'}; what you learned stays here. Shows where it was last.` : 'Select it and bring the camera there',
       );
       go.onclick = () => deps.goTo(id);
       chip.append(go);

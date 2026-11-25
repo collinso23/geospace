@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Command, Vec3 } from '../../shared/protocol';
+import { goneFromSpace, type Command, type Vec3 } from '../../shared/protocol';
 import { DEFAULT_FORMATION, formationSlots, type FormationId } from '../../sim/formation';
 import { UNIT_STATS } from '../../sim/units';
 import type { HeldInput } from '../debug/cameraRecorder';
@@ -284,7 +284,6 @@ export class Controls {
       ships: ships.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
       target,
       others: others.map((u) => ({ pos: u.order?.restAt ?? u.pos, radius: UNIT_STATS[u.kind].radius })),
-      ...(this.store.layout?.edge !== undefined ? { edge: this.store.layout.edge } : {}),
     });
     return ships.map((u, i) => ({ from: u.ipos, to: slots[i] }));
   }
@@ -361,7 +360,7 @@ export class Controls {
   /** Rides with the sighting, as with one ship: they drift and fall. */
   focusAnomaly(id: string, why = 'focus'): void {
     const a = this.lastFrame?.anomalies.find((x) => x.id === id);
-    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, a.state === 'faded' ? null : id, why);
+    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, goneFromSpace(a) ? null : id, why);
   }
 
   /** A place with nothing to follow there (a fix on something unseen), seen whole with its error round it. */
@@ -388,7 +387,7 @@ export class Controls {
     }
     if (best) return best;
     for (const a of f.anomalies) {
-      if (a.state === 'faded') continue; // gone from space
+      if (goneFromSpace(a)) continue; // gone from space
       const s = this.view.toScreen(a.pos);
       if (!s.visible) continue;
       const d = Math.hypot(s.x - x, s.y - y);

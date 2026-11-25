@@ -1,4 +1,4 @@
-import type { Discovery } from '../../shared/protocol';
+import { goneFromSpace, type Discovery } from '../../shared/protocol';
 import type { Frame } from '../store';
 import type { GameView } from './scene';
 
@@ -33,7 +33,7 @@ export class Labels {
       e.style.transform = `translate(${Math.round(s.x + 12)}px, ${Math.round(s.y - 8)}px)`;
       live.add(u.id);
     }
-    for (const a of frame.anomalies.filter((x) => x.state !== 'faded')) {
+    for (const a of frame.anomalies.filter((x) => !goneFromSpace(x))) {
       const s = view.toScreen(a.pos);
       if (!s.visible) continue;
       const d = a.discoveryId ? discoveries.get(a.discoveryId) : undefined;

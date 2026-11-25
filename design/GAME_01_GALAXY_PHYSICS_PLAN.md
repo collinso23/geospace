@@ -391,3 +391,48 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     ignoring comments and strings), accuracy, special values, a table of 69 exact outputs, the bits
     of 2/π, the helpers, numbers in words. 712 tests in all. **In the browser** (game-test): the game
     and the lab's scatter run on it, numbers grouped as before, no console errors.
+- **Part 2, built 2026-11-25 (rules v39, golden `38cd8860`), not committed yet:** the rim in
+  `physics.ts` (`RIM`, `rimDepth`, `rimPotential`, `rimAccel`, `rimLevel`, `rimLobes`) in place of
+  the wall; `World.rim()` builds it from the edge, the light speed and `rimSettings` (thin places
+  from the seed's `rim/lobes` stream).
+  - **Checked by script before keeping:** energy kept to about a millionth through a bounce
+    (worst a few millionths on the way) at every weight, a negative one on the very same path;
+    escape at exactly 40 (39.8 back, 40.2 out) with light speed or without; 31.8 at a thin place's
+    centre, as Part 0 had it.
+  - **Changed while building:** the rim's pull is stepped at **1/128** of a tick, not 1/32, so the
+    energy book stays within the old wall's few millionths mid-bounce (the lab's `conserved`
+    checks). A ship pushing into the rim **bounces**, as a ball does on a floor, rather than
+    settling at its foot, so the stall is judged over 3 s: no headway, having felt a pull of at
+    least 0.9 of its engines (a ship only slower than the one it follows never stalls). An idle
+    ship warns after 1 s overpowered and again only after 30 s calm: a heavyweight drifting
+    through the idle fleet first gave 13 warnings in 90 s, now 4. One wording for every stall,
+    "something drags it … harder than its engines can push", never naming a pull or a push (that
+    would give a weight's sign away).
+  - **Left out:** "(high in the rim)" in the HUD. A ship can't climb far enough up for its clock to
+    run the 1% fast the HUD shows (at the foot it is 0.04%); sightings deep in the rim do run fast.
+  - **Leaving:** a sighting that left is `faded` and `left` (so every check of `faded` treats it as
+    gone, with no 29-place rename); its state is `left`, its event `anomaly_left`, a refusal says
+    "has left the galaxy", the client tests `goneFromSpace()`. What it carried off is on the
+    books (`World.carriedOff`, in `totals.ts`). The lab never removes what is past the shell when
+    a world is made or its edge moved (`startedOutside`).
+  - **Ships:** moves and sounding points past the rim accepted; no clamps to the edge (formation,
+    stations, the move preview); `fly()` steps a ship 128 times a tick while its step touches the
+    rim; new event `cant_hold` for a stall and for an idle ship overpowered; `stopAtEdge` gone.
+  - **Hidden:** the layout has no edge in the game; the boundary is drawn only where the edge is
+    known (the lab); `edge_bounce` says "turned back sharply, as if pulled from outside"; the field
+    note `edge-1` is "Turned back far out"; companion lines for turning back, leaving and a
+    stall. A sounding taken inside the rim carries `rim: true` and the logbook says so.
+  - **The lab:** Laws gains Escape speed, Rim thickness and Thin places (edit `rim`); Save as
+    writes `rim` only when it differs from the game's. Scenarios: `edge-bounce` and
+    `edge-negative` rewritten for the rim (thin places off), a new `rim-escape` with a new
+    expectation, `leaves`.
+  - **In the game, measured:** 8 seeds × 2 hours, no sighting left, 0 to 3 reached the rim per
+    world; one seed had 4 hold warnings (a heavyweight through the idle fleet). 2 hours of Sector
+    01 in 5.53 s against 5.28 s on v38, timed the same way: about 5% for the rim.
+  - **Tests:** `edge.test.ts` rewritten (24); `negativeWeight`, `labPair` (a made pair now
+    leaves), `steps`, `physics`, `sense`, `labLight` updated. 727 tests in all. **In the browser**
+    (game-test): `getView().edge` null in the game; a scout sent past the rim stalled with its
+    warning and its order ended; the lab shows the rim's settings and `rim-escape` plays as
+    expected; no console or server errors. The pane was hidden, so no screenshot, and the
+    boundary's absence was not seen.
+  - **Docs** (README, PROTOCOL, INSTRUMENTS, lab README, Ships page) wait for Part 5, as planned.

@@ -1,12 +1,13 @@
 import type { Vec3 } from '../shared/protocol';
 import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
-import { sq } from './math/strict';
+import { cos, exp, sin, sq } from './math/strict';
+import type { Rng } from './rng';
 
 /**
  * Real vacuum physics: Newton's gravity, with motion that never reaches light speed (kickVelocity).
  * Everything with mass pulls everything else, bodies coast, and nothing slows for free. Pure and deterministic: bodies are summed in the order
  * given. Nothing here knows about sectors, so the same rules hold anywhere; a sector only says
- * where its edge is, a soft wall that turns everything back (WALL).
+ * where its rim is, a steep hill that holds whatever coasts slower than its escape speed (RIM).
  */
 export interface Laws {
   /** Gravity's strength: the game's G. */
@@ -251,20 +252,22 @@ export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
 /**
  * One step for bodies that move under gravity alone (sightings): kick, drift, kick (velocity
  * Verlet), which keeps orbits from creeping. `sources` pull on them but are moved elsewhere (ships
- * fly by thrust, in whole steps). Past `edge` the wall pushes them back.
+ * fly by thrust, in whole steps). Past the edge the `rim` pulls them back (RIM); a body whose step
+ * touches its shell takes that pull at its own finer level (rimLevel), as a close pair does.
  *
  * A pair in a close pass steps finer (CLOSE_PASS): the pull is split into groups by each pair's
  * level, and each group is kicked at its own rate inside the coarser ones' steps, everything drifting
  * at the finest rate present (multiple time steps by pairs, r-RESPA: Tuckerman, Berne and Martyna
  * 1992; Pelupessy, Jänes and Portegies Zwart 2012). Every kick is between two bodies, equal and
- * opposite, so momentum stays exact. Level 0 holds the far pairs, the ships' pulls, the edge's wall
- * and the Spin preview's drag. With no pair close, it is exactly one Verlet step.
+ * opposite, so momentum stays exact. Level 0 holds the far pairs, the ships' pulls, the rim's pull
+ * on bodies far from its shell, and the Spin preview's drag. With no pair close and nothing at the
+ * rim, it is exactly one Verlet step.
  *
  * Under light speed each kick changes momentum, not velocity (kickVelocity); the drift still moves
  * each body at its velocity. The motion's energy then depends on momentum alone, so the steps stay
  * symplectic, and momentum Σ m·γv stays exact.
  */
-export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number, edge = Infinity): void {
+export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number, rim: Rim | null = null): void {
   const all = [...bodies, ...sources];
   const close: { a: Body; b: Body; level: number }[] = [];
   const partners = new Map<Body, Set<Body>>();
@@ -281,18 +284,27 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
       }
       deepest = Math.max(deepest, level);
     }
-  for (const b of bodies) b.steps = 1;
+  // The rim's own level for each body (0 for most: inside the edge, its pull is nothing).
+  const rimAt = bodies.map((b) => rimLevel(b.pos, b.vel, dt, rim));
+  for (const level of rimAt) deepest = Math.max(deepest, level);
+  bodies.forEach((b, i) => (b.steps = 1 << rimAt[i]));
   for (const p of close) p.a.steps = Math.max(p.a.steps!, (1 << p.level)), (p.b.steps = Math.max(p.b.steps!, (1 << p.level)));
   const kick = (level: number, h: number) => {
     if (level === 0) {
-      // Everything but each body's close partners: for a body in no close pass, all of it, as ever.
-      const a = bodies.map((b) => {
+      // Everything but each body's close partners (for a body in no close pass, all of it, as ever),
+      // and the rim's pull for a body far from its shell.
+      const a = bodies.map((b, i) => {
         const near = partners.get(b);
-        return add3(accelAt(b.pos, near ? all.filter((o) => !near.has(o)) : all, laws, { exclude: b.id, radius: b.radius, vel: b.vel, layer: b.layer }), wallPush(b.pos, b.mass, edge));
+        const pull = accelAt(b.pos, near ? all.filter((o) => !near.has(o)) : all, laws, { exclude: b.id, radius: b.radius, vel: b.vel, layer: b.layer });
+        return rimAt[i] === 0 ? add3(pull, rimAccel(b.pos, rim)) : pull;
       });
       bodies.forEach((b, i) => (b.vel = kickVelocity(b.vel, a[i], h, laws.c)));
       return;
     }
+    // The rim's steep pull on bodies at its shell, at their level.
+    bodies.forEach((b, i) => {
+      if (rimAt[i] === level) b.vel = kickVelocity(b.vel, rimAccel(b.pos, rim), h, laws.c);
+    });
     for (const p of close) {
       if (p.level !== level) continue;
       const pa = accelAt(p.a.pos, [p.b], laws, { radius: p.a.radius, vel: p.a.vel, layer: p.a.layer });
@@ -314,13 +326,13 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
 
 /**
  * How fast a clock runs here, against one far away and at rest (finite light speed only; 1
- * otherwise): deep in a gravity well and moving fast, time passes slower. The weak-field form
- * √(1 − 2Φ/c² − v²/c²), floored at 5% so a clock never stops.
+ * otherwise): deep in a gravity well and moving fast, time passes slower; high on the rim's hill,
+ * faster. The weak-field form √(1 − 2Φ/c² − v²/c²), floored at 5% so a clock never stops.
  */
-export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}): number {
+export function clockRate(pos: Vec3, vel: Vec3, bodies: readonly Body[], laws: Laws, who: Receiver = {}, rim: Rim | null = null): number {
   if (!relativity(laws)) return 1;
   const c2 = laws.c * laws.c;
-  const phi = potentialAt(pos, bodies, laws, who);
+  const phi = potentialAt(pos, bodies, laws, who) - rimPotential(pos, rim);
   return Math.sqrt(Math.max(0.0025, 1 - (2 * phi) / c2 - dot3(vel, vel) / c2));
 }
 
@@ -338,59 +350,125 @@ export function anomalyMass(energy: number, size: number, laws: Laws): number {
 }
 
 /**
- * The edge of the map: a soft wall that turns everything back. A spring (Hooke's law): past the
- * edge it pushes toward the centre with `stiffness` × the depth, so no energy is lost (the wall
- * stores it and gives it all back) and each body's bounce follows from its own weight: a heavier one
- * sinks deeper (about v·√(m/k) + onset/2) and takes longer to turn round (about π√(m/k)).
+ * A galaxy's rim (build order step 10a), in place of the old spring wall. Past the edge a hill rises
+ * across a thin shell: Φ = D(n̂)·S((r − edge)/width), with S a smootherstep (its slope and its
+ * curve start and end at nothing, so a body crossing it loses nothing to the step). Its pull −∇Φ is
+ * the same for every weight, sign included, as a galaxy's pull is, so leaving is a check on speed
+ * alone: what coasts out with c²(γ − 1) above D(n̂) leaves. Beyond the shell the hill is level.
  *
- * Over its first `onset` units it stiffens smoothly from nothing. A push that starts at full
- * stiffness loses energy at the 0.1 s step (about 0.1% a bounce for the lightest cloud); this way
- * it keeps every sighting within 0.01%. Anything lighter than `lightest` meets it as if it
- * weighed that much (a softer wall for it), so no bounce is quicker than a tick can follow: a limit
- * of the step, not a law. Only weightless test bodies and the lab's extreme mass scales are that
- * light.
+ * A world rule standing in for a galaxy's pull, as the map's edge always was: a real galaxy pulls
+ * gently and far, and only fuel keeps a rocket in. This shell is thin so that its pull is steeper
+ * than any engine (it peaks at 1.875·D/width: 171 units/s² where deepest, 103 at a thin place's
+ * centre, against engines of 6 to 14), so ships stay in by physics, and a ship may be sent anywhere.
+ * Every number was measured first (build order step 10a, Part 0).
+ *
+ * `escape`: the speed that just leaves where the rim is deepest (40: above anything a sighting
+ * reaches, below the best fling). `width`: the shell's thickness. Thin places: `lobes` directions
+ * from the seed, no two nearer than `apart` (a cosine: 60°), each lowering the depth by
+ * `cut`·D·exp(`kappa`·(n̂·ĉ − 1)): 30° across at half depth, so a centre lets out 31.8 units/s.
+ * `level`: a body whose step touches the shell takes its pull at 2^-level of the step (1/128 of a
+ * tick: through a bounce its energy stays within a few millionths, as the old wall's did).
  */
-export const WALL = { stiffness: 9, onset: 10, lightest: 1 } as const;
+export const RIM = { escape: 40, width: 10, lobes: 3, cut: 0.4, kappa: 20.3, apart: 0.5, level: 7 } as const;
 
-/** The wall's push (a force) at depth `d` past the edge. */
-function wallForce(d: number): number {
-  const { stiffness: k, onset: w } = WALL;
-  if (d <= 0) return 0;
-  return d < w ? (k * d * d) / (2 * w) : k * (d - w / 2);
+/** A thin place: its direction, how much shallower its centre is (a share of the depth), and how narrow. */
+export interface RimLobe {
+  dir: Vec3;
+  cut: number;
+  kappa: number;
 }
 
-/**
- * The wall's acceleration on a body of this mass here: toward the centre, and none inside the edge.
- * By the size of its weight: the edge is a world rule, not physics, so it turns a negative weight
- * back as it does a positive one of that size.
- */
-export function wallPush(pos: Vec3, mass: number, edge: number): Vec3 {
-  if (!Number.isFinite(edge)) return [0, 0, 0];
+/** A rim as the physics sees it: where it starts, how thick and deep it is, and its thin places. */
+export interface Rim {
+  edge: number;
+  width: number;
+  depth: number;
+  lobes: readonly RimLobe[];
+}
+
+/** The depth a body climbs to leave at speed `escape`: c²(γ − 1), or escape²/2 with no light speed. */
+export function rimDepth(escape: number, c: number): number {
+  if (!lit(c)) return (escape * escape) / 2;
+  if (!(escape < c)) return Infinity;
+  return c * c * (1 / Math.sqrt(1 - (escape * escape) / (c * c)) - 1);
+}
+
+/** The speed that just climbs a depth: the inverse of rimDepth. */
+export function rimEscape(depth: number, c: number): number {
+  if (!lit(c)) return Math.sqrt(2 * depth);
+  const g = 1 + depth / (c * c);
+  return c * Math.sqrt(1 - 1 / (g * g));
+}
+
+/** Thin places from a seeded stream: random directions, no two nearer than `RIM.apart`. */
+export function rimLobes(rng: Rng, count: number = RIM.lobes): RimLobe[] {
+  const lobes: RimLobe[] = [];
+  for (let tries = 0; lobes.length < count && tries < 1000; tries++) {
+    const z = rng.range(-1, 1);
+    const th = rng.range(0, 2 * Math.PI);
+    const s = Math.sqrt(1 - z * z);
+    const dir: Vec3 = [s * cos(th), z, s * sin(th)];
+    if (lobes.every((l) => dot3(l.dir, dir) <= RIM.apart)) lobes.push({ dir, cut: RIM.cut, kappa: RIM.kappa });
+  }
+  return lobes;
+}
+
+/** The rim's depth along direction `n` (a unit vector), and its slope against `n` (not yet projected across it). */
+function depthAlong(n: Vec3, rim: Rim): { depth: number; slope: Vec3 } {
+  let depth = rim.depth;
+  let slope: Vec3 = [0, 0, 0];
+  for (const l of rim.lobes) {
+    const e = rim.depth * l.cut * exp(l.kappa * (dot3(n, l.dir) - 1));
+    depth -= e;
+    slope = add3(slope, scale3(l.dir, -e * l.kappa));
+  }
+  return { depth, slope };
+}
+
+/** The smootherstep and its slope: 0 to 1 across [0, 1], level at both ends to its second slope. */
+const smoother = (x: number) => x * x * x * (10 + x * (6 * x - 15));
+const smootherSlope = (x: number) => 30 * x * x * (1 - x) * (1 - x);
+
+/** How high a point sits on the rim's hill (energy per unit weight; 0 inside the edge or with no rim). */
+export function rimPotential(pos: Vec3, rim: Rim | null): number {
+  if (!rim) return 0;
   const r = len3(pos);
-  const f = wallForce(r - edge);
-  if (f === 0) return [0, 0, 0];
-  return scale3(pos, -f / (Math.max(Math.abs(mass), WALL.lightest) * r));
+  const x = (r - rim.edge) / rim.width;
+  if (!(x > 0)) return 0;
+  return depthAlong(scale3(pos, 1 / r), rim).depth * (x >= 1 ? 1 : smoother(x));
 }
 
 /**
- * The energy a body this deep past the edge has stored in the wall (all of it comes back as it
- * leaves). The size of its weight sets how much, and its sign goes on the result: a negative weight
- * being turned back gains energy of motion (it rises toward zero), so its share of the wall's
- * energy is below zero.
+ * The rim's pull here: −∇Φ, toward the centre across the shell, and gently toward the thin places
+ * round it (the depth changes from one direction to the next). The same for every weight.
  */
-export function wallEnergy(pos: Vec3, mass: number, edge: number): number {
-  if (!Number.isFinite(edge)) return 0;
-  const { stiffness: k, onset: w } = WALL;
-  const d = len3(pos) - edge;
-  const e = d <= 0 ? 0 : d < w ? (k * d * d * d) / (6 * w) : (k / 2) * sq(d - w / 2) + (k * w * w) / 24;
-  const share = e * Math.min(1, Math.abs(mass) / WALL.lightest);
-  return mass < 0 ? -share : share;
+export function rimAccel(pos: Vec3, rim: Rim | null): Vec3 {
+  if (!rim) return [0, 0, 0];
+  const r = len3(pos);
+  const x = (r - rim.edge) / rim.width;
+  if (!(x > 0)) return [0, 0, 0];
+  const n = scale3(pos, 1 / r);
+  const { depth, slope } = depthAlong(n, rim);
+  const s = x >= 1 ? 1 : smoother(x);
+  const up = x >= 1 ? 0 : (depth * smootherSlope(x)) / rim.width;
+  const across = scale3(sub3(slope, scale3(n, dot3(slope, n))), s / r);
+  return scale3(add3(scale3(n, up), across), -1);
 }
 
-/** A point kept at least `margin` inside the edge: pulled straight in toward the centre if it lies beyond. */
-export function insideEdge(pos: Vec3, edge: number, margin = 0): Vec3 {
-  const r = len3(pos), most = Math.max(0, edge - margin);
-  return r > most ? scale3(pos, most / r) : pos;
+/**
+ * The level a body steps at in the rim's pull: `RIM.level` while its step touches the shell, 0
+ * otherwise. From where it is and where drifting `dt` would take it, so a run reversed chooses the
+ * same (as pairLevel). A straight path is farthest from the centre at one of its ends; a path that
+ * stays beyond the shell feels only the thin places' gentle sideways pull, so it takes whole steps.
+ */
+export function rimLevel(pos: Vec3, vel: Vec3, dt: number, rim: Rim | null): number {
+  if (!rim) return 0;
+  const end = add3(pos, scale3(vel, dt));
+  if (Math.max(len3(pos), len3(end)) < rim.edge) return 0;
+  const d = sub3(end, pos);
+  const dd = dot3(d, d);
+  const t = dd > 0 ? Math.min(1, Math.max(0, -dot3(pos, d) / dd)) : 0;
+  return len3(add3(pos, scale3(d, t))) > rim.edge + rim.width ? 0 : RIM.level;
 }
 
 /**

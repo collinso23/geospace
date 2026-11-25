@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { SECTOR_01_RECIPE } from '../../content/recipes';
 import { LAWS_01 } from '../../content/sector01';
+import { RIM } from '../../sim/physics';
 import { baseNumbers } from '../../sim/recipe';
 import { type LabEdit, type LabOp, type LabState, type LabTotal, type LabTruth, type LayerView, type Scenario, type ScenarioLaws } from '../../shared/lab';
-import type { ClientMessage, ServerMessage, UnitKind, Vec3 } from '../../shared/protocol';
+import { goneFromSpace, type ClientMessage, type ServerMessage, type UnitKind, type Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import type { Controls } from '../input/controls';
 import type { GameView } from '../render/scene';
@@ -155,10 +156,16 @@ export function startLab(deps: LabDeps): void {
   );
   const eS = slider(
     'Edge',
-    'The map’s edge, from the centre: a soft wall there turns everything back, the heavier the deeper it sinks first. Moving it is an edit (Undo takes it back); bodies already past a new edge are pushed back hard',
+    'Where the galaxy’s rim begins, from the centre: past it a steep hill, the same for every weight, turns back whatever coasts out slower than the escape speed and lets the rest leave for good. The lab draws it; the game never shows it. Moving it is an edit (Undo takes it back); bodies already past its new shell stay there',
     Math.log10(200), Math.log10(20000), 0.01,
     (x) => `${Math.round(10 ** x).toLocaleString('en-US')} u`,
   );
+  // Build order step 10a: the rim past the edge.
+  const rS = slider('Escape speed', `The speed that just leaves past the edge, where the rim is deepest (the game’s is ${RIM.escape} u/s). Slower turns back; faster leaves the galaxy for good. Under a lower light speed it is held just below light`, 5, 99, 0.5, (x) => `${fmt(x, 1)} u/s`);
+  const wS = slider('Rim thickness', `How thick the rim’s climb is (the game’s is ${RIM.width} u). Thin, its pull beats every engine, so no ship climbs out; thicker is gentler, and engines can`, Math.log10(2), Math.log10(500), 0.01, (x) => `${fmt(10 ** x, 0)} u`);
+  const thinOn = tip(el('input'), `Ticked: the rim has its thin places, ${RIM.lobes} directions from the seed, ${Math.round(RIM.cut * 100)}% shallower at their centres (an escape speed of 32 there in the game). Unticked: as deep all round`);
+  thinOn.type = 'checkbox';
+  row(rowName('Thin places', 'Directions where the rim is shallower, so slower bodies leave there. Hidden in the game'), boxed(thinOn, 'shallower in some directions'));
   const relNote = el('div', 'lab-note', 'Light speed: nothing with weight reaches it; clocks run slow deep in a pull and moving fast; spinning shapes drag what passes. No light delay yet, so this is partial physics.');
   into.append(relNote);
 
@@ -288,6 +295,13 @@ export function startLab(deps: LabDeps): void {
   let shownEdge: number | null = null;
   eS.input.addEventListener('input', () => eS.show());
   eS.input.addEventListener('change', () => edit({ kind: 'edge', radius: Math.round(10 ** Number(eS.input.value)) }));
+  // The rim's settings change on release, each one edit.
+  let shownRim = '';
+  rS.input.addEventListener('input', () => rS.show());
+  rS.input.addEventListener('change', () => edit({ kind: 'rim', escape: Number(rS.input.value) }));
+  wS.input.addEventListener('input', () => wS.show());
+  wS.input.addEventListener('change', () => edit({ kind: 'rim', width: Math.round(10 ** Number(wS.input.value) * 10) / 10 }));
+  thinOn.addEventListener('change', () => edit({ kind: 'rim', thin: thinOn.checked }));
 
   // ---- framing: on each scenario loaded, and on request (an edit leaves the camera where it is)
   const frame = (distance?: number) => {
@@ -295,7 +309,7 @@ export function startLab(deps: LabDeps): void {
     if (!s) return;
     const pts: { p: Vec3; r: number }[] = [
       ...s.units.map((u) => ({ p: u.pos, r: 10 })),
-      ...s.anomalies.filter((a) => a.state !== 'faded').map((a) => ({ p: a.pos, r: a.radius })),
+      ...s.anomalies.filter((a) => !goneFromSpace(a)).map((a) => ({ p: a.pos, r: a.radius })),
     ];
     if (!pts.length) return;
     const c = pts.reduce<Vec3>((m, x) => [m[0] + x.p[0] / pts.length, m[1] + x.p[1] / pts.length, m[2] + x.p[2] / pts.length], [0, 0, 0]);
@@ -622,8 +636,14 @@ export function startLab(deps: LabDeps): void {
       eS.set(Math.log10(m.state.edge));
       lawsSec.setSummary(lawsLine(laws, shownEdge));
       view.setEdge(m.state.edge);
-      // The move preview keeps inside the edge, as the sim does.
+      // The lab shows its edge (getView().edge too); the game never does.
       if (store.layout) store.layout = { ...store.layout, edge: m.state.edge };
+    }
+    if (JSON.stringify(m.state.rim) !== shownRim) {
+      shownRim = JSON.stringify(m.state.rim);
+      rS.set(m.state.rim.escape);
+      wS.set(Math.log10(m.state.rim.width));
+      thinOn.checked = m.state.rim.thin;
     }
     askSome();
     bodies.update(m.state);

@@ -1,7 +1,7 @@
 import { SECTOR_01 } from '../content/sector01';
 import type { Scenario, ScenarioLaws } from '../shared/lab';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
-import type { Laws } from './physics';
+import { RIM, type Laws } from './physics';
 import type { Vec3 } from '../shared/protocol';
 import { TICK_DT } from '../shared/version';
 import { round } from './math/vec';
@@ -76,6 +76,7 @@ export function scenarioFromWorld(w: World): Scenario {
     laws: scenarioLaws(w.laws),
     radius: w.sector.radius,
     ...(Number.isFinite(w.edge) ? { edge: w.edge } : {}),
+    ...(rimChanged(w) ? { rim: { ...w.rimSettings } } : {}),
     ...(w.sector.tides === false ? { tides: false as const } : {}),
     ...(w.sector.revealAll ? {} : { finding: 'game' as const }),
     tick: w.tick,
@@ -110,6 +111,12 @@ export function scenarioFromWorld(w: World): Scenario {
   };
 }
 
+/** Whether a world's rim differs from the game's: only then does Save as write it. */
+function rimChanged(w: World): boolean {
+  const s = w.rimSettings;
+  return s.escape !== RIM.escape || s.width !== RIM.width || !s.thin;
+}
+
 /** A scenario as a sector: hand-placed, every sighting found from the start (unless it finds as the game does), its own laws. */
 export function scenarioSector(s: Scenario): SectorDef {
   return {
@@ -118,6 +125,7 @@ export function scenarioSector(s: Scenario): SectorDef {
     seed: s.seed ?? 'lab-' + s.name,
     radius: s.radius ?? 1400,
     edge: s.edge ?? EDGE_FACTOR * (s.radius ?? 1400),
+    ...(s.rim ? { rim: { ...s.rim } } : {}),
     ...(s.tides === false ? { tides: false as const } : {}),
     units: s.units.map(shipDef),
     anomalies: s.anomalies.map(sightingDef),

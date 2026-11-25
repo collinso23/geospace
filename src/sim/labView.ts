@@ -1,7 +1,7 @@
 import { SECTOR_01 } from '../content/sector01';
 import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
-import { accelAt, clockRate, stepFree, wallPush, type Body, type Laws } from './physics';
+import { accelAt, clockRate, rimAccel, stepFree, type Body, type Laws } from './physics';
 import { add3, len3, sub3 } from './math/vec';
 import { layerTotals, type LayerTotals } from './totals';
 import { circularOrbit, orbitCentre } from './labOrbit';
@@ -271,6 +271,12 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       if (!(Number.isFinite(e.radius) && e.radius > 0)) return 'an edge needs a distance above 0';
       w.labSetEdge(e.radius);
       return null;
+    case 'rim': {
+      if (e.escape !== undefined && !(Number.isFinite(e.escape) && e.escape > 0)) return 'an escape speed needs to be above 0';
+      if (e.width !== undefined && !(Number.isFinite(e.width) && e.width > 0)) return 'a rim needs a thickness above 0';
+      w.labSetRim({ ...(e.escape !== undefined ? { escape: e.escape } : {}), ...(e.width !== undefined ? { width: e.width } : {}), ...(e.thin !== undefined ? { thin: e.thin } : {}) });
+      return null;
+    }
     case 'layer': {
       const an = w.anomaly(e.id);
       if (!an || an.faded) return `${e.id} is not a sighting in this world`;
@@ -327,9 +333,9 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       radius: b.radius,
       pos: b.pos,
       vel: b.vel,
-      pull: add3(accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel, layer: b.layer }), wallPush(b.pos, b.mass, world.edge)),
+      pull: add3(accelAt(b.pos, bodies, laws, { exclude: b.id, radius: b.radius, vel: b.vel, layer: b.layer }), rimAccel(b.pos, world.rim())),
       ...(u ? { strain: u.strain ?? 0 } : {}),
-      clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius, layer: b.layer }),
+      clockRate: clockRate(b.pos, b.vel, bodies, laws, { exclude: b.id, radius: b.radius, layer: b.layer }, world.rim()),
       ...(b.spin ? { spin: b.spin } : {}),
       ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
       ...(b.layer ? { layer: b.layer } : {}),
@@ -337,7 +343,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
     };
   });
   const state: LabState = {
-    tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, spawn: world.labSpawnSettings, edge: world.edge,
+    tick: world.tick, laws: scenarioLaws(laws), spawning: !!world.sector.life, spawn: world.labSpawnSettings, edge: world.edge, rim: { ...world.rimSettings },
     layerView: world.labLayerView, totals: labTotals(world), bodies: out,
   };
   if (op.field) state.field = { spheres: gravitySpheres(bodies, laws, op.field) };
@@ -346,7 +352,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
     const free: Body[] = bodies.map((b) => ({ ...b, pos: [...b.pos] as Vec3, vel: [...b.vel] as Vec3, mass: world.unit(b.id) ? UNIT_STATS[world.unit(b.id)!.kind].mass : b.mass }));
     const paths = free.map((b) => ({ id: b.id, points: [...b.pos] }));
     for (let s = 0; s < op.paths; s++) {
-      for (let k = 0; k < 10; k++) stepFree(free, [], laws, 0.1, world.edge);
+      for (let k = 0; k < 10; k++) stepFree(free, [], laws, 0.1, world.rim());
       free.forEach((b, i) => paths[i].points.push(...b.pos));
     }
     state.paths = paths;

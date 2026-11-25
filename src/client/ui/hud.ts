@@ -1,6 +1,6 @@
 import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitKind, UnitView } from '../../shared/protocol';
 import { LAB_SPEEDS } from '../../shared/lab';
-import { SPEEDS } from '../../shared/protocol';
+import { SPEEDS, goneFromSpace } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 import { SURVEY } from '../../sim/instruments/survey';
@@ -635,7 +635,7 @@ export class Hud {
       : d.tier === 'confirmed'
         ? `${d.title} — ${d.reveal?.label ?? ''}${d.changedSince !== undefined ? ' · it has changed since' : ''}`
         : `Provisionally ${d.plainName} — some evidence could mislead`;
-    p.querySelector('.identity')!.textContent = a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
+    p.querySelector('.identity')!.textContent = a.state === 'left' ? `Left the galaxy: gone for good. ${identity}` : a.state === 'faded' ? `Faded: gone from space. ${identity}` : identity;
     // What was measured, property by property: a confirmed facet is true; a provisional one says why it could mislead.
     const facetBox = p.querySelector<HTMLElement>('.facets')!;
     const facets = d?.facets ?? [];
@@ -763,7 +763,7 @@ export class Hud {
     const name = (id: string) => units.find((u) => u.id === id)?.name ?? id;
     const who = (p: ShipPick) => `${p.ids.map(name).join(' + ')} · ${p.selected ? 'selected' : 'nearest idle'}`;
     const nobody = (kind: string) => `No idle ${kind}: select one to send it anyway`;
-    if (a.state === 'faded') return { cmds: [], tip: `${a.designation} has faded: nothing can be sent to it` };
+    if (goneFromSpace(a)) return { cmds: [], tip: `${a.designation} ${a.state === 'left' ? 'has left the galaxy' : 'has faded'}: nothing can be sent to it` };
     if (action === 'scan' || action === 'deep') {
       const what =
         action === 'scan'

@@ -7,18 +7,19 @@ import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
 import { add3, len3, scale3, sub3 } from '../src/sim/math/vec';
-import { CLOSE_PASS, accelAt, pairLevel, potentialAt, stepFree, wallPush, type Body, type Laws } from '../src/sim/physics';
+import { CLOSE_PASS, RIM, accelAt, pairLevel, potentialAt, rimAccel, rimDepth, stepFree, type Body, type Laws, type Rim } from '../src/sim/physics';
 import { scenarioSector } from '../src/sim/scenario';
 import { World } from '../src/sim/world';
 
 const file = (name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../lab/scenarios/${name}.json`), 'utf8')) as Scenario;
 const GAME: Laws = { G: 1, massScale: 0.15, c: Infinity };
+const RIM_900: Rim = { edge: 900, width: RIM.width, depth: rimDepth(RIM.escape, Infinity), lobes: [] };
 
 /** One velocity-Verlet step for everything at once: the step before close passes were stepped finer, kept here to compare. */
-function wholeStep(bodies: Body[], sources: Body[], laws: Laws, dt: number, edge = Infinity): void {
+function wholeStep(bodies: Body[], sources: Body[], laws: Laws, dt: number, rim: Rim | null = null): void {
   const all = [...bodies, ...sources];
   const kick = (h: number) => {
-    const a = bodies.map((b) => add3(accelAt(b.pos, all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), wallPush(b.pos, b.mass, edge)));
+    const a = bodies.map((b) => add3(accelAt(b.pos, all, laws, { exclude: b.id, radius: b.radius, vel: b.vel }), rimAccel(b.pos, rim)));
     bodies.forEach((b, i) => (b.vel = add3(b.vel, scale3(a[i], h))));
   };
   kick(dt / 2);
@@ -64,8 +65,8 @@ describe('close passes stepped finer', () => {
     const a = make(), b = make();
     for (let t = 0; t < 200; t++) {
       for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(pairLevel(a[i], a[j], GAME, 0.1)).toBe(0);
-      stepFree(a, [ship], GAME, 0.1, 900);
-      wholeStep(b, [ship], GAME, 0.1, 900);
+      stepFree(a, [ship], GAME, 0.1, RIM_900);
+      wholeStep(b, [ship], GAME, 0.1, RIM_900);
     }
     expect(a.map((x) => [x.pos, x.vel])).toEqual(b.map((x) => [x.pos, x.vel]));
     expect(a.every((x) => x.steps === 1)).toBe(true);

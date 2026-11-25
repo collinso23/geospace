@@ -1,6 +1,6 @@
 import type { Vec3 } from '../shared/protocol';
 import { add3, len3, scale3 } from './math/vec';
-import { internalEnergy, kineticEnergy, potentialAt, properVelocity, wallEnergy, type Body } from './physics';
+import { internalEnergy, kineticEnergy, potentialAt, properVelocity, rimPotential, type Body } from './physics';
 import type { World } from './world';
 
 /**
@@ -11,11 +11,11 @@ import type { World } from './world';
 export interface Totals {
   /** Σ m·γv (m·v with no light speed). */
   momentum: Vec3;
-  /** Their motion, every pull between two of them, the heat in their own motion, and what the edge's wall holds. */
+  /** Their motion, every pull between two of them, the heat in their own motion, their height on the rim, and what left carried off. */
   energy: number;
   /**
    * How much there is to keep: the size of each sighting's momentum, and of each part of the energy
-   * that changes hands (motion, pulls, the wall), added up. A matched pair of opposite weights
+   * that changes hands (motion, pulls, the rim), added up. A matched pair of opposite weights
    * totals nothing, so a drift is judged against these, never against the totals themselves.
    */
   momentumScale: number;
@@ -40,12 +40,20 @@ export function layerTotals(w: World): LayerTotals {
   const empty = (): Totals => ({ momentum: [0, 0, 0], energy: 0, momentumScale: 0, energyScale: 0 });
   const out: LayerTotals = { real: empty(), null: empty(), all: empty() };
   const layerOf = (b: Body) => (b.layer === 'null' ? out.null : out.real);
+  const rim = w.rim();
+  // What sightings that left the galaxy carried off (build order step 10a): still on the books.
+  for (const [k, book] of [['real', w.carriedOff.real], ['null', w.carriedOff.null]] as const)
+    for (const t of [out.all, out[k]]) {
+      t.momentum = add3(t.momentum, book.momentum);
+      t.energy += book.energy;
+    }
+  out.all.energy += w.carriedOff.cross;
   live.forEach((an, i) => {
     const b = bodies[i];
     const own = layerOf(b);
     const p = scale3(properVelocity(b.vel, c), b.mass);
     const motion = kineticEnergy(b.mass, b.vel, c);
-    const wall = wallEnergy(b.pos, b.mass, w.edge);
+    const wall = b.mass * rimPotential(b.pos, rim);
     const heat = internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
     for (const t of [out.all, own]) {
       t.momentum = add3(t.momentum, p);

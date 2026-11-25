@@ -122,8 +122,7 @@ describe('sensing the pull', () => {
     expect(w.submit({ type: 'sense', unitId: 'wf-1' })).toEqual({ ok: false, error: 'Witness Frame cannot do that (needs a gravimeter)' });
     expect(w.submit({ type: 'sense', unitId: 'gm-9' })).toEqual({ ok: false, error: 'unknown unit gm-9' });
     expect(w.submit({ type: 'sense', unitId: 'gm-1', target: [1, 2] as unknown as [number, number, number] })).toEqual({ ok: false, error: 'target must be three finite numbers' });
-    const past = w.submit({ type: 'sense', unitId: 'gm-1', target: [5000, 0, 0] });
-    expect(past.ok).toBe(false);
-    expect(!past.ok && past.error).toMatch(/past the sector's edge/);
+    // A point past the rim is accepted: nothing tells a player where it is (build order step 10a).
+    expect(w.submit({ type: 'sense', unitId: 'gm-1', target: [5000, 0, 0] }).ok).toBe(true);
   });
 });

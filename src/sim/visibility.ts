@@ -127,7 +127,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       pos: r3(an.pos),
       vel: r3(an.vel),
       radius: an.def.radius,
-      state: an.faded ? 'faded' : an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
+      state: an.left ? 'left' : an.faded ? 'faded' : an.discovery ? (an.discovery.tier === 'confirmed' ? 'classified' : 'provisional') : an.basis ? 'projected' : 'detected',
       evidence: structuredCloneJson(an.evidence),
       entryId: world.logbook.entryOf(an.def.id)!.id,
     };

@@ -1,4 +1,5 @@
 import { COMPANION_NAME, LINES, MISSING_LABELS } from '../../content/companionLines';
+import { goneFromSpace } from '../../shared/protocol';
 import { keymap } from '../input/keymap';
 import { atWork } from './hud';
 import type { ClientStore, StoreEvent } from '../store';
@@ -98,9 +99,14 @@ export class Companion {
         // Sightings that come and go: each fading and fade is said once (the first ring, in tick()).
         const named = s.latest?.anomalies.find((a) => a.id === ev.refs.anomalyId);
         if (ev.type === 'anomaly_fading' && named)
-          this.say(LINES.fading(named.designation), [], 'fading:' + named.id, () => s.latest?.anomalies.find((a) => a.id === named.id)?.state === 'faded');
+          this.say(LINES.fading(named.designation), [], 'fading:' + named.id, () => {
+            const now = s.latest?.anomalies.find((a) => a.id === named.id);
+            return !!now && goneFromSpace(now);
+          });
         if (ev.type === 'anomaly_faded' && named) this.say(LINES.faded(named.designation), [], 'faded:' + named.id);
+        if (ev.type === 'anomaly_left' && named) this.say(LINES.left(named.designation), [], 'left:' + named.id);
         if (ev.type === 'edge_bounce' && named) this.say(LINES.edge(named.designation), [], 'edge:' + named.id);
+        if (ev.type === 'cant_hold') this.say(LINES.cantHold, [], 'tip:cant-hold');
         if (ev.type === 'anomaly_changed' && named) this.say(LINES.changed(named.designation), [], 'changed:' + named.id);
         return;
       }
@@ -168,7 +174,7 @@ export class Companion {
 
   tick(dt: number): void {
     // The first time a sighting with a clock is in view, say what its ring means (once).
-    if (this.store.latest?.anomalies.some((a) => a.clock && a.state !== 'faded')) this.say(LINES.firstClock, [], 'tip:clock');
+    if (this.store.latest?.anomalies.some((a) => a.clock && !goneFromSpace(a))) this.say(LINES.firstClock, [], 'tip:clock');
     // The first time a ship's engines work hard against gravity, say what that bar means (once).
     if (this.store.latest?.units.some((u) => u.strain >= 0.5)) this.say(LINES.firstPull, [], 'tip:gravity');
     // The first time a ship's clock runs slow, say why its work takes longer (once).

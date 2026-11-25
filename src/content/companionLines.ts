@@ -91,7 +91,10 @@ export const LINES = {
   fastClock: (ship: string, fast: number) =>
     `${ship}'s clock runs ${fast}% fast here, so its work ends that much sooner. A clock runs slow deep in a pull and fast where something pushes it away: something here pushes rather than pulls. Its status says so while it works.`,
   edge: (designation: string) =>
-    `${designation} has reached the edge of the sector. Nothing slows it out here, but the edge turns everything back: the heavier it is, the deeper it sinks first.`,
+    `${designation} turned back sharply, far out, as if something beyond pulled it in. In a vacuum nothing slows a moving thing on its own: something out there does.`,
+  left: (designation: string) => `${designation} has left the galaxy: it coasted out too fast for whatever turns things back out there. It won't come back. What you learned stays in the logbook.`,
+  cantHold:
+    "One of our ships can't go on: something drags it harder than its engines can push. Out far, something holds everything in; nothing we fly can climb it. Deep in a heavy pull, or beside a push, a ship can be overpowered too.",
 };
 
 export const MISSING_LABELS = {

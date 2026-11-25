@@ -1,17 +1,19 @@
 {
   "name": "edge-bounce",
-  "note": "The map's edge (500 from the centre here) is a soft wall: past it a spring pushes back, so nothing is lost and no energy is spent. Gravity is off, so only the wall acts. A light 5-cell and a heavy tesseract (about 140× heavier) head out at 10 units/s. The light one sinks about 28 units in and turns round in about 8 s; the heavy one sinks about 285 and takes about 90 s. Each comes back through where it began at the speed it left: the light one after 88 s, the heavy one after 169 s.",
+  "note": "The galaxy's rim (beginning 500 from the centre here): past the edge a steep hill 10 units thick, whose pull is the same for every weight and steeper than any ship's engines. Whatever coasts out slower than its escape speed (40 units/s) turns back with all its energy; faster leaves (see rim-escape). Gravity is off and the thin places are off, so only the rim acts. A light 5-cell and a heavy tesseract (about 140× heavier) head out at 10 units/s: each climbs about 1.5 units in and turns round in about half a second, the same for both, and comes back through where it began at the speed it left, 80 s after setting out.",
   "radius": 200,
   "edge": 500,
+  "rim": { "thin": false },
   "laws": { "G": 0, "massScale": 0.15, "c": null },
   "anomalies": [
     { "id": "an-l", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [0, 0, 100], "vel": [0, 0, 10] },
     { "id": "an-h", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 60, "size": 120, "pos": [100, 0, 0], "vel": [10, 0, 0] }
   ],
   "units": [],
-  "ticks": 2000,
+  "ticks": 1000,
   "expect": [
     { "type": "returns", "body": "an-l", "after": 60, "within": 5 },
-    { "type": "returns", "body": "an-h", "after": 150, "within": 5 }
+    { "type": "returns", "body": "an-h", "after": 60, "within": 5 },
+    { "type": "conserved", "within": 1e-5, "energyOnly": true }
   ]
 }

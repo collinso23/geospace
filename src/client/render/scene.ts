@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SectorLayout, Sounding, UnseenView, Vec3 } from '../../shared/protocol';
+import { goneFromSpace, type SectorLayout, type Sounding, type UnseenView, type Vec3 } from '../../shared/protocol';
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
@@ -72,13 +72,17 @@ export class GameView {
 
   setLayout(layout: SectorLayout | null): void {
     this.landmarks.set(layout);
-    if (layout) this.setEdge(layout.edge ?? layout.radius);
+    if (layout) this.setEdge(layout.edge ?? null, layout.radius);
   }
 
-  /** The map's edge (the force lab moves it): the boundary follows, and the camera can pull back to see it all. */
-  setEdge(radius: number): void {
-    this.map.setRadius(radius);
-    this.rig.setFarthest(radius);
+  /**
+   * The rim's edge, where it is known: the force lab's (it moves it). The game never sends it (build
+   * order step 10a), so no boundary is drawn there, and the camera's reach comes from where sightings
+   * arrive instead.
+   */
+  setEdge(edge: number | null, spawnRadius = 1400): void {
+    this.map.setRadius(edge);
+    this.rig.setFarthest(edge ?? 2.5 * spawnRadius);
   }
 
   resize(): void {
@@ -93,7 +97,7 @@ export class GameView {
     this.time += dt;
     const id = this.rig.followId;
     const follow = id
-      ? (frame.units.find((u) => u.id === id)?.ipos ?? frame.anomalies.find((a) => a.id === id && a.state !== 'faded')?.pos)
+      ? (frame.units.find((u) => u.id === id)?.ipos ?? frame.anomalies.find((a) => a.id === id && !goneFromSpace(a))?.pos)
       : undefined;
     if (id && !follow) this.rig.lose('gone');
     this.rig.update(dt, follow ? new THREE.Vector3(...follow) : null);

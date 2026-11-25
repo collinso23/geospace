@@ -83,7 +83,7 @@ function layerWords(s: LabState, b: LabBody): string | null {
 /** The Pair section's tip: what it makes, and what to expect of a made pair (measured, step 9a). */
 const PAIR_WHAT =
   'Make a runaway pair from it (lab only): a partner whose weight is its exact opposite. The positive one is pushed away, the negative one falls after it, and both speed up together for ever, nothing spent. ' +
-  'What to expect: it runs until the edge turns it back; its drive still points outward, so it slows, turns and runs at the edge again, bouncing there. The heavier the pair, the deeper it sinks past the edge first (a ring of 5 at its usual size: thousands of units). Flip pair is how to slow it';
+  'What to expect: it runs until it reaches the rim. Faster than the escape speed by then, it leaves the galaxy; slower, the rim turns it back, its drive turns it out again, and it bounces there. Flip pair is how to slow it';
 
 /** Which way a made pair will run: along or against the body's motion, or along an axis. */
 const PAIR_WAYS: [string, string][] = [

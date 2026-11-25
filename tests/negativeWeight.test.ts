@@ -12,7 +12,7 @@ import type { Command, ServerMessage, Vec3 } from '../src/shared/protocol';
 import { applyEdit, buildLabState, runLabOp } from '../src/sim/labView';
 import { labTruth } from '../src/sim/labTruth';
 import { add3, dot3, len3, scale3, sub3 } from '../src/sim/math/vec';
-import { WALL, accelAt, kineticEnergy, pairLevel, stepFree, tidalPass, wallEnergy, wallPush, type Body, type Laws, type TidalBody } from '../src/sim/physics';
+import { RIM, accelAt, kineticEnergy, pairLevel, rimAccel, rimDepth, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type TidalBody } from '../src/sim/physics';
 import { scenarioSector } from '../src/sim/scenario';
 import { worldTotals } from '../src/sim/totals';
 import { buildSnapshot } from '../src/sim/visibility';
@@ -74,47 +74,54 @@ describe('a negative weight under gravity', () => {
   });
 });
 
-describe('a negative weight at the edge', () => {
+describe('a negative weight at the rim', () => {
   const NONE: Laws = { G: 0, massScale: 0.15, c: Infinity };
+  const RIM_500: Rim = { edge: 500, width: RIM.width, depth: rimDepth(RIM.escape, Infinity), lobes: [] };
 
-  it('is turned back as hard as a positive weight of its size', () => {
-    for (const m of [0.2, 50, 7000]) expect(wallPush([530, 0, 0], -m, 500)).toEqual(wallPush([530, 0, 0], m, 500));
-    expect(wallPush([530, 0, 0], -50, 500)[0]).toBeLessThan(0);
+  it('is pulled back as any weight is: the rim’s pull is the same for every weight, sign included', () => {
+    // No weight goes into it: what a body of any weight, either sign, feels there.
+    expect(rimAccel([505, 0, 0], RIM_500)[0]).toBeLessThan(0);
+    for (const m of [0.2, 50, 7000]) {
+      const a = { id: 'n', pos: [480, 0, 0] as Vec3, vel: [10, 0, 0] as Vec3, mass: -m, radius: 1 }, b = { ...a, id: 'p', vel: [10, 0, 0] as Vec3, mass: m };
+      for (let t = 0; t < 40; t++) stepFree([a, b], [], NONE, 0.1, RIM_500);
+      expect(a.pos).toEqual(b.pos);
+    }
   });
 
-  it('holds minus the energy a positive one would: the wall’s energy carries the weight’s sign', () => {
-    for (const m of [0.2, 50, 7000]) expect(wallEnergy([530, 0, 0], -m, 500)).toBe(-wallEnergy([530, 0, 0], m, 500));
-    expect(wallEnergy([530, 0, 0], -50, 500)).toBeLessThan(0);
-    // Lighter than the wall's lightest, it holds a share, as a light positive one does.
-    expect(wallEnergy([530, 0, 0], -0.2, 500)).toBeCloseTo((-0.2 / WALL.lightest) * wallEnergy([530, 0, 0], 50, 500), 12);
+  it('its height on the rim, as energy, carries the weight’s sign', () => {
+    for (const m of [0.2, 50, 7000]) expect(-m * rimPotential([505, 0, 0], RIM_500)).toBe(-(m * rimPotential([505, 0, 0], RIM_500)));
+    expect(-50 * rimPotential([505, 0, 0], RIM_500)).toBeLessThan(0);
   });
 
   it('bounces exactly as its positive twin, and its energy is kept through the bounce', () => {
     for (const [mass, speed] of [[50, 10], [7000, 10], [50, 30]]) {
       const neg = body('n', [480, 0, 0], -mass, undefined, 1, [speed, 0, 0]), pos = body('p', [480, 0, 0], mass, undefined, 1, [speed, 0, 0]);
-      const energy = () => 0.5 * neg.mass * len3(neg.vel) ** 2 + wallEnergy(neg.pos, neg.mass, 500);
+      const energy = () => 0.5 * neg.mass * len3(neg.vel) ** 2 + neg.mass * rimPotential(neg.pos, RIM_500);
       const before = energy();
       expect(before).toBeLessThan(0);
       let worst = 0, deepest = 0, entered = false;
       // Until it is back inside the edge.
       for (let t = 0; t < 5000 && !(entered && neg.pos[0] <= 500); t++) {
-        stepFree([neg], [], NONE, 0.1, 500);
-        stepFree([pos], [], NONE, 0.1, 500);
+        stepFree([neg], [], NONE, 0.1, RIM_500);
+        stepFree([pos], [], NONE, 0.1, RIM_500);
         entered ||= neg.pos[0] > 500;
         worst = Math.max(worst, Math.abs(energy() - before) / Math.abs(before));
         deepest = Math.max(deepest, neg.pos[0] - 500);
       }
       expect(neg.pos).toEqual(pos.pos);
       expect(neg.vel).toEqual(pos.vel);
-      expect(deepest).toBeGreaterThan(5);
+      expect(deepest).toBeGreaterThan(0.5);
       expect(neg.vel[0]).toBeCloseTo(-speed, 2);
-      // As for a positive weight (edge.test.ts): within 0.01% once it is out again, and never far off on the way.
-      expect(Math.abs(energy() - before) / Math.abs(before), `weight −${mass} at ${speed} u/s`).toBeLessThan(1e-4);
-      expect(worst, `weight −${mass} at ${speed} u/s, on the way`).toBeLessThan(1e-3);
-      // At its deepest it has stopped, and all of its energy is in the wall: below zero, as it began.
-      // Counted without the weight's sign, the wall would hold as much above zero, and the book would not close.
-      expect(wallEnergy([500 + deepest, 0, 0], -mass, 500) / before).toBeCloseTo(1, 1);
-      expect(wallEnergy([500 + deepest, 0, 0], mass, 500) / before).toBeCloseTo(-1, 1);
+      // As for a positive weight (edge.test.ts): within a millionth once it is out again, and never far off on the way.
+      expect(Math.abs(energy() - before) / Math.abs(before), `weight −${mass} at ${speed} u/s`).toBeLessThan(1e-5);
+      expect(worst, `weight −${mass} at ${speed} u/s, on the way`).toBeLessThan(5e-4);
+      // At its deepest it has stopped, and all of its energy is its height on the rim: below zero, as it began.
+      // Counted without the weight's sign, the height would hold as much above zero, and the book would not close.
+      // (Taken once a tick, the deepest point falls a little short of the turn: the rim turns it in under a second.)
+      const held = (-mass * rimPotential([500 + deepest, 0, 0], RIM_500)) / before;
+      expect(held).toBeGreaterThan(0.85);
+      expect(held).toBeLessThanOrEqual(1 + 1e-6);
+      expect((mass * rimPotential([500 + deepest, 0, 0], RIM_500)) / before).toBeCloseTo(-held, 12);
     }
   });
 });

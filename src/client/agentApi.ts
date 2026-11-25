@@ -78,15 +78,19 @@ Act (all orders are high-level and take game time):
   slower while ships work on it from their stations (each one slows it a little, with
   diminishing returns), never below 0.25. Space is a vacuum: a sighting coasts in slowly and
   keeps its speed, curved only by gravity (every sighting pulls on the others); watching slows
-  its clock, not its motion. Instrument ships follow it. At the map's edge (getView().edge from
-  the centre) a soft wall turns everything back, the heavier the deeper it sinks first (event
-  edge_bounce); a move past it is refused, and work whose station would be past it stops.
+  its clock, not its motion. Instrument ships follow it. Far out the galaxy has a rim, never shown
+  (getView().edge is null in the game; the force lab gives its own): a steep pull, the same for
+  every weight, turns back whatever coasts out slower than its escape speed (a found one turning
+  back: event edge_bounce) and lets faster leave for good (event anomaly_left, state 'left'). No
+  ship's engines climb it. Any move is accepted; a ship that gets no nearer, dragged harder than
+  its engines can push (the rim, a deep well, a push), ends its order and says so (event
+  cant_hold), as does an idle ship that can't hold its place.
   Anomalies can change during their life. When one of your ships sees it (event anomaly_changed),
   each evidence slot it touched gets changedSince (the tick): a reading from before the change,
   kept but no longer used by the rules, and replaced by any fresh one; a confirmed discovery gets
   changedSince too (it is never cleared). Work in progress it would mix starts again. A change no
   ship sees leaves no mark: readings carry only their age.
-  fading: true near the end; state 'faded' once gone (instruments are
+  fading: true near the end; state 'faded' once gone, 'left' if it left the galaxy (instruments are
   refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
   Gravity: everything with mass pulls everything else; nothing slows for free, so ships brake
   and hold position by thrust. A ship's engines give at most stats.accel units/s² (thrust ÷
@@ -126,7 +130,8 @@ Act (all orders are high-level and take game time):
                                                  point (where it is, or target): to rest, then a
                                                  10 s drift with engines off; its fall less what
                                                  the known masses give there (found sightings at
-                                                 their weighed values, every ship, the edge).
+                                                 their weighed values, every ship, and inside the
+                                                 rim its pull without thin places: rim: true).
                                                  soundings(): residual (units/s²), size, sigma,
                                                  unexplained (size ≥ 2 sigma), pos, weighed, and
                                                  unweighed (their pull is in the residual). Whatever
@@ -254,6 +259,7 @@ export function installAgentApi(deps: AgentDeps): void {
         }),
         signals: s.signals,
         recentEvents: store.events.slice(-15).map((e) => `[t${e.tick}] ${e.text}`),
+        // The force lab's edge only: the game never sends where its rim is (build order step 10a).
         edge: store.layout?.edge ?? null,
         lightSpeed: store.layout?.lightSpeed ?? null,
       };

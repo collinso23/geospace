@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AnomalyView, Vec3 } from '../../shared/protocol';
+import { goneFromSpace, type AnomalyView, type Vec3 } from '../../shared/protocol';
 import { UNIT_STATS } from '../../sim/units';
 import type { InterpUnit } from '../store';
 import { iconTexture, type IconKind } from './textures';
@@ -36,7 +36,7 @@ function segments(capacity: number, color: number): THREE.LineSegments {
 }
 
 /**
- * The zoomed-out tactical layer: sector grid and boundary (the map's edge where it has one), height stalks with tick marks
+ * The zoomed-out tactical layer: sector grid and boundary (the rim's edge where it is known: the force lab only), height stalks with tick marks
  * down to the plane, the Witness Frame's detection sphere, and constant-size icons.
  * Fades in as the camera pulls back.
  */
@@ -48,7 +48,7 @@ export class MapOverlay {
   private readonly boundary = wireSphere(0x3a4f78);
   private readonly detection = wireSphere(0xb59cff);
   private readonly icons = new Map<string, THREE.Sprite>();
-  private radius = 1400;
+  private radius: number | null = null;
 
   constructor() {
     this.grid = new THREE.GridHelper(3200, 32, 0x3a4f78, 0x1d2840);
@@ -58,7 +58,8 @@ export class MapOverlay {
     this.group.add(this.grid, this.stalks, this.ticks, this.boundary, this.detection);
   }
 
-  setRadius(radius: number): void {
+  /** The boundary's radius, or null for none (the game never shows the rim). */
+  setRadius(radius: number | null): void {
     this.radius = radius;
   }
 
@@ -93,9 +94,9 @@ export class MapOverlay {
     (this.grid.material as THREE.Material).opacity = 0.75 * blend;
     (this.stalks.material as THREE.LineBasicMaterial).opacity = 0.55 * blend;
     (this.ticks.material as THREE.LineBasicMaterial).opacity = 0.7 * blend;
-    this.boundary.visible = edgeBrightness > 0;
+    this.boundary.visible = this.radius !== null && edgeBrightness > 0;
     (this.boundary.material as THREE.LineBasicMaterial).opacity = Math.min(1, EDGE_OPACITY * edgeBrightness) * blend;
-    this.boundary.scale.setScalar(this.radius);
+    if (this.radius !== null) this.boundary.scale.setScalar(this.radius);
     const witness = units.find((u) => u.kind === 'witness_frame');
     this.detection.visible = !!witness;
     if (witness) {
@@ -137,7 +138,7 @@ export class MapOverlay {
       live.add(u.id);
     }
     for (const a of anomalies) {
-      if (a.state === 'faded') continue;
+      if (goneFromSpace(a)) continue;
       stalk(a.pos);
       const s = this.icon(a.id, a.state === 'classified' ? 'anomaly_classified' : 'anomaly');
       s.position.set(...a.pos);
@@ -393,7 +394,7 @@ export class OrderFx {
     for (const u of units) {
       const o = u.order;
       const at = o?.anomalyId ? byAnomaly.get(o.anomalyId) : undefined;
-      if (!o || !at || at.state === 'faded' || n >= MAX_TETHERS) continue;
+      if (!o || !at || goneFromSpace(at) || n >= MAX_TETHERS) continue;
       if (o.phase !== 'measuring' && o.phase !== 'calibrating' && o.phase !== 'live' && o.phase !== 'holding') continue;
       const [r, g, b] = o.phase === 'holding' ? [0.6, 0.5, 0.25] : [0.2, 0.32, 0.4];
       tp.setXYZ(n * 2, ...u.ipos);

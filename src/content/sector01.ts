@@ -69,8 +69,9 @@ export const SECTOR_01: SectorDef = {
     name: 'Sector 01 · First Reach',
     seed: 'geometrica-p2',
     radius: 1400,
-    // The map's edge: a soft wall 2.5 × as far out as sightings spawn, beyond the landmarks
-    // (1.7–2.3 × 1,400). Everything turns back there, the heavier the deeper it sinks first.
+    // Where the galaxy's rim begins: 2.5 × as far out as sightings spawn, beyond the landmarks
+    // (1.7–2.3 × 1,400). Past it a steep hill (physics.ts RIM) turns back whatever coasts out
+    // slower than 40 units/s; the game never shows where it is.
     edge: 3500,
     units: START_FLEET,
     recipe: SECTOR_01_RECIPE,

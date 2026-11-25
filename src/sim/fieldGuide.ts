@@ -352,14 +352,14 @@ const NOTES: NoteDef[] = [
     },
   },
   {
-    id: 'edge-1', page: 'forces', depth: 3, title: 'The edge',
+    id: 'edge-1', page: 'forces', depth: 3, title: 'Turned back far out',
     find: (c) => {
       const b = c.edgeBounces[0];
       if (!b) return null;
       const seen = c.observations.filter((o) => o.anomalyId === b.anomalyId).map((o) => o.id);
       return {
         cites: seen.slice(-3),
-        text: `${c.designation(b.anomalyId)} reached the edge of the sector, and the edge turned it back. In a vacuum nothing slows a moving thing; only gravity bends its path, and at the edge a soft wall turns it round. The heavier a thing, the deeper it sinks into the wall and the longer it takes to come back. The Anchor can bring a sighting to rest, but only by pulling.`,
+        text: `${c.designation(b.anomalyId)} turned back sharply, far out, as if something beyond pulled it in. In a vacuum nothing slows a moving thing; only a pull bends its path, and this one turned it round in about a second. Something out there holds in what moves slower than some speed; what moves faster may get away. The Anchor can bring a sighting to rest, but only by pulling.`,
       };
     },
   },
