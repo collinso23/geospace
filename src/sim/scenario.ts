@@ -76,6 +76,7 @@ export function scenarioFromWorld(w: World): Scenario {
     radius: w.sector.radius,
     ...(Number.isFinite(w.edge) ? { edge: w.edge } : {}),
     ...(w.sector.tides === false ? { tides: false as const } : {}),
+    ...(w.sector.revealAll ? {} : { finding: 'game' as const }),
     tick: w.tick,
     ...(w.sector.life ? { spawning: true } : {}),
     ...(w.spawnedSoFar ? { spawnedSoFar: w.spawnedSoFar } : {}),
@@ -105,7 +106,7 @@ export function scenarioFromWorld(w: World): Scenario {
   };
 }
 
-/** A scenario as a sector: hand-placed, every sighting found from the start, its own laws. */
+/** A scenario as a sector: hand-placed, every sighting found from the start (unless it finds as the game does), its own laws. */
 export function scenarioSector(s: Scenario): SectorDef {
   return {
     id: 'lab-' + s.name,
@@ -118,7 +119,7 @@ export function scenarioSector(s: Scenario): SectorDef {
     anomalies: s.anomalies.map(sightingDef),
     landmarks: [],
     laws: lawsOf(s.laws),
-    revealAll: true,
+    revealAll: s.finding !== 'game',
     lab: true,
     ...(s.tick !== undefined ? { startTick: s.tick } : {}),
     // Sightings come and go by the lab's own settings, or the sector's (src/content/sector01.ts).
@@ -126,8 +127,9 @@ export function scenarioSector(s: Scenario): SectorDef {
     ...(s.spawn ? { labSpawn: s.spawn } : {}),
     ...(s.spawnedSoFar ? { spawnedSoFar: s.spawnedSoFar } : {}),
     ...(s.spawnDrawn !== undefined ? { spawnDrawn: s.spawnDrawn } : {}),
-    // Nullspace's spawner (build order step 9), while its group is on, and how far it had got.
-    ...(s.spawn && nullLifeOf(s.spawn) ? { nullLife: nullLifeOf(s.spawn)! } : {}),
+    // Nullspace's spawner (build order step 9), while its group is on (with the game's values, the
+    // game's own: step 9b), and how far it had got.
+    ...(s.spawn ? (nullLifeOf(s.spawn) ? { nullLife: nullLifeOf(s.spawn)! } : {}) : s.spawning && SECTOR_01.nullLife ? { nullLife: SECTOR_01.nullLife } : {}),
     ...(s.nullSpawnedSoFar ? { nullSpawnedSoFar: s.nullSpawnedSoFar } : {}),
     ...(s.nullSpawnDrawn !== undefined ? { nullSpawnDrawn: s.nullSpawnDrawn } : {}),
     ...(s.commands?.length ? { script: s.commands } : {}),

@@ -1,0 +1,88 @@
+{
+  "name": "game",
+  "note": "The game's own start, with the lab's tools. Sector 01's laws (light speed 100), size and edge; its fleet where the game puts it; sightings coming and going by the game's values, Nullspace's rare hidden ones included; nothing placed. Sightings are found as in the game: by a ship within its range, after a faint signal, and a Nullspace sighting never. The seed is the game's, so the same sightings arrive at the same places and times as in a new game. The Bodies panel still lists every body, hidden ones included, for when you want to peek; the views draw only what the ships have found, as the game does. Save as keeps the way of finding, but not what was found.",
+  "seed": "geometrica-p2",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "radius": 1400,
+  "edge": 3500,
+  "finding": "game",
+  "spawning": true,
+  "anomalies": [],
+  "units": [
+    {
+      "id": "wf-1",
+      "kind": "witness_frame",
+      "name": "Witness Frame",
+      "pos": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "ps-1",
+      "kind": "parallax_scout",
+      "name": "Parallax Scout A",
+      "pos": [
+        20,
+        2,
+        14
+      ]
+    },
+    {
+      "id": "ps-2",
+      "kind": "parallax_scout",
+      "name": "Parallax Scout B",
+      "pos": [
+        -20,
+        2,
+        14
+      ]
+    },
+    {
+      "id": "fp-1",
+      "kind": "flow_probe",
+      "name": "Flow Probe",
+      "pos": [
+        0,
+        5,
+        -18
+      ]
+    },
+    {
+      "id": "anc-1",
+      "kind": "anchor",
+      "name": "Anchor",
+      "pos": [
+        0,
+        -4,
+        32
+      ]
+    },
+    {
+      "id": "tnd-1",
+      "kind": "tender",
+      "name": "Tender",
+      "pos": [
+        0,
+        6,
+        -40
+      ]
+    },
+    {
+      "id": "gm-1",
+      "kind": "gravimeter",
+      "name": "Gravimeter",
+      "pos": [
+        18,
+        -6,
+        -30
+      ]
+    }
+  ],
+  "ticks": 600
+}

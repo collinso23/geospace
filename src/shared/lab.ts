@@ -87,6 +87,12 @@ export interface Scenario {
   edge?: number;
   /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
   tides?: false;
+  /**
+   * How sightings are found. Absent: every one from the start, wherever the ships are (a lab
+   * convenience). 'game': as in the game: by a ship within its range, after a faint signal, and a
+   * Nullspace sighting never. The Bodies panel still lists every body; the views draw only found ones.
+   */
+  finding?: 'game';
   /** A world picked up again (Undo, Save as): the tick its clock starts at. Absent: 0, and the lab runs one tick to place everything. */
   tick?: number;
   /** Sightings come and go, as in the game (the sector's own spawner, counting only its own sightings). */

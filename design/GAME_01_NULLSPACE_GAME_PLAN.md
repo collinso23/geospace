@@ -323,3 +323,11 @@ Nothing is pushed.
     (`hidden-push` in the lab): three soundings round the ring gave a confirmed push 2 units from it
     (± 285), named Nullspace, with both notes, the Unseen tab and the sphere on the map; no console
     errors.
+- **Added 2026-11-25, at the operator's ask (a lab tool, no rules change):** a scenario setting
+  `finding: "game"` (sightings found as the game finds them: by a ship within its range, after a
+  faint signal, a Nullspace sighting never) and the scenario `game`: the game's start with the lab's
+  tools (Sector 01's laws, size, edge and fleet, spawning by the game's values with Nullspace, the
+  game's seed). Over 20 minutes it has exactly the arrivals of a new game, and the same sightings are
+  found by the same ships under the same designations (`tests/labGame.test.ts`). The Bodies panel
+  still lists every body (one nobody has found shows its id, "(not found)"); the views draw only
+  found ones. Save as keeps the setting, not what was found. For the 9b playtest in the lab.

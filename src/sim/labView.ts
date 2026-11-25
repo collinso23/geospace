@@ -319,7 +319,8 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
     return {
       id: b.id,
       kind: an ? 'anomaly' : u!.kind,
-      label: an ? an.designation : u!.name,
+      // A sighting nobody has found yet (a world that finds as the game does) has no designation: its id.
+      label: an ? an.designation || `${an.def.id} (not found)` : u!.name,
       ...(an ? { generator: an.def.generator, params: { ...an.def.params }, size: an.def.size ?? an.def.radius, steps: an.steps ?? 1 } : {}),
       mass: b.mass,
       radius: b.radius,

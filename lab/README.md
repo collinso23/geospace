@@ -476,6 +476,7 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | Scenario | What it shows | Tested |
 |---|---|---|
 | `empty` | Nothing at all, under the sector's own laws: a blank world to build in. | runs clean |
+| `game` | The game's own start, with the lab's tools: Sector 01's laws, size and edge, its fleet where the game puts it, sightings coming and going by the game's values (Nullspace's rare hidden ones included), nothing placed, and found as the game finds them: by a ship within range, after a faint signal, a Nullspace sighting never. Its seed is the game's, so the same sightings arrive at the same places and times as in a new game. The Bodies panel still lists every body, hidden ones included, for when you want to peek; the views draw only what the ships have found, as the game does. | the same arrivals as a new game; nothing found but by ships; a hidden one never |
 | `sandbox` | One of every object at rest, one of every ship in the middle, the sector's own laws. The two chaotic flows are the heavyweights. | runs clean |
 | `two-body-orbit` | A tesseract and a simplex on a circular orbit about their shared centre. | period within 2% of Kepler's third law |
 | `tides` | Four specks fall toward a heavy 24-cell: along the line they stretch apart, across it they squeeze. | both by at least 2 units |
@@ -549,6 +550,12 @@ deterministic and finite, and meet each of its `expect` entries.
 - **Between the layers:** `laws.cross` is the push between layers, from −1 (absent: a push as
   strong as the pull) through 0 to +1.
 - **Tides:** `"tides": false` turns them off, to check the stepping alone (the game always has them).
+- **Finding:** `"finding": "game"` finds sightings as the game does: by a ship within its range,
+  after a faint signal, and a Nullspace sighting never (absent: every sighting is found from the
+  start, wherever the ships are). A sighting added by hand is then found only when a ship comes near.
+  The Bodies panel still lists every body; Show hidden truth and the layer view draw only found ones.
+  Save as keeps the setting but not what was found: a world picked up again (Save as, Undo) has found
+  only what its ships are near, as it starts with no readings.
 
 ## Driving it from the console
 
