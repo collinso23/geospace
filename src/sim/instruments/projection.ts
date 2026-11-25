@@ -5,6 +5,7 @@ import { distN } from '../math/vec';
 import type { AnomalyModel } from '../anomalies/spec';
 import type { Rng } from '../rng';
 import { shapeFacts } from '../shapeNames';
+import { sin, cos, atan2, asin, log, hypot, sq } from '../math/strict';
 
 /** Projected points closer than this (unit-radius shadow) are indistinguishable. */
 export const MERGE_EPS = 0.04;
@@ -94,7 +95,7 @@ function partsMeet(points: readonly number[], part: readonly number[]): boolean 
   for (let i = 0; i < n; i++) order[fill[cellOf[i]]++] = i;
   const merge2 = MERGE_EPS * MERGE_EPS;
   const meet = (i: number, j: number) =>
-    part[i] !== part[j] && (points[i * 3] - points[j * 3]) ** 2 + (points[i * 3 + 1] - points[j * 3 + 1]) ** 2 + (points[i * 3 + 2] - points[j * 3 + 2]) ** 2 < merge2;
+    part[i] !== part[j] && sq(points[i * 3] - points[j * 3]) + sq(points[i * 3 + 1] - points[j * 3 + 1]) + sq(points[i * 3 + 2] - points[j * 3 + 2]) < merge2;
   const forward: number[] = [];
   for (let dx = -1; dx <= 1; dx++)
     for (let dy = -1; dy <= 1; dy++)
@@ -119,12 +120,12 @@ export function viewClarityOf(model: AnomalyModel, frame: number[][], view: View
 
 /** Where the two scouts hold station for a given view (shared by sim and client gizmo). */
 export function pairStations(center: Vec3, radius: number, view: ViewAngles): [Vec3, Vec3] {
-  const ce = Math.cos(view.elevation);
-  const dir: Vec3 = [ce * Math.sin(view.azimuth), Math.sin(view.elevation), ce * Math.cos(view.azimuth)];
+  const ce = cos(view.elevation);
+  const dir: Vec3 = [ce * sin(view.azimuth), sin(view.elevation), ce * cos(view.azimuth)];
   let side = cross3(dir, [0, 1, 0]);
   side = len3(side) < 1e-6 ? [1, 0, 0] : norm3(side);
   // Roll the baseline around the viewing direction (Rodrigues).
-  const c = Math.cos(view.roll), s = Math.sin(view.roll);
+  const c = cos(view.roll), s = sin(view.roll);
   const rolled = add3(add3(scale3(side, c), scale3(cross3(dir, side), s)), scale3(dir, dot3(dir, side) * (1 - c)));
   const mid = add3(center, scale3(dir, radius + PAIR_STANDOFF));
   return [add3(mid, scale3(rolled, PAIR_HALF_BASELINE)), add3(mid, scale3(rolled, -PAIR_HALF_BASELINE))];
@@ -133,7 +134,7 @@ export function pairStations(center: Vec3, radius: number, view: ViewAngles): [V
 /** Viewing angles that look at the anomaly from a given position (roll 0). */
 export function viewFrom(center: Vec3, from: Vec3): ViewAngles {
   const d = norm3([from[0] - center[0], from[1] - center[1], from[2] - center[2]], [0, 0, 1]);
-  return { azimuth: round(Math.atan2(d[0], d[2]), 4), elevation: round(Math.asin(Math.max(-1, Math.min(1, d[1]))), 4), roll: 0 };
+  return { azimuth: round(atan2(d[0], d[2]), 4), elevation: round(asin(Math.max(-1, Math.min(1, d[1]))), 4), roll: 0 };
 }
 
 export interface Shadow {
@@ -194,7 +195,7 @@ export function periodicityResidual(trail: number[][], diameter: number, blur = 
 }
 
 const point3 = (pts: number[], i: number): Vec3 => [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]];
-const d3 = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const d3 = (a: Vec3, b: Vec3) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** How far the shadow's points spread from their middle (root mean square). */
 function spread(pts: number[]): number {
@@ -205,7 +206,7 @@ function spread(pts: number[]): number {
     return s / n;
   });
   let s = 0;
-  for (let i = 0; i < n; i++) s += (pts[i * 3] - c[0]) ** 2 + (pts[i * 3 + 1] - c[1]) ** 2 + (pts[i * 3 + 2] - c[2]) ** 2;
+  for (let i = 0; i < n; i++) s += sq(pts[i * 3] - c[0]) + sq(pts[i * 3 + 1] - c[1]) + sq(pts[i * 3 + 2] - c[2]);
   return Math.sqrt(s / n);
 }
 
@@ -306,7 +307,7 @@ export function cloudGap(points: readonly number[], part: readonly number[]): { 
   const merge2 = MERGE_EPS * MERGE_EPS;
   const compare = (i: number, j: number) => {
     if (part[j] === part[i]) return;
-    const d2 = (points[i * 3] - points[j * 3]) ** 2 + (points[i * 3 + 1] - points[j * 3 + 1]) ** 2 + (points[i * 3 + 2] - points[j * 3 + 2]) ** 2;
+    const d2 = sq(points[i * 3] - points[j * 3]) + sq(points[i * 3 + 1] - points[j * 3 + 1]) + sq(points[i * 3 + 2] - points[j * 3 + 2]);
     if (d2 < gap2) gap2 = d2;
     if (d2 < merge2) {
       near[i] = 1;
@@ -422,7 +423,7 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
         parts,
         apart,
         partSize: apart ? round(s.ratio, 3) : null,
-        dimension: apart ? round(Math.log(parts) / Math.log(1 / s.ratio), 2) : null,
+        dimension: apart ? round(log(parts) / log(1 / s.ratio), 2) : null,
       },
       clarity,
       merged,
@@ -452,7 +453,7 @@ export function readShadow(model: AnomalyModel, shadow: Shadow, quality: number,
       lengths.push(distN(s.vertices[a], s.vertices[b]));
     }
     const mean = lengths.reduce((t, x) => t + x, 0) / Math.max(1, lengths.length);
-    const sd = Math.sqrt(lengths.reduce((t, x) => t + (x - mean) ** 2, 0) / Math.max(1, lengths.length));
+    const sd = Math.sqrt(lengths.reduce((t, x) => t + sq(x - mean), 0) / Math.max(1, lengths.length));
     const facts = shapeFacts(corners, edges);
     return {
       reading: {

@@ -1,6 +1,7 @@
 import { integrate } from '../math/integrate';
 import { LORENZ96_HISTORY } from './lorenz96';
 import type { AnomalyModel, StructureShape } from './spec';
+import { sin, cos } from '../math/strict';
 
 // The Coupled rhythms rule family (force lab, dev only): k rhythms, each nudged toward the others
 // (the Kuramoto model, 1975):
@@ -19,7 +20,7 @@ export function rhythmsDeriv(rates: readonly number[], K: number) {
   return (theta: number[]): number[] =>
     theta.map((ti, i) => {
       let pull = 0;
-      for (let j = 0; j < k; j++) if (j !== i) pull += Math.sin(theta[j] - ti);
+      for (let j = 0; j < k; j++) if (j !== i) pull += sin(theta[j] - ti);
       return rates[i] + (K / k) * pull;
     });
 }
@@ -53,7 +54,7 @@ export class CoupledRhythms implements AnomalyModel {
 
   /** Each rhythm as a point on a circle in a plane of its own. */
   private embed(theta: readonly number[]): number[] {
-    return theta.flatMap((t) => [Math.cos(t), Math.sin(t)]);
+    return theta.flatMap((t) => [cos(t), sin(t)]);
   }
 
   advance(gameDt: number): void {

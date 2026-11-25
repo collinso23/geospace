@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../shared/protocol';
+import { powInt, POW10 } from './strict';
 
 export const add3 = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -45,6 +46,7 @@ export function distN(a: number[], b: number[]): number {
 }
 
 export const round = (x: number, places = 3): number => {
-  const k = 10 ** places;
+  // An exact power of ten (src/sim/math/strict.ts), not `10 ** places`, which engines may round apart.
+  const k = POW10[places] ?? powInt(10, places);
   return Math.round(x * k) / k;
 };

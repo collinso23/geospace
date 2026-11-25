@@ -2,6 +2,7 @@ import type { DynamicsRegime } from '../../shared/protocol';
 import { distN, normN, round } from '../math/vec';
 import type { AnomalyModel } from '../anomalies/spec';
 import type { Rng } from '../rng';
+import { log } from '../math/strict';
 
 const EPS = 1e-8;
 
@@ -26,7 +27,7 @@ export function lyapunovBenettin(model: AnomalyModel, totalTime = 40, renormEver
     b.stepModel(renormEvery);
     const sa = a.state(), sb = b.state();
     const d = Math.max(distN(sa, sb), 1e-300);
-    sum += Math.log(d / EPS);
+    sum += log(d / EPS);
     b.setState(sa.map((x, i) => x + ((sb[i] - x) * EPS) / d));
   }
   return sum / (steps * renormEvery);
@@ -43,7 +44,7 @@ export function divergenceCurve(model: AnomalyModel, totalTime = 12, sampleEvery
     a.stepModel(sampleEvery);
     b.stepModel(sampleEvery);
     t.push(round(k * sampleEvery, 3));
-    logDelta.push(round(Math.log(Math.max(distN(a.state(), b.state()), 1e-300) / EPS), 4));
+    logDelta.push(round(log(Math.max(distN(a.state(), b.state()), 1e-300) / EPS), 4));
   }
   return { t, logDelta };
 }

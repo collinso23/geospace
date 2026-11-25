@@ -6,6 +6,7 @@ import { fmtMass } from '../shared/format';
 import type { Sounding, UnseenView, Vec3 } from '../shared/protocol';
 import { TICK_HZ } from '../shared/version';
 import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
+import { sin, hypot, sq } from './math/strict';
 
 /**
  * How the deduction weighs its soundings. `window`: soundings within this many seconds of a group's
@@ -17,7 +18,7 @@ import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
  * two lines closer to parallel than this (the sine of the angle between them) don't fix a place. `agree`: how many errors apart a third
  * sounding and the fix's prediction may be and still agree.
  */
-export const UNSEEN = { window: 300, drift: 3, steady: 1.5, crossing: Math.sin((10 * Math.PI) / 180), agree: 3 } as const;
+export const UNSEEN = { window: 300, drift: 3, steady: 1.5, crossing: sin((10 * Math.PI) / 180), agree: 3 } as const;
 
 /** The pull a point mass of signed strength `k` (G·M; above zero it pulls, below it pushes) gives at `at`. */
 export function pullFrom(source: Vec3, k: number, at: Vec3): Vec3 {
@@ -80,15 +81,15 @@ export function findUnseen(soundings: readonly Sounding[], G: number): UnseenVie
     // How far a body may have moved through the group (the fix is as of its newest sounding), and how
     // far each line's own error carries.
     const span = (g.at(-1)!.tick - g[0].tick) / TICK_HZ;
-    const spread = Math.hypot((c.ta * a.sigma) / a.size, (c.tb * b.sigma) / b.size);
+    const spread = hypot((c.ta * a.sigma) / a.size, (c.tb * b.sigma) / b.size);
     // The ± it states (a body moving at `drift`), and what agreement allows (one moving at `steady`).
-    const posError = Math.hypot(c.miss / 2, spread, UNSEEN.drift * span);
-    const steady = Math.hypot(c.miss / 2, spread, UNSEEN.steady * span);
-    const relOf = (s: Sounding, t: number, p: number) => Math.hypot(s.sigma / s.size, (2 * p) / Math.abs(t));
+    const posError = hypot(c.miss / 2, spread, UNSEEN.drift * span);
+    const steady = hypot(c.miss / 2, spread, UNSEEN.steady * span);
+    const relOf = (s: Sounding, t: number, p: number) => hypot(s.sigma / s.size, (2 * p) / Math.abs(t));
     const ka = a.size * c.ta * c.ta * Math.sign(c.ta), kb = b.size * c.tb * c.tb * Math.sign(c.tb);
     const relA = relOf(a, c.ta, steady), relB = relOf(b, c.tb, steady);
-    const k = (ka / relA ** 2 + kb / relB ** 2) / (1 / relA ** 2 + 1 / relB ** 2);
-    const stated = 1 / Math.sqrt(1 / relOf(a, c.ta, posError) ** 2 + 1 / relOf(b, c.tb, posError) ** 2);
+    const k = (ka / sq(relA) + kb / sq(relB)) / (1 / sq(relA) + 1 / sq(relB));
+    const stated = 1 / Math.sqrt(1 / sq(relOf(a, c.ta, posError)) + 1 / sq(relOf(b, c.tb, posError)));
     // Every sounding in the group, the two that made the fix included, must read what the fix predicts
     // there: within its own error (`agree` of them), and within what a body that moved at most `steady`
     // allows. That is a bound, not an error, so it isn't multiplied: a place off by δ turns a pull by up

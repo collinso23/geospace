@@ -3,6 +3,7 @@ import { driveKey, pairKey, pairsOf, triadKey, triadsOf } from './anomalies/tria
 import type { FlowWant } from './flowJudge';
 import { familyOf, numbersInUse, type FamilyId } from './ruleFamilies';
 import type { Rng } from './rng';
+import { POW10 } from './math/strict';
 
 // A sector's recipe: the kinds of object it draws, each a rule family with, for each of its numbers,
 // a value or a range on that number's grid. Every sighting of one object shares its numbers, and "the
@@ -37,8 +38,12 @@ export interface RecipeEntry {
 
 export type Recipe = readonly RecipeEntry[];
 
-/** How many decimals a step needs: 0.005 → 3, 0.5 → 1, 1 → 0. */
-const decimals = (step: number) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+/** How many decimals a step needs: 0.005 → 3, 0.5 → 1, 1 → 0 (the fewest d with step ≥ 10^-d, by exact powers of ten). */
+const decimals = (step: number) => {
+  let d = 0;
+  while (d < 22 && step * POW10[d] < 1 - 1e-9) d++;
+  return d;
+};
 
 /** A value on a number's grid. */
 export const onGrid = (v: number, step: number) => Number((Math.round(v / step) * step).toFixed(decimals(step)));

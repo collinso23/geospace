@@ -1,4 +1,5 @@
 import { normN } from '../math/vec';
+import { cos, sq } from '../math/strict';
 
 // The Mirrors rule family (force lab, dev only): reflect one point in a chain of mirrors through the
 // centre; every reflection of a reflection is a corner (Wythoff's construction, Coxeter's *Regular
@@ -16,7 +17,7 @@ export const MIRROR_CORNER_CAP = 600;
  */
 export function mirrorNormals(angles: readonly number[]): number[][] | null {
   const n = angles.length + 1;
-  const g = (i: number, j: number) => (i === j ? 1 : Math.abs(i - j) === 1 ? -Math.cos(Math.PI / angles[Math.min(i, j)]) : 0);
+  const g = (i: number, j: number) => (i === j ? 1 : Math.abs(i - j) === 1 ? -cos(Math.PI / angles[Math.min(i, j)]) : 0);
   const L = Array.from({ length: n }, () => new Array<number>(n).fill(0));
   for (let i = 0; i < n; i++)
     for (let j = 0; j <= i; j++) {
@@ -52,7 +53,7 @@ export function wythoff(angles: readonly number[], off: readonly boolean[], cap 
     s[i] = v / L[i][i];
   }
   const len = normN(s);
-  const edge2 = (2 / len) ** 2;
+  const edge2 = sq(2 / len);
   const seed = s.map((x) => x / len);
   const key = (p: number[]) => p.map((x) => Math.round(x * 1e7)).join(',');
   const corners = [seed];
@@ -72,7 +73,7 @@ export function wythoff(angles: readonly number[], off: readonly boolean[], cap 
   const edges: [number, number][] = [];
   for (let a = 0; a < corners.length; a++)
     for (let b = a + 1; b < corners.length; b++) {
-      const d2 = corners[a].reduce((acc, x, k) => acc + (x - corners[b][k]) ** 2, 0);
+      const d2 = corners[a].reduce((acc, x, k) => acc + sq(x - corners[b][k]), 0);
       if (Math.abs(d2 - edge2) < 1e-6) edges.push([a, b]);
     }
   return { corners, edges };

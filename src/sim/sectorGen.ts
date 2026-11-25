@@ -6,6 +6,7 @@ import type { Laws } from './physics';
 import { dist3, len3, round } from './math/vec';
 import { forkRng, type Rng } from './rng';
 import type { SectorDef } from './world';
+import { sin, cos } from './math/strict';
 
 export interface SectorSpec {
   id: string;
@@ -37,7 +38,7 @@ function pointOnShell(rng: Rng, r0: number, r1: number): Vec3 {
   const th = rng.range(0, Math.PI * 2);
   const s = Math.sqrt(1 - u * u);
   const r = rng.range(r0, r1);
-  return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)];
+  return [r * s * cos(th), r * u, r * s * sin(th)];
 }
 
 /** Fresh, non-sequential sighting ids: an id says nothing about order or identity. */

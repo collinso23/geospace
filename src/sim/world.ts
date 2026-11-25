@@ -56,6 +56,7 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
+import { sin, cos, atan2, acos, hypot, sq } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
@@ -1553,14 +1554,14 @@ export class World {
     }
     const dir = scale3(want, 1 / need);
     let d = Math.min(far, Math.max(near, Math.sqrt(pull / need)));
-    const cos = Math.min(1, Math.max(-1, dot3(from, dir)));
-    const angle = Math.acos(cos);
+    const along = Math.min(1, Math.max(-1, dot3(from, dir)));
+    const angle = acos(along);
     const turn = Math.min(angle, most / cur);
     const out = Math.min(most, Math.max(-most, d - cur));
-    let side = sub3(dir, scale3(from, cos));
+    let side = sub3(dir, scale3(from, along));
     if (len3(side) < 1e-6) side = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
     side = scale3(side, 1 / len3(side));
-    const heading = add3(scale3(from, Math.cos(turn)), scale3(side, Math.sin(turn)));
+    const heading = add3(scale3(from, cos(turn)), scale3(side, sin(turn)));
     o.offset = scale3(heading, Math.max(near, cur + out));
   }
 
@@ -1621,7 +1622,7 @@ export class World {
     w.rMax = Math.max(w.rMax, r);
     const prev = w.prev2!;
     const turn = cross3(prev, rel);
-    w.swept += Math.sign(dot3(turn, w.normal!)) * Math.atan2(len3(turn), dot3(prev, rel));
+    w.swept += Math.sign(dot3(turn, w.normal!)) * atan2(len3(turn), dot3(prev, rel));
     const t = w.orbitTicks * dt;
     const fell = (o.ticks - w.orbitTicks) * dt;
     if (w.swept >= 2 * Math.PI) {
@@ -1693,7 +1694,7 @@ export class World {
       if (an.faded || !an.detected || !m || an.def.layer === 'null') continue;
       weighed.push({ id: an.def.id, pos: an.pos, vel: an.vel, mass: m.value, radius: an.def.radius });
       const r = Math.max(dist3(u.pos, an.pos), an.def.radius);
-      variance += ((this.laws.G * m.sigma) / (r * r)) ** 2;
+      variance += sq((this.laws.G * m.sigma) / (r * r));
     }
     const ships = this.unitBodies().filter((b) => b.id !== u.id);
     const pull = add3(accelAt(u.pos, [...weighed, ...ships], this.laws, { exclude: u.id, radius }), wallPush(u.pos, UNIT_STATS[u.kind].mass, this.edge));
@@ -1705,7 +1706,7 @@ export class World {
     const s = o.s!;
     const n = Math.max(1, s.samples);
     const residual = scale3(s.sum, 1 / n);
-    const sigma = Math.sqrt(GRAVIMETER.sense.floor ** 2 + s.variance / n);
+    const sigma = Math.sqrt(sq(GRAVIMETER.sense.floor) + s.variance / n);
     const size = len3(residual);
     const unexplained = size >= 2 * sigma;
     const found = this.anomalies.filter((a) => a.detected && !a.faded && a.def.layer !== 'null').sort((a, b) => a.foundOrder - b.foundOrder);
@@ -1838,7 +1839,7 @@ export class World {
   private capture(leader: Unit, follower: Unit, an: AnomalyRuntime, release: boolean): 'good' | 'weak' {
     const o = leader.order as PairOrder;
     // A pair holding its station is ideally placed; what decides the evidence is the view.
-    const onStation = Math.hypot(PAIR_STANDOFF, PAIR_HALF_BASELINE) + 10;
+    const onStation = hypot(PAIR_STANDOFF, PAIR_HALF_BASELINE) + 10;
     const watchedTicks = this.tick - o.watchFrom;
     const fo = follower.order?.type === 'pair' ? follower.order : null;
     const push = this.pushed(Math.max(o.pushedTicks ?? 0, fo?.pushedTicks ?? 0), watchedTicks);
@@ -1996,7 +1997,7 @@ export class World {
           an.signalled = true;
           this.log.push({ tick: this.tick, type: 'signal', data: { anomaly: an.def.id, by: u.id } });
           const to = sub3(an.pos, u.pos);
-          const bearing = Math.round(((Math.atan2(to[0], to[2]) * 180) / Math.PI + 360) % 360);
+          const bearing = Math.round(((atan2(to[0], to[2]) * 180) / Math.PI + 360) % 360);
           this.emit('signal_detected', `${u.name} senses a faint distortion on bearing ${bearing}°. Distance unknown.`, { unitIds: [u.id] });
         }
       }
@@ -2442,7 +2443,7 @@ function ease(from: Vec3, to: Vec3, seconds: number): Vec3 {
 
 /** `v` turned by `angle` about the unit axis `k` (Rodrigues). */
 function rotateAbout(v: Vec3, k: Vec3, angle: number): Vec3 {
-  const c = Math.cos(angle), s = Math.sin(angle);
+  const c = cos(angle), s = sin(angle);
   return add3(add3(scale3(v, c), scale3(cross3(k, v), s)), scale3(k, dot3(k, v) * (1 - c)));
 }
 

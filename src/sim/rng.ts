@@ -1,3 +1,4 @@
+import { cos, log } from './math/strict';
 // Seeded randomness. The simulation never calls Math.random: every stream is derived
 // from the world seed plus a label, so adding a new stream never perturbs old ones.
 
@@ -34,7 +35,7 @@ export class Rng {
     let u = 0;
     while (u === 0) u = this.next();
     const v = this.next();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    return Math.sqrt(-2 * log(u)) * cos(2 * Math.PI * v);
   }
 }
 

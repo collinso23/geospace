@@ -13,6 +13,7 @@ import { lifeOf, nullLifeOf, settingsProblem } from './labSpawn';
 import { lawsOf, lightProblem, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef, tooFast } from './scenario';
 import { UNIT_STATS } from './units';
 import { LAB_LIGHT_CAP, World } from './world';
+import { sin, cos, hypot } from './math/strict';
 
 /** What the lab needs from the host it runs in. */
 export interface LabHost {
@@ -140,7 +141,7 @@ export function spherePoints(n: number): Vec3[] {
   return Array.from({ length: n }, (_, k) => {
     const y = 1 - (2 * (k + 0.5)) / n;
     const r = Math.sqrt(1 - y * y);
-    return [r * Math.cos(k * golden), y, r * Math.sin(k * golden)] as Vec3;
+    return [r * cos(k * golden), y, r * sin(k * golden)] as Vec3;
   });
 }
 
@@ -165,7 +166,7 @@ export function gravitySpheres(bodies: readonly Body[], laws: Laws, o: GravitySp
       const a = accelAt(p, rest, laws);
       const own = o.own ? accelAt(p, [b], laws) : ([0, 0, 0] as Vec3);
       const v: Vec3 = [0, 1, 2].map((k) => a[k] - atCentre[k] + own[k]) as Vec3;
-      strongest = Math.max(strongest, Math.hypot(v[0], v[1], v[2]));
+      strongest = Math.max(strongest, hypot(v[0], v[1], v[2]));
       points.push(...p);
       vectors.push(...v);
     }

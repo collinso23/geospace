@@ -2,6 +2,7 @@ import { meanOf } from '../math/linalg';
 import { distN } from '../math/vec';
 import { LORENZ96_HISTORY } from './lorenz96';
 import type { AnomalyModel, StructureShape } from './spec';
+import { sin, cos, sq } from '../math/strict';
 
 const PARTS = 64;
 
@@ -97,7 +98,7 @@ abstract class PhaseFlow implements AnomalyModel {
     const at = (angles: number[]) => {
       const p = this.embed(angles.map((a, i) => a + this.rates[i] * h));
       const q = this.embed(angles.map((a, i) => a - this.rates[i] * h));
-      sum += 0.5 * p.reduce((s, x, j) => s + ((x - q[j]) / (2 * h)) ** 2, 0);
+      sum += 0.5 * p.reduce((s, x, j) => s + sq((x - q[j]) / (2 * h)), 0);
       count++;
     };
     for (let i = 0; i < steps; i++) {
@@ -122,9 +123,9 @@ export class TorusFlow extends PhaseFlow {
   }
 
   protected embed([a, b]: number[]): number[] {
-    const R = 2 + Math.cos(b);
-    const p = [R * Math.cos(a), R * Math.sin(a), Math.sin(b), 0.8 * Math.cos(a + b), 0.7 * Math.sin(2 * b - a)];
-    if (this.faint > 0) p.push(this.faint * Math.sin(3 * a - b));
+    const R = 2 + cos(b);
+    const p = [R * cos(a), R * sin(a), sin(b), 0.8 * cos(a + b), 0.7 * sin(2 * b - a)];
+    if (this.faint > 0) p.push(this.faint * sin(3 * a - b));
     return p;
   }
 
@@ -141,8 +142,8 @@ export class PeriodicOrbit extends PhaseFlow {
   }
 
   protected embed([t]: number[]): number[] {
-    const R = 2 + Math.cos(3 * t);
-    return [R * Math.cos(2 * t), R * Math.sin(2 * t), Math.sin(3 * t), 0.8 * Math.cos(5 * t), 0.7 * Math.sin(t)];
+    const R = 2 + cos(3 * t);
+    return [R * cos(2 * t), R * sin(2 * t), sin(3 * t), 0.8 * cos(5 * t), 0.7 * sin(t)];
   }
 
   clone(): PeriodicOrbit {

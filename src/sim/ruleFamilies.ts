@@ -2,6 +2,7 @@ import { MIRROR_CORNER_CAP, wythoff } from './anomalies/mirrors';
 import { baseShape } from './anomalies/shrinkingMaps';
 import { driveKey, pairKey, pairsOf, triadKey, triadRule, triadsOf } from './anomalies/triad';
 import { nameShape, shapeFacts } from './shapeNames';
+import { powInt } from './math/strict';
 
 // The rule families: every anomaly is made by a rule and a few numbers, so what appears is whatever
 // the rule makes. Each family is real mathematics. A sector draws them through its recipe
@@ -250,7 +251,7 @@ export function ruleProblem(generator: string, params: Record<string, number>): 
   }
   if (f.id === 'mirrorShape') {
     const { angles, off } = mirrorChain(params);
-    if (params.off >= 2 ** off.length) return `with ${off.length} mirrors, “sits off” reaches 1 to ${2 ** off.length - 1}`;
+    if (params.off >= powInt(2, off.length)) return `with ${off.length} mirrors, “sits off” reaches 1 to ${powInt(2, off.length) - 1}`;
     const r = wythoff(angles, off);
     if ('problem' in r)
       return r.problem === 'infinite'

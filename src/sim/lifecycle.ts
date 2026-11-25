@@ -4,6 +4,7 @@ import { dist3, len3, round, scale3 } from './math/vec';
 import { forkRng, type Rng } from './rng';
 import { baseNumbers, drawNumbers, identityOf, type Recipe, type RecipeEntry } from './recipe';
 import { spawnProblem } from './spawnCheck';
+import { sin, cos, cbrt, powInt } from './math/strict';
 
 /**
  * Sightings that come and go. A sector with a `life` spawns sightings on a seeded schedule;
@@ -66,8 +67,8 @@ export const FADING_BELOW = 0.2;
 
 /** How fast a sighting's clock runs: diminishing returns per watcher, a floor, never zero. */
 export function clockRate(watchers: number, anchored: boolean, f?: ClockFactors): number {
-  if (f) return Math.max(f.floor, f.witness ** watchers * (anchored ? f.anchor : 1));
-  return Math.max(RATE_FLOOR, WITNESS_FACTOR ** watchers * (anchored ? ANCHOR_FACTOR : 1));
+  if (f) return Math.max(f.floor, powInt(f.witness, watchers) * (anchored ? f.anchor : 1));
+  return Math.max(RATE_FLOOR, powInt(WITNESS_FACTOR, watchers) * (anchored ? ANCHOR_FACTOR : 1));
 }
 
 /** Uniform point inside a ball (direction × radius·∛u). */
@@ -75,8 +76,8 @@ export function pointInBall(rng: Rng, radius: number): Vec3 {
   const u = rng.range(-1, 1);
   const th = rng.range(0, Math.PI * 2);
   const s = Math.sqrt(1 - u * u);
-  const r = radius * Math.cbrt(rng.next());
-  return [r * s * Math.cos(th), r * u, r * s * Math.sin(th)];
+  const r = radius * cbrt(rng.next());
+  return [r * s * cos(th), r * u, r * s * sin(th)];
 }
 
 /** Numbers drawn again at most this many times (unless its entry says) before an object falls back to its entry's base. */

@@ -3,6 +3,7 @@ import { lyapunovBenettin } from './instruments/dynamicsProbe';
 import { WATCH_SECONDS, periodicityResidual } from './instruments/projection';
 import { covariance, symmetricEigen } from './math/linalg';
 import { distN, normN } from './math/vec';
+import { sq } from './math/strict';
 
 // Telling what a flow does from its hidden truth, for the check at spawn and the rule maps: chaos or
 // calm, whether it spans every direction it has, whether it has settled, and whether the shadow's
@@ -58,7 +59,7 @@ export interface FlowJudgement {
 function spreadOf(trail: number[][]): number {
   const n = trail.length;
   const mid = trail[0].map((_, k) => trail.reduce((s, p) => s + p[k], 0) / n);
-  return Math.sqrt(trail.reduce((s, p) => s + distN(p, mid) ** 2, 0) / n);
+  return Math.sqrt(trail.reduce((s, p) => s + sq(distN(p, mid)), 0) / n);
 }
 
 /** Its faintest direction's share of its strongest, over its trail. */

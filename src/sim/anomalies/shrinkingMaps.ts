@@ -2,6 +2,7 @@ import { forkRng } from '../rng';
 import { regularShapes, type RegularShape } from '../shapeNames';
 import { RigidShape } from './polytope24';
 import type { StructureShape } from './spec';
+import { sin, cos } from '../math/strict';
 
 // Shrinking maps (an iterated function system): each map carries a point toward one anchor, to r of
 // its distance from it, turned by a twist. Applied at random over and over (the chaos game), the
@@ -53,7 +54,7 @@ export function chaosGame(params: Record<string, number>): { points: number[][];
   const r = params.ratio ?? 0.4;
   const t1 = ((params.twist1 ?? 0) * Math.PI) / 180;
   const t2 = n >= 4 ? ((params.twist2 ?? 0) * Math.PI) / 180 : 0;
-  const c1 = Math.cos(t1), s1 = Math.sin(t1), c2 = Math.cos(t2), s2 = Math.sin(t2);
+  const c1 = cos(t1), s1 = sin(t1), c2 = cos(t2), s2 = sin(t2);
   const rng = forkRng('shrinking-maps', shapeKey(params));
   let x = new Array<number>(n).fill(0);
   const points: number[][] = [];

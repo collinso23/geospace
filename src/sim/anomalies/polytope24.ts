@@ -1,5 +1,6 @@
 import { normN } from '../math/vec';
 import type { AnomalyModel, StructureShape } from './spec';
+import { sin, cos, sq } from '../math/strict';
 
 export type PolytopeKind = '5-cell' | '16-cell' | 'tesseract' | '24-cell';
 
@@ -52,7 +53,7 @@ export function polytopeVertices(kind: PolytopeKind): number[][] {
 
 /** Edges of a regular polytope join the nearest pairs of vertices. */
 export function polytopeEdges(vertices: number[][]): [number, number][] {
-  const d2 = (a: number[], b: number[]) => a.reduce((s, x, k) => s + (x - b[k]) ** 2, 0);
+  const d2 = (a: number[], b: number[]) => a.reduce((s, x, k) => s + sq(x - b[k]), 0);
   let min = Infinity;
   for (let a = 0; a < vertices.length; a++)
     for (let b = a + 1; b < vertices.length; b++) min = Math.min(min, d2(vertices[a], vertices[b]));
@@ -117,8 +118,8 @@ export class RigidShape implements AnomalyModel {
   }
 
   protected vertices(): number[][] {
-    const c1 = Math.cos(this.theta1), s1 = Math.sin(this.theta1);
-    const c2 = Math.cos(this.theta2), s2 = Math.sin(this.theta2);
+    const c1 = cos(this.theta1), s1 = sin(this.theta1);
+    const c2 = cos(this.theta2), s2 = sin(this.theta2);
     const four = this.n >= 4;
     return this.base.map((p) => {
       const v = p.slice();

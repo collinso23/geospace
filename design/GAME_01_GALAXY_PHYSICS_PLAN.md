@@ -250,3 +250,29 @@ to you with a recommendation for each threshold.
 
 - **Part 0:** proposed on 2026-11-25 as a session of its own (a clean worktree, measurements only),
   since it needs nothing from Part 1. Started the same day; its results come here.
+- **Part 1, done 2026-11-25 (rules v38, golden `b1158b69`):** `src/sim/math/strict.ts` holds `sin`,
+  `cos`, `atan`, `atan2`, `asin`, `acos`, `exp`, `log` and `cbrt` from fdlibm (the FreeBSD kernels,
+  rem_pio2's medium path), with Sun's notice. The reduction of a huge angle is done exactly in
+  integers (BigInt) with fdlibm's 1,280 bits of 2/π, in place of `__kernel_rem_pio2`; a test
+  recomputes those bits by Machin's formula. `pow` is e^(y·log x) with one Newton step on log x and
+  y·log x multiplied exactly; whole powers up to 64 are multiplied. Helpers: `sq`, `powInt`, `hypot`,
+  `pow2`, `POW10`.
+  - **Not needed after all:** `log2` and `log10`. Every use became exact: `pairLevel` compares r2³
+    with (G·M·(dt/share)²)² and counts halvings; a grid's decimals come from exact powers of ten (the
+    same answers as before; `String(step)`, as planned, would have changed them for a step like
+    0.25); `fmtMass` finds its power of ten by comparison.
+  - **`format.ts`:** grouping by hand. The same text as `toLocaleString` over 600,000 values, except
+    that it no longer writes "-0".
+  - **Against V8's `Math`** (200,000 draws each): `atan`, `atan2`, `asin`, `acos`, `exp`, `log` and
+    `cbrt` identical bit for bit; `sin` and `cos` within 1 ulp (about 1 draw in 100 differs by one)
+    at every size of angle up to 10^300; `pow` within 5 ulps over the normal range (about |y| ulps
+    for a huge power; the settling points use 1.25 to 3).
+  - **Speed:** 2 hours of Sector 01 headless in 4.47 s, from 5.16 s (median of 3): faster, since the
+    per-pair step choice no longer takes a cube root and a logarithm every pair every tick.
+  - **The world:** the demo session's record came out unchanged, but a 2-hour world's exact positions
+    part from the old ones by 20 minutes (the same sightings, other last digits), so the bump stands.
+  - **Tests:** `tests/strictMath.test.ts` (9): the guard (it walks the syntax tree of `src/sim` and
+    `src/shared` for approximated `Math`, `**`, `toLocale…`, `Intl`, `Date` and `performance`,
+    ignoring comments and strings), accuracy, special values, a table of 69 exact outputs, the bits
+    of 2/π, the helpers, numbers in words. 712 tests in all. **In the browser** (game-test): the game
+    and the lab's scatter run on it, numbers grouped as before, no console errors.

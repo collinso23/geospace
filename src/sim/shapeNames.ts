@@ -1,4 +1,5 @@
 import { wythoff } from './anomalies/mirrors';
+import { sq, powInt } from './math/strict';
 
 // Names for shapes, only where a shape truly has one: the regular shapes, in every dimension. A
 // regular shape is made by mirrors set at the angles of its Schläfli symbol, so one construction
@@ -97,7 +98,7 @@ export function regularShapes(k: number): RegularShape[] {
     const threes = new Array<number>(k - 2).fill(3);
     out = [
       shape(`${k}-simplex`, [3, ...threes], { faces: choose(k + 1, 3), cells: choose(k + 1, 4) }, GREEK.simplex[k]),
-      shape(`${k}-cube`, [4, ...threes], { faces: 2 ** (k - 2) * choose(k, 2), cells: 2 ** (k - 3) * choose(k, 3) }, GREEK.cube[k]),
+      shape(`${k}-cube`, [4, ...threes], { faces: powInt(2, k - 2) * choose(k, 2), cells: powInt(2, k - 3) * choose(k, 3) }, GREEK.cube[k]),
       shape(`${k}-orthoplex`, [...threes, 4], { faces: 8 * choose(k, 3), cells: 16 * choose(k, 4) }, GREEK.orthoplex[k]),
     ];
   }
@@ -105,7 +106,7 @@ export function regularShapes(k: number): RegularShape[] {
   return out;
 }
 
-const dist = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0));
+const dist = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, x, i) => s + sq(x - b[i]), 0));
 
 /** Sorted values merged where they differ by less than a hair, each kept to 3 decimals. */
 function distinct(values: number[]): number[] {

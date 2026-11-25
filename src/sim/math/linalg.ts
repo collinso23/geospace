@@ -1,4 +1,5 @@
 import type { Rng } from '../rng';
+import { sin, cos } from './strict';
 
 export function identity(n: number): number[][] {
   return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
@@ -114,7 +115,7 @@ export function randomOrthonormalColumns(rows: number, cols: number, rng: Rng): 
 
 /** Apply a Givens rotation in the (i, j) plane to an n×n matrix, in place (left-multiply). */
 export function rotatePlane(m: number[][], i: number, j: number, theta: number): void {
-  const c = Math.cos(theta), s = Math.sin(theta);
+  const c = cos(theta), s = sin(theta);
   for (let k = 0; k < m[0].length; k++) {
     const a = m[i][k], b = m[j][k];
     m[i][k] = c * a - s * b;

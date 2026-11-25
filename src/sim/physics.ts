@@ -1,5 +1,6 @@
 import type { Vec3 } from '../shared/protocol';
 import { add3, cross3, dot3, len3, scale3, sub3 } from './math/vec';
+import { sq } from './math/strict';
 
 /**
  * Real vacuum physics: Newton's gravity, with motion that never reaches light speed (kickVelocity).
@@ -198,7 +199,7 @@ export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who:
     if (b.id === who.exclude || b.mass === 0) continue;
     const f = layerFactor(who.layer, b.layer, laws);
     if (f === 0) continue;
-    const r = Math.hypot(b.pos[0] - pos[0], b.pos[1] - pos[1], b.pos[2] - pos[2]);
+    const r = Math.sqrt(sq(b.pos[0] - pos[0]) + sq(b.pos[1] - pos[1]) + sq(b.pos[2] - pos[2]));
     const R = Math.max(b.radius, who.radius ?? 0, 1e-6);
     phi += f * (r >= R ? (laws.G * b.mass) / r : (laws.G * b.mass * (3 * R * R - r * r)) / (2 * R * R * R));
   }
@@ -217,7 +218,7 @@ export function potentialAt(pos: Vec3, bodies: readonly Body[], laws: Laws, who:
  */
 export const CLOSE_PASS = { share: 0.005, finest: 8 } as const;
 
-const dist2 = (p: Vec3, q: Vec3) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+const dist2 = (p: Vec3, q: Vec3) => sq(p[0] - q[0]) + sq(p[1] - q[1]) + sq(p[2] - q[2]);
 
 /**
  * The level a pair of moving bodies steps at over a step of `dt`: 0 for the whole step, ℓ for
@@ -233,13 +234,18 @@ export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
   const M = Math.abs(layerFactor(a.layer, b.layer, laws)) * (Math.abs(a.mass) + Math.abs(b.mass));
   if (!(laws.G > 0) || !(M > 0)) return 0;
   const { share, finest } = CLOSE_PASS;
-  // Its free-fall time reaches the whole step at r³ = G·M·(dt/share)².
-  const reach2 = Math.cbrt(laws.G * M * (dt / share) ** 2) ** 2;
+  // Its free-fall time reaches the whole step at r³ = G·M·(dt/share)²: compared as r2³ against
+  // (G·M·(dt/share)²)², so no cube root (exact arithmetic only, build order step 10a).
+  const q = dt / share;
+  const reach3 = laws.G * M * q * q;
   const R = Math.max(a.radius, b.radius);
   const r2 = Math.max(Math.min(dist2(a.pos, b.pos), dist2(add3(a.pos, scale3(a.vel, dt)), add3(b.pos, scale3(b.vel, dt)))), R * R);
-  if (r2 >= reach2) return 0;
+  if (r2 * r2 * r2 >= reach3 * reach3) return 0;
   const step = share * Math.sqrt((r2 * Math.sqrt(r2)) / (laws.G * M));
-  return Math.min(finest, Math.max(1, Math.ceil(Math.log2(dt / step))));
+  // The fewest halvings of the step that bring it within `step` (in place of ⌈log₂(dt/step)⌉).
+  let level = 1;
+  while (level < finest && dt / (1 << level) > step) level++;
+  return level;
 }
 
 /**
@@ -276,7 +282,7 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
       deepest = Math.max(deepest, level);
     }
   for (const b of bodies) b.steps = 1;
-  for (const p of close) p.a.steps = Math.max(p.a.steps!, 2 ** p.level), (p.b.steps = Math.max(p.b.steps!, 2 ** p.level));
+  for (const p of close) p.a.steps = Math.max(p.a.steps!, (1 << p.level)), (p.b.steps = Math.max(p.b.steps!, (1 << p.level)));
   const kick = (level: number, h: number) => {
     if (level === 0) {
       // Everything but each body's close partners: for a body in no close pass, all of it, as ever.
@@ -376,7 +382,7 @@ export function wallEnergy(pos: Vec3, mass: number, edge: number): number {
   if (!Number.isFinite(edge)) return 0;
   const { stiffness: k, onset: w } = WALL;
   const d = len3(pos) - edge;
-  const e = d <= 0 ? 0 : d < w ? (k * d * d * d) / (6 * w) : (k / 2) * (d - w / 2) ** 2 + (k * w * w) / 24;
+  const e = d <= 0 ? 0 : d < w ? (k * d * d * d) / (6 * w) : (k / 2) * sq(d - w / 2) + (k * w * w) / 24;
   const share = e * Math.min(1, Math.abs(mass) / WALL.lightest);
   return mass < 0 ? -share : share;
 }
@@ -433,7 +439,8 @@ export function tidalHeat(on: Pick<TidalBody, 'mass' | 'size' | 'energy' | 'pace
   const b2 = minDist * minDist + R * R;
   const shock = ((4 / 3) * G * G * by.mass * by.mass * on.mass * 0.6 * on.size * on.size) / (b2 * b2 * speed * speed);
   const x = (Math.sqrt(2 * Math.max(on.energy, 0)) * on.pace * Math.sqrt(b2)) / speed;
-  return shock * (1 + x * x) ** -1.5;
+  const soft = 1 + x * x;
+  return shock / (soft * Math.sqrt(soft));
 }
 
 /** What a fly-by leaves each body: its weight, pace and velocity, and the heat it took. */

@@ -1,6 +1,7 @@
 import { normN } from '../math/vec';
 import type { Rng } from '../rng';
 import type { AnomalyModel, StructureShape } from './spec';
+import { sin, cos, pow, hypot, sq } from '../math/strict';
 
 // The Settling points rule family (force lab, dev only): P points on a sphere in d dimensions push
 // each other apart (each pair with 1/rˢ), and slide until the pushing balances: the Thomson problem.
@@ -58,7 +59,7 @@ export class SettlingPoints implements AnomalyModel {
       for (let j = i + 1; j < P; j++) {
         const diff = this.x[i].map((v, k) => v - this.x[j][k]);
         const r2 = Math.max(diff.reduce((acc, v) => acc + v * v, 0), 1e-12);
-        const k = s / Math.pow(r2, s / 2 + 1);
+        const k = s / pow(r2, s / 2 + 1);
         for (let c = 0; c < d; c++) {
           force[i][c] += k * diff[c];
           force[j][c] -= k * diff[c];
@@ -72,7 +73,7 @@ export class SettlingPoints implements AnomalyModel {
       const q = p.map((v, c) => v + (this.rate * dt * (f[c] - along * v)) / P);
       const l = normN(q);
       const out = q.map((v) => v / l);
-      moved = Math.max(moved, Math.hypot(...out.map((v, c) => v - p[c])));
+      moved = Math.max(moved, hypot(...out.map((v, c) => v - p[c])));
       return out;
     });
     this.slide = moved / Math.max(dt, 1e-9);
@@ -86,19 +87,19 @@ export class SettlingPoints implements AnomalyModel {
     for (let i = 0; i < P; i++) {
       d2[i] = [];
       for (let j = i + 1; j < P; j++) {
-        d2[i][j] = this.x[i].reduce((acc, v, k) => acc + (v - this.x[j][k]) ** 2, 0);
+        d2[i][j] = this.x[i].reduce((acc, v, k) => acc + sq(v - this.x[j][k]), 0);
         min = Math.min(min, d2[i][j]);
       }
     }
     const edges: [number, number][] = [];
-    const limit = min * (1 + EDGE_SHARE) ** 2;
+    const limit = min * sq(1 + EDGE_SHARE);
     for (let i = 0; i < P; i++) for (let j = i + 1; j < P; j++) if (d2[i][j] <= limit) edges.push([i, j]);
     this.edges = edges;
   }
 
   private turned(): number[][] {
-    const c1 = Math.cos(this.theta1), s1 = Math.sin(this.theta1);
-    const c2 = Math.cos(this.theta2), s2 = Math.sin(this.theta2);
+    const c1 = cos(this.theta1), s1 = sin(this.theta1);
+    const c2 = cos(this.theta2), s2 = sin(this.theta2);
     const four = this.dims >= 4;
     return this.x.map((p) => {
       const v = p.slice();
@@ -180,7 +181,7 @@ export class SettlingPoints implements AnomalyModel {
   /** Its turning, as for any rigid shape, plus the last slide of its settling (small, and gone once settled). */
   energy(): number {
     const four = this.dims >= 4;
-    const spin = this.x.reduce((acc, p) => acc + this.omega1 ** 2 * (p[0] ** 2 + p[1] ** 2) + (four ? this.omega2 ** 2 * (p[2] ** 2 + p[3] ** 2) : 0), 0) / this.x.length;
+    const spin = this.x.reduce((acc, p) => acc + sq(this.omega1) * (sq(p[0]) + sq(p[1])) + (four ? sq(this.omega2) * (sq(p[2]) + sq(p[3])) : 0), 0) / this.x.length;
     return 0.5 * spin + 0.5 * this.slide * this.slide;
   }
 
