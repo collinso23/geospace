@@ -26,7 +26,7 @@ import { fmtMass, fmtPull, fmtWhole } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
-import type { LayerView, SpawnSettings } from '../shared/lab';
+import type { LayerView, SpawnDue, SpawnSettings } from '../shared/lab';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
@@ -114,6 +114,9 @@ export interface SectorDef {
   /** A force-lab world picked up again: the same two counts for Nullspace's spawner. */
   nullSpawnedSoFar?: number;
   nullSpawnDrawn?: number;
+  /** A force-lab world picked up again: each spawner's timing (absent: worked out afresh). */
+  spawnDue?: SpawnDue;
+  nullSpawnDue?: SpawnDue;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
 }
@@ -209,7 +212,11 @@ interface Spawner {
   /** Its layer: absent, Realspace; 'null', Nullspace. */
   layer?: 'null';
   source: SightingSource | null;
-  /** A sighting drawn that found nowhere clear to appear: it tries again before any other. */
+  /**
+   * A sighting drawn that found nowhere clear to appear: it tries again before any other. A world
+   * picked up again needs nothing saved for it: `drawn` counts only what appeared, so its source is
+   * caught up to just before this one and draws it again first.
+   */
   waiting: Omit<AnomalyDef, 'pos'> | null;
   /** Sightings it has made, and those from its current source (since the lab's spawn settings last changed). */
   spawned: number;
@@ -319,7 +326,7 @@ export class World {
     this.real.spawned = sector.spawnedSoFar ?? 0;
     this.real.drawn = sector.spawnDrawn ?? this.real.spawned;
     this.real.source = sector.life ? this.makeSource(this.real, sector.life) : null;
-    if (sector.life) this.startSpawning(this.real, sector.life);
+    if (sector.life) this.startSpawning(this.real, sector.life, sector.spawnDue);
     this.nullSettingsLife = sector.nullLife ?? null;
     this.nullSpawner.spawned = sector.nullSpawnedSoFar ?? 0;
     this.nullSpawner.drawn = sector.nullSpawnDrawn ?? this.nullSpawner.spawned;
@@ -327,8 +334,8 @@ export class World {
     if (nullLife) {
       // Built at load, as Realspace's is, rather than at its first arrival.
       this.nullSpawner.source = this.makeSource(this.nullSpawner, nullLife);
-      this.startSpawning(this.nullSpawner, nullLife);
-    }
+      this.startSpawning(this.nullSpawner, nullLife, sector.nullSpawnDue);
+    } else if (sector.nullSpawnDue) this.keepTiming(this.nullSpawner, sector.nullSpawnDue); // paused by a push of 0
   }
 
   /**
@@ -363,13 +370,24 @@ export class World {
   /**
    * A spawner's first sightings, staggered so they don't all fade together, then the schedule. A
    * lab world picked up again carries on: its source has skipped what it had already made
-   * (makeSource), and only the spawned sightings short of the starting few arrive (none in a game
-   * world, which starts empty).
+   * (makeSource). With its timing kept (`due`, from Save as and Undo) it carries on exactly, with no
+   * top-up; from an older file without one, only the spawned sightings short of the starting few
+   * arrive (none in a game world, which starts empty) and the next comes a full gap later.
    */
-  private startSpawning(sp: Spawner, life: SectorLife): void {
+  private startSpawning(sp: Spawner, life: SectorLife, due?: SpawnDue): void {
+    if (due) {
+      this.keepTiming(sp, due);
+      return;
+    }
     const alive = this.anomalies.filter((a) => !a.faded && a.spawned && a.def.layer === sp.layer).length;
     for (let i = 0; i < life.startAlive - alive; i++) this.spawn(sp, life, 1 - 0.2 * i);
     sp.nextTick = this.tick + this.gapTicks(sp, life);
+  }
+
+  /** A spawner's timing as a world picked up again had it. */
+  private keepTiming(sp: Spawner, due: SpawnDue): void {
+    sp.nextTick = due.next;
+    sp.lastTick = due.last;
   }
 
   /** How many sightings the sector's spawner has made. */
@@ -388,6 +406,16 @@ export class World {
   }
   get nullSpawnDrawn(): number {
     return this.nullSpawner.drawn;
+  }
+
+  /** The sector's spawner's timing while sightings come and go (null otherwise): Save as and Undo keep it. */
+  get spawnTiming(): SpawnDue | null {
+    return this.sector.life ? { next: this.real.nextTick, last: this.real.lastTick } : null;
+  }
+
+  /** The same for Nullspace's spawner, while the world has a life for it (kept while a push of 0 pauses it). */
+  get nullSpawnTiming(): SpawnDue | null {
+    return this.sector.life && this.nullSettingsLife ? { next: this.nullSpawner.nextTick, last: this.nullSpawner.lastTick } : null;
   }
 
   /** The force lab's own spawn settings (null: the game's). */

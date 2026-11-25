@@ -163,6 +163,49 @@ describe('Nullspace’s spawner', () => {
     expect(new Set(ids).size).toBe(ids.length);
   }, 20_000); // about 1.6 s alone; more while the whole suite runs
 
+  it('saved short of its most, waiting on a gap, carries on exactly: the same arrivals at the same ticks, in both layers', () => {
+    // Fixed 2026-11-25: Save as and Undo keep each spawner's timing (Scenario.spawnDue, nullSpawnDue).
+    // Before, a world picked up again topped up to its starting few at once and worked its next
+    // arrival out afresh, a full gap later.
+    const a = empty();
+    start(a, settings({ ...NULL_ON, minAlive: 1, maxAlive: 5, spawnEvery: 40 }, (s) => Object.assign(s, { lifetime: 120, startAlive: 3, minAlive: 1, maxAlive: 6, spawnEvery: 45 })));
+    run(a, 1700);
+    // Short of its most in both layers, so each is waiting on a gap.
+    expect(alive(inReal(a)).length).toBeLessThan(6);
+    expect(alive(inNull(a)).length).toBeLessThan(5);
+    const saved = scenarioFromWorld(a);
+    expect(saved.spawnDue!.next).toBeGreaterThan(a.tick);
+    expect(saved.nullSpawnDue!.next).toBeGreaterThan(a.tick);
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(saved)) as Scenario));
+    b.labFindAll();
+    const from = a.tick;
+    run(a, 3000);
+    run(b, 3000);
+    const arrivals = (w: World) => w.anomalies.filter((x) => x.born > from).map((x) => `${x.def.id} ${x.def.layer ?? ''} @${x.born} ${x.def.pos.join(',')}`);
+    expect(arrivals(a).length).toBeGreaterThan(4);
+    expect(arrivals(b)).toEqual(arrivals(a));
+    const picture = (w: World) => alive(w.anomalies).map((x) => ({ id: x.def.id, pos: x.pos, life: x.life }));
+    expect(picture(b)).toEqual(picture(a));
+  }, 20_000); // about 1.5 s alone; more while the whole suite runs
+
+  it('saved while a sighting waits for somewhere clear: the same one appears when room opens, at the same tick', () => {
+    // Kept 5000 apart, one fits at a time in each layer: the next is drawn when due and waits until the
+    // first fades. Nothing about the waiting one is saved: its source isn't counted past it, so the
+    // world picked up again draws it again first.
+    const a = empty();
+    start(a, settings({ ...NULL_ON, minAlive: 1, maxAlive: 2, spawnEvery: 10 }, (s) => Object.assign(s, { separation: 5000, lifetime: 60, lifeSpread: 0, startAlive: 1, minAlive: 1, maxAlive: 2, spawnEvery: 10 })));
+    run(a, 300); // 30 s: the second was due at about 10 s, and waits for the first to fade at 60 s
+    expect(alive(inReal(a))).toHaveLength(1);
+    const b = new World(scenarioSector(JSON.parse(JSON.stringify(scenarioFromWorld(a))) as Scenario));
+    b.labFindAll();
+    const from = a.tick;
+    run(a, 1200);
+    run(b, 1200);
+    const arrivals = (w: World) => w.anomalies.filter((x) => x.born > from).map((x) => `${x.def.id} ${x.def.generator} ${x.def.layer ?? ''} @${x.born}`);
+    expect(arrivals(a).length).toBeGreaterThanOrEqual(2);
+    expect(arrivals(b)).toEqual(arrivals(a));
+  });
+
   it('the game’s values carry the game’s own Nullspace spawner (step 9b), and a game world runs it: none at first, then one at a time', () => {
     expect(gameSpawnSettings().nullspace).toEqual({ on: true, minAlive: 0, maxAlive: 1, spawnEvery: 600, radius: SECTOR_01.radius });
     const life = nullLifeOf(gameSpawnSettings())!;

@@ -121,10 +121,10 @@ fields of pull shown. Then:
       note says "changes not applied". **Draw at random**, in each group, draws its settings within
       their limits from the lab's seed and a count. Settings that can't run are refused, saying why
       (fewest above most, no entry on, arrivals at light speed, a number off its family's limits).
-    - Save as keeps the settings, the spawned sightings' clocks and how far each spawner had got, so
-      a saved world carries on without a fresh few and never repeats a sighting. It carries on
-      exactly while every spawner is at its most; otherwise the next arrival comes a full gap after
-      the world is picked up, not when it was due (see *Known limits*).
+    - Save as keeps the settings, the spawned sightings' clocks, how far each spawner had got and
+      when its next sighting is due, so a saved world carries on as it was: no fresh few, the next
+      arrivals when they were due, and never a sighting repeated. Undo does the same, exactly (Save
+      as keeps places and speeds to 6 decimals).
 - **View** (it changes only what is drawn, never the world):
   - **Layers** (build order step 9): **Realspace (as the game shows it)**, with no Nullspace
     sightings and no lab marks; **Nullspace** alone; or **both** (the default). Nullspace sightings
@@ -388,10 +388,6 @@ hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`); negative weight not yet.
   heavy sighting's middle is not refined (it would hold station by thrust anyway).
 - **The finest step is 1/256 of a tick.** A pair that would need finer (far denser bodies than any
   the game makes) is stepped at that and loses a little energy.
-- **A world picked up again works out afresh when its next sighting is due** (Save as and Undo):
-  the next arrival comes a full gap after the world is picked up, not when it was due, so a saved
-  world with a spawner short of its most drifts apart from the one it was saved from. Both
-  spawners do this; it carries on exactly while every spawner is at its most.
 - **A slow pass across the layers is not heated.** Tides look for a closest approach along a
   straight line within the tick; under a push a slow body is turned back and never has one. Under
   30 units/s and aimed within 15 units of the centre, no pass was heated; from 40 units/s up, all
@@ -547,9 +543,11 @@ deterministic and finite, and meet each of its `expect` entries.
 - **Ships** need `id`, `kind` and `pos`, with optional `name` and `vel`.
 - **Spawning:** `spawning: true` switches the spawner on; `spawn` holds the lab's own settings
   (absent: the game's; the fields of `SpawnSettings` in `src/shared/lab.ts`); `spawnedSoFar` and
-  `spawnDrawn` say how far it had got (a world picked up again). `spawn.nullspace` holds Nullspace's
-  spawner (`on`, `minAlive`, `maxAlive`, `spawnEvery`, `radius`), and `nullSpawnedSoFar` and
-  `nullSpawnDrawn` how far it had got.
+  `spawnDrawn` say how far it had got, and `spawnDue` its timing (`next`, the tick its next
+  sighting is due; `last`, the tick it last made one), so a world picked up again carries on
+  exactly; a file without `spawnDue` works it out afresh. `spawn.nullspace` holds Nullspace's
+  spawner (`on`, `minAlive`, `maxAlive`, `spawnEvery`, `radius`), and `nullSpawnedSoFar`,
+  `nullSpawnDrawn` and `nullSpawnDue` the same for it.
 - **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is the
   map's edge (default 2.5 × `radius`).
 - **Light speed:** `"c": null` means none of its effects (Newton's motion); the game's is 100.

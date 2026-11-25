@@ -66,6 +66,15 @@ export interface NullspaceSpawn {
   radius: number;
 }
 
+/**
+ * A spawner's timing in a world picked up again (ticks): when its next sighting is due, and when it
+ * last made one (too few alive, the next comes a short gap after that).
+ */
+export interface SpawnDue {
+  next: number;
+  last: number;
+}
+
 /** Light speed `c: null` means none of its effects (JSON has no Infinity). */
 export interface ScenarioLaws {
   G: number;
@@ -106,6 +115,13 @@ export interface Scenario {
   /** The same two counts for Nullspace's spawner (SpawnSettings.nullspace). */
   nullSpawnedSoFar?: number;
   nullSpawnDrawn?: number;
+  /**
+   * A world picked up again: each spawner's timing, so it carries on exactly (no fresh top-up, the
+   * same next arrival). Absent (an older file): worked out afresh, a full gap from the start, topped
+   * up to the starting few.
+   */
+  spawnDue?: SpawnDue;
+  nullSpawnDue?: SpawnDue;
   anomalies: {
     id: string;
     generator: string;

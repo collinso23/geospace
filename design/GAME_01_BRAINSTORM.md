@@ -1214,7 +1214,9 @@ All six were answered in step 9b (see *Nullspace in the game, step 9b*).
 **Lab fixes to decide** (no rules change):
 - **Save as and Undo recompute when the next sighting is due** (since step 8b, both spawners), so a
   saved world short of its most drifts from the one it was saved from. The fix: save each
-  spawner's due tick and waiting sighting.
+  spawner's due tick and waiting sighting. **Agreed and built 2026-11-25:** each spawner's due tick
+  and last arrival are saved (`spawnDue`, `nullSpawnDue`); the waiting sighting needed nothing
+  saved, since its source is never counted past it and draws it again first.
 
 ## Nullspace in the game, step 9b (2026-11-24 to 25, agreed)
 

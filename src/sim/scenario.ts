@@ -84,6 +84,9 @@ export function scenarioFromWorld(w: World): Scenario {
     ...(w.spawnDrawn !== w.spawnedSoFar ? { spawnDrawn: w.spawnDrawn } : {}),
     ...(w.nullSpawnedSoFar ? { nullSpawnedSoFar: w.nullSpawnedSoFar } : {}),
     ...(w.nullSpawnDrawn !== w.nullSpawnedSoFar ? { nullSpawnDrawn: w.nullSpawnDrawn } : {}),
+    // Each spawner's timing, so the world picked up again carries on exactly.
+    ...(w.spawnTiming ? { spawnDue: w.spawnTiming } : {}),
+    ...(w.nullSpawnTiming ? { nullSpawnDue: w.nullSpawnTiming } : {}),
     anomalies: w.anomalies
       .filter((a) => !a.faded)
       .map((an) => ({
@@ -132,6 +135,8 @@ export function scenarioSector(s: Scenario): SectorDef {
     ...(s.spawn ? (nullLifeOf(s.spawn) ? { nullLife: nullLifeOf(s.spawn)! } : {}) : s.spawning && SECTOR_01.nullLife ? { nullLife: SECTOR_01.nullLife } : {}),
     ...(s.nullSpawnedSoFar ? { nullSpawnedSoFar: s.nullSpawnedSoFar } : {}),
     ...(s.nullSpawnDrawn !== undefined ? { nullSpawnDrawn: s.nullSpawnDrawn } : {}),
+    ...(s.spawnDue ? { spawnDue: { ...s.spawnDue } } : {}),
+    ...(s.nullSpawnDue ? { nullSpawnDue: { ...s.nullSpawnDue } } : {}),
     ...(s.commands?.length ? { script: s.commands } : {}),
   };
 }

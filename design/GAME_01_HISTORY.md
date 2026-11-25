@@ -518,7 +518,7 @@ the Unseen tab), c446834 (the lab's `game` scenario, at the operator's ask), d1b
 and records).
 Plan: [GAME_01_NULLSPACE_GAME_PLAN.md](done/GAME_01_NULLSPACE_GAME_PLAN.md) › *Progress* (Part 0's
 measurements first). Decisions: the brainstorm's *Nullspace in the game, step 9b*. Playtested by
-the operator the same day: no comments.
+the operator the same day: no comments. Closed in 89bb70b.
 
 - **Hidden Nullspace sightings in the game:** at most one alive in Sector 01, the first some 7 to
   12 minutes in, then about one every 10 minutes. Nothing about one reaches any message, view or
@@ -536,3 +536,13 @@ the operator the same day: no comments.
 - **Dropped on evidence:** counting a slow, turned-back pass across the layers as a tidal pass; it
   would heat by a thousandth of a percent at most.
 - 701 tests at d1b40de. The test runner's default limit went from 5 s to 20 s.
+
+## 2026-11-25: lab fix, Save as and Undo keep each spawner's timing
+
+Rules v37, unchanged: lab only. A world picked up again (Save as, Undo) used to work out afresh
+when each spawner's next sighting was due, and topped up to its starting few, so a saved world short
+of its most drifted from the one it was saved from (since step 8b; found in 9a). Scenarios now carry
+`spawnDue` and `nullSpawnDue` (the tick the next sighting is due, and the tick of the last one); a
+file without them works as before. A sighting waiting for somewhere clear needed nothing saved: its
+source is never counted past it. Two new tests in `labNullSpawning`. Why: the brainstorm's
+*Nullspace in the lab, step 9a* › *Lab fixes to decide*.
