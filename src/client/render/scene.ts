@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import type { SectorLayout, Vec3 } from '../../shared/protocol';
+import type { SectorLayout, Sounding, Vec3 } from '../../shared/protocol';
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
 import { LandmarkLayer } from './landmarks';
 import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo } from './overlays';
 import { ShipLayer } from './ships';
+import { SoundingLayer } from './soundings';
 import { Sky } from './skybox';
 
 export interface ViewState {
@@ -20,6 +21,8 @@ export interface ViewState {
   cloudPointSize: number;
   /** How brightly the map's edge is drawn, a multiple of its standard brightness (0 hides it). */
   edgeBrightness: number;
+  /** The Gravimeter's soundings, drawn where each drift was (build order step 9b). */
+  soundings: readonly Sounding[];
 }
 
 /** Owns the renderer and every visual layer. Reads frames; never talks to the server. */
@@ -36,6 +39,7 @@ export class GameView {
   private readonly orders = new OrderFx();
   private readonly space = new SpaceGrid();
   private readonly landmarks = new LandmarkLayer();
+  private readonly soundings = new SoundingLayer();
   private time = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -54,6 +58,7 @@ export class GameView {
       this.map.group,
       this.space.group,
       this.orders.group,
+      this.soundings.group,
     );
     const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
     key.position.set(-0.6, 0.5, 0.35);
@@ -99,6 +104,7 @@ export class GameView {
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance, state.edgeBrightness);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
     this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
+    this.soundings.update(state.soundings, frame.tick, this.camera);
     this.renderer.render(this.scene, this.camera);
   }
 

@@ -13,7 +13,7 @@ export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
   | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid'
-  | 'moveMode' | 'matchHeight' | 'stop' | 'clear'
+  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
@@ -46,6 +46,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'moveMode', group: 'Orders', label: '3D move', defaults: ['KeyM'] },
   { id: 'matchHeight', group: 'Orders', label: "Move: match the anomaly's height", defaults: ['KeyZ'] },
   { id: 'stop', group: 'Orders', label: 'Hold position', defaults: ['KeyX'] },
+  { id: 'sense', group: 'Orders', label: 'Gravimeter: sense the pull where it is', defaults: ['KeyN'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({
     id: `group${i + 1}` as GroupAction,

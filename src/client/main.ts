@@ -176,7 +176,7 @@ function loop(now: number): void {
     controls.tick(frame, dt);
     view.render(
       frame,
-      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness') },
+      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness'), soundings: [...store.soundings.values()] },
       dt,
     );
     recorder.sample(now, view.rig, controls.heldInput());

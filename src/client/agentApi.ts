@@ -20,6 +20,7 @@ Read:
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows in each reading's tooltip
+  soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
   discoveries()        → classified anomalies: facets, kind, firstOfKind; a confirmed one
                          reveals its identity
   findDiscoveries(filter) → discoveries holding every facet asked for (see Facets below)
@@ -117,6 +118,16 @@ Act (all orders are high-level and take game time):
                                                  masses pulling there make it weak too. Result in
                                                  evidence.mass {value, sigma, orbits}: evidence
                                                  to read and compare, not used to classify.
+  order({type:'sense', unitId:'gm-1', target?})                Gravimeter · senses the pull at a
+                                                 point (where it is, or target): to rest, then a
+                                                 10 s drift with engines off; its fall less what
+                                                 the known masses give there (found sightings at
+                                                 their weighed values, every ship, the edge).
+                                                 soundings(): residual (units/s²), size, sigma,
+                                                 unexplained (size ≥ 2 sigma), pos, weighed, and
+                                                 unweighed (their pull is in the residual). Whatever
+                                                 gives a residual lies along its line: ahead if it
+                                                 pulls, behind if it pushes; one can't tell which.
   order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
                                                  power (ion drives push harder with more power).
                                                  wide: shared among every ship within 50 of it;
@@ -258,6 +269,7 @@ export function installAgentApi(deps: AgentDeps): void {
         }, 50);
       });
     },
+    soundings: () => [...store.soundings.values()],
     observations: (anomalyId?: string) =>
       anomalyId ? store.observationsFor(anomalyId) : [...store.observations.values()],
     discoveries: () => [...store.discoveries.values()],

@@ -54,5 +54,7 @@ export default defineConfig({
   plugins: [labScenarios()],
   server: { port: 5173, strictPort: true },
   worker: { format: 'es' },
-  test: { include: ['tests/**/*.test.ts'] },
+  // A test that takes 2 s alone can take 6 while every file runs at once (the sims are heavy), so the
+  // default limit of 5 s failed a different test on each run: 20 s, as the heaviest tests already had.
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 20_000 },
 });

@@ -39,6 +39,8 @@ function play(seed: string) {
     }
     // Then the Anchor and the Tender go where the hidden one is: nothing there to find.
     if (i === 2400 && !hidden.faded) order({ type: 'move', unitIds: ['anc-1', 'tnd-1'], target: hidden.pos.map((x) => x * 0.98) as [number, number, number] });
+    // And the Gravimeter senses the pull near it: an honest reading, which names nothing hidden.
+    if (i === 2600 && !hidden.faded) order({ type: 'sense', unitId: 'gm-1', target: hidden.pos.map((x) => x * 0.9) as [number, number, number] });
     w.step();
     messages.push(...w.drainOutbox());
     if (i % 50 === 0) {
@@ -58,6 +60,7 @@ describe('a hidden Nullspace sighting in the game', () => {
     expect(hidden.detected).toBe(false);
     expect(w.anomalies.some((a) => a.def.layer !== 'null' && a.detected)).toBe(true);
     expect(messages.some((m) => m.kind === 'observation')).toBe(true);
+    expect(messages.some((m) => m.kind === 'sounding')).toBe(true);
   });
 
   it('leaves no trace in any message or snapshot: not its id, not its layer, not a null- id', () => {

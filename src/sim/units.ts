@@ -60,8 +60,32 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
  * orbit: Kepler's third law, M = 4π²a³ / (G T²). An orbit that would take longer than
  * `maxOrbitSeconds` isn't flown. Other masses pulling on it, at more than `clean` of the
  * sighting's own pull, make a weak reading.
+ *
+ * It also senses the pull at a point (build order step 9b), the way gravity is mapped by tracking a
+ * spacecraft in free fall (GRACE, GRAIL) and taking away the known masses' pull, as Le Verrier did
+ * when Uranus's drift pointed at Neptune (1846). `sense.seconds`: the drift, on its own clock (at 20 s a
+ * ship beside a heavy flow would fall 400 units). `sense.floor`: the smallest pull its ranging tells
+ * apart from nothing over that drift, units/s², so a sounding stands clear at twice that: the heaviest
+ * hidden bodies read from beyond 2,000 units, a light one from about 250 (measured, step 9b Part 0).
  */
-export const GRAVIMETER = { standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05 } as const;
+export const GRAVIMETER = { standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05, sense: { seconds: 10, floor: 0.0003 } } as const;
+
+/** A sounding in progress: the ship's last two positions, and the pull left over so far. */
+export interface Sensing {
+  /** Its position a tick ago, and two ticks ago (its ranging). */
+  p1: Vec3;
+  p2?: Vec3;
+  /** The pull left over each tick, summed, and how many ticks. */
+  sum: Vec3;
+  samples: number;
+  /** The known masses' error at each tick (the variance), summed. */
+  variance: number;
+  /** Where it drifted, summed over the ticks, and how many. */
+  posSum: Vec3;
+  positions: number;
+  /** The tick its drift began. */
+  from: number;
+}
 
 /** A Gravimeter's weighing in progress: what it has measured so far. */
 export interface Weighing {
@@ -143,6 +167,8 @@ export type Order =
   | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 }; want?: Vec3; outside?: Vec3 }
   /** The Gravimeter: to a station beside the sighting, then falling and orbiting free. */
   | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
+  /** The Gravimeter sensing the pull at a point: to `station` and to rest, then drifting with its engines off (build order step 9b). */
+  | { type: 'sense'; station: Vec3; phase: OrderPhase; ticks: number; s?: Sensing }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';

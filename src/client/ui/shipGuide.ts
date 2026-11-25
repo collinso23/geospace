@@ -116,14 +116,19 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
   gravimeter: {
     title: 'Gravimeter',
     role: 'Weighing',
-    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it.',
+    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it. It also senses the pull at a point, the way gravity is mapped by tracking a spacecraft in free fall.',
     facts: facts('gravimeter', [
       `Starts ${GRAVIMETER.standoff} beyond the surface · doesn’t fly an orbit slower than ${GRAVIMETER.maxOrbitSeconds / 60} minutes`,
+      `Senses with a ${GRAVIMETER.sense.seconds} s drift · tells apart a pull of ${GRAVIMETER.sense.floor} units/s² from nothing`,
     ]),
-    how: ['Weigh sends it. Its trail shows the orbit; the Mass row in the Anomaly panel shows the result.'],
+    how: [
+      'Weigh sends it. Its trail shows the orbit; the Mass row in the Anomaly panel shows the result.',
+      'Sense on its fleet card, or the Sense key, has it sense the pull where it is: engines off for a short drift. An amber arrow where it drifted is a pull nothing known accounts for; a pale ring, none.',
+    ],
     mind: [
       'Other masses nearby spoil a weighing: weigh a sighting away from the others.',
       'Something very light takes too long to orbit: it is weighed by its fall alone, and the reading says so.',
+      'A sounding takes away only what you know: weigh the sightings nearby first, or their pull is in it too, and the reading names them. One sounding can’t tell a pull from a push: whatever gives it lies along the arrow’s line, ahead if it pulls, behind if it pushes.',
       'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds.',
     ],
   },

@@ -46,6 +46,13 @@ export type Command =
   | { type: 'stabilize'; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
   /** The Gravimeter weighs a sighting: a short free fall beside it, then one timed orbit. */
   | { type: 'weigh'; unitId: string; anomalyId: string }
+  /**
+   * The Gravimeter senses the pull at a point (build order step 9b): it flies to `target` (where it
+   * is if left out), comes to rest, and drifts with its engines off for a short while. Its fall, less
+   * what the known masses give there (found sightings at their weighed values, every ship, the edge),
+   * is a sounding: what is left, and its error. One sounding can't tell a pull from a push.
+   */
+  | { type: 'sense'; unitId: string; target?: Vec3 }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -60,7 +67,7 @@ export type Command =
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -395,6 +402,33 @@ export interface GravimeterObservation extends ObservationBase {
 
 export type Observation = SpatialObservation | ProjectionObservation | DynamicsObservation | GravimeterObservation;
 
+/**
+ * A sounding (build order step 9b): the Gravimeter drifted with its engines off, ranged its own fall,
+ * and took away what the known masses give there. What is left is a pull nothing known accounts
+ * for: whatever gives it lies along its line, ahead if it pulls, behind if it pushes. Units/s².
+ */
+export interface Sounding {
+  id: string;
+  tick: number;
+  unitId: string;
+  /** Where it drifted: the middle of its drift. */
+  pos: Vec3;
+  /** How long it drifted, in game seconds (its own clock may have run slower or faster). */
+  seconds: number;
+  /** The pull left over: its fall less what the known masses give, averaged over the drift. */
+  residual: Vec3;
+  /** Its size. */
+  size: number;
+  /** Its error: the instrument's floor and each weighing's own ± as it carries to here. */
+  sigma: number;
+  /** At least twice its error: something unaccounted for pulls or pushes here. */
+  unexplained: boolean;
+  /** Found sightings taken away, at the weights used. */
+  weighed: { anomalyId: string; mass: number }[];
+  /** Found sightings with no weighing: their pull is in what is left. */
+  unweighed: string[];
+}
+
 // ---------------------------------------------------------------- discoveries (rules decide)
 
 export interface Discovery {
@@ -521,7 +555,9 @@ export type GameEventType =
   /** A ship saw a sighting change: what it touched is marked "before the change", work in progress starts again. */
   | 'anomaly_changed'
   /** A found sighting, or a ship, reached the edge of the sector: its wall turns it back. */
-  | 'edge_bounce';
+  | 'edge_bounce'
+  /** The Gravimeter sensed the pull at a point (build order step 9b). */
+  | 'sounding';
 
 export interface GameEvent {
   id: string;
@@ -569,6 +605,7 @@ export type ServerMessage =
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'event'; event: GameEvent }
   | { kind: 'observation'; observation: Observation }
+  | { kind: 'sounding'; sounding: Sounding }
   | { kind: 'discovery'; discovery: Discovery }
   | { kind: 'fieldNote'; note: FieldNote }
   | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string }
@@ -585,6 +622,7 @@ export type ServerMessage =
       kind: 'resync';
       snapshot: Snapshot;
       observations: Observation[];
+      soundings: Sounding[];
       discoveries: Discovery[];
       events: GameEvent[];
       fieldNotes: FieldNote[];

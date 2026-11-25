@@ -879,6 +879,13 @@ export class Controls {
       case 'stop':
         if (this.selection.size > 0) this.hooks.issue({ type: 'stop', unitIds: [...this.selection] });
         break;
+      case 'sense': {
+        // The selected Gravimeters sense the pull where each is (build order step 9b).
+        const ids = (this.lastFrame?.units ?? []).filter((u) => u.kind === 'gravimeter' && this.selection.has(u.id)).map((u) => u.id);
+        if (!ids.length) this.hooks.toast('Select a Gravimeter first: it senses the pull where it is.', 'error');
+        for (const unitId of ids) this.hooks.issue({ type: 'sense', unitId });
+        break;
+      }
       case 'pause':
         this.hooks.togglePause();
         break;

@@ -27,6 +27,7 @@ AI agents, and later remote clients.
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
+{ type: 'sense', unitId, target? }                     // gravimeter: to rest, a 10 s drift; a sounding of the pull nothing known accounts for
 { type: 'link', anomalyId, entryId }                   // logbook — instant, even paused
 { type: 'unlink', anomalyId }                          // logbook — instant, even paused
 ```
@@ -64,6 +65,15 @@ The command log, together with the seed, is the save.
   weighing, as evidence `mass {value, sigma, orbits}`). A weight follows the long-run average of
   its motion, so it holds steady; a Flow Probe's reading carries `swing` (in the observation and
   `evidence.dynamics`): how much the energy of its motion swung while it watched (1: steady).
+- **Soundings (build order step 9b):** `sense` sends a Gravimeter to rest at a point (where it is,
+  or `target`) for a drift of 10 s on its own clock, engines off; its order shows phase `drifting`.
+  A `sounding` message follows (`Sounding`: `pos`, `seconds`, `residual` in units/s², `size`,
+  `sigma`, `unexplained` when the size is at least twice the error, `weighed` and `unweighed`): its
+  fall less what the known masses give there (found sightings at their weighed values, every ship,
+  the edge). What is left points along whatever nothing known accounts for, ahead if it pulls,
+  behind if it pushes; one sounding can't tell which. Built only from what the player knows, plus
+  the ship's own fall, so it names nothing hidden. An event `sounding` says it in words; `resync`
+  carries every sounding so far.
 - **The edge** (`welcome.layout.edge`, distance from the centre; absent: none): a soft wall that
   turns everything back, the heavier the deeper it sinks first. Event `edge_bounce` when a found
   sighting (`refs.anomalyId`) or a ship (`refs.unitIds`) reaches it, once until it is back
@@ -101,7 +111,7 @@ The command log, together with the seed, is the save.
   reading carries `parts` (as seen), `apart`, and, only when its parts stand apart, `partSize`
   and `dimension` (the dimension it fills); its facets add `parts`, `partSize` and
   `fillDimension`.
-- **As things happen:** `event`, `observation`, `discovery` and `fieldNote` messages. The
+- **As things happen:** `event`, `observation`, `sounding`, `discovery` and `fieldNote` messages. The
   `welcome` says how many notes each field-guide page has; note text arrives only as notes
   unlock. Locked notes never leave the server.
 - **Never sent:** hidden anomaly specs. This is enforced by

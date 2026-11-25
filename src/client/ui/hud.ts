@@ -4,7 +4,7 @@ import { SPEEDS } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 import { SURVEY } from '../../sim/instruments/survey';
-import { ANCHOR, TENDER, UNIT_STATS } from '../../sim/units';
+import { ANCHOR, GRAVIMETER, TENDER, UNIT_STATS } from '../../sim/units';
 import { fmtMass } from '../../shared/format';
 import type { LabTruth } from '../../shared/lab';
 import type { Controls } from '../input/controls';
@@ -121,6 +121,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   if (!o) return 'Holding';
   if (o.type === 'move') return 'Moving';
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
+  if (o.type === 'sense') return o.phase === 'drifting' ? `Sensing the pull · drifting · ${Math.round(o.progress * 100)}%` : 'Sensing the pull · en route';
   if (o.survey) return `${o.survey.depth === 'deep' ? 'Deep survey of' : 'Surveying'} ${des(o.anomalyId)} · ${surveyWords(o.survey, o.phase)}`;
   if (o.phase === 'travel') return `En route · ${des(o.anomalyId)}`;
   if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
@@ -403,7 +404,7 @@ export class Hud {
     const { controls } = this.deps;
     const rows = units.map((u) => {
       const o = u.order;
-      const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating';
+      const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating' || o?.phase === 'drifting';
       // The Anchor's bar is its charge.
       return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
@@ -479,6 +480,19 @@ export class Hud {
           hold('time', 'Time', 'Hold its clock: it runs slower while held (×0.4). Drains the charge steadily.');
           hold('place', 'Place', 'Hold it in place: the Anchor hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.');
           c.append(toggles);
+        }
+        if (u.kind === 'gravimeter') {
+          // Sensing the pull where it is (build order step 9b).
+          const row = h('div', 'gravimeter-sense');
+          const b = button('hold', 'Sense', `Sense the pull here ({key:sense}): engines off for a ${GRAVIMETER.sense.seconds} s drift. Whatever the known masses don't account for shows as an arrow where it drifted. Weigh the sightings nearby first, or their pull is in it too.`);
+          b.onclick = (e) => {
+            e.stopPropagation();
+            void this.deps.issue({ type: 'sense', unitId: u.id }).then((r) => {
+              if (!r.ok && r.error) this.toast(r.error, 'error');
+            });
+          };
+          row.append(b);
+          c.append(row);
         }
         c.onclick = (e) => {
           // A group badge on the card takes this ship out of that group.
@@ -1210,6 +1224,7 @@ export class Hud {
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
         <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
+        <tr><td>Gravimeter · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>

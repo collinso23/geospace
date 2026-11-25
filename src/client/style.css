@@ -167,9 +167,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }
 .bar[hidden] { display: none; }
-.anchor-holds, .tender-beam { display: flex; gap: 6px; margin-top: 5px; }
+.anchor-holds, .tender-beam, .gravimeter-sense { display: flex; gap: 6px; margin-top: 5px; }
 .anchor-holds[hidden] { display: none; }
-.anchor-holds .hold, .tender-beam .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
+.anchor-holds .hold, .tender-beam .hold, .gravimeter-sense .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
 .anchor-holds .hold.on, .tender-beam .hold.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
 
 .gpanel.anomaly .gp-title { font-size: 15px; letter-spacing: 0.06em; text-transform: none; color: var(--ink); }

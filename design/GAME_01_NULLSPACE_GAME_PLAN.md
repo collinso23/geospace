@@ -262,7 +262,7 @@ Nothing is pushed.
   - **The first hidden arrival:** its cost is the spawn check of an object kind not yet seen this
     page (up to 230 ms, cold), the same as any first arrival of a kind in Realspace. Building the
     source at load doesn't change that; it is built at load anyway, as planned, for symmetry.
-- **Part 1, built 2026-11-24 (not yet committed):** Sector 01 has a Nullspace life (at most 1,
+- **Part 1, built and committed 2026-11-24 (4923165):** Sector 01 has a Nullspace life (at most 1,
   none at the start, one about every 10 minutes); a game sector may run a Nullspace spawner, its
   source built at load; the lab's game values (and "use the game's values") include it. Ships'
   views carry a clock 1% fast or more; the HUD says "clock N% fast (something pushes here)"; the
@@ -272,3 +272,27 @@ Nothing is pushed.
   counts, signals, refusals word for word, the save) and `fastClock`. Two tests already near
   vitest's 5 s limit (`lifecycle`, `labSpawning`) were given 20 s, as other heavy tests have. In my test tab the game ran 18
   game-minutes at 8× with nothing hidden in 248 reads of `getView()` and no console errors.
+- **Part 2, built and committed 2026-11-25:** the Gravimeter's `sense` order, by the
+  new-command checklist (protocol, sim, view, HUD, key, map, agent API, docs, tests). Choices made
+  while building:
+  - **Unweighed sightings:** every found sighting without a weighing is listed, near or far, not
+    those within a fixed distance as planned: the heaviest pulls about 0.002 units/s² from 3,000
+    units, several times the floor, so no distance would be safe to leave out.
+  - **The key:** N (rebindable), "Gravimeter: sense the pull where it is"; a **Sense** button on the
+    Gravimeter's fleet card.
+  - **On the map:** an unexplained sounding is an amber arrow along what is left, 60 to 240 units long
+    as it stands 2 to 6 times clear of its error; an explained one is a small pale ring. Each fades
+    over 10 game minutes.
+  - **Its words:** "sensed an unexplained pull of 0.027 units/s², 89 times its error, drawn as an
+    arrow where it drifted: whatever gives it lies along that line, ahead if it pulls, behind if it
+    pushes", or "the known masses explain it, to within 0.0006 units/s²", naming any unweighed
+    sighting.
+  - **Measured:** 800 units from a hidden ring flow it reads 0.0203 units/s², pointing straight away
+    (0.0204 expected); 300 units from a heavy flow weighed to 0.5%, nothing false is left over (spin
+    drag and light speed don't show). No rules bump: the demo session's record is unchanged at v37.
+  - **Tests:** `sense` (6), and the leak test now senses near the hidden body too. The suite's
+    default test limit went from 5 s to 20 s (`vite.config.ts`): with every file running at once, a
+    test of 2 s alone took up to 6.5 s, and a different one failed each run.
+  - **In the browser** (my test tab): the button and the key both sense; the status reads "Sensing
+    the pull · drifting · N%"; a sounding beside a freshly found, unweighed Anomaly α drew an arrow
+    pointing at it to within 3 degrees and named it; no console errors.

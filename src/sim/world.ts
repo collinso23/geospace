@@ -15,6 +15,7 @@ import type {
   ProjectionObservation,
   SaveFile,
   ServerMessage,
+  Sounding,
   SpatialObservation,
   UnitKind,
   Vec3,
@@ -55,8 +56,11 @@ import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
-/** An order at a sighting: anything but a move or following a ship. */
-type AtSighting = Exclude<Order, { type: 'move' | 'follow' }>;
+/** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
+type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' }>;
+type SenseOrder = Extract<Order, { type: 'sense' }>;
+/** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
+const sightingOf = (o: Order | null): string | undefined => (o && 'anomalyId' in o ? o.anomalyId : undefined);
 
 /** The clarity history behind the meter: a sample every half second, the last 30 seconds kept. */
 const HISTORY_EVERY = 5;
@@ -240,6 +244,8 @@ export class World {
   readonly units: Unit[];
   readonly anomalies: AnomalyRuntime[];
   readonly observations: Observation[] = [];
+  /** The Gravimeter's soundings of the pull (build order step 9b), oldest first. */
+  readonly soundings: Sounding[] = [];
   readonly discoveries: Discovery[] = [];
   readonly events: GameEvent[] = [];
   readonly log: LogEntry[] = [];
@@ -282,6 +288,7 @@ export class World {
   private pending: Command[] = [];
   private outbox: ServerMessage[] = [];
   private obsCounter = 0;
+  private soundingCounter = 0;
   private eventCounter = 0;
   private foundCount = 0;
   /** Every kind confirmed so far in this world: the next confirmation of one is not the first. */
@@ -525,6 +532,13 @@ export class World {
         if (err) return err;
         return pushes(cmd.anomalyId) ? `${this.anomaly(cmd.anomalyId)!.designation} pushes: nothing falls toward it or orbits it, so it can't be weighed this way` : null;
       }
+      case 'sense': {
+        const err = needUnit(cmd.unitId, 'gravimeter');
+        if (err) return err;
+        if (cmd.target === undefined) return null;
+        if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
+        return len3(cmd.target) > this.edge ? `that point is past the sector's edge, ${fmtWhole(this.edge)} from the centre` : null;
+      }
       case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
           return 'projection needs two different parallax scouts';
@@ -690,6 +704,13 @@ export class World {
         const offset = scale3(norm3(sub3(u.pos, an.pos), [1, 0, 0]), an.def.radius + GRAVIMETER.standoff);
         u.order = { type: 'weigh', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel', ticks: 0 };
         this.emit('order_issued', `${u.name}: weigh ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
+      case 'sense': {
+        const u = this.unit(cmd.unitId)!;
+        this.cancel(u);
+        u.order = { type: 'sense', station: cmd.target ? ([...cmd.target] as Vec3) : ([...u.pos] as Vec3), phase: 'travel', ticks: 0 };
+        this.emit('order_issued', `${u.name}: sense the pull ${cmd.target ? 'there' : 'here'}.`, { unitIds: [u.id] });
         return;
       }
       case 'beam': {
@@ -958,7 +979,7 @@ export class World {
       const u = this.units.find((x) => (x.clock ?? 1) <= 0.99 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.phase !== 'travel');
       const o = u?.order;
       if (u && o && o.type !== 'move' && o.type !== 'follow') {
-        const near = this.anomaly(o.anomalyId);
+        const near = this.anomaly(sightingOf(o) ?? '');
         this.lightMoments.push({ tick: this.tick, kind: 'slow', who: u.name, ...(near?.detected ? { anomalyId: near.def.id } : {}), share: 1 - u.clock!, lightSpeed: c });
         noted = true;
       }
@@ -968,7 +989,7 @@ export class World {
       const u = this.units.find((x) => (x.clock ?? 1) >= 1.01 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.phase !== 'travel');
       const o = u?.order;
       if (u && o && o.type !== 'move' && o.type !== 'follow') {
-        const near = this.anomaly(o.anomalyId);
+        const near = this.anomaly(sightingOf(o) ?? '');
         this.lightMoments.push({ tick: this.tick, kind: 'pushed', who: u.name, ...(near?.detected ? { anomalyId: near.def.id } : {}), share: u.clock! - 1, lightSpeed: c });
         noted = true;
       }
@@ -980,7 +1001,7 @@ export class World {
   private seenBy(an: AnomalyRuntime): boolean {
     return this.units.some(
       (u) =>
-        (u.order && u.order.type !== 'move' && u.order.type !== 'follow' && u.order.anomalyId === an.def.id) ||
+        sightingOf(u.order) === an.def.id ||
         dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange,
     );
   }
@@ -1029,7 +1050,7 @@ export class World {
     const out: Unit[] = [];
     for (const u of this.units) {
       const o = u.order;
-      if (!o || o.type === 'move' || o.type === 'follow' || o.anomalyId !== an.def.id) continue;
+      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.anomalyId !== an.def.id) continue;
       if (o.type === 'weigh' && touches.includes('mass') && o.phase !== 'travel') {
         o.phase = 'travel';
         o.ticks = 0;
@@ -1160,7 +1181,7 @@ export class World {
   private fade(an: AnomalyRuntime): void {
     an.faded = true;
     this.log.push({ tick: this.tick, type: 'faded', data: { anomaly: an.def.id } });
-    const released = this.units.filter((u) => u.order && u.order.type !== 'move' && u.order.type !== 'follow' && u.order.anomalyId === an.def.id);
+    const released = this.units.filter((u) => sightingOf(u.order) === an.def.id);
     for (const u of released) u.order = null;
     // Never found: it leaves no trace and nothing is said, so nothing hints it was there.
     if (!an.detected) return;
@@ -1353,6 +1374,7 @@ export class World {
       steer(u, o.station, dt, lead.vel, g, there(o.station), this.laws.c);
       return;
     }
+    if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station));
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
     // A station past the edge can't be held (the wall pushes the ship back), so the work there stops.
@@ -1577,6 +1599,109 @@ export class World {
     }
     if (t > GRAVIMETER.maxOrbitSeconds || r < an.def.radius || r > 6 * w.r0)
       this.weighed(u, an, o, w.coarse!, 0, fell + t, w.r0, 'lost');
+  }
+
+  /**
+   * Sensing the pull at a point (build order step 9b). To its station and to rest; then, engines off,
+   * it drifts on its own clock and ranges its own fall each tick, from three positions in a row (as
+   * a weighing does). From that it takes away what the known masses give there and then: found
+   * sightings at their weighed values, every other ship at its known weight, and the edge's wall
+   * (their velocity change under light speed, as its own). It never asks what is really there: what
+   * is left is whatever nothing known accounts for, a hidden body's push or an unfound sighting's pull.
+   */
+  private senseStep(u: Unit, o: SenseOrder, g: Vec3, clock: number, gThere: Vec3): void {
+    const dt = TICK_DT;
+    if (o.phase === 'travel') {
+      const settled = steer(u, o.station, dt, [0, 0, 0], g, gThere, this.laws.c);
+      // Come to rest there, or reached it where the pull beats its engines: the drift begins either way.
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(g) > engines(u))) {
+        o.phase = 'drifting';
+        o.ticks = 0;
+        o.s = { p1: [...u.pos] as Vec3, sum: [0, 0, 0], samples: 0, variance: 0, posSum: [0, 0, 0], positions: 0, from: this.tick };
+      }
+      return;
+    }
+    const s = o.s!;
+    const c = this.laws.c;
+    const known = this.knownPull(u);
+    u.vel = kickVelocity(u.vel, g, dt, c);
+    u.pos = add3(u.pos, scale3(u.vel, dt));
+    u.strain = 0;
+    u.thrustUsed = 0;
+    if (s.p2) {
+      // Its fall this tick, from its last three positions; and what the known masses alone would have given.
+      const fell = scale3(add3(sub3(u.pos, scale3(s.p1, 2)), s.p2), 1 / (dt * dt));
+      const before = scale3(sub3(s.p1, s.p2), 1 / dt);
+      const expected = scale3(sub3(kickVelocity(before, known.pull, dt, c), before), 1 / dt);
+      s.sum = add3(s.sum, sub3(fell, expected));
+      s.variance += known.variance;
+      s.samples++;
+    }
+    s.p2 = s.p1;
+    s.p1 = [...u.pos] as Vec3;
+    s.posSum = add3(s.posSum, u.pos);
+    s.positions++;
+    o.ticks += clock;
+    if (o.ticks >= GRAVIMETER.sense.seconds * TICK_HZ) this.sensed(u, o);
+  }
+
+  /**
+   * What the player's own knowledge says pulls at a ship: found sightings at their weighed values,
+   * every other ship at its known weight, and the edge's wall; with the error the weighings carry
+   * to here, G·σ/r² each, as a variance. A hidden or unfound body is never in it.
+   */
+  private knownPull(u: Unit): { pull: Vec3; variance: number } {
+    const radius = UNIT_STATS[u.kind].radius;
+    const weighed: Body[] = [];
+    let variance = 0;
+    for (const an of this.anomalies) {
+      const m = an.evidence.mass;
+      if (an.faded || !an.detected || !m) continue;
+      weighed.push({ id: an.def.id, pos: an.pos, vel: an.vel, mass: m.value, radius: an.def.radius });
+      const r = Math.max(dist3(u.pos, an.pos), an.def.radius);
+      variance += ((this.laws.G * m.sigma) / (r * r)) ** 2;
+    }
+    const ships = this.unitBodies().filter((b) => b.id !== u.id);
+    const pull = add3(accelAt(u.pos, [...weighed, ...ships], this.laws, { exclude: u.id, radius }), wallPush(u.pos, UNIT_STATS[u.kind].mass, this.edge));
+    return { pull, variance };
+  }
+
+  /** The drift is over: the pull left over, averaged, its error, and what couldn't be taken away. */
+  private sensed(u: Unit, o: SenseOrder): void {
+    const s = o.s!;
+    const n = Math.max(1, s.samples);
+    const residual = scale3(s.sum, 1 / n);
+    const sigma = Math.sqrt(GRAVIMETER.sense.floor ** 2 + s.variance / n);
+    const size = len3(residual);
+    const unexplained = size >= 2 * sigma;
+    const found = this.anomalies.filter((a) => a.detected && !a.faded).sort((a, b) => a.foundOrder - b.foundOrder);
+    // Every found sighting with no weighing, near or far: the heaviest pulls about 0.002 units/s² from
+    // 3,000 units, several times the floor, so no distance would be safe to leave out.
+    const unweighed = found.filter((a) => !a.evidence.mass);
+    const sounding: Sounding = {
+      id: `snd-${++this.soundingCounter}`,
+      tick: this.tick,
+      unitId: u.id,
+      pos: scale3(s.posSum, 1 / Math.max(1, s.positions)).map((x) => round(x, 1)) as Vec3,
+      seconds: round((this.tick - s.from) * TICK_DT, 1),
+      residual: residual.map((x) => round(x, 6)) as Vec3,
+      size: round(size, 6),
+      sigma: round(sigma, 6),
+      unexplained,
+      weighed: found.filter((a) => a.evidence.mass).map((a) => ({ anomalyId: a.def.id, mass: a.evidence.mass!.value })),
+      unweighed: unweighed.map((a) => a.def.id),
+    };
+    this.soundings.push(sounding);
+    this.outbox.push({ kind: 'sounding', sounding });
+    this.log.push({ tick: this.tick, type: 'sounding', data: { unit: u.id, residual: sounding.residual, sigma: sounding.sigma } });
+    u.order = null;
+    const what = unexplained
+      ? `an unexplained pull of ${fmtPull(size)} units/s², ${Math.round(size / sigma)} times its error, drawn as an arrow where it drifted: whatever gives it lies along that line, ahead if it pulls, behind if it pushes.`
+      : `the pull: the known masses explain it, to within ${fmtPull(2 * sigma)} units/s².`;
+    const left = unweighed.length
+      ? ` ${unweighed.map((a) => a.designation).join(', ')} ${unweighed.length > 1 ? "aren't" : "isn't"} weighed, so ${unweighed.length > 1 ? 'their' : 'its'} pull is in this too.`
+      : '';
+    this.emit('sounding', `${u.name} sensed ${what}${left}`, { unitIds: [u.id] });
   }
 
   /** The weighing is done: record what it weighs, how sure, and why not surer. */
@@ -2022,7 +2147,7 @@ export class World {
   private labRelease(ids: ReadonlySet<string>): void {
     for (const u of this.units) {
       const o = u.order;
-      if (o && ((o.type !== 'move' && o.type !== 'follow' && ids.has(o.anomalyId)) || (o.type === 'follow' && ids.has(o.targetId)) || (o.type === 'pair' && ids.has(o.partnerId)))) u.order = null;
+      if (o && (ids.has(sightingOf(o) ?? '') || (o.type === 'follow' && ids.has(o.targetId)) || (o.type === 'pair' && ids.has(o.partnerId)))) u.order = null;
       if (u.beam?.targetId && ids.has(u.beam.targetId)) u.beam = { mode: u.beam.mode };
     }
   }
@@ -2262,6 +2387,11 @@ export class World {
   logHash(): string {
     return hashString(JSON.stringify(this.log)).toString(16).padStart(8, '0');
   }
+}
+
+/** A sounding's pull in plain figures: a few significant digits, never a power of ten. */
+function fmtPull(x: number): string {
+  return x >= 0.1 ? x.toFixed(2) : x >= 0.01 ? x.toFixed(3) : x.toFixed(4);
 }
 
 /** One tick of easing `from` toward `to`, over about `seconds`. */
