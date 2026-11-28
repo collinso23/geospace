@@ -47,11 +47,13 @@ On Windows:
 ## The code
 
 - `src/sim/`: the authoritative simulation. Fixed 10 Hz ticks, deterministic and seeded
-  (`rng.ts`); it never calls `Math.random` or reads a clock. `world.ts` validates and applies
+  (`rng.ts`); it never calls `Math.random` or reads a clock, and its maths comes from
+  `math/strict.ts` (the same digits on every machine; `tests/strictMath.test.ts` refuses `Math`'s
+  approximated functions in `src/sim` and `src/shared`). `world.ts` validates and applies
   commands and runs the tick; `physics.ts` is Newtonian gravity with relativistic motion (light
-  speed 100: nothing reaches it, clocks slow deep in a pull) and tides, in two layers, Realspace
-  and the hidden Nullspace, which push each other where bodies in one layer pull (`layerFactor`;
-  in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `units.ts`
+  speed 100: nothing reaches it, clocks slow deep in a pull), tides and the galaxy's rim, in two
+  layers, Realspace and the hidden Nullspace, which push each other where bodies in one layer pull
+  (`layerFactor`; in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `units.ts`
   holds ship stats, orders and steering; `visibility.ts` is the masking layer.
 - `src/server/`: the host, running the sim in a Web Worker as a stand-in server.
 - `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and
@@ -80,13 +82,13 @@ On Windows:
   1. **some ships are built heavy** (today the Anchor; later the Mothership);
   2. **negative weight**, in two forms: a hidden layer whose pull on ours is reversed (Nullspace),
      and, rarely, a body in our own layer whose weight is negative (from build order step 9; the
-     lab has both; the game has Nullspace since step 9b, negative weight not yet). The layer's
+     lab has both; the game has Nullspace since step 9b, and rare negative weight since 10a). The layer's
      push is equal and opposite, with no runaways; a negative weight beside a positive one runs
      away with it.
 
-  The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (today a soft
-  spring; planned as a galaxy's rim), and inside it bodies coast with no galaxy-wide pull, a chosen
-  simplification. Check physics changes with the lab scenarios, `npm run probe` and
+  The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (since step 10a a
+  galaxy's rim: a steep pull, the same for every weight, with an escape speed), and inside it bodies
+  coast with no galaxy-wide pull, a chosen simplification. Check physics changes with the lab scenarios, `npm run probe` and
   `npm run sweep` before asking the operator to judge them in play. When debugging physics,
   measure every combination with throwaway scripts before keeping a fix.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are

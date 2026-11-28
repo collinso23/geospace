@@ -31,7 +31,7 @@ npm run build
 
 - **A seeded 3D sector.** Fourteen hidden objects in a 1,400-unit ball, plus distant landmarks for
   orientation. Sightings come and go: three to five at a time, each lasting about eight minutes
-  unwatched and drifting slowly; ships at work on one slow its clock, and when it runs out it
+  unwatched (the heavy ones up to about half as long again) and drifting slowly; ships at work on one slow its clock, and when it runs out it
   fades (the logbook keeps it). A ring round each shows the time it has left, coloured by how
   fast it drains, and Lens warns when one is fading. The Anchor holds one steady (its clock slows a lot) while its
   charge lasts, about two minutes, and recharges while idle. The map orbits freely: WASD pans, R and F rise and sink, Q and E
@@ -108,24 +108,34 @@ A ship's cruise speed is its top speed under its own power. Deep in a heavy pull
 clocks run slow, a little: a ship at work says so in its status, and its work takes that much longer. An anomaly's mass comes from the energy of its own motion,
 averaged over the long run, × its size³ (energy has weight), so it holds steady; the chaotic flows
 are the heavyweights, and the Flow Probe reads how much their motion surges and ebbs. A close
-pass heats both bodies through tides, paid for by their motion: a heated one's own motion runs
+pass heats both bodies through tides, paid for by their motion (an orbit that stays round takes
+almost none): a heated one's own motion runs
 faster, and the heat weighs a little (its energy over light speed squared). Something falling to and
 fro through a heavier body is caught by its tides in time. A ship that sees a change hears of it,
 and one big enough to move a weight marks earlier weighings "before the change". Ships fly, brake and hold
 by thrust: a pull stronger than their engines carries them off station, and readings say so.
-Sightings coast in slowly and are curved by each other's gravity. The map has an edge, 3,500 from
-the centre (sightings appear within 1,400): a soft wall that turns everything back, the heavier
-the deeper it sinks first, and no order goes past it.
+Sightings coast in slowly and are curved by each other's gravity. Far out the galaxy has a rim,
+never drawn and never sent to players: a steep pull, the same for every weight, that turns back
+whatever coasts out slower than its escape speed (40 units a second, a little less at a few hidden
+thin places) and lets anything faster leave for good. No ship's engines climb it: any move is
+accepted, and a ship that gets no nearer, dragged harder than its engines can push (the rim, a deep
+well, a push), ends its order and says so, as does an idle ship that can't hold its place. Rarely
+(about one arrival in 25), a sighting weighs below zero: it pushes everything away and is still
+pulled by everything, so it falls toward whatever it pushes. Nothing gives its sign away before a
+weighing.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor).
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
-- **Gravimeter:** weighs a sighting by a short fall and one timed orbit, and senses the pull at a
+- **Gravimeter:** weighs a sighting by a short fall and one timed orbit (one that weighs below zero
+  pushes it away, nothing orbits a push, and it is weighed by its fall), and senses the pull at a
   point: a 10 s drift with its engines off, less what the known masses give there. What is left
   shows as an arrow: something nothing known accounts for pulls or pushes along its line. Soundings
   whose lines cross fix whatever gives them (the logbook's Unseen tab, and a sphere on the map); a
-  push is a body in Nullspace, the hidden layer beside ours.
-- **Force lab:** `?lab` on the dev server: scenarios, laws, a gravity view, a guided tour, and
-  Nullspace and negative weight (build order step 9: layers, signs, runaway pairs, Nullspace's own
-  spawner); every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it, and `npm run probe` follows one world's bodies over time.
+  push is a body in Nullspace, the hidden layer beside ours, or a sighting of negative weight nobody
+  has found.
+- **Force lab:** `?lab` on the dev server: scenarios, laws (the rim's escape speed, thickness and
+  thin places among them), a gravity view, a guided tour, and Nullspace and negative weight (build
+  order step 9: layers, signs, runaway pairs, Nullspace's own spawner and the game's rare negative
+  arrivals); every scenario is also a test. `npm run sweep` runs the sector over many laws and charts it, and `npm run probe` follows one world's bodies over time.
   See `lab/README.md`.
 
 ## Architecture

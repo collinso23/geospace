@@ -28,7 +28,7 @@ function facts(kind: UnitKind, extra: string[] = []): string[] {
     `Cruises at ${s.maxSpeed} units/s, its top speed under its own power (gravity can carry it faster, never to light speed, ${LAWS_01.c}) · mass ${s.mass}`,
     `Resolves a contact within ${s.detectRange} of its surface`,
     ...extra,
-    'Turned back at the sector’s edge, like everything else; orders past it are refused',
+    'Far out, the galaxy’s rim holds it in, like everything else: no engine climbs it. Sent there, it gets no nearer, stops and says so',
   ];
 }
 
@@ -94,6 +94,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'It is built heavy, the one ship that is: that is what pulls, and ships close by feel it slightly too.',
       'It lets go when its charge runs out.',
       'Two Anchors on one sighting share the work. Holding one sighting away from another heavy one costs more charge: it must hover close in on the far side.',
+      'Beside a sighting that weighs below zero, its weight draws the sighting in: left idle beside a heavy one, it is chased off, the two speeding up together. Holding its place keeps one still while the charge lasts.',
     ],
   },
   tender: {
@@ -126,11 +127,12 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'Sense on its fleet card, or the Sense key, has it sense the pull where it is: engines off for a short drift. An amber arrow where it drifted is a pull nothing known accounts for; a pale ring, none.',
     ],
     mind: [
-      'Other masses nearby spoil a weighing: weigh a sighting away from the others.',
+      'Other masses nearby spoil a weighing, and so does the galaxy’s rim far out: weigh a sighting away from them.',
       'Something very light takes too long to orbit: it is weighed by its fall alone, and the reading says so.',
-      'Two soundings whose arrows’ lines cross fix whatever gives them, and another that fits confirms it: the logbook’s Unseen tab and a sphere on the map. A push from where nothing can be seen is a body in Nullspace.',
+      'Something that weighs below zero pushes it away, and nothing orbits a push: it is weighed by its fall alone, below zero, and the reading says so.',
+      'Two soundings whose arrows’ lines cross fix whatever gives them, and another that fits confirms it: the logbook’s Unseen tab and a sphere on the map. A push from where nothing can be seen is a body in Nullspace, or a sighting of negative weight nobody has found.',
       'A sounding takes away only what you know: weigh the sightings nearby first, or their pull is in it too, and the reading names them. One sounding can’t tell a pull from a push: whatever gives it lies along the arrow’s line, ahead if it pulls, behind if it pushes.',
-      'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds.',
+      'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds (very rarely one weighs below zero: the sign is the sighting’s own).',
     ],
   },
 };

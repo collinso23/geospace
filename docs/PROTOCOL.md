@@ -57,20 +57,28 @@ The command log, together with the seed, is the save.
   its life left, and how fast it drains now: 1 unwatched, slower while ships work on it, never
   below 0.25; never seconds), drifts on that clock, sets `fading` near the end, and becomes
   `state: 'faded'` when gone. Events `anomaly_fading` and `anomaly_faded` (found sightings only;
-  one nobody found fades without a trace). Instrument orders on a faded sighting are refused.
+  one nobody found fades without a trace). Its life is drawn (±15%) and stretched by its weight
+  (build order step 10a): a heavy flow lasts 1.3 to 1.7 times a light shape, so a ring that empties
+  slowly hints at a weight and never measures it. One that coasts out of the galaxy becomes
+  `state: 'left'` (event `anomaly_left`, found ones only). Instrument orders on a faded sighting or
+  one that left are refused ("has faded", "has left the galaxy"); the logbook keeps both.
 - **Forces (real vacuum gravity, `src/sim/physics.ts`):** every unit has `strain` (0..1, how
   much of its engines' thrust it spent last tick) and, when a Tender beams to it, `boost`
   (extra units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
   `holds {time, place}`. Sightings carry `vel`. Never sent: masses (only a Gravimeter's
-  weighing, as evidence `mass {value, sigma, orbits}`). A weight follows the long-run average of
+  weighing, as evidence `mass {value, sigma, orbits}`). Rarely a sighting weighs below zero (build
+  order step 10a): it pushes the Gravimeter away, nothing orbits a push, and it is weighed by its fall
+  alone, a `value` below zero, weak, with that reason; nothing else a player is sent tells the sign,
+  and the sign is the sighting's, not its object's. A weight follows the long-run average of
   its motion, so it holds steady; a Flow Probe's reading carries `swing` (in the observation and
   `evidence.dynamics`): how much the energy of its motion swung while it watched (1: steady).
 - **Soundings (build order step 9b):** `sense` sends a Gravimeter to rest at a point (where it is,
   or `target`) for a drift of 10 s on its own clock, engines off; its order shows phase `drifting`.
   A `sounding` message follows (`Sounding`: `pos`, `seconds`, `residual` in units/s², `size`,
   `sigma`, `unexplained` when the size is at least twice the error, `weighed` and `unweighed`): its
-  fall less what the known masses give there (found sightings at their weighed values, every ship,
-  the edge). What is left points along whatever nothing known accounts for, ahead if it pulls,
+  fall less what the known masses give there (found sightings at their weighed values, below zero
+  for one weighed so, every ship, and inside the rim its pull without the thin places: `rim: true`).
+  What is left points along whatever nothing known accounts for, ahead if it pulls,
   behind if it pushes; one sounding can't tell which. Built only from what the player knows, plus
   the ship's own fall, so it names nothing hidden. An event `sounding` says it in words; `resync`
   carries every sounding so far.
@@ -79,16 +87,22 @@ The command log, together with the seed, is the save.
   minutes of a group's first are read together. Two unexplained ones whose lines cross give tier
   `fix`: `pos ± posError` (as of its newest sounding, allowing for 3 units/s of motion), `weight ±
   weightError`, `pushes`. Every sounding in the group must read what it predicts; one more makes it
-  `confirmed`; otherwise `disagree` (more than one unseen mass, or it moved). A push names Nullspace
-  (nothing in our space weighs below zero); a pull is a sighting nobody has found. Its ids
+  `confirmed`; otherwise `disagree` (more than one unseen mass, or it moved). A push is a body in
+  Nullspace or a sighting of negative weight nobody has found (a ship sent there finds it if it is in
+  our space); a pull is a sighting nobody has found. Its ids
   (`unseen-1`, …) are the player's own, never a hidden one. Event `unseen` when one appears or
   changes tier; agents read `geometrica.unseen()`.
-- **The edge** (`welcome.layout.edge`, distance from the centre; absent: none): a soft wall that
-  turns everything back, the heavier the deeper it sinks first. Event `edge_bounce` when a found
-  sighting (`refs.anomalyId`) or a ship (`refs.unitIds`) reaches it, once until it is back
-  inside. A `move` past it is refused; work whose station would be past it stops
-  (`order_cancelled`). Sector 01's is 3,500 from the centre (sightings appear within 1,400); a
-  sector without one of its own has it at 2.5 × its radius. Agents read it as `getView().edge`.
+- **The rim** (build order step 10a): far out, a steep pull, the same for every weight, turns back
+  whatever coasts out slower than its escape speed (40 units/s in Sector 01, a little less at a few
+  hidden thin places) and lets anything faster leave for good. It is never sent: a game's
+  `welcome.layout` has no `edge`, and `getView().edge` is null (the force lab sends its own). Ships
+  find it by going there. Event `edge_bounce` when a found sighting turns back from it ("turned back
+  sharply, as if pulled from outside"), once until it is back inside; `anomaly_left` when one leaves.
+  No order is refused for where it points, and no ship's engines climb it.
+- **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
+  0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
+  idle ship overpowered for 1 s says so once (`cant_hold`), and again only after 30 s calm. Neither
+  says whether it was a pull or a push.
 - **Light speed** (`welcome.layout.lightSpeed`, units a second; 100 in Sector 01; absent: none):
   nothing with weight reaches it; a push adds momentum, and speed only nears it. Agents read it as
   `getView().lightSpeed`. `UnitView.clock`: how fast a ship's clock runs against one far away at
@@ -143,7 +157,8 @@ it; the lab shows it marked as hidden truth, never as a discovery). With `truthS
 world's snapshots draw each sighting whose truth is known from its clearest view
 (`AnomalyView.labTruth`), and the agent API leaves those out of `shadow`. Build order step 9 adds
 two edits, `layer` (move a sighting into Nullspace or back; ships at work on it are released) and
-`sign` (make its weight negative or positive), and a view op, `layerView` (`'real'`, `'null'` or
+`sign` (make its weight negative or positive; a weighing or a Place in progress on it is released),
+and a view op, `layerView` (`'real'`, `'null'` or
 `'both'`): which sightings a lab world's snapshots carry. In a lab world, outside the Realspace
 view, a sighting's view is marked `labLayer: 'null'` or `labNegative: true`; a game world never
 sets either. `labState` carries each body's `layer` and `negative`, the layer view, and `totals`
@@ -153,7 +168,12 @@ its weight's sign turned so the two weights match exactly, placed `offset` from 
 moving as it moves) and `swap` (`{ a, b }`: two sightings trade places, each keeping how it moves).
 The spawn settings may carry `nullspace` (`on`, `minAlive`, `maxAlive`, `spawnEvery`, `radius`):
 Nullspace's own spawner, whose sightings are named `null-…` and which runs only in a lab world,
-while spawning is on and the push between layers isn't 0. The host answers only on the dev server (`import.meta.env.DEV`), and a built game
+while spawning is on and the push between layers isn't 0. Build order step 10a adds `lifeWeight`
+(how much its weight stretches a sighting's life; absent: 0) and `negative` (`on`, `share`,
+`most`: the share of Realspace's arrivals that weigh below zero, and the most alive; absent: none),
+and the edits `edge` (where the rim begins; bodies already past it stay) and `rim` (`escape`,
+`width`, `thin`). A lab world's `welcome.layout.edge` says where its rim begins, and `totals`
+keep what sightings that left carried off. The host answers only on the dev server (`import.meta.env.DEV`), and a built game
 contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)

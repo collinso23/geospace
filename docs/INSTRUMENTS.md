@@ -130,19 +130,27 @@ Share of random views that are clear, and of crowded views that mislead
   motion is relativistic too, so a circle needs γ·v²·r = G·M: its burn and the formula both carry
   the orbit's γ (about 1.008 at a ring flow's station; light speed 100). It times the orbit by the
   world's clock, not its own, so a slow clock deep in the pull doesn't skew it.
+- **Below zero** (build order step 10a): a sighting that weighs below zero pushes it outward, so the
+  fall goes out and nothing orbits a push. Its weight is the middle of what each tick's ranging gave
+  (the whole fall's ½at², taken a tick at a time, comes out several percent over for a fall that
+  speeds up outward): within about 1% of the truth alone, below zero, weak, saying it pushes.
 - **Ranging:** it ranges the sighting every tick (acceleration from three positions in a row,
-  G·M = a·r²); the spread of those sets the reading's ±.
+  G·M = a·r², signed: toward it a pull, away from it a push); the spread of those sets the
+  reading's ±, on the size of the weight.
 - **What it weighs:** mass scale × size³ × the energy of its motion averaged over its first ten
   minutes (`src/sim/weight.ts`), so a weight holds steady however the motion surges and ebbs (a
   chaotic flow's energy swings ×1.5 to ×39), and every sighting of one object weighs the same.
 - **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
-  lost, or other masses pulled or pushed there at over 5% of the sighting's own pull.
+  lost, it pushes, or other masses (or the galaxy's rim) pulled or pushed there at over 5% of the
+  sighting's own pull.
 
 **Gravimeter's sounding** (`sense`, build order step 9b; not used by the rules)
 - **Method:** to a point and to rest, then a drift of 10 s on its own clock with its engines off.
   Each tick it ranges its own fall (three positions in a row) and takes away what the known masses
-  give there: found sightings at their weighed values, every ship at its known weight, the edge's
-  wall (their velocity change under light speed, as its own). How gravity is mapped by tracking a
+  give there: found sightings at their weighed values (below zero for one weighed so), every ship
+  at its known weight, and inside the galaxy's rim its pull as the galaxy's law gives it, without
+  the thin places nobody has charted (their velocity change under light speed, as its own). A
+  sounding there is marked `rim`; at a thin place it reads what is left over. How gravity is mapped by tracking a
   spacecraft in free fall (GRACE, GRAIL), and how Uranus's drift pointed Le Verrier at Neptune.
 - **The reading:** what is left, averaged: a direction, a size and an error. The error is the
   floor (0.0003 units/s², what its ranging tells apart from nothing over the drift) with each
@@ -157,8 +165,9 @@ Share of random views that are clear, and of crowded views that mislead
   every sounding in the group must read what that predicts, within its own error and a body that
   moved at most 1.5 units/s. Two give a fix, another that fits confirms it, and any that doesn't
   means they disagree. The place's ± allows 3 units/s of motion over the group (as of its newest
-  sounding); the weight is given as a range. A push names Nullspace (nothing in our space weighs
-  below zero); a pull is a sighting nobody has found.
+  sounding); the weight is given as a range. A push is a body in Nullspace, or a sighting of
+  negative weight nobody has found (a ship sent there finds it if it is in our space); a pull is a
+  sighting nobody has found.
 
 **Dynamics probe** (Flow Probe; range 30; 20 s)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
@@ -172,6 +181,12 @@ Share of random views that are clear, and of crowded views that mislead
 A close pass heats both bodies (`src/sim/physics.ts` `tidalPass`), a fly-by or a body falling to and
 fro through another: passing near another, a body's near side is pulled harder than its far side,
 and the stretch puts heat into its own motion.
+- **When a pass counts** (`closePass`, build order step 10a): a body on a bound orbit that stays
+  outside both bodies is heated once an orbit, as Kepler's equation puts its nearest point inside
+  the tick, and only by the share its distance changes, (1 − (r_near/r_far)³)²: a round orbit takes
+  almost nothing (real tides squeeze only as the distance changes), and below a share of 0.001
+  nothing at all. A fly-by or a fall through a body (inside a ball the pull isn't Kepler's) counts in
+  full at its closest approach along a straight line within the tick.
 - **How much:** Spitzer's tidal shock, (4/3)·G²·M²·m·⟨r²⟩ / ((b² + R²)²·V²), with ⟨r²⟩ = 3/5·size²,
   less for a slow pass past a body whose own motion is fast: × (1 + x²)^(−3/2) (Weinberg 1994; Gnedin
   and Ostriker 1999).
@@ -192,9 +207,11 @@ and the stretch puts heat into its own motion.
 - **Counted as a change** once its own motion runs 5% faster, or its weight has moved 1% (beyond a
   weighing's own error), since its last change. Only a weight change marks a reading; no other
   depends on how fast its motion runs. It names the other body only if that one has been found.
-- **How often:** in today's sector (6 worlds × 30 minutes), 171 heated passes and 20 changes an
-  hour in the honest record; of 75 light sightings, 12 ran 10% faster or more, 8 twice as fast or
-  more (the most 6×, weighing 7% more), and 1 was caught inside a heavy flow.
+- **Not on a negative weight:** its motion's energy is below zero, and real physics gives no clear
+  answer, so tides leave it (and what passes it) alone.
+- **How often:** in today's sector (8 worlds × 2 hours), 50 to 56 heated passes an hour, 214 of 501
+  sightings heated; at the 90th percentile a pass's share of heat is 0.28 and a sighting's pace
+  growth ×1.13; the largest ×9.8, light sightings caught falling through a heavyweight.
 
 ## Readings from before a change
 
@@ -286,6 +303,13 @@ A verdict names facets only where a real name exists:
 - **Sightings:** a sector holds objects from its recipe, some sighted more than once. Each
   sighting has a fresh non-sequential id, its own place, size (±15%) and phase. Its hidden
   identity never leaves the server, and sightings are named in the order they are found.
+- **How long one lasts** (build order step 10a): its drawn lifetime (8 minutes ±15% in Sector 01)
+  × (|weight| ÷ 100)^0.1, so a heavy flow lasts 1.3 to 1.7 times a light shape, and within a class
+  the weight moves a life less than its spread: a ring that empties slowly hints at a weight.
+- **Below zero:** rarely (4% of Sector 01's arrivals in our space, at most one alive) a sighting
+  weighs below zero, drawn apart from everything else, so its id, place and object are as any. The
+  sign is the sighting's, not its object's: the logbook links by object as ever, and only a
+  weighing tells it.
 - **Entries:** each sighting starts in an entry of its own. `link` files it under another
   entry, which is the player's guess that both are one thing; `unlink` undoes that.
 - **Confirmed sightings file themselves:** when two sightings are both confirmed as the same
@@ -314,6 +338,7 @@ quick scan that missed a direction a deep scan heard, a count that grew from a c
 a short watch overturned by a longer one, a "return" from a crowded view that a clear one
 showed false, a link that contradicted itself. Each note quotes
 the player's data and cites the observations, and never states a threshold. Pages:
-Dimension, Shadow, Dynamics, Sightings, Forces (a reading pulled off station, a first weighing,
-a sighting turned back at the edge, a clock that ran fast, a first unexplained sounding, a confirmed
-push: Nullspace).
+Dimension, Shadow, Dynamics, Sightings (heavier lasts longer, among others), Forces (a reading
+pulled off station, a first weighing, a weight below zero, a sighting turned back far out, a clock
+that ran fast, a first unexplained sounding, a confirmed push: Nullspace or an unfound negative
+weight).

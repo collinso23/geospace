@@ -1,9 +1,10 @@
 # Build order step 10a: the physics for two galaxies (rules v38 to v42)
 
-> **Status (2026-11-25): approved, being built.** Approved by the operator the day it was drafted,
-> and revised the same day once Part 0's measurements were in: the thresholds chosen, Part 2
-> reshaped (a thin rim no engine climbs, ships may be sent past it, the map no longer shows it),
-> a tides fix added as Part 2b, and Part 3's refill set aside for a talk. Part 1 is built.
+> **Status (2026-11-27): done.** Approved by the operator the day it was drafted, and revised the
+> same day once Part 0's measurements were in: the thresholds chosen, Part 2 reshaped (a thin rim no
+> engine climbs, ships may be sent past it, the map no longer shows it), a tides fix added as Part 2b,
+> and Part 3's refill set aside for a talk. Every part was built on 2026-11-25, and the docs (Part 5)
+> on 2026-11-27, when the step closed. What refills a sighting is still to talk through.
 > This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
 > notes (*Progress*, at the end). The measurements are in
 > [GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md](GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md).
@@ -332,7 +333,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
 | 2 | the rim (rules v39, 286a3bf) |
 | 2b | close passes counted truly (rules v40, 9cf0387) |
 | 3 | lifetimes that follow weight (rules v41, 692d31f) |
-| 4 | negative weight in the game (rules v42) |
+| 4 | negative weight in the game (rules v42, a968daf) |
 | 5 | docs and records |
 
 ## Progress
@@ -487,7 +488,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     735 tests in all. **In the browser** (game-test, lab): the spawn panel's "weight's share" shows
     0.1; no console errors.
   - **The refill** waits for our talk, as planned.
-- **Part 4, built 2026-11-25 (rules v42, golden `a7213c72`), not committed yet:** negative weight in
+- **Part 4, done 2026-11-25 (rules v42, golden `a7213c72`, commit a968daf):** negative weight in
   the game.
   - **Arrivals:** `SectorLife.negative` (`{ on, share, most }`, the type `NegativeSpawn` in
     `shared/lab.ts`); Sector 01's is `{ on: true, share: 0.04, most: 1 }`, and `on: false` is the
@@ -532,3 +533,24 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     row reads "≈ -4,320 ± 1,730 · by its fall · it pushes", weak, with both reasons (it pushes; other
     masses at 85%); the notes "A weight" and "A weight below zero" came; the spawn panel's Negative
     weight group shows on, 0.04, 1, and its summary "4% negative"; no console errors.
+- **Part 5, done 2026-11-27 (no rules change):** the docs and records.
+  - **Docs:** `README.md` (lifetimes, the rim and stalls, negative weight, the Gravimeter's push and
+    the fix's words, the lab's rim settings); `docs/PROTOCOL.md` (lifetimes by weight, state `left`
+    and `anomaly_left`, signed weighings, the rim in place of the edge and never sent, stalls and
+    `cant_hold`, the fix's words, the lab's `lifeWeight`, `negative`, `edge` and `rim`);
+    `docs/INSTRUMENTS.md` (weighing below zero and signed ranging, the rim in a weighing and a
+    sounding, when a close pass counts and new numbers, no tides on a negative weight, how long a
+    sighting lasts, the field-guide pages); `lab/README.md` (the rim in place of *The edge*, the
+    Laws' rim settings, Spawning's weight's share and Negative weight group, Totals, the pair at the
+    rim, negative weight in the game, the Anchor's runaway with the rim, `edge-bounce`,
+    `edge-negative` and the new `rim-escape`, `leaves`, `rim` and the spawn fields in a scenario);
+    the Ships page (the rim for every ship, the Anchor beside a negative weight, the Gravimeter's
+    push and the fix's words). No player-facing text gives the rim's distance.
+  - **Fixed in passing:** the lab's Totals tooltip still named "the edge's wall".
+  - **`CLAUDE.md`, facts only:** the game has rare negative weight since 10a; the map's edge is now
+    the galaxy's rim; `physics.ts` holds the rim; the sim's maths comes from `math/strict.ts`,
+    guarded by a test.
+  - **The brainstorm:** *Chosen while building 10a* (five points) under the step 10 section, 10a
+    marked built in the build order, and a tabled line (a pull weighed by its fall alone reads about
+    1.5% heavy).
+  - **Moved** into `design/done/` with its measurements.

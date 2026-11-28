@@ -72,7 +72,8 @@ plan before it is built.
   - **10a. Physics** (rules bumps): the sim's own maths functions (decision 35); the rim's pull in
     place of the spring wall (the same for every weight, escape a check on speed, thin places in
     broad lobes); lifetimes that follow weight and last while fed; rare negative weight in the game,
-    with its own on/off setting.
+    with its own on/off setting. Built 2026-11-25 (rules v38 to v42; see *Two galaxies and one
+    crossing, step 10*), with close passes counted truly; what refills a sighting waits for a talk.
   - **10b. Ships:** the Anchor's tow order and the Gravimeter's rim sounding; the Mothership (built
     heavy, docking, carrying, and the pair's ride and flip orders).
   - **10c. The second galaxy:** made from the seed; the trip across the gap (a distance that takes
@@ -1363,8 +1364,8 @@ flows) weigh 6,700 to 18,000, about a quarter. Nothing in any family's own maths
 is a game rule.
 
 **Decided after measuring** (the operator, 2026-11-25; the numbers are in
-[GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md](GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md), and how each is
-built in [GAME_01_GALAXY_PHYSICS_PLAN.md](GAME_01_GALAXY_PHYSICS_PLAN.md)):
+[GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md](done/GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md), and how each is
+built in [GAME_01_GALAXY_PHYSICS_PLAN.md](done/GAME_01_GALAXY_PHYSICS_PLAN.md)):
 1. **Escape speed 40 units/s.** The fastest sighting crossing the edge in 80 world-hours went 27.3
    straight out, and the best fling past a heavy pair 36.4, so nothing leaves by accident and only an
    aimed fling can, at a thin place.
@@ -1393,6 +1394,31 @@ built in [GAME_01_GALAXY_PHYSICS_PLAN.md](GAME_01_GALAXY_PHYSICS_PLAN.md)):
    Talked through on honest numbers after the fix.
 9. **Negative weight: 4% of Realspace arrivals** (about one every 50 minutes, at most one alive),
    heavyweights included: none of 12 drove a sighting out within its life.
+
+**Chosen while building 10a** (Claude's, recorded at its close on 2026-11-27; each part's numbers
+are in [GAME_01_GALAXY_PHYSICS_PLAN.md](done/GAME_01_GALAXY_PHYSICS_PLAN.md) › *Progress*):
+1. **The maths functions:** `log2` and `log10` weren't needed (every use became exact); a huge angle
+   is reduced exactly in whole numbers, in place of fdlibm's `__kernel_rem_pio2`; numbers are grouped
+   by hand, so text no longer reads "-0".
+2. **The rim:** its pull is stepped at 1/128 of a tick, keeping a bounce's energy to about a
+   millionth. A ship pushing into it bounces, as a ball on a floor, so a stall is judged over 3 s.
+   An idle ship warns after 1 s overpowered and again only after 30 s calm. One wording for every
+   stall ("something drags it … harder than its engines can push"), never naming a pull or a push,
+   which would give a weight's sign away. "(high in the rim)" was left out of the HUD: no ship can
+   climb high enough for its clock to run 1% fast. A sighting that left counts as faded too, so
+   every "gone" check holds; the lab never removes what it placed past the rim.
+3. **Close passes:** a bound orbit that stays outside both bodies is heated once an orbit, at the
+   nearest point Kepler's equation gives, by the share its distance changes; below a share of 0.001
+   nothing is taken. Fly-bys and falls through a body keep the straight-line test.
+4. **Lifetimes:** one fading line for the warning and the ring's look (they disagreed at the
+   boundary). The reference weight is 100, so a light shape lasts about 5% less than the 8 minutes
+   drawn; dropping it to about a light shape's own weight would keep their 8 minutes and stretch the
+   heavy flows to about 1.6 to 2 times.
+5. **Negative weight:** a push is weighed from the middle of its per-tick ranging, since the whole
+   fall's ½at², taken a tick at a time, came out 9% over (a pull's fall-only weighing keeps its 1.5%,
+   tabled below). With the rim, an idle Anchor's runaway ends at the rim: the Anchor is held there and
+   the sighting crosses the galaxy at about 15 u/s until it fades; after Place lets go, the sighting
+   can fall back toward an idle Anchor. Both are real physics, left as they are.
 
 ## Open — must be decided together
 
@@ -1486,3 +1512,9 @@ built in [GAME_01_GALAXY_PHYSICS_PLAN.md](GAME_01_GALAXY_PHYSICS_PLAN.md)):
   from it in about a second. The real reason rockets can't leave a galaxy is their fuel, not their
   thrust: with a budget for each burn, the rim could be gentle again. New design (a cost for every
   move), so it waits.
+
+**Tabled 2026-11-27 (from step 10a's close):**
+- **A pull weighed by its fall alone reads about 1.5% heavy.** The fall's ½at², taken a tick at a
+  time, overstates it (the push now uses its per-tick ranging instead). It touches only light
+  sightings that can't orbit and lost orbits, both already weak; the same fix would take a rules
+  bump.

@@ -546,3 +546,30 @@ of its most drifted from the one it was saved from (since step 8b; found in 9a).
 file without them works as before. A sighting waiting for somewhere clear needed nothing saved: its
 source is never counted past it. Two new tests in `labNullSpawning`. Why: the brainstorm's
 *Nullspace in the lab, step 9a* › *Lab fixes to decide*.
+
+## 2026-11-27: build order step 10a, the physics for two galaxies
+
+Rules v38 to v42. Commits: 2d76077 (the plan), 30cb18d (Part 1, the sim's own maths, v38), f5c503e
+(Part 0's measurements and the thresholds chosen), 286a3bf (Part 2, the rim, v39), 9cf0387 (Part
+2b, close passes counted truly, v40), 692d31f (Part 3, lifetimes by weight, v41), a968daf (Part 4,
+negative weight in the game, v42); Part 5 (docs and records) not committed yet.
+Plan: [GAME_01_GALAXY_PHYSICS_PLAN.md](done/GAME_01_GALAXY_PHYSICS_PLAN.md) › *Progress*, with
+[its measurements](done/GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md). Decisions: the brainstorm's *Two
+galaxies and one crossing, step 10* (*Decided after measuring*, *Chosen while building 10a*).
+
+- **The sim's own maths** (`src/sim/math/strict.ts`): sin, cos, atan, exp, log, cbrt, pow and the
+  rest from fdlibm, built from + − × ÷ and √, so every machine makes the same world to the last
+  digit; a test refuses `Math`'s approximated functions in the sim.
+- **The rim** in place of the spring wall: a steep pull, the same for every weight, 10 units
+  thick, escape speed 40 (31.8 at the centres of 3 hidden thin places). Never drawn or sent in the
+  game. What leaves is gone (state `left`, event `anomaly_left`), and the books keep what it carried
+  off. Ships may be sent past it; no engine climbs it, and a stalled or overpowered ship says so
+  (`cant_hold`).
+- **Close passes counted truly:** a bound orbit is heated once an orbit, by how much its distance
+  changes, so round orbits no longer spiral in.
+- **Lifetimes by weight:** a life × (|weight| ÷ 100)^0.1, heavy flows 1.3 to 1.7 times a light shape.
+  What refills a sighting waits for a talk.
+- **Rare negative weight in the game:** 4% of arrivals, at most one alive, with an on/off safeguard;
+  the Gravimeter weighs one below zero, the Anchor may hold its place, and nothing gives the sign
+  away before a weighing.
+- 738 tests at a968daf.

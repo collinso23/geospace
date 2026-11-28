@@ -256,7 +256,7 @@ export function startLab(deps: LabDeps): void {
   truthOn.type = 'checkbox';
   row(rowName('Hidden truth', 'Show what each sighting truly is, beyond what the ships have earned: lab only, never a discovery'), boxed(truthOn, 'panels, plates and holograms'));
   const totalsWhat =
-    'The sightings’ momentum and energy (their motion, the pulls between them, the heat in their own motion, and the edge’s wall): Realspace’s, Nullspace’s, and together, with the pulls between the layers. Each drift is counted from the last load, edit or change of laws, or a sighting arriving or fading, and set against how much changes hands. While the layers act on each other, each layer alone is not kept (the push hands momentum and energy across); together is. Ships are left out: they fly by thrust, which keeps neither';
+    'The sightings’ momentum and energy (their motion, the pulls between them, the heat in their own motion, their height on the rim, and what sightings that left the galaxy carried off): Realspace’s, Nullspace’s, and together, with the pulls between the layers. Each drift is counted from the last load, edit or change of laws, or a sighting arriving or fading, and set against how much changes hands. While the layers act on each other, each layer alone is not kept (the push hands momentum and energy across); together is. Ships are left out: they fly by thrust, which keeps neither';
   const totalsSec = section('totals', 'Totals', totalsWhat, true, viewSec.body);
   const totalsOut = tip(el('pre', 'lab-readout'), totalsWhat);
   into.append(totalsOut);

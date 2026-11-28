@@ -66,9 +66,12 @@ fields of pull shown. Then:
     Nothing can be pushed or placed moving at or above light speed. Switching light speed on, or
     lowering it, past something already faster slows it to 0.99 of light speed, and the lab says
     so. `sandbox` (where the lab opens), `empty` and `scatter` run at the game's 100.
-  - **Edge:** the map's edge, from the centre (200 to 20,000). Moving it is an edit, applied when
-    you let go, so Undo takes it back. Bodies already past a new edge are pushed back hard. See
-    *The edge* below.
+  - **Edge:** where the galaxy's rim begins, from the centre (200 to 20,000). Moving it is an edit,
+    applied when you let go, so Undo takes it back. Bodies already past a new edge stay: they leave
+    only once they have come back inside and gone out again.
+  - **Escape speed**, **Rim thickness** and **Thin places** (build order step 10a): the rim's shape
+    (edit `rim`), the game's 40 u/s, 10 units and on. Save as writes them only when they differ
+    from the game's. See *The rim* below.
   - **Nullspace** and **Push between layers** (build order step 9): whether the two layers act on
     each other, and how. The push runs from −1 (the default: a push as strong as the pull within a
     layer) through 0 (nothing) to +1 (a pull, as within a layer). Unticking the box sets the push
@@ -92,20 +95,27 @@ fields of pull shown. Then:
   - **Spawning** (folded at first; `src/client/lab/spawn.ts`, settings in `src/sim/labSpawn.ts`):
     - **sightings come and go** (off at first): the spawner in the running world, by the game's
       values unless the lab's own are applied. The game's: 3 to 5 of its own sightings alive, a
-      new one about every 2 minutes, each fading after about 8, drifting in at 0.5–1 u/s, at least
-      500 from ships and 420 from other sightings (with no ships, anywhere in the sector's ball).
+      new one about every 2 minutes, each fading after about 8 (a heavy one up to 1.7 times that),
+      drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with no
+      ships, anywhere in the sector's ball), and 4% of them weighing below zero, at most one alive.
       Hand-placed sightings don't count toward the 3–5, and they last. Switching it on tops up to
       the starting few at once, with staggered clocks; off, no new ones come and those there fade
       on their own clocks. The same scenario brings the same sightings in the same order.
     - **Its settings, by group** (each folds): **How many and how often** (alive at the start,
       fewest, most, the gap and its spread, a spawn seed); **Where and how fast** (the spawn
       zone, clear of ships, apart, the arrival speed range, below light speed); **How long they
-      last** (the lifetime and its spread, the fading warning, and the clock factors: each
-      watching ship, the Anchor's hold, the slowest clock, for every sighting in the world);
+      last** (the lifetime and its spread, the weight's share, the fading warning, and the clock
+      factors: each watching ship, the Anchor's hold, the slowest clock, for every sighting in the
+      world). The weight's share stretches each life by (|weight| ÷ 100) to its power: the game's
+      0.1 makes a heavy flow last 1.3 to 1.7 times a light shape; settings saved before it read 0.
       **What appears** (each entry on or off, its weight and size, and under **Numbers…** its
       numbers as a value or a range on its family's grid, a triad flow's by its reaches, and its
       own check; size variation; the opening; **Add entry** for any rule family, and **Remove**
-      for an added one); **The check at spawn** (on or off); **Nullspace** (below).
+      for an added one); **The check at spawn** (on or off); **Nullspace** (below); **Negative
+      weight** (build order step 10a: on or off, the share of Realspace's arrivals that weigh below
+      zero, and the most alive; the game's 0.04 and 1; settings saved before it have none). Each
+      negative arrival is drawn from a stream of its own, so the same objects come in the same
+      order and places with it on or off; never in Nullspace.
     - **Nullspace** (build order step 9): Nullspace's own spawner, off at first. It draws the same
       objects from the same entries, with the lifetimes, arrival speeds and spacing above, but
       keeps its own fewest and most alive, its own gap and its own spawn zone (the ball Nullspace's
@@ -132,7 +142,8 @@ fields of pull shown. Then:
     faint sphere of rings shows its spawn zone. The Bodies panel and the truth always have every
     body; the logbook in the HUD lists only what is drawn.
   - **Totals** (folded at first): the sightings' momentum and energy (their motion, the pulls
-    between them, the heat in their own motion, and the edge's wall) for Realspace, for Nullspace
+    between them, the heat in their own motion, their height on the rim, and what sightings that
+    left the galaxy carried off) for Realspace, for Nullspace
     and together, each with how far it has drifted since the last load, edit, change of laws, or a
     sighting arriving or fading, set against how much changes hands. While the layers act on each
     other, each layer alone drifts by a lot (the push hands momentum and energy across, equal and
@@ -235,9 +246,9 @@ says how many ("1 of 3"); **Remove** takes them all.
   stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
 - **Layer and weight** (anomalies; build order step 9): its **Layer** (Realspace or Nullspace)
   and **negative weight**, each one Undo step. Moving it to Nullspace releases any ship at work on
-  it (no order reaches Nullspace); making its weight negative releases a Gravimeter weighing it and
-  an Anchor holding its place (both work by a pull), and marks an earlier weighing as from before
-  the change. The Truth readout says what its layer and sign make it do.
+  it (no order reaches Nullspace); changing its weight's sign releases a Gravimeter weighing it and
+  an Anchor holding its place (what each had worked out was for the other sign), and marks an
+  earlier weighing as from before the change. The Truth readout says what its layer and sign make it do.
 - **Pair** (anomalies; build order step 9): a runaway pair made from it.
   - **Add partner** places a copy with its weight's sign turned: the same object, size, rates, heat
     and clock, in its layer, moving as it moves, so the two weights match exactly. **gap** is how
@@ -250,10 +261,9 @@ says how many ("1 of 3"); **Remove** takes them all.
   - The readout names its partner (the nearest sighting whose weight has the opposite sign, in
     either layer), the gap, the pair's speed against light speed, and how well the weights match.
   - **What to expect:** a ring of 5 and its opposite, 136 apart, reach 39 units/s in a minute and
-    0.65 of light speed in two. At the edge a pair bounces: the edge turns it back, its drive still
-    points outward, so it slows, turns and runs at the edge again. The heavier the pair, the deeper
-    it sinks past the edge first: 200 units for a small ring of 5 (size 6), 2,700 at size 17, about
-    19,000 at its usual 34.
+    0.65 of light speed in two. At the rim a pair already past its escape speed leaves the galaxy,
+    both of it (the Mothership's way across, step 10b); one still slower is turned back, as any
+    weight is, and its drive runs it at the rim again.
 - **field round this body** (the Bodies panel's tick, kept in step) and **Remove**.
 
 A ship has only its truth, its position, the field tick and Remove: kind, velocity, Push, Stop,
@@ -302,28 +312,35 @@ select that body and bring the camera to it; the selected row is highlighted. Ti
 one turns the field of pull on); with **every body** on, every row is ticked. It shows the hidden
 truth, so it exists only in the lab.
 
-## The edge
+## The rim
 
-The map has an edge: a sphere round the centre (`edge` in a scenario, default 2.5 × its
-`radius`, the ball the spawner and Scatter fill), drawn on the map when zoomed out. It is a soft
-wall that turns everything back, sightings and ships alike (`src/sim/physics.ts`, `WALL`):
-- **A spring:** past the edge it pushes toward the centre, stiffness 9 × the depth, so no energy is
-  lost: the wall stores it and gives it all back.
-- **Each body's own bounce:** a heavier body sinks deeper (about v·√(m/9) + 5) and takes longer to
-  turn round (about π√(m/9)). A shape weighing 60 is back in about 8 s; a flow weighing 13,000 takes
-  about 2 minutes, and at 9 units/s it sinks about 350.
-- **A soft start:** over its first 10 units it stiffens from nothing. A push that starts at full
-  stiffness loses energy at the 0.1 s step (about 0.1% a bounce for the lightest cloud); this way
-  every sighting keeps its energy within 0.01%.
-- **A floor:** anything lighter than 1 meets the wall as if it weighed 1, so no bounce is quicker
-  than a tick can follow. Every ship and sighting in the game weighs more; only the lab's extreme
-  mass scales reach it.
-- **Said once:** a found sighting or a ship reaching the edge puts a line in the Chronicle
-  (`edge_bounce`); a sighting nobody has found says nothing.
-- **Ships:** a move past the edge is refused, and a formation's slots stay inside it; a follower's
-  place and the Anchor's hovering place are kept inside it; work whose station would be past it
-  stops, with a line saying so; a ship with no orders that drifts past it heads back to just
-  inside.
+Build order step 10a (`design/done/GAME_01_GALAXY_PHYSICS_PLAN.md`), in place of the spring wall.
+The galaxy has a rim: past the edge (`edge` in a scenario, default 2.5 × its `radius`, the ball
+the spawner and Scatter fill) a steep climb, a stand-in for a galaxy's pull (`src/sim/physics.ts`,
+`RIM`). The lab draws the edge when zoomed out; the game never draws it or sends where it is.
+- **The same for every weight:** a height Φ that rises across a shell `width` thick (the game's
+  10 units) by a smootherstep, to a depth set by the escape speed, c²(γ − 1) (v²/2 with no light
+  speed); its pull is −∇Φ, the same for every weight, sign included, as any galaxy's pull is. So
+  whatever coasts out slower than the escape speed (the game's 40 u/s) turns back with all its
+  energy, in about a second, and faster leaves.
+- **Thin places:** 3 broad directions from the seed, each 40% shallower at its centre and about 30°
+  across; their centres let out 31.8 u/s. Hidden in the game; **Thin places** in Laws turns them off.
+- **Kept to the energy:** a body whose step touches the rim is stepped 128 times a tick, so a bounce
+  keeps its energy to about a millionth. The books (Totals) carry each body's height on the rim, with
+  its weight's sign.
+- **Leaving:** a sighting past the shell, moving outward, whose motion beats the pull of the bodies
+  still inside, has left: state `left`, event `anomaly_left` (found ones only), its ships released,
+  its logbook entry kept. Bodies out there bound together are judged together, so a bound pair
+  leaves as one. What it carried off stays on the books. Bodies the lab places past the shell, or a
+  moved edge leaves there, leave only once they have come back inside and gone out again.
+- **Said once:** a found sighting turning back puts a line in the Chronicle (`edge_bounce`, "turned
+  back sharply, as if pulled from outside"); a sighting nobody has found says nothing.
+- **Ships:** any move or sounding point past it is accepted, but no engine climbs it (each ship
+  stalls 3 to 7 units in). A ship that gets no nearer for 3 s, dragged back by at least 0.9 of its
+  engines, ends its order, and an idle ship overpowered for a second says so (`cant_hold`, never
+  naming a pull or a push). Ships never leave in 10a.
+- **Clocks** run faster high in the rim, as on any hill: a sighting deep in it shows it; a ship
+  can't climb high enough to run 1% fast.
 
 ## Close passes take smaller steps
 
@@ -348,7 +365,8 @@ pair of bodies in a close pass steps finer (`src/sim/physics.ts`, `CLOSE_PASS`):
 
 Build order step 9's lab stage (`design/done/GAME_01_NULLSPACE_PLAN.md`). Both are the game's second
 invented premise, negative weight, in its two forms. The game has Nullspace since step 9b (rare and
-hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`); negative weight not yet.
+hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`), and rare negative weight since step 10a
+(`design/done/GAME_01_GALAXY_PHYSICS_PLAN.md`).
 
 - **Nullspace** is a second copy of the same space: the same coordinates and the same edge, with no
   pull of its own. Its sightings are the same kinds as ours. Within a layer bodies pull as ever;
@@ -367,14 +385,18 @@ hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`); negative weight not yet.
   pushes whatever it would pull, and still falls as everything does, so beside a positive weight
   the two run away together (Bondi's runaway pair). In Nullspace the two factors multiply: a
   negative weight there attracts Realspace's bodies and pushes its own layer's. Tides leave a
-  weight that isn't above zero alone. The edge turns it back as hard as a positive weight of its
-  size. It is in plain sight, so most orders work on it, but two are refused: `weigh` (nothing
-  falls toward it or orbits it) and an Anchor holding its place (it would be driven off). It isn't
-  in the game; both are settled if it comes (planned with step 10's crossing).
-  Orbit is refused about anything that pushes.
+  weight that isn't above zero alone. The rim turns it back exactly as it does a positive weight. It
+  is in plain sight and every order works on it: the Gravimeter weighs it below zero, by its fall
+  alone (nothing orbits a push), and an Anchor may hold its place. The lab's Orbit is still refused
+  about anything that pushes.
+- **In the game** (step 10a): 4% of Realspace's arrivals weigh below zero, at most one alive, never
+  in Nullspace, each drawn from a stream of its own so nothing else shifts. Nothing gives the sign
+  away before a weighing (a test checks ids, designations, views and messages). Spawning's
+  **Negative weight** group holds the game's values; `negative: { on: false, … }` in Sector 01's
+  life turns them off in the game (the safeguard).
 - **Where they are:** the Laws section's Nullspace box and push slider; Add's **placed in**;
   Selected's **Layer and weight** and **Pair**; View's **Layers** and **Totals**; Spawning's
-  **Nullspace** group; the Bodies panel's marks. The scenarios from `layers-push` to
+  **Nullspace** and **Negative weight** groups; the Bodies panel's marks. The scenarios from `layers-push` to
   `edge-negative` below each show one effect.
 
 ## Known limits
@@ -394,15 +416,14 @@ hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`); negative weight not yet.
   but grazing ones were. Within a layer every pass is. Left as it is in step 9b: at sighting speeds
   (up to 10 units/s) such a pass would heat by a thousandth of a percent at most, as real physics
   says (a slow encounter barely heats), so counting a turn-back would show nothing.
-- **An Anchor beside a negative weight becomes its runaway partner:** the negative weight falls
-  toward the heavy Anchor, which is pushed away and keeps its station, so the two run (480 units in
-  150 s). Following it and holding its clock are allowed. Negative weight isn't in the game: to
-  settle if it comes.
-- **Refusals name a negative weight's sign** ("it pushes") before any reading does. Fine in the
-  lab; to settle before a negative weight enters the game.
-- **A heavy made pair sinks far past the edge** before it is turned back (about 19,000 units for a
-  ring of 5 at its usual size), moving near light speed: its drive grows as the edge squeezes the
-  two together, and the edge's push on a heavy body is weak.
+- **An idle Anchor beside a negative heavyweight becomes its runaway partner:** the negative weight
+  falls toward the heavy Anchor, which is pushed away and keeps its station, so the two run, and it
+  says so (`cant_hold`). Measured with the rim (2,500 out, a ring of 5): the pair runs out until the
+  rim holds the Anchor, about 16 u/s after 2 minutes; the sighting runs on, is turned back and
+  crosses the galaxy at about 15 u/s, turned back every 7 to 8 minutes until it fades. Beside a
+  light one the Anchor holds still and the sighting swings through it. Holding its place keeps
+  either still while the charge lasts; let go, the sighting starts falling toward the idle Anchor
+  again. Real physics, left as it is.
 
 ## Rule families
 
@@ -487,7 +508,8 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `probe-slides` | The same flow about three times heavier: the probe is pulled off station. | reading weak, "pulled off station" |
 | `trapped` | A probe inside a very heavy flow is ordered out: the surface pull beats its engines, so it can't climb out, and its thrust tows the flow only as a gravity tractor would. | stays inside; the flow moves under 5 units |
 | `climb-out` | The same probe in a lighter flow climbs out. | gets 200+ units away; the flow moves under 2 |
-| `edge-bounce` | Gravity off, edge at 500: a light 5-cell and a tesseract about 140× heavier head out at 10 units/s. The light one sinks 28 in and turns in about 8 s; the heavy one sinks 285 and takes about 90 s. | each comes back through where it began |
+| `edge-bounce` | The rim beginning 500 out, thin places off, gravity off: a light 5-cell and a tesseract about 140× heavier head out at 10 units/s. Each climbs about 1.5 units in and turns round in about half a second, the same for both: the rim's pull is the same for every weight. | each comes back through where it began; the energy within 10⁻⁵ |
+| `rim-escape` | The rim at the game's escape speed (40) and light speed (100), gravity off: a 5-cell at 45 units/s leaves; one at 38 and a tesseract 140 times heavier at 38 turn back; a 5-cell at 34 straight at a thin place's centre (31.8 there) leaves. The books keep what left carried off. | the two leave within 20 s; the two others come back; the energy within 10⁻⁵ |
 | `clock-in-a-well` | Light at 60 units/s: a clock beside a heavy mass starts at about 0.90 and slows as it falls in; a far one runs at 0.99. | matches √(1 − 2GM/(rc²)) |
 | `lense-thirring` | A spinning tesseract turns a speck's tilted orbit about its spin. | within 5% of 2GJ/(c²a³) |
 | `gravity-tractor` | An Anchor holds a coasting flow's place: it pulls it to rest, then circles far out so its pull, which can't be switched off, mostly cancels. | under 0.25 units/s by the end; under 0.1 from 60 s to 300 s |
@@ -513,7 +535,7 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `pair-flip` | The same pair moving at 0.8 of light speed with the negative weight in front: it slows to rest in 65.5 s, 3,275 units on. | both under 0.5 units/s; the gap and the totals within 10⁻⁹ |
 | `pair-mismatch` | The positive weight lighter than its partner: it outruns it, 80 apart to 494 in a minute. | 350+ further apart; the totals within 10⁻⁵ |
 | `pair-overtake` | The positive weight heavier than its partner: the partner catches it up and passes through it at 14 s, at up to 16 steps a tick, and both are back where they began, at rest, at 55 s. | both back within 2 units of their start after 50 s; the totals within 10⁻⁵ |
-| `edge-negative` | Gravity off, edge at 500: a light 5-cell with a negative weight and its positive twin head out opposite ways at 10 units/s and mirror each other exactly, 28 units into the wall and back in 8 s; a negative tesseract 141 times heavier sinks 285 in and takes 90 s. | each back through where it began (the heavy one after 150 s); the energy within 10⁻⁵ through the bounce |
+| `edge-negative` | The rim beginning 500 out, thin places off, gravity off: a light 5-cell with a negative weight and its positive twin head out opposite ways at 10 units/s and mirror each other exactly, about 1.5 units into the rim and back in half a second; a negative tesseract 141 times heavier does the same. Its height on the rim, as energy, carries the weight's sign. | each back through where it began; the energy within 10⁻⁵ through the bounce |
 | `moon` | A heavy 24-cell, a small 5-cell circling it at 1,200, and a tiny 5-cell circling that at 16. The big one pulls on the tiny one about 1.7× harder than its neighbour does, yet it stays with its neighbour, inside its sphere of influence, as the Moon stays with Earth. Select the tiny one: its orbit line is about its neighbour. | the neighbour turns 85°+ about the big one; the tiny one ends within 38 of it (its neighbour's Hill sphere) |
 
 ## Scenarios are tests
@@ -524,7 +546,8 @@ deterministic and finite, and meet each of its `expect` entries.
 - **A saved scenario** gets the first check only. Add `expect` entries by hand to make it check
   more: the kinds are in `src/shared/lab.ts` (`kepler`, `reading`, `weighs`, `separation`,
   `clockRate`, `nodePrecession`, `turns`, `near`, `stays`, `slows`, `staysSlow`, `holds`, `heated`, `under`,
-  `staysOnLine`, `returns`, `orbitPlane`, and step 9's `conserved`, the sightings' momentum and
+  `staysOnLine`, `returns`, `orbitPlane`, step 10a's `leaves` (a body leaves the galaxy, by a time
+  if given), and step 9's `conserved`, the sightings' momentum and
   energy kept within a share of how much changes hands, and `gap`, two bodies kept within a share of
   their starting distance). `clockRate` knows a mass in the other layer: there it expects
   √(1 − cross·2GM/(rc²)), a fast clock at the default push.
@@ -547,9 +570,11 @@ deterministic and finite, and meet each of its `expect` entries.
   sighting is due; `last`, the tick it last made one), so a world picked up again carries on
   exactly; a file without `spawnDue` works it out afresh. `spawn.nullspace` holds Nullspace's
   spawner (`on`, `minAlive`, `maxAlive`, `spawnEvery`, `radius`), and `nullSpawnedSoFar`,
-  `nullSpawnDrawn` and `nullSpawnDue` the same for it.
-- **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is the
-  map's edge (default 2.5 × `radius`).
+  `nullSpawnDrawn` and `nullSpawnDue` the same for it. `spawn.lifeWeight` is the weight's share of
+  a life, and `spawn.negative` (`on`, `share`, `most`) the negative arrivals (both step 10a).
+- **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is
+  where the rim begins (default 2.5 × `radius`); `rim` (`escape`, `width`, `thin`) shapes it
+  (absent: the game's).
 - **Light speed:** `"c": null` means none of its effects (Newton's motion); the game's is 100.
 - **Between the layers:** `laws.cross` is the push between layers, from −1 (absent: a push as
   strong as the pull) through 0 to +1.
