@@ -552,7 +552,7 @@ source is never counted past it. Two new tests in `labNullSpawning`. Why: the br
 Rules v38 to v42. Commits: 2d76077 (the plan), 30cb18d (Part 1, the sim's own maths, v38), f5c503e
 (Part 0's measurements and the thresholds chosen), 286a3bf (Part 2, the rim, v39), 9cf0387 (Part
 2b, close passes counted truly, v40), 692d31f (Part 3, lifetimes by weight, v41), a968daf (Part 4,
-negative weight in the game, v42); Part 5 (docs and records) not committed yet.
+negative weight in the game, v42), 63edc09 (Part 5, docs and records, and the close).
 Plan: [GAME_01_GALAXY_PHYSICS_PLAN.md](done/GAME_01_GALAXY_PHYSICS_PLAN.md) › *Progress*, with
 [its measurements](done/GAME_01_GALAXY_PHYSICS_MEASUREMENTS.md). Decisions: the brainstorm's *Two
 galaxies and one crossing, step 10* (*Decided after measuring*, *Chosen while building 10a*).

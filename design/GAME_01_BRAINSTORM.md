@@ -74,6 +74,9 @@ plan before it is built.
     broad lobes); lifetimes that follow weight and last while fed; rare negative weight in the game,
     with its own on/off setting. Built 2026-11-25 (rules v38 to v42; see *Two galaxies and one
     crossing, step 10*), with close passes counted truly; what refills a sighting waits for a talk.
+  - **The refill** (rules v43; agreed 2026-11-27, before 10b's plan so the tow has something to aim
+    for): a sighting holding companions in a true orbit drains more slowly, and with three runs back
+    up. See *Two galaxies and one crossing, step 10* › *What refills a sighting*.
   - **10b. Ships:** the Anchor's tow order and the Gravimeter's rim sounding; the Mothership (built
     heavy, docking, carrying, and the pair's ride and flip orders).
   - **10c. The second galaxy:** made from the seed; the trip across the gap (a distance that takes
@@ -1420,12 +1423,39 @@ are in [GAME_01_GALAXY_PHYSICS_PLAN.md](done/GAME_01_GALAXY_PHYSICS_PLAN.md) ›
    the sighting crosses the galaxy at about 15 u/s until it fades; after Place lets go, the sighting
    can fall back toward an idle Anchor. Both are real physics, left as they are.
 
+**What refills a sighting** (talked through on 2026-11-27 on measured numbers, settling point 8 above;
+built as a step of its own: [GAME_01_REFILL_PLAN.md](GAME_01_REFILL_PLAN.md)):
+- **Measured first** (Sector 01, 8 worlds of 2 hours): light arrivals are usually bound to a
+  heavyweight almost at once (they drift in at 0.5–1 units/s; escaping a heavyweight takes 4–8 across
+  most of the sector), so a heavyweight holds something bound 65% of its life unaided, and 45 of 124
+  for 90% of it or more. Much of that is light sightings falling through it; in a true orbit (its
+  nearest point outside the heavyweight) 41%, two at once 13%, three 3%. Light sightings almost never
+  hold anything. So "holds something bound" alone would keep many heavyweights alive for good, and
+  permanent ones would fill the sector's five places.
+- **Agreed** (the operator: "Yes, measure it", then "Yes, plan it", on Claude's recommendations):
+  1. Fed means holding companions in a true orbit: a sighting whose centre it is by the
+     sphere-of-influence test, bound to it as a pair, its nearest point outside both. A fall through
+     doesn't count.
+  2. Each companion halves how fast its clock drains; with three or more it runs back up, empty to
+     full in 3 minutes, never past full. Companions aren't fed by their core, so "forever" is player
+     work (the tow, in 10b, brings new companions as old ones fade).
+  3. Unfound companions count: a slowed ring is a clue, like a push from an empty place. The event
+     when a fading sighting climbs back is neutral.
+  4. A negative weight neither feeds nor is fed; the rule acts within a layer; ships never count.
+  5. A game rule on a game rule (fading already is one); only "bound, in a true orbit" is physics.
+- **The rule, measured in the loop:** heavyweights live 1.17 times their drawn life at the median
+  (1.04 before), one in ten 2.2 times, the longest 3.4 (46 minutes); none lasts for good unaided.
+  Arrivals 29.5 → 27.5 an hour; the sector is full 55% of the time (39% before). A built core with
+  three companions that last stays full; with companions that fade, it fades 4 to 7 minutes later.
+- **For step 11 (building):** whether a permanent system the player builds should take one of the
+  sector's five places.
+
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
-  crossing, step 10* › *Decided after measuring*). Still open there: what refills a sighting (after
-  the tides fix), the Mothership's weight, the cone's width, and how many live galaxies the worker
-  carries.
+  crossing, step 10* › *Decided after measuring*); what refills a sighting was settled on 2026-11-27
+  (*What refills a sighting*). Still open there: the Mothership's weight, the cone's width, and how
+  many live galaxies the worker carries.
 - **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly

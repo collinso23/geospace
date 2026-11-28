@@ -334,7 +334,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
 | 2b | close passes counted truly (rules v40, 9cf0387) |
 | 3 | lifetimes that follow weight (rules v41, 692d31f) |
 | 4 | negative weight in the game (rules v42, a968daf) |
-| 5 | docs and records |
+| 5 | docs and records (63edc09) |
 
 ## Progress
 
@@ -533,7 +533,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     row reads "≈ -4,320 ± 1,730 · by its fall · it pushes", weak, with both reasons (it pushes; other
     masses at 85%); the notes "A weight" and "A weight below zero" came; the spawn panel's Negative
     weight group shows on, 0.04, 1, and its summary "4% negative"; no console errors.
-- **Part 5, done 2026-11-27 (no rules change):** the docs and records.
+- **Part 5, done 2026-11-27 (no rules change, commit 63edc09):** the docs and records.
   - **Docs:** `README.md` (lifetimes, the rim and stalls, negative weight, the Gravimeter's push and
     the fix's words, the lab's rim settings); `docs/PROTOCOL.md` (lifetimes by weight, state `left`
     and `anomaly_left`, signed weighings, the rim in place of the edge and never sent, stalls and
