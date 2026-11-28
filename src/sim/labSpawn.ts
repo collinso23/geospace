@@ -1,6 +1,6 @@
 import { SECTOR_01 } from '../content/sector01';
 import type { NegativeSpawn, NullspaceSpawn, SpawnEntry, SpawnSettings } from '../shared/lab';
-import { ANCHOR_FACTOR, FADING_BELOW, RATE_FLOOR, WITNESS_FACTOR, type SectorLife } from './lifecycle';
+import { ANCHOR_FACTOR, FADING_BELOW, FEED, RATE_FLOOR, WITNESS_FACTOR, type SectorLife } from './lifecycle';
 import { baseNumbers, type RecipeEntry } from './recipe';
 import { familyOf, numbersInUse, ruleProblem } from './ruleFamilies';
 import type { Rng } from './rng';
@@ -43,6 +43,9 @@ export const SPAWN_LIMITS = {
   redraws: { min: 0, max: 200, step: 1, label: 'redraws', what: 'How many times its numbers may be drawn again, failing the check, before it falls back to its base', draw: [0, 50] },
   clearViews: { min: 1, max: 200, step: 1, label: 'views tried', what: 'How many random views the check tries for a clear one', draw: [8, 96] },
   clearShare: { min: 0, max: 1, step: 0.01, label: 'clear share', what: 'The share of random views that must be clear (otherwise one clear view is enough)', draw: [0, 0.6] },
+  feedEach: { min: 0.05, max: 1, step: 0.05, label: 'each companion ×', what: 'Each companion it holds in a true orbit multiplies how fast its clock drains by this (the game’s 0.5)', draw: [0.2, 1] },
+  feedRefillAt: { min: 1, max: 20, step: 1, label: 'runs back up with', what: 'With this many companions in a true orbit or more, its clock runs back up instead (the game’s 3)', draw: [1, 6] },
+  feedRefillSeconds: { min: 10, max: 3600, step: 10, label: 'empty to full (s)', what: 'Running back up, seconds of its own clock from empty to full (the game’s 180)', draw: [30, 900] },
   negativeShare: { min: 0, max: 1, step: 0.01, label: 'share', what: 'The share of Realspace’s arrivals that weigh below zero (the game’s 0.04: about one an hour)', draw: [0, 0.5] },
   negativeMost: { min: 1, max: 20, step: 1, label: 'most alive', what: 'Never more of its own negative weights alive at once', draw: [1, 4] },
 } as const satisfies Record<string, SpawnLimit>;
@@ -80,6 +83,7 @@ export function gameSpawnSettings(): SpawnSettings {
     check: true,
     ...(nul ? { nullspace: { on: true, minAlive: nul.minAlive, maxAlive: nul.maxAlive, spawnEvery: nul.spawnEvery, radius: nul.zone ?? SECTOR_01.radius } } : {}),
     ...(life.negative ? { negative: { ...life.negative } } : {}),
+    ...(life.feed ? { feed: { ...life.feed } } : {}),
   };
 }
 
@@ -110,6 +114,7 @@ export function lifeOf(s: SpawnSettings): SectorLife {
     opening: s.opening,
     check: s.check,
     ...(s.negative ? { negative: { ...s.negative } } : {}),
+    ...(s.feed ? { feed: { ...s.feed } } : {}),
   };
 }
 
@@ -137,6 +142,10 @@ export function nullLifeOf(s: SpawnSettings): SectorLife | null {
  * Negative arrivals when first shown in settings saved before them (build order step 10a, Part 4):
  * off, at the game's share and most alive.
  */
+export function feedDefaults(): NonNullable<SpawnSettings['feed']> {
+  return { ...FEED };
+}
+
 export function negativeDefaults(): NegativeSpawn {
   const g = SECTOR_01.life?.negative;
   return { on: false, share: g?.share ?? 0.04, most: g?.most ?? 1 };
@@ -181,6 +190,12 @@ export function settingsProblem(s: SpawnSettings, c: number, edge: number): stri
     }
     if (n.minAlive > n.maxAlive) return 'Nullspace’s fewest alive can’t be more than its most alive';
     if (n.radius > edge) return `Nullspace’s spawn zone can’t reach past the edge (${Math.round(edge)})`;
+  }
+  if (s.feed !== undefined) {
+    const f = s.feed;
+    if (typeof f !== 'object' || f === null) return 'feeding must be on with its numbers, or off';
+    const problem = within('feedEach', f.each, 'each companion’s ×') ?? within('feedRefillAt', f.refillAt, 'companions to run back up') ?? within('feedRefillSeconds', f.refillSeconds, 'empty to full');
+    if (problem) return problem;
   }
   if (s.negative !== undefined) {
     const g = s.negative;
@@ -269,6 +284,8 @@ export function drawGroup(group: SpawnGroup, s: SpawnSettings, rng: Rng, c: numb
     out.lifetime = drawOn('lifetime', rng);
     out.lifeSpread = drawOn('lifeSpread', rng);
     out.lifeWeight = drawOn('lifeWeight', rng);
+    // Feeding's numbers, if it is on; whether it is on stays as it was.
+    if (out.feed) out.feed = { each: drawOn('feedEach', rng), refillAt: drawOn('feedRefillAt', rng), refillSeconds: drawOn('feedRefillSeconds', rng) };
     out.fading = drawOn('fading', rng);
     out.witness = drawOn('witness', rng);
     out.anchor = drawOn('anchor', rng);

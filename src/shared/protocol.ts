@@ -289,9 +289,12 @@ export interface AnomalyView {
   /**
    * Its clock, in sectors where sightings come and go: `left` is the share of its life
    * remaining (0..1), `rate` how fast that drains now (1 unwatched, down to 0.25 while
-   * watched or held). Never seconds. Absent for sightings that last.
+   * watched or held, slower still while it holds companions in orbit; 0 while it runs back up).
+   * `held`: an Anchor holds its clock. `fed`: it holds something in a true orbit, so it drains more
+   * slowly; `refilling`: it holds enough that its clock runs back up (the refill, rules v43). Never
+   * seconds. Absent for sightings that last.
    */
-  clock?: { left: number; rate: number };
+  clock?: { left: number; rate: number; held?: true; fed?: true; refilling?: true };
   /** In the last part of its life. */
   fading?: boolean;
   projection?: ProjectionFeed;
@@ -588,6 +591,8 @@ export type GameEventType =
   | 'field_note'
   /** A sighting the player found has little life left. */
   | 'anomaly_fading'
+  /** A fading sighting the player found ran back up past the fading line (the refill, rules v43). Says no why. */
+  | 'anomaly_no_longer_fading'
   /** A sighting the player found is gone; work on it stopped. */
   | 'anomaly_faded'
   /** A ship saw a sighting change: what it touched is marked "before the change", work in progress starts again. */

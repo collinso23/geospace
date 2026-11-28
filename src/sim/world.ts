@@ -26,12 +26,13 @@ import { fmtMass, fmtPull } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
 import type { AnomalyDef, AnomalyModel } from './anomalies/spec';
-import type { LayerView, RimSettings, SpawnDue, SpawnSettings } from '../shared/lab';
+import type { FeedSettings, LayerView, RimSettings, SpawnDue, SpawnSettings } from '../shared/lab';
 import { classify } from './classify';
 import { captureReasons, discoveryOf, freshEvidence, probeReasons, scanReasons } from './evidence';
 import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
-import { FADING_BELOW, SightingSource, clockRate, lifeByWeight, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
+import { FADING_BELOW, FEED, SightingSource, clockRate, lifeByWeight, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
+import { companionsOf, type CentreBody } from './orbits';
 import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
 import { NO_GRAVITY, RIM, TIDES, closePass, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, internalEnergy, kickVelocity, kineticEnergy, layerFactor, lorentzFactor, potentialAt, properVelocity, rimAccel, rimDepth, rimLevel, rimLobes, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type RimLobe, type TidalBody } from './physics';
 import {
@@ -56,7 +57,7 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, STALL, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
-import { sin, cos, atan2, acos, hypot, sq } from './math/strict';
+import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
@@ -156,8 +157,16 @@ export interface AnomalyRuntime {
   /** Seconds of its own clock left, and what it began with (Infinity: it lasts). */
   life: number;
   lifeMax: number;
-  /** How fast its clock runs now: 1 unwatched, slower while ships work on it, never below the floor. */
+  /**
+   * How fast its clock drains now: 1 unwatched, slower while ships work on it (never below the
+   * floor for that), slower still for each companion it holds in a true orbit; 0 while they run it
+   * back up (the refill, rules v43).
+   */
   rate: number;
+  /** Companions it holds in a true orbit now (orbits.ts companionsOf; the refill). */
+  companions?: number;
+  /** An Anchor holds its clock now. */
+  clockHeld?: boolean;
   /** Gone from space, kept in the record and the logbook: its clock ran out, or it left the galaxy (`left`). */
   faded: boolean;
   /** It coasted out past the rim (build order step 10a): gone for good, as `faded` is. */
@@ -450,6 +459,22 @@ export class World {
   /** The share of its life left below which a sighting is fading: the lab's, or the game's (one line for the warning and the view). */
   get fadingBelow(): number {
     return this.labSpawn ? this.labSpawn.fading : FADING_BELOW;
+  }
+
+  /**
+   * What feeds a sighting's clock (the refill, rules v43): the lab's own setting (none in settings
+   * saved before it); in a lab world without its own, the game's; otherwise the sector's. Null:
+   * nothing does.
+   */
+  get feedRule(): FeedSettings | null {
+    if (this.labSpawn) return this.labSpawn.feed ?? null;
+    return this.sector.lab ? FEED : (this.sector.life?.feed ?? null);
+  }
+
+  /** Sightings and ships as the orbit test sees them (ships count only in the disturbance). */
+  private centreBodies(): CentreBody[] {
+    const sightings = this.anomalies.filter((a) => !a.faded).map((a) => ({ id: a.def.id, kind: 'anomaly', pos: a.pos, vel: a.vel, mass: a.mass, radius: a.def.radius, ...(a.def.layer ? { layer: a.def.layer } : {}) }));
+    return [...sightings, ...this.units.map((u) => ({ id: u.id, kind: u.kind as string, pos: u.pos, vel: u.vel, mass: UNIT_STATS[u.kind].mass, radius: UNIT_STATS[u.kind].radius }))];
   }
 
   /** A ship as the sector places it: at rest unless given a velocity, no orders, full charge. */
@@ -902,15 +927,29 @@ export class World {
     const lab = this.labSpawn;
     const clocks = lab ? { witness: lab.witness, anchor: lab.anchor, floor: lab.floor } : undefined;
     const fadingBelow = this.fadingBelow;
+    // Fed by what it holds (the refill, rules v43): companions in a true orbit, counted from where
+    // everything is now, so a world picked up again counts the same. Only while some clock runs.
+    const feed = this.feedRule;
+    const held = feed && this.anomalies.some((a) => !a.faded && Number.isFinite(a.life)) ? companionsOf(this.centreBodies(), { G: this.laws.G, cross: this.laws.cross }) : null;
     for (const an of this.anomalies) {
       if (an.faded) continue;
-      an.rate = clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id), clocks);
+      const n = held?.get(an.def.id) ?? 0;
+      an.companions = n;
+      an.clockHeld = anchored.has(an.def.id);
+      const refilling = !!feed && n >= feed.refillAt;
+      an.rate = refilling ? 0 : clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id), clocks) * (feed && n > 0 ? powInt(feed.each, n) : 1);
       if (!Number.isFinite(an.life)) continue;
       // Deep in a well or moving fast, its own clock runs slower still (its own pull aside).
-      an.life = Math.max(0, an.life - TICK_DT * an.rate * this.properRate(an.pos, an.vel, bodies, an.def.id, an.def.radius, an.def.layer));
+      const own = this.properRate(an.pos, an.vel, bodies, an.def.id, an.def.radius, an.def.layer);
+      // Holding enough in orbit, its clock runs back up: the same share of its life a second, whatever it weighs.
+      an.life = refilling ? Math.min(an.lifeMax, an.life + (TICK_DT * own * an.lifeMax) / feed!.refillSeconds) : Math.max(0, an.life - TICK_DT * an.rate * own);
       if (an.detected && !an.fadingWarned && an.life < fadingBelow * an.lifeMax) {
         an.fadingWarned = true;
         this.emit('anomaly_fading', `${an.designation} is fading.`, { anomalyId: an.def.id });
+      } else if (an.fadingWarned && an.life >= fadingBelow * an.lifeMax) {
+        // Run back up past the fading line: said without why, so an unfound companion stays unnamed.
+        an.fadingWarned = false;
+        this.emit('anomaly_no_longer_fading', `${an.designation} is no longer fading.`, { anomalyId: an.def.id });
       }
       if (an.life <= 0) this.fade(an);
     }

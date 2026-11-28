@@ -1,5 +1,5 @@
 import type { LabEdit, LabState, NegativeSpawn, NullspaceSpawn, SpawnEntry, SpawnSettings } from '../../shared/lab';
-import { drawGroup, gameSpawnSettings, negativeDefaults, nullspaceDefaults, settingsProblem, SPAWN_LIMITS, type SpawnGroup, type SpawnLimitKey } from '../../sim/labSpawn';
+import { drawGroup, feedDefaults, gameSpawnSettings, negativeDefaults, nullspaceDefaults, settingsProblem, SPAWN_LIMITS, type SpawnGroup, type SpawnLimitKey } from '../../sim/labSpawn';
 import { baseNumbers, triadNumbers } from '../../sim/recipe';
 import { forkRng } from '../../sim/rng';
 import { RULE_FAMILIES, familyOf, numbersInUse, ruleDefaults, type FamilyId, type RuleNumber } from '../../sim/ruleFamilies';
@@ -218,6 +218,19 @@ export class SpawnControls {
       words('spread ±', SPAWN_LIMITS.lifeSpread.what), this.field('lifeSpread', () => s.lifeSpread, (v) => (s.lifeSpread = v)));
     row(b, rowName('weight’s share', SPAWN_LIMITS.lifeWeight.what), this.field('lifeWeight', () => s.lifeWeight ?? 0, (v) => (s.lifeWeight = v)));
     row(b, rowName('fading warning', SPAWN_LIMITS.fading.what), this.field('fading', () => s.fading, (v) => (s.fading = v)));
+    // Fed by what it holds (the refill, rules v43): off in settings saved before it.
+    const fed = () => s.feed ?? feedDefaults();
+    const setFed = (change: Partial<ReturnType<typeof feedDefaults>>) => (s.feed = { ...fed(), ...change });
+    const fedOn = checkbox('Each companion a sighting holds in a true orbit slows its clock, and enough of them run it back up (the game’s: each halves it, three run it back up, empty to full in 3 minutes). Off: nothing feeds a clock', !!s.feed);
+    fedOn.addEventListener('change', () => {
+      if (fedOn.checked) s.feed = fed();
+      else delete s.feed;
+      this.changed();
+    });
+    row(b, rowName('fed', 'What feeds a sighting’s clock: companions it holds in a true orbit'), boxed(fedOn, 'by what it holds'),
+      words('×', SPAWN_LIMITS.feedEach.what), this.field('feedEach', () => fed().each, (v) => setFed({ each: v })),
+      words('back up with', SPAWN_LIMITS.feedRefillAt.what), this.field('feedRefillAt', () => fed().refillAt, (v) => setFed({ refillAt: v })),
+      words('in (s)', SPAWN_LIMITS.feedRefillSeconds.what), this.field('feedRefillSeconds', () => fed().refillSeconds, (v) => setFed({ refillSeconds: v })));
     row(b, rowName('clock ×', 'How much watching slows a sighting’s clock: each watching ship, the Anchor’s hold, and the slowest it may run (every sighting in the lab world)'),
       words('each ship', SPAWN_LIMITS.witness.what), this.field('witness', () => s.witness, (v) => (s.witness = v)),
       words('Anchor', SPAWN_LIMITS.anchor.what), this.field('anchor', () => s.anchor, (v) => (s.anchor = v)),

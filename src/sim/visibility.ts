@@ -132,7 +132,15 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     };
     if (Number.isFinite(an.life) && !an.faded) {
       const left = round(an.life / an.lifeMax, 3);
-      view.clock = { left, rate: round(an.rate, 2) };
+      // Fed by what it holds (the refill): slowed, or running back up. Unfound companions count, so a
+      // slowed ring is a clue, as a push from an empty place is; nothing says what or how many.
+      const n = an.companions ?? 0, feed = world.feedRule;
+      view.clock = {
+        left,
+        rate: round(an.rate, 2),
+        ...(an.clockHeld ? { held: true as const } : {}),
+        ...(feed && n > 0 ? (n >= feed.refillAt ? { refilling: true as const } : { fed: true as const }) : {}),
+      };
       // The warning's own test (World.ageSightings), unrounded, so the two never disagree.
       if (an.life < world.fadingBelow * an.lifeMax) view.fading = true;
     }

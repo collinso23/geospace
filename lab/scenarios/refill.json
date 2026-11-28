@@ -1,0 +1,123 @@
+{
+  "name": "refill",
+  "note": "A sighting fed by what it holds (the refill, rules v43). A ring of 5 (weight 13027) at rest, its clock at 30% of its life, with three light companions on round orbits 150, 250 and 350 out, whose clocks last. Each companion in a true orbit halves how fast a clock drains; with three, the ring's clock runs back up, empty to full in 3 minutes, so it is full again about two minutes in and stays full. Select it: the readout says what it holds and what that does to its clock. Push a companion out of its orbit, or remove one, and the clock drains again at a quarter of its speed; remove two and it drains at half.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "anomalies": [
+    {
+      "id": "an-core",
+      "generator": "ringFlow",
+      "params": {
+        "N": 5,
+        "F": 8.5
+      },
+      "radius": 34,
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "life": 234.3,
+      "lifeMax": 781.1
+    },
+    {
+      "id": "an-c1",
+      "generator": "mirrorShape",
+      "params": {
+        "mirrors": 4,
+        "m1": 3,
+        "m2": 3,
+        "m3": 3,
+        "off": 1,
+        "omega1": 0.35,
+        "omega2": 0.21
+      },
+      "radius": 20,
+      "pos": [
+        150,
+        0,
+        0
+      ],
+      "vel": [
+        0,
+        0,
+        9.337
+      ]
+    },
+    {
+      "id": "an-c2",
+      "generator": "mirrorShape",
+      "params": {
+        "mirrors": 4,
+        "m1": 4,
+        "m2": 3,
+        "m3": 3,
+        "off": 1,
+        "omega1": 0.27,
+        "omega2": 0.19
+      },
+      "radius": 24,
+      "pos": [
+        0,
+        0,
+        250
+      ],
+      "vel": [
+        0,
+        7.234,
+        0
+      ]
+    },
+    {
+      "id": "an-c3",
+      "generator": "phaseFlow",
+      "params": {
+        "paths": 2,
+        "w1": 0.21,
+        "w2": 0.34,
+        "faint": 0
+      },
+      "radius": 22,
+      "pos": [
+        -247.5,
+        0,
+        -247.5
+      ],
+      "vel": [
+        4.32,
+        0,
+        -4.32
+      ]
+    }
+  ],
+  "units": [],
+  "ticks": 1800,
+  "expect": [
+    {
+      "type": "near",
+      "a": "an-c1",
+      "b": "an-core",
+      "within": 160
+    },
+    {
+      "type": "near",
+      "a": "an-c2",
+      "b": "an-core",
+      "within": 260
+    },
+    {
+      "type": "near",
+      "a": "an-c3",
+      "b": "an-core",
+      "within": 360
+    },
+    {
+      "type": "stays",
+      "body": "an-core",
+      "within": 15
+    }
+  ]
+}

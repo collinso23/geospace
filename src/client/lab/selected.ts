@@ -66,6 +66,8 @@ export function describe(s: LabState, b: LabBody, sphere?: number): string {
   const orbit = orbitLine(b, s.bodies, s.laws);
   if (orbit) lines.push(orbit);
   if (b.strain !== undefined) lines.push(`engines ${Math.round(b.strain * 100)}%`);
+  // The refill (rules v43): what it holds in a true orbit, and what that does to its clock.
+  if (b.companions) lines.push(`holds ${b.companions} in orbit: ${b.feed === 0 ? 'its clock runs back up' : b.feed !== undefined ? `its clock × ${fmt(b.feed, 3)}` : 'nothing feeds a clock here'}`);
   if (s.laws.c !== null) lines.push(`clock rate ${b.clockRate.toFixed(4)}${b.spin ? ` · spin |J| ${fmt(len(b.spin))}` : ''}`);
   if (sphere !== undefined) lines.push(`field of pull: strongest arrow ${sphere.toExponential(2)} u/s²`);
   return lines.join('\n');

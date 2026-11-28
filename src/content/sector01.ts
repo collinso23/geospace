@@ -1,5 +1,5 @@
 import type { UnitKind, Vec3 } from '../shared/protocol';
-import type { SectorLife } from '../sim/lifecycle';
+import { FEED, type SectorLife } from '../sim/lifecycle';
 import type { Laws } from '../sim/physics';
 import { generateSector } from '../sim/sectorGen';
 import type { SectorDef } from '../sim/world';
@@ -55,6 +55,8 @@ const LIFE_01: SectorLife = {
   separation: 420,
   // The safeguard: `on: false` and no sighting weighs below zero.
   negative: { on: true, share: 0.04, most: 1 },
+  // Fed by what it holds (the refill, rules v43).
+  feed: FEED,
 };
 
 /**

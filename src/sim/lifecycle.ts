@@ -1,4 +1,4 @@
-import type { NegativeSpawn } from '../shared/lab';
+import type { FeedSettings, NegativeSpawn } from '../shared/lab';
 import type { Vec3 } from '../shared/protocol';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import { dist3, len3, round, scale3 } from './math/vec';
@@ -39,6 +39,8 @@ export interface SectorLife {
    * in Nullspace. Off, or absent: none.
    */
   negative?: NegativeSpawn;
+  /** What feeds a sighting's clock (the refill, rules v43; FEED). Absent: nothing does. */
+  feed?: FeedSettings;
   // The force lab's own settings (src/sim/labSpawn.ts). The game leaves them out, and every draw is then
   // exactly as written below (the values in brackets).
   /** How much each gap between spawns varies either way (0.25). */
@@ -78,6 +80,17 @@ export const ANCHOR_FACTOR = 0.4;
 export const RATE_FLOOR = 0.25;
 /** The last part of a sighting's life, when it is fading. */
 export const FADING_BELOW = 0.2;
+
+/**
+ * Fed by what it holds (the refill, rules v43; design/GAME_01_REFILL_PLAN.md): each companion in a
+ * true orbit (orbits.ts companionsOf) halves how fast a sighting's clock drains, and with three or
+ * more it runs back up, empty to full in 3 minutes of its own time, never past full. The same share
+ * a second for every weight, so a climbing ring gives no weight away. Physics says what is bound and
+ * in orbit; what that does to a clock is a game rule, as fading is. Measured in Sector 01 (8 worlds
+ * of 2 hours): heavyweights live 1.17× their drawn life at the median, the longest 3.4×, none for
+ * good unaided; a core kept with three companions stays full.
+ */
+export const FEED: FeedSettings = { each: 0.5, refillAt: 3, refillSeconds: 180 };
 
 /**
  * The weight a sighting's life is measured against (lifeByWeight): at it the lifetime drawn stands;

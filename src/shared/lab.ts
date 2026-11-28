@@ -62,6 +62,11 @@ export interface SpawnSettings {
    * below zero, never more than `most` alive at once. Absent (settings saved before): none.
    */
   negative?: NegativeSpawn;
+  /**
+   * Fed by what it holds (the refill, rules v43; lifecycle.ts FEED): each companion in a true orbit
+   * slows a sighting's clock, and enough of them run it back up. Absent (settings saved before): none.
+   */
+  feed?: FeedSettings;
 }
 
 /** Nullspace's spawner (SpawnSettings.nullspace): on or off, fewest and most alive, the gap, and its zone. */
@@ -82,6 +87,17 @@ export interface NegativeSpawn {
   on: boolean;
   share: number;
   most: number;
+}
+
+/**
+ * What feeds a sighting's clock (SpawnSettings.feed and SectorLife.feed; the refill, rules v43): each
+ * companion it holds in a true orbit multiplies how fast its clock drains by `each`; with `refillAt`
+ * or more its clock runs back up instead, empty to full in `refillSeconds` of its own time.
+ */
+export interface FeedSettings {
+  each: number;
+  refillAt: number;
+  refillSeconds: number;
 }
 
 /**
@@ -374,6 +390,12 @@ export interface LabBody {
   layer?: 'null';
   /** A sighting whose weight is negative. */
   negative?: true;
+  /**
+   * The refill (rules v43): companions it holds in a true orbit, and what its clock's drain is
+   * multiplied by for them (0 while they run it back up). Absent: none.
+   */
+  companions?: number;
+  feed?: number;
 }
 
 /**

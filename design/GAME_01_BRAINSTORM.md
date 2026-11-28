@@ -1456,6 +1456,12 @@ built as a step of its own: [GAME_01_REFILL_PLAN.md](GAME_01_REFILL_PLAN.md)):
   crossing, step 10* › *Decided after measuring*); what refills a sighting was settled on 2026-11-27
   (*What refills a sighting*). Still open there: the Mothership's weight, the cone's width, and how
   many live galaxies the worker carries.
+- **For the operator's lab session on negative weight (found 2026-11-27, measuring the refill):** a
+  negative heavyweight in our space and Nullspace's copy of the same object weigh exactly opposite,
+  so across the layers they make an exact runaway pair; in one world of 16 measured hours one formed,
+  reached 43 u/s in 6 minutes and left the galaxy through the rim, both of it. Decision 1 above said
+  nothing leaves by accident. Real physics, and rare; whether to keep it, or keep a negative arrival
+  from being an object whose Nullspace copy is alive, is for that session.
 - **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly

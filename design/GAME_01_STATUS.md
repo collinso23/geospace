@@ -5,17 +5,19 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** the refill, sightings fed by what they hold (rules v43; Part 1, the rule):
-[GAME_01_REFILL_PLAN.md](GAME_01_REFILL_PLAN.md). Then step 10b, ships: its plan first (the Anchor's
-tow, the Gravimeter's rim sounding, the Mothership).
+**The one next priority:** the refill, sightings fed by what they hold (rules v43; Part 2, words,
+docs and records): [GAME_01_REFILL_PLAN.md](GAME_01_REFILL_PLAN.md). Then step 10b, ships: its plan
+first (the Anchor's tow, the Gravimeter's rim sounding, the Mothership).
 
-**Where we are:** rules v42. Steps 1 to 10a are built and closed; 10a (the physics for two
-galaxies: the sim's own maths, the rim, close passes counted truly, lifetimes by weight, rare
-negative weight) closed on 2026-11-27 in 63edc09 ([plan](done/GAME_01_GALAXY_PHYSICS_PLAN.md)).
-Nothing is pushed.
+**Where we are:** rules v43 in the working tree (the refill's Part 1, the rule, built and checked,
+not committed); v42 committed. Steps 1 to 10a are built and closed; 10a (the physics for two
+galaxies) closed on 2026-11-27 in 63edc09 ([plan](done/GAME_01_GALAXY_PHYSICS_PLAN.md)). Nothing is
+pushed.
 
 **Waiting on you:**
-- Your lab session on negative weight (point 16), now that it is in the game.
+- Committing the refill's plan (with the brainstorm's record of the talk), then its Part 1.
+- Your lab session on negative weight (point 16), now that it is in the game; one thing to look at
+  there, a runaway pair that left the galaxy (brainstorm › *Open*).
 - Archiving the Part 0 session (the permission check refused it from here).
 
 **After that, in order** (details in the brainstorm's *Build order*):

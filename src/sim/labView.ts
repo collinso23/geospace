@@ -1,5 +1,5 @@
 import { SECTOR_01 } from '../content/sector01';
-import type { GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
+import type { FeedSettings, GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
 import { accelAt, clockRate, rimAccel, stepFree, type Body, type Laws } from './physics';
 import { add3, len3, sub3 } from './math/vec';
@@ -13,7 +13,13 @@ import { lifeOf, nullLifeOf, settingsProblem } from './labSpawn';
 import { lawsOf, lightProblem, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef, tooFast } from './scenario';
 import { UNIT_STATS } from './units';
 import { LAB_LIGHT_CAP, World } from './world';
-import { sin, cos, hypot } from './math/strict';
+import { sin, cos, hypot, powInt } from './math/strict';
+
+/** The refill's truth (rules v43): companions in a true orbit, and what its drain is multiplied by (0 while it runs back up). */
+function feedTruth(n: number, feed: FeedSettings | null): { companions: number; feed?: number } {
+  if (!feed) return { companions: n };
+  return { companions: n, feed: n >= feed.refillAt ? 0 : powInt(feed.each, n) };
+}
 
 /** What the lab needs from the host it runs in. */
 export interface LabHost {
@@ -340,6 +346,7 @@ export function buildLabState(world: World, op: Extract<LabOp, { type: 'state' }
       ...(an && Number.isFinite(an.life) ? { life: an.life, lifeMax: an.lifeMax } : {}),
       ...(b.layer ? { layer: b.layer } : {}),
       ...(an?.def.negative ? { negative: true as const } : {}),
+      ...(an && (an.companions ?? 0) > 0 ? feedTruth(an.companions!, world.feedRule) : {}),
     };
   });
   const state: LabState = {

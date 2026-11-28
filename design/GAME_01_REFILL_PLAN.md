@@ -123,3 +123,39 @@ the refill's own clock, the `lifeWeight` pattern for settings (`labSpawn.ts`, `s
 ## Progress
 
 (Notes per part go here as each is built.)
+- **Part 1, built 2026-11-27 (rules v43, golden `28dde0ab`), not committed yet:** the rule.
+  - **The test** moved from `labOrbit.ts` to `src/sim/orbits.ts` (byte-identical, now generic over a
+    plain body, `CentreBody`); `labOrbit.ts` re-exports it and keeps `circularOrbit`. New
+    `companionsOf`: a cheap two-body check skips a sighting that could orbit nothing before the full
+    test, which changes no answer.
+  - **The world:** `FEED` (`lifecycle.ts`), `SectorLife.feed`, Sector 01's `feed: FEED`;
+    `World.feedRule` (the lab's own, none in settings saved before; a lab world without its own, the
+    game's). `ageSightings` counts every tick, before the clocks run: no measurable cost (2 hours
+    headless 6.77 s with the rule, 6.85 s without, the same seeds in one process), so nothing is
+    saved for Save as. `AnomalyRuntime.companions` and `clockHeld`; `rate` is the watching rate ×
+    0.5 per companion, 0 while running back up; the climb is a share of life a second of its own
+    clock. The new event `anomaly_no_longer_fading`.
+  - **The view and the client:** `clock` carries `held`, `fed` and `refilling`; `clockState` reads
+    them (no more guessing "held" from a low rate); states `fed` (violet) and `refilling` (green), with
+    words. The lab's spawn settings gain a "fed by what it holds" row (on, ×, back up with, empty to
+    full); the Selected readout says "holds 2 in orbit: its clock × 0.250" or "… runs back up".
+  - **Added:** a lab scenario, `refill` (a ring of 5 at 30% with three lasting companions; full again
+    in about 2 minutes), which runs as a test like every scenario.
+  - **Measured as built** (Sector 01, 8 worlds × 2 hours, with and without): heavyweights' lives
+    1.17× their drawn one at the median (1.00 without), 1.89× at the 90th percentile, 3.25× the
+    longest; light ones unchanged; oldest 44 minutes; arrivals 29.5 → 27.4 an hour; sector full 39% →
+    54%; 92 heavyweights fed at some point, 19 ran back up. One world had two sightings leave the
+    galaxy: a negative ring of 5 (−18,183) and Nullspace's copy of the same object (+18,183), equal and
+    opposite across the layers, an exact runaway pair that reached 43 u/s in 6 minutes. Neither was
+    fed: it's step 10a's negative weight meeting the rim, and the refill only changed which history
+    that world took. Left for your lab session on negative weight (the brainstorm's *Open*).
+  - **Tests:** new `tests/refill.test.ts` (14): counting (a true orbit, three, not a fall through, not
+    a fast fly-by, no negative weight either way, nothing across layers, never a ship); the drain
+    halves; the climb (empty to full in 3 minutes, never past); the warning lifts with a neutral event,
+    found sightings only; a kept core stays full and a broken one fades later than alone; Save as
+    mid-run; the view's flags and words, the Anchor's `held`; the leak test; the lab's settings. 752
+    tests in all, plus the `refill` scenario's. **In the browser** (game-test, lab, `refill`): the
+    ring's clock `refilling` (green bar), the readout "holds 3 in orbit: its clock runs back up", full
+    again at 130 s; one companion removed: `fed`, rate 0.25, violet, "holds 2 in orbit: its clock ×
+    0.250"; the spawn row on with 0.5, 3, 180; no console errors. The pane was hidden, so the
+    screenshot is too small to show the ring.
