@@ -45,6 +45,8 @@ export interface GuideContext {
    * clocks ran 1% slow at work, and the first time one ran 1% fast at work (pushed: build order step 9b).
    */
   light: readonly { tick: number; kind: 'fast' | 'slow' | 'pushed'; who: string; anomalyId?: string; share: number; lightSpeed: number }[];
+  /** The first found sighting fed a minute by a companion found too, and the found ones (the refill, rules v43). */
+  fed: readonly { tick: number; anomalyId: string; companionIds: readonly string[] }[];
   /** Changes a ship saw, oldest first. */
   changes: readonly { anomalyId: string; tick: number; why: string }[];
   /** Readings taken while gravity pulled the ship off its station, oldest first. */
@@ -398,6 +400,19 @@ const NOTES: NoteDef[] = [
       return {
         cites: [light.id, heavy.id],
         text: `You weighed ${c.designation(light.anomalyId)} at about ${fmtMass(light.mass)} and ${c.designation(heavy.anomalyId)} at about ${fmtMass(heavy.mass)}. The heavier a sighting, the longer its clock lasts, though not by much: something a hundred times heavier lasts about half as long again. Each still varies by about a sixth either way, so a ring that empties slowly only hints that a sighting is heavy.`,
+      };
+    },
+  },
+  {
+    id: 'life-2', page: 'sightings', depth: 2, title: 'Held in orbit', requires: 'fade-1',
+    find: (c) => {
+      const f = c.fed[0];
+      if (!f) return null;
+      const names = f.companionIds.map((id) => c.designation(id));
+      const seen = c.observations.filter((o) => o.anomalyId === f.anomalyId).map((o) => o.id);
+      return {
+        cites: seen.slice(-3),
+        text: `${c.designation(f.anomalyId)}'s clock slowed while ${names.join(' and ')} circled it. A sighting that holds others in orbit drains more slowly, the more it holds the slower, and with enough of them its clock runs back up. Something only falling through it doesn't count, nor does anything that pushes. And what circles it need not be anything you have found: a ring that slows for no reason you can see is a clue.`,
       };
     },
   },

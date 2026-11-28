@@ -306,6 +306,16 @@ A verdict names facets only where a real name exists:
 - **How long one lasts** (build order step 10a): its drawn lifetime (8 minutes ±15% in Sector 01)
   × (|weight| ÷ 100)^0.1, so a heavy flow lasts 1.3 to 1.7 times a light shape, and within a class
   the weight moves a life less than its spread: a ring that empties slowly hints at a weight.
+- **Fed by what it holds** (the refill, rules v43; `src/sim/orbits.ts`): each sighting it holds in a
+  true orbit halves how fast its clock drains, and with three or more its clock runs back up, empty
+  to full in 3 minutes of its own time, never past full (the same share for every weight). A
+  companion is one whose centre it is by Laplace's sphere-of-influence test, bound to it as a pair,
+  the nearest point of that orbit outside both bodies: a fall through it doesn't count, nor a
+  negative weight either way, nor anything across the layers, nor a ship. Physics says what is
+  bound and in orbit; what that does to a clock is a game rule on top of a game rule (nothing in a
+  family's maths wears out). Unfound companions count, so a slowed ring is a clue. Measured in
+  Sector 01 (8 worlds × 2 hours): heavyweights live 1.17 times their drawn life at the median, the
+  longest 3.25; none lasts for good unaided; a core kept with three companions stays full.
 - **Below zero:** rarely (4% of Sector 01's arrivals in our space, at most one alive) a sighting
   weighs below zero, drawn apart from everything else, so its id, place and object are as any. The
   sign is the sighting's, not its object's: the logbook links by object as ever, and only a
@@ -338,7 +348,7 @@ quick scan that missed a direction a deep scan heard, a count that grew from a c
 a short watch overturned by a longer one, a "return" from a crowded view that a clear one
 showed false, a link that contradicted itself. Each note quotes
 the player's data and cites the observations, and never states a threshold. Pages:
-Dimension, Shadow, Dynamics, Sightings (heavier lasts longer, among others), Forces (a reading
+Dimension, Shadow, Dynamics, Sightings (heavier lasts longer, held in orbit, among others), Forces (a reading
 pulled off station, a first weighing, a weight below zero, a sighting turned back far out, a clock
 that ran fast, a first unexplained sounding, a confirmed push: Nullspace or an unfound negative
 weight).

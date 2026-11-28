@@ -82,7 +82,7 @@ export const RATE_FLOOR = 0.25;
 export const FADING_BELOW = 0.2;
 
 /**
- * Fed by what it holds (the refill, rules v43; design/GAME_01_REFILL_PLAN.md): each companion in a
+ * Fed by what it holds (the refill, rules v43; design/done/GAME_01_REFILL_PLAN.md): each companion in a
  * true orbit (orbits.ts companionsOf) halves how fast a sighting's clock drains, and with three or
  * more it runs back up, empty to full in 3 minutes of its own time, never past full. The same share
  * a second for every weight, so a climbing ring gives no weight away. Physics says what is bound and

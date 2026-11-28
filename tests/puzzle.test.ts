@@ -146,6 +146,7 @@ describe('field guide: folded paths', () => {
     faded: [],
     edgeBounces: [],
     light: [],
+    fed: [],
     changes: [],
     pulledOff: [],
     soundings: [],

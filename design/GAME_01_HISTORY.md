@@ -573,3 +573,25 @@ galaxies and one crossing, step 10* (*Decided after measuring*, *Chosen while bu
   the Gravimeter weighs one below zero, the Anchor may hold its place, and nothing gives the sign
   away before a weighing.
 - 738 tests at a968daf.
+
+## 2026-11-28: the refill, sightings fed by what they hold
+
+Rules v43 and v44. Commits: d23e91b (the plan, and the talk's record), e6d9289 (Part 1, the rule,
+v43); Part 2 (words, docs and records, v44) not committed yet.
+Plan: [GAME_01_REFILL_PLAN.md](done/GAME_01_REFILL_PLAN.md) › *Progress*. Decisions: the
+brainstorm's *Two galaxies and one crossing, step 10* › *What refills a sighting* (talked through on
+2026-11-27, on measured numbers, settling 10a's point 5).
+
+- **The rule:** each sighting a sighting holds in a true orbit (bound to it, its nearest point
+  outside both) halves how fast its clock drains; with three or more its clock runs back up, empty to
+  full in 3 minutes, never past full. A fall through it, a negative weight, anything across the
+  layers and ships never count; unfound companions do, so a slowed ring is a clue.
+- **What it does:** in Sector 01 heavyweights live 1.17 times their drawn life at the median, the
+  longest about 3.3; none lasts for good unaided, and a core kept with three companions stays full.
+- **The orbit test** moved from the lab into the sim (`src/sim/orbits.ts`), counted every tick.
+- **Shown:** the clock says held, fed or refilling outright (two new ring colours); a neutral event
+  when a fading sighting climbs back; the field note "Held in orbit"; a Lens line; the lab's feeding
+  settings, readout and `refill` scenario.
+- **Found while measuring:** a negative heavyweight and Nullspace's copy of the same object can make
+  an exact runaway pair that leaves the galaxy; left for the operator's lab session.
+- 758 tests.

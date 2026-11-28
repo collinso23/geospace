@@ -1,6 +1,7 @@
-# Sightings fed by what they hold (rules v43)
+# Sightings fed by what they hold (rules v43 and v44)
 
-> **Status (2026-11-27): approved, being built.** Approved by the operator the day it was drafted.
+> **Status (2026-11-28): done.** Approved by the operator the day it was drafted (2026-11-27); Part 1
+> built that day, Part 2 and the close on 2026-11-28.
 > This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
 > notes (*Progress*, at the end).
 > Background: the brainstorm's *Two galaxies and one crossing, step 10* (point 5, and *Decided after
@@ -116,14 +117,14 @@ the refill's own clock, the `lifeWeight` pattern for settings (`labSpawn.ts`, `s
 
 | Part | What |
 |---|---|
-| Plan | this plan into `design/`, and the brainstorm's record of the talk |
-| 1 | the rule (rules v43) |
-| 2 | words, docs and records; the step closes |
+| Plan | this plan into `design/`, and the brainstorm's record of the talk (d23e91b) |
+| 1 | the rule (rules v43, e6d9289) |
+| 2 | words, docs and records (rules v44); the step closes |
 
 ## Progress
 
 (Notes per part go here as each is built.)
-- **Part 1, built 2026-11-27 (rules v43, golden `28dde0ab`), not committed yet:** the rule.
+- **Part 1, done 2026-11-27 (rules v43, golden `28dde0ab`, commit e6d9289; the plan in d23e91b):** the rule.
   - **The test** moved from `labOrbit.ts` to `src/sim/orbits.ts` (byte-identical, now generic over a
     plain body, `CentreBody`); `labOrbit.ts` re-exports it and keeps `circularOrbit`. New
     `companionsOf`: a cheap two-body check skips a sighting that could orbit nothing before the full
@@ -159,3 +160,23 @@ the refill's own clock, the `lifeWeight` pattern for settings (`labSpawn.ts`, `s
     again at 130 s; one companion removed: `fed`, rate 0.25, violet, "holds 2 in orbit: its clock ×
     0.250"; the spawn row on with 0.5, 3, 180; no console errors. The pane was hidden, so the
     screenshot is too small to show the ring.
+- **Part 2, done 2026-11-28 (rules v44, golden `a9e4c670`), not committed yet:** words, docs and
+  records.
+  - **Changed while building:** the field note is recorded in the world's log wherever it unlocks,
+    so Part 2 bumps the rules to v44 (the demo session itself never meets it: its record changed only
+    by the version it starts with). To name found companions only, `companionsOf` now returns each
+    core's companions by id. The note's moment is checked by the logbook as the light moments are.
+  - **Words:** the field note "Held in orbit" (Sightings page, depth 2, after "Nothing waits"):
+    the first found sighting fed for a minute by a companion found too (`World.fedMoments`, in the
+    guide's context as `fed`), naming the found ones; it says what circles may be unfound. Lens's
+    line `fed`, once, the first time a found sighting's clock is fed or running back up. The agent
+    help: `clock.fed`, `clock.refilling`, `clock.held`, the event.
+  - **Docs:** `README.md` (what's in it), `docs/PROTOCOL.md` (the clock's flags, the event, a game
+    rule on top of fading), `docs/INSTRUMENTS.md` ("Fed by what it holds", the measured numbers,
+    the Sightings page), `lab/README.md` (the feeding row, the readout, the `refill` scenario).
+  - **Tests:** `refill.test.ts` counts by id, and a new test for the note (it comes with a found
+    companion, naming it; with only an unfound one, never). 758 tests in all. **In the browser**
+    (game-test, lab, `refill`): the agent help carries the new fields; no console errors. Lens's
+    new line wasn't seen: the pane was hidden, so the page's frame loop, which speaks Lens's lines,
+    didn't run (its clock tip didn't come either).
+  - **Moved** into `design/done/`.

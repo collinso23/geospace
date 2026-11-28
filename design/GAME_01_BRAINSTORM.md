@@ -1424,7 +1424,7 @@ are in [GAME_01_GALAXY_PHYSICS_PLAN.md](done/GAME_01_GALAXY_PHYSICS_PLAN.md) ›
    can fall back toward an idle Anchor. Both are real physics, left as they are.
 
 **What refills a sighting** (talked through on 2026-11-27 on measured numbers, settling point 8 above;
-built as a step of its own: [GAME_01_REFILL_PLAN.md](GAME_01_REFILL_PLAN.md)):
+built as a step of its own: [GAME_01_REFILL_PLAN.md](done/GAME_01_REFILL_PLAN.md)):
 - **Measured first** (Sector 01, 8 worlds of 2 hours): light arrivals are usually bound to a
   heavyweight almost at once (they drift in at 0.5–1 units/s; escaping a heavyweight takes 4–8 across
   most of the sector), so a heavyweight holds something bound 65% of its life unaided, and 45 of 124
@@ -1449,6 +1449,11 @@ built as a step of its own: [GAME_01_REFILL_PLAN.md](GAME_01_REFILL_PLAN.md)):
   three companions that last stays full; with companions that fade, it fades 4 to 7 minutes later.
 - **For step 11 (building):** whether a permanent system the player builds should take one of the
   sector's five places.
+- **Chosen while building** (Claude's, 2026-11-28): companions are counted every tick from where
+  everything is, so nothing needs saving (no measurable cost); the view says `held`, `fed` and
+  `refilling` outright, since a low drain no longer means the Anchor; the field note "Held in orbit"
+  names found companions only, and, being in the world's record, bumped the rules to v44; a lab
+  scenario, `refill`, shows a core running back up.
 
 ## Open — must be decided together
 

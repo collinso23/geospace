@@ -65,6 +65,8 @@ export const LINES = {
   familiar:
     'Not everything out here is new. If a contact behaves like one you have met, link it in the logbook ({key:logbook}): their readings will pool.',
   resumed: (tick: number) => `World restored at tick ${tick}. The instruments remember what they measured.`,
+  fed: (designation: string) =>
+    `${designation}'s clock has slowed: something circles it. A sighting that holds others in orbit drains more slowly, and with enough of them its clock runs back up. What circles it may be something we haven't found.`,
   firstClock:
     'Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the Anchor holds one steady for a while.',
   fading: (designation: string) => `${designation} is fading: its ring is nearly empty.`,

@@ -1,4 +1,4 @@
-// The refill (rules v43; design/GAME_01_REFILL_PLAN.md): a sighting fed by what it holds. Each
+// The refill (rules v43; design/done/GAME_01_REFILL_PLAN.md): a sighting fed by what it holds. Each
 // companion in a true orbit (bound, its nearest point outside both bodies) halves how fast its clock
 // drains; with three or more its clock runs back up, empty to full in 3 minutes, never past full.
 // A fall through doesn't count, a negative weight neither feeds nor is fed, nothing counts across the
@@ -37,9 +37,9 @@ function circling(id: string, r: number, axis: Vec3 = [1, 0, 0], along: Vec3 = [
 }
 
 describe('what a sighting holds in a true orbit', () => {
-  it('counts a round orbit, and each of three', () => {
-    expect(companionsOf([CORE, circling('a', 150)], 1).get('core')).toBe(1);
-    expect(companionsOf([CORE, circling('a', 150), circling('b', 250, [0, 1, 0]), circling('c', 350, [0, 0, 1], [1, 0, 0])], 1).get('core')).toBe(3);
+  it('counts a round orbit, and each of three, by id', () => {
+    expect(companionsOf([CORE, circling('a', 150)], 1).get('core')).toEqual(['a']);
+    expect(companionsOf([CORE, circling('a', 150), circling('b', 250, [0, 1, 0]), circling('c', 350, [0, 0, 1], [1, 0, 0])], 1).get('core')).toEqual(['a', 'b', 'c']);
   });
 
   it('not a fall through it, nor a fly-by fast enough to leave', () => {
@@ -55,7 +55,7 @@ describe('what a sighting holds in a true orbit', () => {
 
   it('never a ship: neither a centre nor a companion', () => {
     const anchor: CentreBody = { ...circling('anc-1', 200, [0, 1, 0]), kind: 'anchor', mass: 250 };
-    expect(companionsOf([CORE, circling('a', 150), anchor], 1).get('core')).toBe(1);
+    expect(companionsOf([CORE, circling('a', 150), anchor], 1).get('core')).toEqual(['a']);
     expect(companionsOf([{ ...anchor, pos: [5000, 0, 0], vel: [0, 0, 0] }, { ...circling('a', 30), pos: [5030, 0, 0] }], 1).size).toBe(0);
   });
 });
@@ -209,6 +209,28 @@ describe('what the view says of it', () => {
     expect(core.clock).toMatchObject({ fed: true });
     expect(Object.keys(core.clock!).sort()).toEqual(['fed', 'left', 'rate']);
     expect(JSON.stringify(sent)).not.toContain('c0');
+  });
+});
+
+// ---------------------------------------------------------------- the field guide
+
+describe('the field guide’s “Held in orbit”', () => {
+  it('comes once a found sighting has been fed a minute by a found companion, naming found ones only', () => {
+    // A light sighting far off fades first, for the page's first note ("Nothing waits").
+    const w = system(2, { lasting: true });
+    w.labAddSighting({ id: 'brief', ...LIGHT[0], pos: [3000, 0, 0], life: 2 } as never);
+    run(w, 700);
+    const note = w.fieldNotes.find((n) => n.id === 'life-2');
+    expect(note).toBeDefined();
+    const des = (id: string) => w.anomaly(id)!.designation;
+    expect(note!.title).toBe('Held in orbit');
+    expect(note!.text.startsWith(`${des('core')}'s clock slowed while ${des('c0')} and ${des('c1')} circled it.`)).toBe(true);
+    // With its companion unfound, no note: nothing found to name.
+    const unseen = system(1, { lasting: true, finding: 'game', units: [{ id: 'wf-1', kind: 'witness_frame', pos: [0, 430, 0] }] });
+    unseen.labAddSighting({ id: 'brief', ...LIGHT[0], pos: [0, 470, 60], life: 2 } as never);
+    run(unseen, 900);
+    expect(unseen.anomaly('core')!.detected).toBe(true);
+    expect(unseen.fieldNotes.some((n) => n.id === 'life-2')).toBe(false);
   });
 });
 

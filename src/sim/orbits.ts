@@ -5,7 +5,7 @@ import { accelAt, layerFactor, type Laws } from './physics';
 // What a body orbits, and what a sighting holds in orbit. Laplace's sphere-of-influence test, first
 // the force lab's (its readout and Orbit edit, src/sim/labOrbit.ts), and since the refill (rules v43)
 // the game's too: a sighting holding companions in a true orbit drains more slowly
-// (design/GAME_01_REFILL_PLAN.md).
+// (design/done/GAME_01_REFILL_PLAN.md).
 
 export interface OrbitBody {
   pos: Vec3;
@@ -73,7 +73,7 @@ export function orbitCentre<B extends CentreBody>(b: B, bodies: readonly B[], G:
 }
 
 /**
- * How many companions each sighting holds in a true orbit (the refill, rules v43). A companion is a
+ * The companions each sighting holds in a true orbit, by id (the refill, rules v43). A companion is a
  * sighting with weight above zero whose centre it is by `orbitCentre` (held, weight above zero, in
  * the same layer), bound to it as a pair (½|Δv|² − G(M + m)/r below zero, r at least the centre's
  * radius), with the nearest point of that two-body orbit, a(1 − e), outside both radii. So a sighting
@@ -82,9 +82,9 @@ export function orbitCentre<B extends CentreBody>(b: B, bodies: readonly B[], G:
  * what that does to a clock is a game rule. A sighting that could orbit nothing is skipped before the
  * full test, which changes no answer.
  */
-export function companionsOf(bodies: readonly CentreBody[], G: OrbitLaws): Map<string, number> {
+export function companionsOf(bodies: readonly CentreBody[], G: OrbitLaws): Map<string, string[]> {
   const laws = orbitLaws(G);
-  const held = new Map<string, number>();
+  const held = new Map<string, string[]>();
   /** The two-body orbit of `b` about `c`: bound, and its nearest point outside both. */
   const inOrbit = (b: CentreBody, c: CentreBody): boolean => {
     const mu = pairMu(b, c, laws);
@@ -103,7 +103,7 @@ export function companionsOf(bodies: readonly CentreBody[], G: OrbitLaws): Map<s
     if (!bodies.some((c) => candidate(b, c) && inOrbit(b, c))) continue;
     const oc = orbitCentre(b, bodies, G);
     if (!oc?.held || !candidate(b, oc.centre) || !inOrbit(b, oc.centre)) continue;
-    held.set(oc.centre.id, (held.get(oc.centre.id) ?? 0) + 1);
+    held.set(oc.centre.id, [...(held.get(oc.centre.id) ?? []), b.id]);
   }
   return held;
 }

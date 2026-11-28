@@ -59,7 +59,13 @@ The command log, together with the seed, is the save.
   `state: 'faded'` when gone. Events `anomaly_fading` and `anomaly_faded` (found sightings only;
   one nobody found fades without a trace). Its life is drawn (±15%) and stretched by its weight
   (build order step 10a): a heavy flow lasts 1.3 to 1.7 times a light shape, so a ring that empties
-  slowly hints at a weight and never measures it. One that coasts out of the galaxy becomes
+  slowly hints at a weight and never measures it. One that holds others in a true orbit drains more
+  slowly (the refill, rules v43, a game rule on top of fading): each companion halves `clock.rate`
+  (`clock.fed`), and with three or more its clock runs back up, empty to full in 3 minutes
+  (`clock.refilling`, `rate` 0); event `anomaly_no_longer_fading` when a fading one climbs back,
+  saying no why. What circles it may be unfound, so a slowed ring is a clue; a fall through it, a
+  negative weight or a ship never counts. `clock.held`: an Anchor holds its clock. One that coasts
+  out of the galaxy becomes
   `state: 'left'` (event `anomaly_left`, found ones only). Instrument orders on a faded sighting or
   one that left are refused ("has faded", "has left the galaxy"); the logbook keeps both.
 - **Forces (real vacuum gravity, `src/sim/physics.ts`):** every unit has `strain` (0..1, how

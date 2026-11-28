@@ -165,6 +165,8 @@ export interface AnomalyRuntime {
   rate: number;
   /** Companions it holds in a true orbit now (orbits.ts companionsOf; the refill). */
   companions?: number;
+  /** Ticks in a row it has been found and fed with a companion found too (the field guide's "Held in orbit"). */
+  fedFound?: number;
   /** An Anchor holds its clock now. */
   clockHeld?: boolean;
   /** Gone from space, kept in the record and the logbook: its clock ran out, or it left the galaxy (`left`). */
@@ -211,6 +213,9 @@ export interface LogEntry {
   type: string;
   data: unknown;
 }
+
+/** How long a found sighting is fed by a found companion before the field guide's "Held in orbit" (seconds). */
+const FED_NOTE_SECONDS = 60;
 
 /** A sector without an edge of its own has one this many times its spawning radius out. */
 export const EDGE_FACTOR = 2.5;
@@ -293,6 +298,8 @@ export class World {
   readonly carriedOff = { real: { momentum: [0, 0, 0] as Vec3, energy: 0 }, null: { momentum: [0, 0, 0] as Vec3, energy: 0 }, cross: 0 };
   /** For the field guide: the first time something the player sees nears light speed, and the first time one of their ships' clocks runs 1% slow. */
   readonly lightMoments: { tick: number; kind: 'fast' | 'slow' | 'pushed'; who: string; anomalyId?: string; share: number; lightSpeed: number }[] = [];
+  /** For the field guide: the first found sighting fed a minute with a companion found too, and the found ones (the refill). */
+  readonly fedMoments: { tick: number; anomalyId: string; companionIds: string[] }[] = [];
   /** Changes a ship saw, oldest first. */
   readonly seenChanges: { anomalyId: string; tick: number; why: string }[] = [];
   /** Readings taken while gravity pulled the ship off its station. */
@@ -931,10 +938,16 @@ export class World {
     // everything is now, so a world picked up again counts the same. Only while some clock runs.
     const feed = this.feedRule;
     const held = feed && this.anomalies.some((a) => !a.faded && Number.isFinite(a.life)) ? companionsOf(this.centreBodies(), { G: this.laws.G, cross: this.laws.cross }) : null;
+    const fedBefore = this.fedMoments.length;
     for (const an of this.anomalies) {
       if (an.faded) continue;
-      const n = held?.get(an.def.id) ?? 0;
+      const ids = held?.get(an.def.id) ?? [];
+      const n = ids.length;
       an.companions = n;
+      // The field guide's "Held in orbit" (the first time only): found, and fed a minute by a companion found too.
+      const found = an.detected ? ids.filter((id) => this.anomaly(id)?.detected) : [];
+      an.fedFound = found.length ? (an.fedFound ?? 0) + 1 : 0;
+      if (an.fedFound === FED_NOTE_SECONDS * TICK_HZ && !this.fedMoments.length) this.fedMoments.push({ tick: this.tick, anomalyId: an.def.id, companionIds: found });
       an.clockHeld = anchored.has(an.def.id);
       const refilling = !!feed && n >= feed.refillAt;
       an.rate = refilling ? 0 : clockRate(watchers.get(an.def.id) ?? 0, anchored.has(an.def.id), clocks) * (feed && n > 0 ? powInt(feed.each, n) : 1);
@@ -953,6 +966,8 @@ export class World {
       }
       if (an.life <= 0) this.fade(an);
     }
+    // A moment the field guide reads (as the light moments do).
+    if (this.fedMoments.length > fedBefore) this.checkLogbook();
     this.spawnDue(this.real, this.sector.life);
     this.spawnDue(this.nullSpawner, this.nullLife());
   }
@@ -2388,6 +2403,7 @@ export class World {
       faded: this.fadedSightings,
       edgeBounces: this.edgeBounces,
       light: this.lightMoments,
+      fed: this.fedMoments,
       changes: this.seenChanges,
       pulledOff: this.pulledOff,
       soundings: this.soundings,

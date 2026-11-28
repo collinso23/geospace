@@ -179,6 +179,9 @@ export class Companion {
   tick(dt: number): void {
     // The first time a sighting with a clock is in view, say what its ring means (once).
     if (this.store.latest?.anomalies.some((a) => a.clock && !goneFromSpace(a))) this.say(LINES.firstClock, [], 'tip:clock');
+    // The first time a sighting's clock is slowed by what it holds in orbit (the refill), say so (once).
+    const fed = this.store.latest?.anomalies.find((a) => (a.clock?.fed || a.clock?.refilling) && !goneFromSpace(a));
+    if (fed) this.say(LINES.fed(fed.designation), [], 'tip:fed');
     // The first time a ship's engines work hard against gravity, say what that bar means (once).
     if (this.store.latest?.units.some((u) => u.strain >= 0.5)) this.say(LINES.firstPull, [], 'tip:gravity');
     // The first time a ship's clock runs slow, say why its work takes longer (once).

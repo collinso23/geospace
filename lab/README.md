@@ -108,6 +108,10 @@ fields of pull shown. Then:
       factors: each watching ship, the Anchor's hold, the slowest clock, for every sighting in the
       world). The weight's share stretches each life by (|weight| ÷ 100) to its power: the game's
       0.1 makes a heavy flow last 1.3 to 1.7 times a light shape; settings saved before it read 0.
+      **fed by what it holds** (the refill, rules v43): on, each companion in a true orbit
+      multiplies a clock's drain by **×** (0.5), and with **back up with** (3) or more it runs back
+      up, **in (s)** (180) from empty to full; settings saved before it have it off. A lab world
+      without settings of its own feeds as the game does.
       **What appears** (each entry on or off, its weight and size, and under **Numbers…** its
       numbers as a value or a range on its family's grid, a triad flow's by its reaches, and its
       own check; size variation; the opening; **Add entry** for any rule family, and **Remove**
@@ -243,7 +247,9 @@ says how many ("1 of 3"); **Remove** takes them all.
     and ships working it are released, so no reading mixes the old object with the new.
 - **Clock** (anomalies): **lasts forever** (as hand-placed sightings do), or how many minutes
   are left. When it runs out the sighting fades as in the game: its ships are released, and it
-  stays in the logbook. Ships working on it slow its clock, as always. Save as keeps it.
+  stays in the logbook. Ships working on it slow its clock, as always, and so do sightings it holds
+  in a true orbit (the refill): the Truth readout says how many and what that does ("holds 2 in
+  orbit: its clock × 0.250", or "… runs back up"). Save as keeps it.
 - **Layer and weight** (anomalies; build order step 9): its **Layer** (Realspace or Nullspace)
   and **negative weight**, each one Undo step. Moving it to Nullspace releases any ship at work on
   it (no order reaches Nullspace); changing its weight's sign releases a Gravimeter weighing it and
@@ -536,6 +542,7 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `pair-mismatch` | The positive weight lighter than its partner: it outruns it, 80 apart to 494 in a minute. | 350+ further apart; the totals within 10⁻⁵ |
 | `pair-overtake` | The positive weight heavier than its partner: the partner catches it up and passes through it at 14 s, at up to 16 steps a tick, and both are back where they began, at rest, at 55 s. | both back within 2 units of their start after 50 s; the totals within 10⁻⁵ |
 | `edge-negative` | The rim beginning 500 out, thin places off, gravity off: a light 5-cell with a negative weight and its positive twin head out opposite ways at 10 units/s and mirror each other exactly, about 1.5 units into the rim and back in half a second; a negative tesseract 141 times heavier does the same. Its height on the rim, as energy, carries the weight's sign. | each back through where it began; the energy within 10⁻⁵ through the bounce |
+| `refill` | A sighting fed by what it holds (rules v43): a ring of 5 at rest, its clock at 30%, with three light companions on round orbits 150, 250 and 350 out whose clocks last. Its clock runs back up and is full again in about two minutes; remove a companion and it drains at a quarter of its speed, two and at half. | each companion stays within its orbit's distance; the ring within 15 of its start |
 | `moon` | A heavy 24-cell, a small 5-cell circling it at 1,200, and a tiny 5-cell circling that at 16. The big one pulls on the tiny one about 1.7× harder than its neighbour does, yet it stays with its neighbour, inside its sphere of influence, as the Moon stays with Earth. Select the tiny one: its orbit line is about its neighbour. | the neighbour turns 85°+ about the big one; the tiny one ends within 38 of it (its neighbour's Hill sphere) |
 
 ## Scenarios are tests

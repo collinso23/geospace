@@ -31,7 +31,9 @@ npm run build
 
 - **A seeded 3D sector.** Fourteen hidden objects in a 1,400-unit ball, plus distant landmarks for
   orientation. Sightings come and go: three to five at a time, each lasting about eight minutes
-  unwatched (the heavy ones up to about half as long again) and drifting slowly; ships at work on one slow its clock, and when it runs out it
+  unwatched (the heavy ones up to about half as long again) and drifting slowly; ships at work on
+  one slow its clock, and so does each sighting it holds in a true orbit (with three, its clock runs
+  back up), and when it runs out it
   fades (the logbook keeps it). A ring round each shows the time it has left, coloured by how
   fast it drains, and Lens warns when one is fading. The Anchor holds one steady (its clock slows a lot) while its
   charge lasts, about two minutes, and recharges while idle. The map orbits freely: WASD pans, R and F rise and sink, Q and E

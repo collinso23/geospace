@@ -79,7 +79,11 @@ Act (all orders are high-level and take game time):
   so how long one lasts only hints at its weight). anomaly.clock.left
   is the share of its life left (0..1) and clock.rate how fast that drains now: 1 unwatched,
   slower while ships work on it from their stations (each one slows it a little, with
-  diminishing returns), never below 0.25. Space is a vacuum: a sighting coasts in slowly and
+  diminishing returns), never below 0.25. Holding others in a true orbit slows it too: each
+  companion halves clock.rate (clock.fed), and with three or more its clock runs back up, empty to
+  full in 3 minutes (clock.refilling, rate 0; event anomaly_no_longer_fading once a fading one climbs
+  back). What circles it may be unfound; a fall through it, a negative weight or a ship never
+  counts. clock.held: an Anchor holds its clock. Space is a vacuum: a sighting coasts in slowly and
   keeps its speed, curved only by gravity (every sighting pulls on the others); watching slows
   its clock, not its motion. Instrument ships follow it. Far out the galaxy has a rim, never shown
   (getView().edge is null in the game; the force lab gives its own): a steep pull, the same for
