@@ -1,8 +1,9 @@
-// Negative weight (build order step 9a, the force lab only): a body in plain sight whose weight is
-// below zero. It pushes whatever it would pull, and still falls as everything does, so beside a
-// positive weight the two run away together (Bondi 1957). The edge turns it back as it does a
-// positive weight of its size. Until weighing learns its sign (step 9b), what works by a pull is
-// refused on it.
+// Negative weight (build order step 9a in the force lab; in the game since step 10a, Part 4): a body
+// in plain sight whose weight is below zero. It pushes whatever it would pull, and still falls as
+// everything does, so beside a positive weight the two run away together (Bondi 1957). The rim turns
+// it back as it does a positive weight of its size. The Gravimeter weighs it below zero, by its fall
+// alone; an Anchor may hold its place. In the game a few of Realspace's arrivals weigh below zero,
+// drawn apart, and nothing gives the sign away before a weighing.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +17,10 @@ import { RIM, accelAt, kineticEnergy, pairLevel, rimAccel, rimDepth, rimPotentia
 import { scenarioSector } from '../src/sim/scenario';
 import { worldTotals } from '../src/sim/totals';
 import { buildSnapshot } from '../src/sim/visibility';
-import { World } from '../src/sim/world';
+import { World, type SectorDef } from '../src/sim/world';
+import { SECTOR_01 } from '../src/content/sector01';
+import { SightingSource } from '../src/sim/lifecycle';
+import { forkRng } from '../src/sim/rng';
 
 const file = (name: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../lab/scenarios/${name}.json`), 'utf8')) as Scenario;
 const NEWTON: Laws = { G: 1, massScale: 1, c: Infinity };
@@ -200,32 +204,39 @@ describe('a negative weight in a world', () => {
     expect(audit(w)).toEqual([]);
   });
 
-  it('cannot be weighed, or held in place by an Anchor: each is refused with its reason', () => {
-    const w = world();
-    const name = w.anomaly('an-neg')!.designation;
-    const pushes = `${name} pushes: an Anchor beside it would be driven off, not hold it`;
-    expect(w.submit({ type: 'weigh', unitId: 'gm-1', anomalyId: 'an-neg' })).toEqual({ ok: false, error: `${name} pushes: nothing falls toward it or orbits it, so it can't be weighed this way` });
-    expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg' })).toEqual({ ok: false, error: pushes });
-    expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg', time: false, place: true })).toEqual({ ok: false, error: pushes });
-    // The positive sighting beside it takes both.
-    expect(w.submit({ type: 'weigh', unitId: 'gm-1', anomalyId: 'an-pos' }).ok).toBe(true);
-    expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-pos' }).ok).toBe(true);
-    expect(audit(w)).toEqual([]);
+  it('weighs below zero (step 10a, Part 4): pushed away, the Gravimeter weighs it by its fall alone, within a few percent, and says why', () => {
+    for (const light of [false, true]) {
+      const w = light
+        ? new World(scenarioSector({ name: 'light', laws: { G: 1, massScale: 0.15, c: 100 }, anomalies: [{ id: 'an-neg', ...tess, pos: [0, 0, 0], negative: true }], units: FLEET.filter((u) => u.kind === 'gravimeter') }))
+        : world();
+      if (light) w.step();
+      const an = w.anomaly('an-neg')!;
+      expect(w.submit({ type: 'weigh', unitId: 'gm-1', anomalyId: 'an-neg' })).toEqual({ ok: true });
+      run(w, 1);
+      for (let t = 0; t < 3000 && w.unit('gm-1')!.order; t++) w.step();
+      const m = an.evidence.mass!;
+      expect(m.value, light ? 'light' : 'heavy').toBeLessThan(0);
+      expect(Math.abs(m.value / an.mass - 1), light ? 'light' : 'heavy').toBeLessThan(0.03);
+      expect(m.sigma).toBeGreaterThan(0);
+      expect(m).toMatchObject({ orbits: 0, grade: 'weak' });
+      expect(m.reasons).toContain('it pushes, and nothing orbits a push: weighed by its fall alone, away from it, which other masses sway');
+      expect(w.events.some((e) => /^Gravimeter → .*: mass ≈ -[\d,.]+ ± [\d,.]+ \(its fall alone: it pushes\)\.$/.test(e.text))).toBe(true);
+      expect(w.fieldNotes.map((n) => n.id)).toEqual(expect.arrayContaining(['weigh-1', 'weigh-2']));
+      expect(audit(w)).toEqual([]);
+    }
   });
 
-  it('an Anchor may hold its clock or follow it, but not switch to holding its place', () => {
-    for (const time of [true, false]) {
+  it('an Anchor may hold its place (step 10a, Part 4), from the start or switched to from its clock or a follow, and brings it to rest', () => {
+    for (const start of ['place', 'time', 'follow'] as const) {
       const w = world();
-      expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg', time, place: false }).ok).toBe(true);
+      applyEdit(w, { kind: 'velocity', id: 'an-neg', vel: [0.75, 0, 0] });
+      expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg', time: start === 'time', place: start === 'place' }).ok, start).toBe(true);
       run(w, 300);
-      const anchor = w.unit('anc-1')!;
-      expect(anchor.order).toMatchObject({ type: 'stabilize', phase: time ? 'holding' : 'following' });
-      const r = w.submit({ type: 'setAnchor', unitId: 'anc-1', time, place: true });
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.error).toContain('pushes: an Anchor beside it would be driven off');
-      expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: !time, place: false }).ok).toBe(true);
-      run(w, 1500);
-      expect(audit(w)).toEqual([]);
+      if (start !== 'place') expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: false, place: true }).ok, start).toBe(true);
+      run(w, 1200);
+      expect(w.unit('anc-1')!.order, start).toMatchObject({ type: 'stabilize', phase: 'holding', place: true });
+      expect(len3(w.anomaly('an-neg')!.vel), start).toBeLessThan(0.1);
+      expect(audit(w), start).toEqual([]);
     }
   });
 
@@ -289,6 +300,84 @@ describe('a negative weight in a world', () => {
     run(w, 100);
     run(again, 100);
     expect(again.anomalies.map((a) => [a.pos, a.vel, a.mass])).toEqual(w.anomalies.map((a) => [a.pos, a.vel, a.mass]));
+  });
+});
+
+describe('negative weight in the game (build order step 10a, Part 4)', () => {
+  const life = SECTOR_01.life!;
+  const withShare = (share: number, on = true): SectorDef => ({ ...SECTOR_01, life: { ...life, negative: { on, share, most: 1 } } });
+  const real = (w: World) => w.anomalies.filter((a) => a.spawned && a.def.layer !== 'null');
+
+  it('the game’s: 4% of Realspace’s arrivals, at most one alive; one line turns it off', () => {
+    expect(life.negative).toEqual({ on: true, share: 0.04, most: 1 });
+    // Every draw under the share: the first arrival weighs below zero, the next two (alive with it) don't.
+    const all = new World(withShare(1), 'neg-first');
+    expect(real(all).map((a) => !!a.def.negative)).toEqual([true, false, false]);
+    expect(real(all)[0].mass).toBeLessThan(0);
+    // Off: none, whatever the share.
+    const none = new World(withShare(1, false), 'neg-first');
+    run(none, 6000);
+    expect(none.anomalies.some((a) => a.def.negative)).toBe(false);
+  });
+
+  it('drawn apart from everything else: the same objects in the same order, never more than one alive, never in Nullspace', () => {
+    const seed = 'neg-arrivals';
+    const w = new World(withShare(0.5), seed);
+    let most = 0;
+    for (let t = 0; t < 36000; t++) {
+      w.step();
+      most = Math.max(most, w.anomalies.filter((a) => !a.faded && a.def.negative).length);
+    }
+    const arrived = real(w);
+    expect(arrived.length).toBeGreaterThan(20);
+    // Which object, its id and its size come from the sightings' own streams, as with none.
+    const source = new SightingSource(seed, life.recipe);
+    expect(arrived.map((a) => [a.def.id, a.def.identity, a.def.radius])).toEqual(arrived.map(() => source.next()).map((d) => [d.id, d.identity, d.radius]));
+    const negative = arrived.filter((a) => a.def.negative);
+    expect(negative.length).toBeGreaterThan(2);
+    expect(most).toBe(1);
+    // Each is the k-th arrival whose own draw fell under the share, and weighs minus what its motion gives.
+    arrived.forEach((a, k) => a.def.negative && expect(forkRng(seed, `sign/${k}`).next()).toBeLessThan(0.5));
+    for (const a of negative) expect(a.restMass).toBeLessThan(0);
+    expect(w.anomalies.some((a) => a.def.layer === 'null' && a.def.negative)).toBe(false);
+    expect(audit(w)).toEqual([]);
+  });
+
+  it('gives its sign away to nothing a player is sent until it is weighed: its id, designation and view are as any', () => {
+    const play = (on: boolean) => {
+      const w = new World(withShare(1, on), 'neg-leak');
+      const target = real(w)[0];
+      const messages: ServerMessage[] = [];
+      const fleet = w.units.filter((u) => u.kind !== 'gravimeter').map((u) => u.id);
+      expect(w.submit({ type: 'move', unitIds: fleet, target: target.pos.map((x) => x * 0.8) as Vec3 })).toEqual({ ok: true });
+      let views = '';
+      let weighedAt = -1;
+      for (let t = 0; t < 4000; t++) {
+        if (target.detected && t % 100 === 0 && weighedAt < 0) {
+          const v = buildSnapshot(w, 1).anomalies.find((a) => a.id === target.def.id)!;
+          views += JSON.stringify(Object.keys(v).sort());
+        }
+        if (target.detected && weighedAt < 0 && t > 2500) {
+          expect(w.submit({ type: 'weigh', unitId: 'gm-1', anomalyId: target.def.id })).toEqual({ ok: true });
+          weighedAt = messages.length;
+        }
+        w.step();
+        messages.push(...w.drainOutbox());
+      }
+      return { w, target, messages, views, weighedAt };
+    };
+    const neg = play(true), pos = play(false);
+    expect(neg.target.mass).toBeLessThan(0);
+    expect(neg.target.detected).toBe(true);
+    expect(neg.target.def.id).toBe(pos.target.def.id);
+    expect(neg.target.designation).toBe(pos.target.designation);
+    expect(neg.views).not.toBe('');
+    expect(neg.views).toBe(pos.views);
+    const before = JSON.stringify(neg.messages.slice(0, neg.weighedAt));
+    expect(before).not.toMatch(/negative|below zero|labNegative|it pushes/i);
+    // The weighing tells it.
+    expect(neg.target.evidence.mass!.value).toBeLessThan(0);
+    expect(JSON.stringify(neg.messages.slice(neg.weighedAt))).toMatch(/it pushes/);
   });
 });
 

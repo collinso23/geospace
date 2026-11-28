@@ -226,7 +226,10 @@ describe('Nullspace’s spawner', () => {
     expect(most).toBe(1);
     // Its group off: the life is null, and the Realspace life is unchanged.
     expect(nullLifeOf(settings({ ...NULL_ON, on: false }))).toBeNull();
-    expect(nullLifeOf(settings(NULL_ON))).toEqual({ ...lifeOf(settings(NULL_ON)), startAlive: 1, minAlive: 1, maxAlive: 2, spawnEvery: 20, zone: 900 });
+    // Never a negative weight in Nullspace (build order step 10a, Part 4).
+    const { negative: _negative, ...real } = lifeOf(settings(NULL_ON));
+    expect(nullLifeOf(settings(NULL_ON))).toEqual({ ...real, startAlive: 1, minAlive: 1, maxAlive: 2, spawnEvery: 20, zone: 900 });
+    expect(nullLifeOf(gameSpawnSettings())!.negative).toBeUndefined();
   });
 
   it('refuses Nullspace settings it can’t run, and says why; Draw at random stays within the limits, repeats, and leaves the on box alone', () => {

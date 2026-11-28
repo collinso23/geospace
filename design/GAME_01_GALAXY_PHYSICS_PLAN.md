@@ -331,7 +331,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
 | — | Part 0's measurements and your choices, this plan revised (documents only, f5c503e) |
 | 2 | the rim (rules v39, 286a3bf) |
 | 2b | close passes counted truly (rules v40, 9cf0387) |
-| 3 | lifetimes that follow weight (rules v41) |
+| 3 | lifetimes that follow weight (rules v41, 692d31f) |
 | 4 | negative weight in the game (rules v42) |
 | 5 | docs and records |
 
@@ -467,7 +467,7 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     its share; in a world, a round orbit takes no heat for 10 minutes and stays within 1%; an
     eccentric one is heated once at each nearest point. The tidal-capture test and every scenario
     pass unchanged. 732 tests in all. Not checked in the browser: nothing it shows changed.
-- **Part 3, built 2026-11-25 (rules v41, golden `e4145535`), not committed yet:** `lifeByWeight`
+- **Part 3, done 2026-11-25 (rules v41, golden `e4145535`, commit 692d31f):** `lifeByWeight`
   and `LIFE_WEIGHT_REF` (100) in `lifecycle.ts`; the spawner stretches each sighting's drawn
   lifetime by (|weight| ÷ 100)^0.1 into `lifeMax` (never `rate`); `SectorLife.lifeWeight` (the
   game's 0.1, Nullspace's spawner too) and the lab's spawn setting "weight's share" (Life group,
@@ -487,3 +487,48 @@ Revised after Part 0: the weight part now; what refills a sighting waits for a t
     735 tests in all. **In the browser** (game-test, lab): the spawn panel's "weight's share" shows
     0.1; no console errors.
   - **The refill** waits for our talk, as planned.
+- **Part 4, built 2026-11-25 (rules v42, golden `a7213c72`), not committed yet:** negative weight in
+  the game.
+  - **Arrivals:** `SectorLife.negative` (`{ on, share, most }`, the type `NegativeSpawn` in
+    `shared/lab.ts`); Sector 01's is `{ on: true, share: 0.04, most: 1 }`, and `on: false` is the
+    safeguard. `World.arrivesNegative` draws from `sign/k` on the spawner's own seed, Realspace only,
+    and counts the alive ones (a lab world only its spawner's own). The lab's spawn panel has a
+    "Negative weight" group (on, share, most alive, Draw at random); settings saved before read as
+    none, and Nullspace's life never carries it.
+  - **Weighing with a sign:** signed samples; the fall ends on the size of the change; a fall outward
+    is a push, weighed by its fall alone, graded weak with the reason "it pushes, and nothing orbits a
+    push…"; sizes for the spread and sigma. **Changed while building:** the whole fall's ½·a·t², taken
+    a tick at a time, came out 9% over for a push (a pull's comes out 1.5% over, as it always has), so
+    a push takes the middle of its per-tick samples: within 1% alone (−13,098 for −13,027; −55.5 for
+    −56.5). The pull's fall-only bias is left as it was.
+  - **Refusals gone:** weigh, Place and `setAnchor` on a negative weight; `drivenOff` removed.
+    `labSetSign` still releases a weighing or Place in progress.
+  - **Words:** the fix ("a body in Nullspace, or a sighting of negative weight nobody has found"), the
+    field notes `nullspace-1` and `push-1`, `life-1` by sizes, a new note `weigh-2` "A weight below
+    zero" (Forces page), the companion's weighing line, a new once-only line `belowZero` and
+    `nullspaceFound`, the HUD's mass row ("by its fall · it pushes"), the agent help, the
+    `protocol.ts` comment, `AnomalyDef.negative`'s comment.
+  - **Measured again with the rim** (8 seeds × 2 hours, Sector 01, against the same seeds with none):
+    17 negative arrivals (1.06 an hour, 3 heavy: −7,538 to −18,183), never more than one alive, no
+    sighting left the galaxy either way, the fastest sighting the same (39.3 u/s, a fall through a
+    heavyweight), the strongest push a negative one gave another sighting 0.084 u/s², every number
+    finite. 2 hours headless in 5.8 to 7.1 s, as before.
+  - **The Anchor beside one, with the rim** (2,500 out, 30 minutes): idle beside a heavy one (−13,027),
+    the warning comes at 24 s and the pair runs outward until the rim holds the Anchor (about 16 u/s,
+    2 minutes); the sighting runs on, is turned back, and crosses the galaxy at 15 u/s, turned back by
+    the rim every 7 to 8 minutes until it fades. Idle beside a light one (−57), the Anchor holds still
+    and the sighting swings through it. Place holds either one at 0.02 u/s while the charge lasts
+    (about 11 minutes heavy, 20 light); let go, the sighting starts falling toward the idle Anchor, so
+    a runaway can follow later.
+  - **Tests:** `negativeWeight.test.ts`: the two refusal tests become "weighs below zero" (heavy and
+    light, within 3%, the reason, the event, notes `weigh-1` and `weigh-2`) and "an Anchor may hold its
+    place" (from the start, or switched to from its clock or a follow); new: the game's setting and
+    the off switch, the draw apart (the same objects, ids and sizes as the sightings' own stream, most
+    one alive, each negative one's own draw under the share, none in Nullspace), and the leak test (id,
+    designation and view keys as with none; nothing sent says "negative", "below zero" or "it pushes"
+    until the weighing). `unseen.test.ts` (the fix's words), `lifecycle.test.ts` (sizes),
+    `labNullSpawning.test.ts` (no negative in Nullspace's life). 738 tests in all.
+  - **In the browser** (game-test, lab sandbox): a ring of 5 made negative and weighed: the HUD's mass
+    row reads "≈ -4,320 ± 1,730 · by its fall · it pushes", weak, with both reasons (it pushes; other
+    masses at 85%); the notes "A weight" and "A weight below zero" came; the spawn panel's Negative
+    weight group shows on, 0.04, 1, and its summary "4% negative"; no console errors.

@@ -74,7 +74,7 @@ function truthText(t: LabTruth | 'pending' | null): string {
 }
 
 function massText(m: NonNullable<AnomalyView['evidence']['mass']>): string {
-  const how = m.orbits ? 'by one orbit' : 'by its fall';
+  const how = m.orbits ? 'by one orbit' : m.value < 0 ? 'by its fall · it pushes' : 'by its fall';
   return `≈ ${fmtMass(m.value)} ± ${fmtMass(m.sigma)} · ${how}`;
 }
 

@@ -290,6 +290,17 @@ const NOTES: NoteDef[] = [
     },
   },
   {
+    id: 'weigh-2', page: 'forces', depth: 3, title: 'A weight below zero', requires: 'weigh-1',
+    find: (c) => {
+      const o = c.observations.find((x): x is GravimeterObservation => x.instrument === 'gravimeter' && x.mass < 0);
+      if (!o) return null;
+      return {
+        cites: [o.id],
+        text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}: below zero. Let go beside it, the Gravimeter fell away instead of toward it, and nothing orbits a push, so it was weighed by its fall alone. A weight below zero pushes everything away while everything still pulls on it, so it falls toward whatever it pushes and chases it off, the two speeding up together; the books still balance, since its own motion counts below zero too. Very rarely something arrives in our space like this. The sign is the sighting's own: another sighting of the same thing may weigh above zero.`,
+      };
+    },
+  },
+  {
     id: 'tides-1', page: 'forces', depth: 3, title: 'Tides',
     find: (c) => {
       const ch = c.changes.find((x) => /close pass/.test(x.why));
@@ -325,7 +336,7 @@ const NOTES: NoteDef[] = [
       const cites = m.anomalyId ? c.observations.filter((o) => o.anomalyId === m.anomalyId).map((o) => o.id).slice(-3) : [];
       return {
         cites,
-        text: `${m.who}'s clock ran ${Math.max(1, Math.round(m.share * 100))}% fast${m.anomalyId ? ` beside ${c.designation(m.anomalyId)}` : ''}, so its work there ended that much sooner. A clock runs slow at the bottom of a well, deep in a pull, and fast on a hill, where something pushes it away. Every sighting you have weighed pulls, so what pushes there is something you haven't weighed, or can't see.`,
+        text: `${m.who}'s clock ran ${Math.max(1, Math.round(m.share * 100))}% fast${m.anomalyId ? ` beside ${c.designation(m.anomalyId)}` : ''}, so its work there ended that much sooner. A clock runs slow at the bottom of a well, deep in a pull, and fast on a hill, where something pushes it away. Most things pull; what pushes is rare: a sighting that weighs below zero, or something you can't see.`,
       };
     },
   },
@@ -347,7 +358,7 @@ const NOTES: NoteDef[] = [
       if (!f) return null;
       return {
         cites: [],
-        text: `Three soundings agree: something about ${fmtMass(f.weight!)} pushes from a place where nothing can be seen. Nothing in our space weighs below zero, so it isn't here: it is in Nullspace, a layer beside ours. Things there pull each other as ours do, and push ours away, equal and opposite, so the books still balance. Nothing of it reaches a ship's senses. It is found only by what it does: a push from an empty place, a clock that runs fast, a sighting shoved by nothing.`,
+        text: `Three soundings agree: something about ${fmtMass(f.weight!)} pushes from a place where nothing can be seen. Either it is in our space and weighs below zero, which is rare, and a ship sent there would find it; or it isn't here at all: it is in Nullspace, a layer beside ours. Things there pull each other as ours do, and push ours away, equal and opposite, so the books still balance. Nothing of it reaches a ship's senses. It is found only by what it does: a push from an empty place, a clock that runs fast, a sighting shoved by nothing.`,
       };
     },
   },
@@ -380,8 +391,10 @@ const NOTES: NoteDef[] = [
     find: (c) => {
       const weighed = c.observations.filter((x): x is GravimeterObservation => x.instrument === 'gravimeter');
       if (weighed.length < 2) return null;
-      const light = weighed.reduce((a, b) => (b.mass < a.mass ? b : a)), heavy = weighed.reduce((a, b) => (b.mass > a.mass ? b : a));
-      if (!(heavy.mass >= 10 * light.mass) || light.anomalyId === heavy.anomalyId) return null;
+      // By the size of each weight: one below zero lasts as one above it of the same size.
+      const size = (o: GravimeterObservation) => Math.abs(o.mass);
+      const light = weighed.reduce((a, b) => (size(b) < size(a) ? b : a)), heavy = weighed.reduce((a, b) => (size(b) > size(a) ? b : a));
+      if (!(size(heavy) >= 10 * size(light)) || light.anomalyId === heavy.anomalyId) return null;
       return {
         cites: [light.id, heavy.id],
         text: `You weighed ${c.designation(light.anomalyId)} at about ${fmtMass(light.mass)} and ${c.designation(heavy.anomalyId)} at about ${fmtMass(heavy.mass)}. The heavier a sighting, the longer its clock lasts, though not by much: something a hundred times heavier lasts about half as long again. Each still varies by about a sixth either way, so a ring that empties slowly only hints that a sighting is heavy.`,

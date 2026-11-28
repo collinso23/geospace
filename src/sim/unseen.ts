@@ -141,8 +141,8 @@ function words(tier: UnseenView['tier'], weight: number, error: number, pushes: 
   const about = `about ${fmtMass(weight)} (${lo > 0.1 * weight ? `${fmtMass(lo)} to ${fmtMass(hi)}` : `up to ${fmtMass(hi)}`})`;
   const what = pushes
     ? tier === 'confirmed'
-      ? `Three soundings agree: a body in Nullspace, ${about}, pushes from there. Nothing in our space weighs below zero, so a push from where nothing can be seen comes from the layer beside ours.`
-      : `Two soundings cross: something unseen, ${about}, pushes from there. If a third sounding agrees, it is in Nullspace.`
+      ? `Three soundings agree: something unseen, ${about}, pushes from there: a body in Nullspace, or a sighting of negative weight nobody has found. A ship sent there finds it if it is in our space.`
+      : `Two soundings cross: something unseen, ${about}, pushes from there. If a third sounding agrees, it is a body in Nullspace, or a sighting of negative weight nobody has found.`
     : tier === 'confirmed'
       ? `Three soundings agree: something unseen, ${about}, pulls from there: a sighting nobody has found yet. Look there.`
       : `Two soundings cross: something unseen, ${about}, pulls from there. If a third sounding agrees, it is a sighting nobody has found yet.`;

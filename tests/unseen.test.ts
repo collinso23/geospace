@@ -1,6 +1,7 @@
 // The fix on something unseen (build order step 9b): the rules' deduction from the player's own
 // soundings alone. Two soundings whose lines cross fix a place and a weight; another that agrees
-// confirms it; a push names Nullspace; soundings that don't fit one mass disagree.
+// confirms it; a push names Nullspace, or a sighting of negative weight nobody has found (build order
+// step 10a, Part 4); soundings that don't fit one mass disagree.
 
 import { describe, expect, it } from 'vitest';
 import { LAWS_01 } from '../src/content/sector01';
@@ -29,10 +30,10 @@ describe('the fix, from soundings alone', () => {
     expect(two[0]).toMatchObject({ id: 'unseen-1', tier: 'fix', pushes: true, soundingIds: ['snd-1', 'snd-2'] });
     expect(len3(sub3(two[0].pos!, HERE))).toBeLessThan(1);
     expect(Math.abs(two[0].weight! - 13000) / 13000).toBeLessThan(0.01);
-    expect(two[0].text).toMatch(/^Two soundings cross: something unseen, about 13,000 \(.*\), pushes from there\. If a third sounding agrees, it is in Nullspace\.$/);
+    expect(two[0].text).toMatch(/^Two soundings cross: something unseen, about 13,000 \(.*\), pushes from there\. If a third sounding agrees, it is a body in Nullspace, or a sighting of negative weight nobody has found\.$/);
     const three = findUnseen([sounding(1, 0, AROUND[0], [push]), sounding(2, 40, AROUND[1], [push]), sounding(3, 80, AROUND[2], [push])], 1);
     expect(three[0].tier).toBe('confirmed');
-    expect(three[0].text).toMatch(/^Three soundings agree: a body in Nullspace, about 13,000/);
+    expect(three[0].text).toMatch(/^Three soundings agree: something unseen, about 13,000 \(.*\), pushes from there: a body in Nullspace, or a sighting of negative weight nobody has found\. A ship sent there finds it if it is in our space\.$/);
   });
 
   it('one that pulls is a sighting nobody has found', () => {
@@ -97,6 +98,6 @@ describe('the fix in a world', () => {
     expect(w.fieldNotes.map((n) => n.id)).toEqual(expect.arrayContaining(['sense-1', 'nullspace-1']));
     const said = w.events.filter((e) => e.type === 'unseen').map((e) => e.text);
     expect(said[0]).toMatch(/^Unseen: Two soundings cross/);
-    expect(said.at(-1)).toMatch(/^Unseen: Three soundings agree: a body in Nullspace/);
+    expect(said.at(-1)).toMatch(/^Unseen: Three soundings agree: something unseen, .*: a body in Nullspace, or a sighting of negative weight/);
   });
 });

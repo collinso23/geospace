@@ -46,8 +46,10 @@ export interface AnomalyDef {
    */
   layer?: 'null';
   /**
-   * Build order step 9, the force lab only: it weighs minus what its motion gives (a negative
-   * weight). Unlike a Nullspace sighting it is in plain sight, in whichever layer it is.
+   * It weighs minus what its motion gives (a negative weight): placed in the force lab (build order
+   * step 9), or one of the game's rare arrivals (step 10a, Part 4; Realspace only). Unlike a Nullspace
+   * sighting it is in plain sight, in whichever layer it is. The sign is the sighting's, not its
+   * object's: another sighting of the same object may weigh above zero.
    */
   negative?: true;
 }

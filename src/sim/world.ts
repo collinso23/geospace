@@ -505,7 +505,8 @@ export class World {
 
   /**
    * A sighting's weight by the weight law (physics.ts anomalyMass), or minus that for a negative
-   * weight (build order step 9, the force lab only; invented: the second premise).
+   * weight (invented: the second premise; placed in the force lab since build order step 9, and the
+   * game's rare arrivals since step 10a).
    */
   private restWeight(def: AnomalyDef, mean: number, size: number): number {
     const weight = anomalyMass(mean, size, this.laws);
@@ -550,9 +551,6 @@ export class World {
       if (!a || !a.detected || (a.def.layer === 'null' && !this.sector.lab)) return `no resolved anomaly ${id}`;
       return a.def.layer === 'null' ? `${a.designation} is in Nullspace: nothing of ours reaches it` : null;
     };
-    // A negative weight (build order step 9, the force lab only) pushes: until weighing learns its
-    // sign (step 9b), what works by a pull is refused on it.
-    const pushes = (id: string): boolean => this.anomaly(id)!.mass < 0;
     // Instruments need it in space; the logbook works on faded sightings too.
     const needLive = (id: string): string | null => {
       const err = needAnomaly(id);
@@ -589,9 +587,7 @@ export class World {
       case 'probe':
         return needUnit(cmd.unitId, 'flow_probe') ?? needLive(cmd.anomalyId);
       case 'weigh': {
-        const err = needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
-        if (err) return err;
-        return pushes(cmd.anomalyId) ? `${this.anomaly(cmd.anomalyId)!.designation} pushes: nothing falls toward it or orbits it, so it can't be weighed this way` : null;
+        return needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
       }
       case 'sense': {
         const err = needUnit(cmd.unitId, 'gravimeter');
@@ -608,7 +604,6 @@ export class World {
       case 'stabilize': {
         const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
         if (err) return err;
-        if ((cmd.place ?? true) && pushes(cmd.anomalyId)) return drivenOff(this.anomaly(cmd.anomalyId)!.designation);
         const u = this.unit(cmd.unitId)!;
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
         return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
@@ -630,7 +625,6 @@ export class World {
         const u = this.unit(cmd.unitId)!;
         if (u.order?.type !== 'stabilize') return `${u.name} isn't with a sighting (send it with stabilize first)`;
         if (typeof cmd.time !== 'boolean' || typeof cmd.place !== 'boolean') return 'setAnchor needs time and place, each true or false';
-        if (cmd.place && pushes(u.order.anomalyId)) return drivenOff(this.anomaly(u.order.anomalyId)!.designation);
         const more = (cmd.time && !u.order.time) || (cmd.place && !u.order.place);
         return more && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
       }
@@ -1429,6 +1423,20 @@ export class World {
   }
 
   /**
+   * Whether a spawner's next arrival weighs below zero (build order step 10a, Part 4): a share of
+   * them, drawn from a stream of its own (the k-th spawn's), so no other draw shifts and nothing
+   * about it gives its sign away; never more than the most alive (a lab world counts only its
+   * spawner's own). Off, or no setting: never.
+   */
+  private arrivesNegative(sp: Spawner, life: SectorLife): boolean {
+    const n = life.negative;
+    if (!n?.on || !(n.share > 0)) return false;
+    if (forkRng(this.spawnSeed(sp, life), `sign/${sp.spawned}`).next() >= n.share) return false;
+    const alive = this.anomalies.filter((a) => !a.faded && a.def.negative && a.def.layer === sp.layer && (!this.sector.lab || a.spawned)).length;
+    return alive < n.most;
+  }
+
+  /**
    * A spawner's next sighting appears somewhere clear of ships and of its own layer's sightings;
    * `share` of its life left (staggered at the start). `afterMotion`: this tick's motion step has
    * already run, so it starts moving on the next.
@@ -1446,7 +1454,9 @@ export class World {
       return false;
     }
     sp.waiting = null;
-    const an = this.runtime({ ...next, pos: plan.pos, ...(sp.layer ? { layer: sp.layer } : {}) }, plan.lifetime, plan.vel);
+    // Rarely, it weighs below zero (build order step 10a, Part 4): Realspace's arrivals only.
+    const sign = !sp.layer && this.arrivesNegative(sp, life) ? { negative: true as const } : {};
+    const an = this.runtime({ ...next, pos: plan.pos, ...(sp.layer ? { layer: sp.layer } : {}), ...sign }, plan.lifetime, plan.vel);
     // Heavier lasts longer (build order step 10a, Part 3): its weight stretches the lifetime drawn.
     an.lifeMax = lifeByWeight(plan.lifetime, an.mass, life.lifeWeight);
     an.life = round(an.lifeMax * share, 1);
@@ -1764,7 +1774,9 @@ export class World {
    * the fall, one burn puts it on a circular orbit for the rough mass; one whole orbit gives the
    * mass by Kepler's third law. An orbit too slow to fly, or lost, leaves the fall's rough mass.
    * Under light speed its motion is relativistic too, so a circle needs γ·v²·r = G·M: its burn and
-   * Kepler's law both carry the orbit's γ (about 1.008 at a ring flow's station).
+   * Kepler's law both carry the orbit's γ (about 1.008 at a ring flow's station). A weight below zero
+   * (build order step 10a, Part 4) pushes it away: the fall goes outward, nothing orbits a push, and
+   * the fall's mass, below zero, is the weighing.
    */
   private weighStep(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, g: Vec3, bodies: readonly Body[]): void {
     const dt = TICK_DT;
@@ -1781,7 +1793,8 @@ export class World {
     const r = len3(rel);
     if (w.prev && w.prev2) {
       const a = scale3(add3(sub3(rel, scale3(w.prev, 2)), w.prev2), 1 / (dt * dt));
-      w.samples.push((len3(a) * r * r) / G);
+      // Signed: a fall toward it is a pull (above zero), away from it a push (below zero).
+      w.samples.push((-dot3(a, rel) * r) / G);
     }
     w.prev2 = w.prev;
     w.prev = rel;
@@ -1792,13 +1805,20 @@ export class World {
     w.worst = Math.max(w.worst, rest / Math.max(own, 1e-12));
     w.walled = Math.max(w.walled ?? 0, len3(rimAccel(u.pos, this.rim())) / Math.max(own, 1e-12));
     if (o.phase === 'falling') {
-      // A short fall: until it has dropped a twentieth of the way in, or the fall time is up.
-      if (o.ticks < GRAVIMETER.fallSeconds * TICK_HZ && w.r0 - r < GRAVIMETER.fallShare * w.r0) return;
-      // From rest beside it: fallen = ½·a·t², at about the mean of the start and end distances.
+      // A short fall: until it has moved a twentieth of the way in (or out, pushed), or the fall time is up.
+      if (o.ticks < GRAVIMETER.fallSeconds * TICK_HZ && Math.abs(w.r0 - r) < GRAVIMETER.fallShare * w.r0) return;
+      // From rest beside it: fallen = ½·a·t², at about the mean of the start and end distances. Fallen
+      // outward, it was pushed: a weight below zero, and nothing orbits a push.
       const t = o.ticks * dt;
-      const fallen = Math.max(w.r0 - r, 1e-9);
+      const fallen = w.r0 - r || 1e-9;
       const mid = (w.r0 + r) / 2;
       w.coarse = ((2 * fallen) / (t * t)) * mid * mid / G;
+      if (w.coarse < 0) {
+        // Its weight is the middle of what each tick's fall gave: the whole fall's, taken a tick at a
+        // time, comes out several percent over for a fall that speeds up outward.
+        const s = [...w.samples].sort((a, b) => a - b);
+        return this.weighed(u, an, o, s.length ? s[Math.floor(s.length / 2)] : w.coarse, 0, t, w.r0, 'push');
+      }
       const period = 2 * Math.PI * Math.sqrt((r * r * r) / (G * w.coarse));
       if (period > GRAVIMETER.maxOrbitSeconds) return this.weighed(u, an, o, w.coarse, 0, t, w.r0, 'fall');
       // One burn: a circular orbit for the rough mass, across the line to it.
@@ -1880,8 +1900,9 @@ export class World {
   }
 
   /**
-   * What the player's own knowledge says pulls at a ship: found sightings at their weighed values,
-   * every other ship at its known weight, and the edge's wall; with the error the weighings carry
+   * What the player's own knowledge says pulls at a ship: found sightings at their weighed values (a
+   * push for one weighed below zero), every other ship at its known weight, and the rim without its
+   * thin places; with the error the weighings carry
    * to here, G·σ/r² each, as a variance. A hidden or unfound body is never in it.
    */
   private knownPull(u: Unit): { pull: Vec3; variance: number } {
@@ -1954,12 +1975,14 @@ export class World {
   }
 
   /** The weighing is done: record what it weighs, how sure, and why not surer. */
-  private weighed(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, mass: number, orbits: number, seconds: number, radius: number, short: 'fall' | 'lost' | null): void {
+  private weighed(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, mass: number, orbits: number, seconds: number, radius: number, short: 'fall' | 'lost' | 'push' | null): void {
     const w = o.w!;
     const s = [...w.samples].sort((a, b) => a - b);
     const at = (q: number) => s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? mass;
-    const spread = s.length ? (at(0.9) - at(0.1)) / Math.max(at(0.5), 1e-12) : 0;
-    const sigma = Math.max(0.005 * mass, (mass * spread) / 2);
+    // On sizes: a weight below zero is as sure as one above it of the same size.
+    const size = Math.abs(mass);
+    const spread = s.length ? (at(0.9) - at(0.1)) / Math.max(Math.abs(at(0.5)), 1e-12) : 0;
+    const sigma = Math.max(0.005 * size, (size * spread) / 2);
     const id = this.nextObservationId();
     const obs: GravimeterObservation = {
       id, tick: this.tick, anomalyId: an.def.id, unitIds: [u.id], quality: 1,
@@ -1970,6 +1993,7 @@ export class World {
     const reasons: string[] = [];
     if (short === 'fall') reasons.push(`too light to orbit in under ${GRAVIMETER.maxOrbitSeconds / 60} minutes: weighed by its fall alone, which other masses sway`);
     if (short === 'lost') reasons.push('lost its orbit (another mass pulled it off, or the rough mass was far out): weighed by its fall alone');
+    if (short === 'push') reasons.push('it pushes, and nothing orbits a push: weighed by its fall alone, away from it, which other masses sway');
     if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled or pushed there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
     if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the galaxy's rim pulled on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther in`);
     const slot = {
@@ -1978,7 +2002,7 @@ export class World {
       grade: reasons.length ? ('weak' as const) : ('good' as const), reasons,
     };
     if (better(slot, an.evidence.mass)) an.evidence = { ...an.evidence, mass: slot };
-    const how = orbits ? `one orbit in ${round(w.orbitTicks * TICK_DT, 0)} s` : 'its fall alone';
+    const how = orbits ? `one orbit in ${round(w.orbitTicks * TICK_DT, 0)} s` : short === 'push' ? 'its fall alone: it pushes' : 'its fall alone';
     this.record(obs, an, `Gravimeter → ${an.designation}: mass ≈ ${fmtMass(obs.mass)} ± ${fmtMass(obs.sigma)} (${how}).`);
   }
 
@@ -2667,11 +2691,6 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
 
 function names(units: Unit[]): string {
   return units.map((u) => u.name).join(', ');
-}
-
-/** Why an Anchor can't hold a negative weight's place (build order step 9, the force lab only). */
-function drivenOff(designation: string): string {
-  return `${designation} pushes: an Anchor beside it would be driven off, not hold it`;
 }
 
 /** What an Anchor's holds do, said before the sighting's name. */

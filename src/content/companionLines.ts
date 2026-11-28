@@ -75,8 +75,8 @@ export const LINES = {
     'The Anchor holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. Once the sighting is at rest it circles far out, because a pull that keeps turning mostly cancels. It can only pull, so it keeps a sighting slow, not perfectly still.',
   beam:
     "The Tender is beaming power. Your ships' drives push harder with it (hover a strain bar to see by how much), and they draw only what they need beyond their own engines.",
-  weighed: (designation: string, orbit: boolean) =>
-    `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
+  weighed: (designation: string, orbit: boolean, pushes = false) =>
+    `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : pushes ? ' by its fall alone, and it weighs below zero: it pushed the Gravimeter away, and nothing orbits a push' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
     ' Weighing isn\'t needed to classify; it tells you what it would do to your ships.',
   changed: (designation: string) =>
     `${designation} changed while we watched. Whatever the change touched that we measured before is kept, marked as from before the change, and the rules no longer lean on it. Measure it again to know it as it is now.`,
@@ -87,7 +87,9 @@ export const LINES = {
   firstFix:
     'Two soundings cross. The sphere on the map is where they put it, as big as the error, and the logbook\'s Unseen tab says how sure. Another sounding from a third side would confirm it.',
   nullspaceFound:
-    'Confirmed: something pushes from where nothing can be seen. Nothing in our space weighs below zero, so it is in Nullspace, the layer beside ours. No instrument reaches it; only what it does gives it away.',
+    'Confirmed: something pushes from where nothing can be seen. Either a body in Nullspace, the layer beside ours, which no instrument reaches, or, rarely, a sighting of negative weight nobody has found. Send a ship there: if nothing turns up, it is in Nullspace.',
+  belowZero:
+    'Below zero: it pushes everything away, while everything still pulls on it, so it falls toward whatever it pushes. Most ships are too light to draw it. The Anchor is built heavy: left idle beside a heavy one, it is chased off, the two speeding up together. Holding its place, the Anchor keeps it still.',
   fastClock: (ship: string, fast: number) =>
     `${ship}'s clock runs ${fast}% fast here, so its work ends that much sooner. A clock runs slow deep in a pull and fast where something pushes it away: something here pushes rather than pulls. Its status says so while it works.`,
   edge: (designation: string) =>

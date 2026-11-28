@@ -57,6 +57,11 @@ export interface SpawnSettings {
    * isn't 0). Absent: off.
    */
   nullspace?: NullspaceSpawn;
+  /**
+   * Rare negative weight (build order step 10a, Part 4): a share of Realspace's own arrivals weighs
+   * below zero, never more than `most` alive at once. Absent (settings saved before): none.
+   */
+  negative?: NegativeSpawn;
 }
 
 /** Nullspace's spawner (SpawnSettings.nullspace): on or off, fewest and most alive, the gap, and its zone. */
@@ -66,6 +71,17 @@ export interface NullspaceSpawn {
   maxAlive: number;
   spawnEvery: number;
   radius: number;
+}
+
+/**
+ * Negative arrivals (SpawnSettings.negative and SectorLife.negative; build order step 10a, Part 4): on
+ * or off, the share of Realspace's arrivals that weigh below zero, and the most alive at once. Never
+ * in Nullspace.
+ */
+export interface NegativeSpawn {
+  on: boolean;
+  share: number;
+  most: number;
 }
 
 /**

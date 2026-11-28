@@ -1,3 +1,4 @@
+import type { NegativeSpawn } from '../shared/lab';
 import type { Vec3 } from '../shared/protocol';
 import type { AnomalyDef, GeneratorId } from './anomalies/spec';
 import { dist3, len3, round, scale3 } from './math/vec';
@@ -31,6 +32,13 @@ export interface SectorLife {
   clearOfShips: number;
   /** And at least this far from every other live sighting. */
   separation: number;
+  /**
+   * Rare negative weight (build order step 10a, Part 4; invented: the second premise): a share of
+   * Realspace's own arrivals weighs below zero, drawn from a stream of its own (`sign/k`), so no other
+   * draw shifts and nothing about a sighting gives its sign away; never more than `most` alive, never
+   * in Nullspace. Off, or absent: none.
+   */
+  negative?: NegativeSpawn;
   // The force lab's own settings (src/sim/labSpawn.ts). The game leaves them out, and every draw is then
   // exactly as written below (the values in brackets).
   /** How much each gap between spawns varies either way (0.25). */

@@ -457,7 +457,7 @@ export interface UnseenView {
   /** About how heavy, ±. */
   weight?: number;
   weightError?: number;
-  /** It pushes (in Nullspace: nothing in our space weighs below zero) or pulls (a sighting nobody has found). */
+  /** It pushes (a body in Nullspace, or a sighting of negative weight nobody has found) or pulls (a sighting nobody has found). */
   pushes?: boolean;
   text: string;
 }

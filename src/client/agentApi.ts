@@ -23,8 +23,9 @@ Read:
   soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
   unseen()             → fixes on something unseen, the rules' deduction from your soundings
                          alone: tier 'fix' (two lines cross), 'confirmed' (another agrees) or
-                         'disagree'; pos ± posError, weight ± weightError, pushes (Nullspace) or
-                         pulls (a sighting nobody has found), text, soundingIds, unweighed
+                         'disagree'; pos ± posError, weight ± weightError, pushes (a body in
+                         Nullspace, or an unfound sighting below zero) or pulls (a sighting nobody
+                         has found), text, soundingIds, unweighed
   discoveries()        → classified anomalies: facets, kind, firstOfKind; a confirmed one
                          reveals its identity
   findDiscoveries(filter) → discoveries holding every facet asked for (see Facets below)
@@ -103,6 +104,11 @@ Act (all orders are high-level and take game time):
   power. Deep in a heavy pull, or moving fast, a ship's clock runs slow, and where something pushes
   it away it runs fast: unit.clock (present when 1% off or more) is its rate, and its work takes
   that much longer, or ends that much sooner. Sightings pull far harder than ships, and not all alike.
+  Very rarely a sighting weighs below zero: it pushes everything away and is still pulled by
+  everything, so it falls toward what it pushes and chases it off. Most ships are too light to draw
+  it; an idle Anchor (built heavy) beside a heavy one is chased off, and holding its place the Anchor
+  keeps it still. Nothing gives the sign away before a weighing, and the sign is the sighting's own:
+  another sighting of the same object may weigh above zero.
   order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
                                                  evidence.dynamics.swing: how much its motion's
                                                  energy swung while watched (×; 1: steady). Weight
@@ -125,7 +131,10 @@ Act (all orders are high-level and take game time):
                                                  a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than
                                                  4 minutes isn't flown (the fall's mass, weak); other
-                                                 masses pulling there make it weak too. Result in
+                                                 masses pulling there make it weak too. Rarely a
+                                                 sighting weighs below zero: it pushes, the fall goes
+                                                 outward, nothing orbits it, and the value is below
+                                                 zero (its fall alone, weak). Result in
                                                  evidence.mass {value, sigma, orbits}: evidence
                                                  to read and compare, not used to classify.
   order({type:'sense', unitId:'gm-1', target?})                Gravimeter · senses the pull at a

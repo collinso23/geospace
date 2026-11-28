@@ -132,7 +132,11 @@ export class Companion {
           // Once: a motion that surges and ebbs, yet a weight that holds.
           if ((o.swing ?? 1) >= 1.2) this.say(LINES.probeSwing(o.swing!), [o.id], 'tip:swing');
         }
-        if (o.instrument === 'gravimeter') this.say(LINES.weighed(s.latest?.anomalies.find((a) => a.id === o.anomalyId)?.designation ?? 'It', o.orbits > 0), [o.id], key);
+        if (o.instrument === 'gravimeter') {
+          this.say(LINES.weighed(s.latest?.anomalies.find((a) => a.id === o.anomalyId)?.designation ?? 'It', o.orbits > 0, o.mass < 0), [o.id], key);
+          // Once: what a weight below zero does (build order step 10a, Part 4).
+          if (o.mass < 0) this.say(LINES.belowZero, [o.id], 'tip:below-zero');
+        }
         // The three kinds of evidence that classify; weighing isn't one of them.
         const have = new Set(s.observationsFor(o.anomalyId).filter((x) => x.instrument !== 'gravimeter').map((x) => x.instrument));
         if (have.size < 3 && !s.discoveryFor(o.anomalyId)) {

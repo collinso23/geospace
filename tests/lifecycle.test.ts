@@ -154,10 +154,10 @@ describe('heavier lasts longer (build order step 10a, Part 3)', () => {
     expect(born.length).toBeGreaterThan(20);
     const light: number[] = [], heavy: number[] = [];
     for (const a of born) {
-      const drawn = a.lifeMax / (a.restMass / LIFE_WEIGHT_REF) ** 0.1;
+      const drawn = a.lifeMax / (Math.abs(a.restMass) / LIFE_WEIGHT_REF) ** 0.1;
       expect(drawn, a.def.id).toBeGreaterThanOrEqual(480 * 0.85 - 0.2);
       expect(drawn, a.def.id).toBeLessThanOrEqual(480 * 1.15 + 0.2);
-      (a.restMass > 1000 ? heavy : light).push(a.lifeMax / 480);
+      (Math.abs(a.restMass) > 1000 ? heavy : light).push(a.lifeMax / 480);
     }
     expect(heavy.length).toBeGreaterThan(3);
     const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;

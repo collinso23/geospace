@@ -1,5 +1,5 @@
 import { SECTOR_01 } from '../content/sector01';
-import type { NullspaceSpawn, SpawnEntry, SpawnSettings } from '../shared/lab';
+import type { NegativeSpawn, NullspaceSpawn, SpawnEntry, SpawnSettings } from '../shared/lab';
 import { ANCHOR_FACTOR, FADING_BELOW, RATE_FLOOR, WITNESS_FACTOR, type SectorLife } from './lifecycle';
 import { baseNumbers, type RecipeEntry } from './recipe';
 import { familyOf, numbersInUse, ruleProblem } from './ruleFamilies';
@@ -43,6 +43,8 @@ export const SPAWN_LIMITS = {
   redraws: { min: 0, max: 200, step: 1, label: 'redraws', what: 'How many times its numbers may be drawn again, failing the check, before it falls back to its base', draw: [0, 50] },
   clearViews: { min: 1, max: 200, step: 1, label: 'views tried', what: 'How many random views the check tries for a clear one', draw: [8, 96] },
   clearShare: { min: 0, max: 1, step: 0.01, label: 'clear share', what: 'The share of random views that must be clear (otherwise one clear view is enough)', draw: [0, 0.6] },
+  negativeShare: { min: 0, max: 1, step: 0.01, label: 'share', what: 'The share of Realspace’s arrivals that weigh below zero (the game’s 0.04: about one an hour)', draw: [0, 0.5] },
+  negativeMost: { min: 1, max: 20, step: 1, label: 'most alive', what: 'Never more of its own negative weights alive at once', draw: [1, 4] },
 } as const satisfies Record<string, SpawnLimit>;
 export type SpawnLimitKey = keyof typeof SPAWN_LIMITS;
 
@@ -77,6 +79,7 @@ export function gameSpawnSettings(): SpawnSettings {
     opening: true,
     check: true,
     ...(nul ? { nullspace: { on: true, minAlive: nul.minAlive, maxAlive: nul.maxAlive, spawnEvery: nul.spawnEvery, radius: nul.zone ?? SECTOR_01.radius } } : {}),
+    ...(life.negative ? { negative: { ...life.negative } } : {}),
   };
 }
 
@@ -106,6 +109,7 @@ export function lifeOf(s: SpawnSettings): SectorLife {
     ...(s.seed ? { seed: s.seed } : {}),
     opening: s.opening,
     check: s.check,
+    ...(s.negative ? { negative: { ...s.negative } } : {}),
   };
 }
 
@@ -124,7 +128,18 @@ export function nullspaceDefaults(s: SpawnSettings): NullspaceSpawn {
 export function nullLifeOf(s: SpawnSettings): SectorLife | null {
   const n = s.nullspace;
   if (!n?.on) return null;
-  return { ...lifeOf(s), startAlive: n.minAlive, minAlive: n.minAlive, maxAlive: n.maxAlive, spawnEvery: n.spawnEvery, zone: n.radius };
+  // Never a negative weight in Nullspace (build order step 10a, Part 4).
+  const { negative: _negative, ...life } = lifeOf(s);
+  return { ...life, startAlive: n.minAlive, minAlive: n.minAlive, maxAlive: n.maxAlive, spawnEvery: n.spawnEvery, zone: n.radius };
+}
+
+/**
+ * Negative arrivals when first shown in settings saved before them (build order step 10a, Part 4):
+ * off, at the game's share and most alive.
+ */
+export function negativeDefaults(): NegativeSpawn {
+  const g = SECTOR_01.life?.negative;
+  return { on: false, share: g?.share ?? 0.04, most: g?.most ?? 1 };
 }
 
 /** What is wrong with these settings, in plain words, or null. `c`: light speed (Infinity for none); `edge`: the map's edge. */
@@ -167,6 +182,12 @@ export function settingsProblem(s: SpawnSettings, c: number, edge: number): stri
     if (n.minAlive > n.maxAlive) return 'Nullspace’s fewest alive can’t be more than its most alive';
     if (n.radius > edge) return `Nullspace’s spawn zone can’t reach past the edge (${Math.round(edge)})`;
   }
+  if (s.negative !== undefined) {
+    const g = s.negative;
+    if (typeof g !== 'object' || g === null || typeof g.on !== 'boolean') return 'negative weight must be on or off';
+    const problem = within('negativeShare', g.share, 'the negative share') ?? within('negativeMost', g.most, 'negative weights’ most alive');
+    if (problem) return problem;
+  }
   if (!s.recipe.some((e) => e.on && e.weight > 0) && !(s.opening && s.recipe.some((e) => e.on))) return 'at least one entry must be on (with a weight above 0, or the opening on)';
   for (const e of s.recipe) {
     const name = e.label || e.family;
@@ -204,7 +225,7 @@ export function settingsProblem(s: SpawnSettings, c: number, edge: number): stri
 }
 
 /** The groups "draw at random" works on. */
-export type SpawnGroup = 'count' | 'place' | 'life' | 'recipe' | 'nullspace';
+export type SpawnGroup = 'count' | 'place' | 'life' | 'recipe' | 'nullspace' | 'negative';
 
 /** A value drawn on a setting's grid, within its draw reach (and within `cap`, if given). */
 function drawOn(key: SpawnLimitKey, rng: Rng, cap = Infinity, floor = -Infinity): number {
@@ -241,6 +262,9 @@ export function drawGroup(group: SpawnGroup, s: SpawnSettings, rng: Rng, c: numb
       spawnEvery: drawOn('spawnEvery', rng),
       radius: drawOn('radius', rng, edge),
     };
+  } else if (group === 'negative') {
+    // Its share and most alive; whether it is on stays as it was.
+    out.negative = { on: out.negative?.on ?? false, share: drawOn('negativeShare', rng), most: drawOn('negativeMost', rng) };
   } else if (group === 'life') {
     out.lifetime = drawOn('lifetime', rng);
     out.lifeSpread = drawOn('lifeSpread', rng);
