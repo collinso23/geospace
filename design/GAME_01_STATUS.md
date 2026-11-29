@@ -5,17 +5,17 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 10b, ships: its plan first (the Anchor's tow, the Gravimeter's rim
-sounding, the Mothership), from the brainstorm's *Two galaxies and one crossing, step 10*. The tow
-now has something to aim for: companions it puts in orbit keep a sighting alive.
+**The one next priority:** step 10b, ships, Part 1: the Anchor's tow (rules v45):
+[GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md). Part 0 is measured and its five choices made
+(2026-11-29). The tow now has something to aim for: companions it puts in orbit keep a sighting
+alive.
 
-**Where we are:** rules v44 in the working tree (the refill's Part 2, words, docs and records, not
-committed); v43 committed (e6d9289). Steps 1 to 10a are built and closed, and the refill (sightings
-fed by what they hold) closed on 2026-11-28 ([plan](done/GAME_01_REFILL_PLAN.md)). Nothing is
+**Where we are:** rules v44. Steps 1 to 10a are built and closed, and the refill (sightings fed by
+what they hold) closed on 2026-11-28 in d96ec3e ([plan](done/GAME_01_REFILL_PLAN.md)). Nothing is
 pushed.
 
 **Waiting on you:**
-- Committing the refill's Part 2.
+- Committing the 10b plan, with Part 0's results and your choices.
 - Your lab session on negative weight (point 16), now that it is in the game; one thing to look at
   there, a runaway pair that left the galaxy (brainstorm › *Open*).
 - Archiving the Part 0 session (the permission check refused it from here).
@@ -34,7 +34,8 @@ resource (after the build order); engines with a fuel budget; a pull weighed by 
 reading 1.5% heavy; AI players, hand-off and co-op; what a galaxy's conditions decide (brainstorm ›
 *Open*). See the brainstorm's *Tabled* and each topic's own section.
 
-**Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide;
+**Live plans:** [GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md) (step 10b);
+[GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide;
 its steps 10 to 12 predate the reshape, and step 10's own plans replace them). Finished plans are
 in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
 

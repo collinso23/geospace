@@ -577,7 +577,7 @@ galaxies and one crossing, step 10* (*Decided after measuring*, *Chosen while bu
 ## 2026-11-28: the refill, sightings fed by what they hold
 
 Rules v43 and v44. Commits: d23e91b (the plan, and the talk's record), e6d9289 (Part 1, the rule,
-v43); Part 2 (words, docs and records, v44) not committed yet.
+v43), d96ec3e (Part 2, words, docs and records, v44, and the close).
 Plan: [GAME_01_REFILL_PLAN.md](done/GAME_01_REFILL_PLAN.md) › *Progress*. Decisions: the
 brainstorm's *Two galaxies and one crossing, step 10* › *What refills a sighting* (talked through on
 2026-11-27, on measured numbers, settling 10a's point 5).

@@ -119,7 +119,7 @@ the refill's own clock, the `lifeWeight` pattern for settings (`labSpawn.ts`, `s
 |---|---|
 | Plan | this plan into `design/`, and the brainstorm's record of the talk (d23e91b) |
 | 1 | the rule (rules v43, e6d9289) |
-| 2 | words, docs and records (rules v44); the step closes |
+| 2 | words, docs and records (rules v44, d96ec3e); the step closes |
 
 ## Progress
 
@@ -160,7 +160,7 @@ the refill's own clock, the `lifeWeight` pattern for settings (`labSpawn.ts`, `s
     again at 130 s; one companion removed: `fed`, rate 0.25, violet, "holds 2 in orbit: its clock ×
     0.250"; the spawn row on with 0.5, 3, 180; no console errors. The pane was hidden, so the
     screenshot is too small to show the ring.
-- **Part 2, done 2026-11-28 (rules v44, golden `a9e4c670`), not committed yet:** words, docs and
+- **Part 2, done 2026-11-28 (rules v44, golden `a9e4c670`, commit d96ec3e):** words, docs and
   records.
   - **Changed while building:** the field note is recorded in the world's log wherever it unlocks,
     so Part 2 bumps the rules to v44 (the demo session itself never meets it: its record changed only

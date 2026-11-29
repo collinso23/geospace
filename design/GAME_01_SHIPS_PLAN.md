@@ -1,0 +1,245 @@
+# Build order step 10b: ships (rules v45 to v48)
+
+> **Status (2026-11-28): approved, being built.** Approved by the operator the day it was drafted.
+> This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
+> notes (*Progress*, at the end).
+> Background: the brainstorm's *Galaxies, crossing the edge and multiplayer* (decisions 20 to 27,
+> 31) and *Two galaxies and one crossing, step 10* (points 2, 7, 8, 9).
+
+## Context
+
+Step 10 brings a second galaxy and one crossing. 10a laid the physics (the rim, negative weight in
+the game) and the refill made systems worth building. 10b gives the fleet what it needs to use them,
+inside one galaxy, before 10c makes the second galaxy and the trip:
+
+1. **The Anchor's tow** (decision 20, 27): pick a destination; the Anchor parks on that side and pulls
+   the sighting there by gravity, the tug that builds systems (a companion towed into orbit feeds a
+   core).
+2. **The Gravimeter's rim sounding** (decision 21): just past the edge it throws itself outward at a
+   known speed and measures how far it climbs, giving the rim's depth in that direction, so thin
+   places can be found.
+3. **The Mothership** (decisions 26, 31; points 7, 8): a new unit, built heavy (the first invented
+   premise, "some ships are built heavy"), the fleet's home. Ships dock in it (a docked ship does
+   nothing and rides as part of its weight). Beside a negative-weight sighting it forms a runaway
+   pair: **ride** parks it with the sighting behind it and lets the pair run; **flip** puts the
+   sighting in front so the pair slows.
+
+**Not in 10b:** the second galaxy, the trip across the gap and arrival, snapshots, the path-ahead
+line (10c). In 10b nothing arrives anywhere: a ship that coasts out past the rim is not removed
+(no ship leaves in 10b), and since the rim is downhill inward, it or a flipped pair can come back.
+
+**Measured first, then chosen by you** (as 10a's Part 0): the Mothership's weight (point 7 says so),
+how closely a pair must match, whether its engines may make up a mismatch, and the flip. Part 0's
+numbers come back to you before Parts 3 and 4 fix them; Parts 1 and 2 need only a few, also
+reported.
+
+**Your answers after Part 0 (2026-11-29: "Yes, all five"):**
+1. **The tow:** any sighting, the cost by its weight; a top tow speed of 6 u/s; into orbit only
+   where the core's pull is under four fifths of the tractor's (beyond about 400 units of a
+   heavyweight), refused nearer with the reason.
+2. **The rim sounding:** read at the true highest point; the escape speed that way ±0.05 u/s; under
+   39 is "a thin place"; it says where the rim begins that way.
+3. **A pair's gap:** the Mothership's engines hold it. The pair speeds up at G × its weight ÷ gap²,
+   holding costs charge by the mismatch (G × |difference| ÷ gap²), and a matched pair rides free;
+   docking carries the fleet and trims the mismatch.
+4. **The Mothership:** weight 1,000, engines 4 u/s², top speed 12, hull 20; its charge set in Part 3.
+5. **The flip:** a half circle round the partner at the ride's gap, at 5 u/s.
+
+## Part 0. Measure first (throwaway scripts, nothing kept)
+
+- **The tow:** the Anchor (250, engines 7) pulling a light (50) and a heavy (13,000) sighting 1,000
+  units by the gravity tractor: the pull is G × 250 ÷ r² whatever the sighting weighs, so the speed is
+  the same and the cost isn't (holding against a heavy one's pull strains its engines). Time, top
+  speed and charge for each; how close it can hover; whether it can bring one to rest on a round orbit
+  150 to 350 out from a core (a companion for the refill) within one charge.
+- **The rim sounding:** a throw at the Gravimeter's top speed (20) from just inside the edge climbs
+  to where the rim's height equals ½v²: about 3.7 units at full depth, 4.4 at a thin place's centre.
+  How precisely that reads the depth (as an escape speed in that direction), whether the three thin
+  places stand out from a few soundings, how long one takes, and that the stall rule stays quiet.
+- **Pairs and weights:** a runaway pair with the positive heavier or lighter by 1% to 50%: how long
+  its gap holds, and the thrust the Mothership would need to hold the gap itself (and so the charge),
+  against how much docking can change (ships weigh 1 to 8, the Anchor 250).
+  - Negative sightings in Sector 01: light ones weigh 17 to 140, heavy ones 5,400 to 20,100; about
+    one an hour arrives, a quarter of them heavy.
+  - From that, candidate Mothership weights (a fixed weight rides only partners near it unless its
+    engines make up the rest), its hull and engines, and what a heavy Mothership does nearby: how
+    hard it pulls ships, whether it spoils weighings or tows sightings by accident.
+- **The ride and the flip:** acceleration by weight and gap; whether the Mothership can flip by flying
+  round its partner (pushed away as it goes) and what that costs; whether a ride across the galaxy,
+  flipped halfway, comes to rest inside it; what happens at the rim to a ride too fast to turn back.
+- Results in *Progress*, with a recommendation for each choice.
+
+## Part 1. The Anchor's tow (rules v45)
+
+- **The command** `tow { unitId, anomalyId, target, orbit? }`: the Anchor goes beside the sighting and
+  pulls it toward `target` with the gravity tractor, bringing it to rest there; with `orbit` (another
+  sighting's id) it brings it instead onto a round orbit about that sighting at the target's
+  distance (so a towed companion feeds a core). It drains charge by strain, as Place does, lets go
+  when empty, and stalls (`cant_hold`) when it can't hold. It reuses `tractor` (`world.ts:1776`):
+  what it wants becomes "toward the target at up to 6 u/s, slowing to arrive" in place of "come to
+  rest". `orbit` is refused where the core pulls harder than four fifths of what the tractor can give
+  ("too close to X: it pulls harder there than the Anchor can"), beyond about 400 units of a
+  heavyweight.
+- **The new-command checklist:** `protocol.ts` (type and doc), `validate` and `apply`, an `Order` in
+  `units.ts`, `orderView`, the ship status and help table in `hud.ts`, input in `controls.ts` (pick
+  the sighting, then the point, as a move is aimed), a rebindable key in `keymap.ts`, the agent help,
+  `docs/PROTOCOL.md`, README, tests. A tow refused on a negative weight? No: the Anchor's pull still
+  pulls it (10a); only what Part 0 finds may limit it.
+- **Rules version** 45, and a lab scenario (`tow`).
+
+## Part 2. The Gravimeter's rim sounding (rules v46)
+
+- **The command** `soundRim { unitId, direction? }`: the Gravimeter flies to just inside the edge in
+  that direction (its own bearing out from the centre if none), comes to rest, then throws itself
+  outward at its top speed, engines off, ranging its climb and fall back. The true highest point
+  (caught between ticks, as it is stepped finer in the rim) gives the rim's height there, and so its
+  depth that way, read out as an escape speed ±0.05 u/s; it then flies back in. It finds the rim by
+  going there: where it is first dragged back outward, the rim begins.
+- **What it reports:** a new `RimSounding` (direction, escape speed ± error, thin: "shallower than the
+  rim's usual", under 39 u/s), where the rim begins that way, an event in words, kept in the logbook's
+  Unseen tab beside the soundings, and on the map as a mark at the edge. It never names the galaxy's
+  settings: only what the climb measured.
+- **The checklist** as above; `GRAVIMETER` gains the throw's numbers. **Rules version** 46, and a
+  lab scenario (`rim-sounding`).
+
+## Part 3. The Mothership: built heavy, docking, carrying (rules v47)
+
+- **The unit:** `mothership` in `UNIT_STATS` (weight 1,000, engines 4 u/s², top speed 12, hull 20, a
+  charge spent by its engines' strain, as the Anchor's Place is, its size set here), the fleet's home, in Sector 01's starting fleet with the others undocked beside it. Its pull is its
+  weight's, as the Anchor's is; the docs name it under the first invented premise.
+- **Docking** (point 8): `dock { unitIds, mothershipId }` sends ships to it; on arrival each is docked:
+  out of space, doing nothing, its weight added to the Mothership's. `undock { unitIds }` releases
+  them beside it. A docked ship's card says so; the agent's view carries `dockedIn`. Orders to a
+  docked ship are refused with the reason, except undock.
+- **The checklist** for both commands; the HUD's fleet list shows docked ships under the Mothership.
+  **Rules version** 47.
+
+## Part 4. The ride and the flip (rules v48)
+
+- **Ride** `ride { unitId, anomalyId, toward }`: the Mothership flies to the side of a sighting away
+  from it toward `toward`, its hull 10 beyond the partner's surface, and lets the pair run: the
+  sighting falls after it, it is pushed ahead, and the two speed up together at G × its weight ÷
+  gap². Only a negative weight makes a pair: on a positive one the ride ends at once ("it doesn't
+  push"), which a weighing would have told first. Its engines hold the gap, spending charge by the
+  mismatch (a matched pair rides free); out of charge, the gap drifts and the ride ends.
+- **Flip** `flip { unitId }`: it flies a half circle round its partner at the ride's gap, at 5 u/s,
+  to the other side, and the pair slows for as long as it sped up (decision 31), then comes to rest,
+  and the ride ends.
+- **What it shows:** the pair's speed and the gap in the Mothership's card and the agent's view;
+  events when a ride starts, the pair stops matching, a flip is done, it comes to rest.
+- **The checklist** for both. **Rules version** 48; lab scenarios `ride` and `ride-flip`.
+
+## Part 5. Docs and records
+
+`README.md`, `docs/PROTOCOL.md` (four new commands, the rim sounding, docking), `docs/INSTRUMENTS.md`
+(the rim sounding), `lab/README.md` (the new scenarios), the Ships page (`shipGuide.ts`: the Anchor's
+tow, the Gravimeter's rim sounding, the Mothership), `CLAUDE.md`'s facts (the Mothership exists), the
+brainstorm (choices made while building), the status and history, this plan to `done/`.
+
+## Reused
+
+`tractor` and Place's charge drain (`world.ts`), `weighStep`'s ranging from three positions and
+`senseStep`'s drift (`world.ts`), `rimPotential`/`rimDepth` (`physics.ts`) only to check the sounding
+in tests, `stalled`/`stall`/`holdCheck` for ships that can't hold, `steer`/`brake` (`units.ts`), the
+lab's `partner` edit and pair scenarios for the ride's physics, `circularOrbit` (`labOrbit.ts`) for
+the tow's orbit, `formationSlots` for undocking places, the soundings' Unseen tab for the rim
+soundings.
+
+## Verification
+
+- `npm run check` at each part, its golden entry, and a 2-hour headless world against v44's time.
+- **Part 1:** a light and a heavy sighting each towed to a point and brought to rest; towed onto an
+  orbit round a core, it stays (and feeds it); charge drains by strain and it lets go when empty; a
+  tow it can't hold stalls with its warning; refused only where it should be.
+- **Part 2:** at full depth and at a thin place's centre the reading falls within its error of the
+  truth; a thin place is called thin; nothing it sends names a hidden setting (the leak test's style).
+- **Part 3:** docked ships leave space and add their weight; undocked ones come back beside it; orders
+  to a docked ship are refused; a saved game replays the same.
+- **Part 4:** a matched pair rides, a mismatched one drifts (or is held, per Part 0); a flip slows
+  it to rest; a ride on a positive weight ends at once; every number finite; the totals book closes.
+- **In the browser** (game-test, `verify-in-browser`): each order from the HUD and the agent API, the
+  rim sounding's mark, the docked list, a ride and a flip in the lab; screenshots where the pane shows.
+
+## Commits (each when you say so)
+
+| Part | What |
+|---|---|
+| Plan | this plan into `design/` |
+| 0 | the measurements and your choices, this plan revised (documents only) |
+| 1 | the Anchor's tow (rules v45) |
+| 2 | the Gravimeter's rim sounding (rules v46) |
+| 3 | the Mothership, docking (rules v47) |
+| 4 | the ride and the flip (rules v48) |
+| 5 | docs and records |
+
+## Progress
+
+(Notes per part go here as each is built.)
+- **Part 0, measured 2026-11-28** (throwaway scripts; Sector 01's laws). Your choices are asked at the
+  end of each item.
+  - **The tow.** The gravity tractor pulls at most G × 250 ÷ (radius + 25)²: 0.104 u/s² on a light
+    sighting (radius 24), 0.072 on a heavy one (34), whatever it weighs. Measured with Place stopping
+    a moving sighting (the tow's braking half):
+    - light (57): from 4 u/s, at rest in 53 s, 137 units on, 13% of a charge; from 8 u/s, 92 s, 422
+      units, 32%;
+    - heavy (13,027): from 4 u/s, 71 s, 183 units, 59%; from 8 u/s, the charge runs out with it still
+      at 1.8 u/s. Holding beside a heavy one strains its engines by half, so heavy tows are short hops
+      (about 200 units a charge), light ones go far (1,000 units in about 3 minutes, topping 10 u/s).
+    - **Into orbit:** a 13,027 core pulls harder than the tractor nearer than about 350 units (0.58
+      u/s² at 150, 0.11 at 350, 0.04 at 600), so the Anchor can't hold a companion still close in. It
+      can bring one to a point farther out moving at round-orbit speed (6.1 u/s at 350, 4.7 at 600,
+      3.6 at 1,000), which the refill counts.
+    - **I recommend:** tow any sighting (cost by weight, as measured); a top tow speed of 6 u/s, so a
+      light one always stops within a charge; `orbit` allowed only where the core's pull is under
+      four fifths of the tractor's (beyond about 400 units of a heavyweight), refused nearer with the
+      reason.
+  - **The rim sounding.** A throw at 20 u/s from the edge climbs 4.3 units at a thin place's centre
+    and less at full depth, and is back in under a second (8 ticks). Read at the true highest point
+    (caught between ticks, as ships are stepped 128 times a tick in the rim), the depth comes out as
+    the escape speed exactly (31.77 at a thin place, 40.0 at full depth); a parabola through the
+    three highest ticks gives it to 0.04 u/s; the highest tick alone to 0.35. Of 400 random
+    directions, 75 read shallower than 39.5 (the three thin places): about one sounding in five
+    lands in one. The trip from the centre at 20 u/s takes about 3 minutes.
+    - **I recommend:** read the true highest point, report the escape speed with an error of ±0.05
+      u/s (the ranging), and call a reading under 39 "a thin place"; it also says where the rim begins
+      that way (found by going there).
+  - **Pairs and weights.** A free pair, 80 apart at rest (a ring of 5 and its opposite):
+    - matched: the gap holds exactly, and it passes 52 u/s at 30 s, 77 at 60 s, 92 at 2 minutes;
+    - the positive lighter by 1%: the gap grows 80 → 115 in 2 minutes; by 2%, to 157; by 5%, 289; by
+      10%, 480 (the drive fades as it parts);
+    - the positive heavier by 1%: the gap closes 80 → 55; by 2%, 40; by 5% or more they meet and pass
+      through, swinging back and forth and losing the drive.
+    - So a free pair holds for about two minutes within 1 to 2%. Docking moves the Mothership's weight
+      by at most about 270 (the Anchor 250, the rest 1 to 8 each), while negative partners weigh 17
+      to 140 (light, three in four) or 5,400 to 20,100 (heavy): a fixed weight would ride almost
+      nothing.
+    - **I recommend:** its engines hold the gap. The pair then speeds up at G × (the Mothership's
+      weight) ÷ gap², whatever its partner weighs, and holding costs charge in proportion to the
+      mismatch, G × |difference| ÷ gap²: a matched pair rides free. Docking carries the fleet and trims
+      the mismatch.
+  - **The Mothership's weight** (hull 20; engines holding the gap; across a 7,000-unit galaxy,
+    flipped halfway):
+
+    | Weight | Pull on a ship 50 out | Light partner: speeds up / engines | Heavy partner: speeds up / engines | Across |
+    |---|---|---|---|---|
+    | 250 | 0.10 u/s² | 0.09 / 0.07 forward | 0.06 / 3.1 braking | 10 min, top 24 u/s |
+    | 500 | 0.20 | 0.17 / 0.15 | 0.12 / 3.1 | 7 min, 35 u/s |
+    | 1,000 | 0.40 | 0.34 / 0.32 | 0.24 / 2.9 | 5 min, 49 u/s |
+    | 2,500 | 1.0 | 0.86 / 0.84 | 0.61 / 2.6 | 3 min, 77 u/s |
+    | 5,000 | 2.0 | 1.7 / 1.7 | 1.2 / 2.0 | 2 min, near light |
+    | 10,000 | 4.0 | 3.4 / 3.4 | 2.4 / 0.74 | 1.5 min, near light |
+
+    - **I recommend 1,000:** its pull stays well under every ship's engines (the Witness Frame's are
+      6), it rides the common light partners for about a tenth of its engines, and crosses the galaxy
+      in about 5 minutes; a heavy partner needs most of its engines to brake. Engines 4 u/s², top
+      speed 12, hull 20, a charge like the Anchor's (minutes of full thrust; set in Part 3).
+  - **The flip.** Matched, the two feel no pull on each other as they move (each speeds up alike), so
+    flying round its partner costs only the turn: at gap 54 and 5 u/s sideways, 0.46 u/s² for 34 s.
+    A mismatched pair adds its holding thrust. Flipped halfway, a ride comes to rest as far again
+    (symmetry), so a ride across the galaxy ends inside it. At the rim, a ride too fast to turn back
+    loses its partner (a sighting past the rim faster than its escape speed leaves); the Mothership
+    is not removed, coasts on, and can fly back in (the rim is downhill inward). Slower, both are
+    turned back.
+    - **I recommend:** flip flies a half circle round the partner at the ride's gap at 5 u/s.
+  - **Your choices (2026-11-29): "Yes, all five"**, as recommended; the parts above are revised to
+    match, and the brainstorm records them.

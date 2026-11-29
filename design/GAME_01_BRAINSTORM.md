@@ -1455,6 +1455,27 @@ built as a step of its own: [GAME_01_REFILL_PLAN.md](done/GAME_01_REFILL_PLAN.md
   names found companions only, and, being in the world's record, bumped the rules to v44; a lab
   scenario, `refill`, shows a core running back up.
 
+**Decided for 10b after measuring** (the operator, 2026-11-29: "Yes, all five", on Claude's
+recommendations; the numbers are in [GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md) › *Progress*,
+Part 0):
+1. **The tow:** the Anchor's gravity tractor pulls a sighting at most about 0.1 u/s² whatever it
+   weighs; holding beside a heavy one strains its engines, so heavy tows are short hops and light ones
+   go far. Any sighting may be towed, at up to 6 u/s; into orbit only beyond where a core pulls harder
+   than four fifths of the tractor (about 400 units from a heavyweight).
+2. **The rim sounding** reads the escape speed that way from the true highest point of a throw,
+   ±0.05 u/s; under 39 is a thin place; it also says where the rim begins, found by going there.
+3. **The Mothership's engines hold a pair's gap.** Measured: a free pair holds only within 1 to 2%,
+   and docking moves a weight by about 270, while negative partners weigh 17 to 140 or 5,400 to
+   20,100, so matching weights couldn't be the way. The pair speeds up by the Mothership's own
+   weight; holding costs charge by the mismatch; a matched pair rides free; docking carries the
+   fleet and trims the mismatch. This changes decision 26's "matching weights is the puzzle": it is
+   now the cheap way, not the only one.
+4. **The Mothership weighs 1,000:** its pull on nearby ships stays under every engine; it rides the
+   common light partners for about a tenth of its engines and crosses the galaxy in about 5 minutes.
+   Engines 4 u/s², top speed 12, hull 20.
+5. **The flip** is a half circle round the partner at the ride's gap, at 5 u/s: a matched pair feels
+   no pull between the two as it moves, so it costs only the turn.
+
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
