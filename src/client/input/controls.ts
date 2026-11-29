@@ -408,6 +408,31 @@ export class Controls {
   /** A Tender whose Narrow was pressed with no ship to beam to: the next ship right-clicked gets the beam. */
   beamPick: string | null = null;
 
+  /**
+   * The Anchor's tow (build order step 10b): aim where to take the sighting it is with (or, if it is
+   * with none, the selected one). With another sighting selected, the tow puts it in orbit round that
+   * one, as far out as the click is from it.
+   */
+  startTow(anchorId: string): void {
+    const frame = this.lastFrame;
+    const anchor = frame?.units.find((u) => u.id === anchorId);
+    const o = anchor?.order;
+    const withId = o && (o.type === 'stabilize' || o.type === 'tow') ? o.anomalyId : undefined;
+    const towed = withId ?? this.selectedAnomaly ?? undefined;
+    const an = frame?.anomalies.find((a) => a.id === towed);
+    if (!anchor || !an || !towed) {
+      this.hooks.toast('Send the Anchor to a sighting first (or select one): it tows that one.', 'error');
+      return;
+    }
+    const coreId = withId && this.selectedAnomaly && this.selectedAnomaly !== withId ? this.selectedAnomaly : undefined;
+    const core = coreId ? frame?.anomalies.find((a) => a.id === coreId) : undefined;
+    this.aimPoint({
+      from: core ? core.pos : an.pos,
+      label: core ? `Tow ${an.designation} into orbit round ${core.designation}: click how far out` : `Tow ${an.designation}: click where to take it`,
+      onPick: (p) => this.hooks.issue({ type: 'tow', unitId: anchorId, anomalyId: towed, target: p, ...(core ? { orbit: core.id } : {}) }),
+    });
+  }
+
   awaitBeamTarget(tenderId: string | null): void {
     this.beamPick = tenderId;
   }
@@ -888,6 +913,12 @@ export class Controls {
         const ids = (this.lastFrame?.units ?? []).filter((u) => u.kind === 'gravimeter' && this.selection.has(u.id)).map((u) => u.id);
         if (!ids.length) this.hooks.toast('Select a Gravimeter first: it senses the pull where it is.', 'error');
         for (const unitId of ids) this.hooks.issue({ type: 'sense', unitId });
+        break;
+      }
+      case 'tow': {
+        const a = this.selectedUnits().find((u) => u.kind === 'anchor');
+        if (!a) this.hooks.toast('Select the Anchor first: it tows the sighting it is with.', 'error');
+        else this.startTow(a.id);
         break;
       }
       case 'pause':

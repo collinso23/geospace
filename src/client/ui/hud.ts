@@ -123,6 +123,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
   if (o.type === 'sense') return o.phase === 'drifting' ? `Sensing the pull · drifting · ${Math.round(o.progress * 100)}%` : 'Sensing the pull · en route';
   if (o.survey) return `${o.survey.depth === 'deep' ? 'Deep survey of' : 'Surveying'} ${des(o.anomalyId)} · ${surveyWords(o.survey, o.phase)}`;
+  if (o.type === 'tow') return o.phase === 'travel' ? `En route to tow ${des(o.anomalyId)}` : o.orbitOf ? `Towing ${des(o.anomalyId)} into orbit round ${des(o.orbitOf)}` : `Towing ${des(o.anomalyId)}`;
   if (o.phase === 'travel') return `En route · ${des(o.anomalyId)}`;
   if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
   if (o.phase === 'calibrating') return `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
@@ -469,7 +470,7 @@ export class Hud {
             b.onclick = (e) => {
               e.stopPropagation();
               const o = this.deps.store.latest?.units.find((x) => x.id === u.id)?.order;
-              if (o?.type !== 'stabilize' || !o.holds) return;
+              if ((o?.type !== 'stabilize' && o?.type !== 'tow') || !o.holds) return;
               const next = { ...o.holds, [key]: !o.holds[key] };
               void this.deps.issue({ type: 'setAnchor', unitId: u.id, ...next }).then((r) => {
                 if (!r.ok && r.error) this.toast(r.error, 'error');
@@ -479,6 +480,13 @@ export class Hud {
           };
           hold('time', 'Time', 'Hold its clock: it runs slower while held (×0.4). Drains the charge steadily.');
           hold('place', 'Place', 'Hold it in place: the Anchor hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.');
+          // The tow (build order step 10b): aim where to take the sighting it is with.
+          const tow = button('hold', 'Tow', 'Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.');
+          tow.onclick = (e) => {
+            e.stopPropagation();
+            controls.startTow(u.id);
+          };
+          toggles.append(tow);
           c.append(toggles);
         }
         if (u.kind === 'gravimeter') {
@@ -526,7 +534,7 @@ export class Hud {
       // An Anchor's holds show while it is with a sighting.
       const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
       if (holds) {
-        const h0 = u.order?.type === 'stabilize' ? u.order.holds : undefined;
+        const h0 = u.order?.type === 'stabilize' || u.order?.type === 'tow' ? u.order.holds : undefined;
         holds.hidden = !h0;
         for (const b of holds.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', !!h0?.[b.dataset.hold as 'time' | 'place']);
       }
@@ -788,7 +796,7 @@ export class Hud {
     }
     if (action === 'stabilize') {
       const what = 'Hold it steady: its clock slows a lot while the Anchor’s charge lasts';
-      if (units.some((u) => u.order?.type === 'stabilize' && u.order.anomalyId === anomalyId && !sel.has(u.id))) return { cmds: [], tip: `${what}\nThe Anchor already holds it` };
+      if (units.some((u) => (u.order?.type === 'stabilize' || u.order?.type === 'tow') && u.order.anomalyId === anomalyId && !sel.has(u.id))) return { cmds: [], tip: `${what}\nThe Anchor already holds it` };
       const ready = (u: UnitView) => (u.charge ?? 0) >= ANCHOR.minCharge;
       const p = shipsFor('anchor', a.pos, units.filter((u) => u.kind !== 'anchor' || sel.has(u.id) || ready(u)), sel);
       if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Anchor with charge')}` };
@@ -1223,6 +1231,7 @@ export class Hud {
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
+        <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
         <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
         <tr><td>Gravimeter · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>

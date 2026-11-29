@@ -130,7 +130,16 @@ Act (all orders are high-level and take game time):
                                                  Refills over about 4 minutes while not holding; it
                                                  needs a tenth to start a hold, and lets go when empty
   order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
-                                                 sighting; its order.holds shows them
+                                                 sighting; its order.holds shows them (ends a tow)
+  order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
+                                                 pulls it by gravity toward target at up to 6 u/s
+                                                 and holds it there (order.type 'tow' until then).
+                                                 orbit (a found sighting you weighed above zero):
+                                                 onto a round orbit about it, as far out as target,
+                                                 then lets go; refused too near, where it pulls
+                                                 harder at your weighing than the Anchor can.
+                                                 The tractor pulls about 0.1 u/s² whatever it
+                                                 weighs; a heavy one costs far more charge.
   order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
                                                  a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than

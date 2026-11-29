@@ -1,0 +1,18 @@
+{
+  "name": "tow",
+  "note": "The Anchor's tow (build order step 10b): its Place with a destination. A light 24-cell at rest; the Anchor is sent to tow it 600 units along. Its gravity is all it pulls with, about 0.1 units/s² at its closest whatever the sighting weighs: it hovers ahead to speed it up to 6 units/s, swings round behind to brake in time, brings it to rest there in a little over 3 minutes and holds its place, with about two fifths of its charge left. A heavy sighting would cost far more: holding beside one strains its engines. The 5-cell far off is only a marker.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 20000,
+  "anomalies": [
+    { "id": "an-t", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0] },
+    { "id": "an-far", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 3, "m2": 3, "m3": 3, "off": 1, "omega1": 0.35, "omega2": 0.21 }, "radius": 20, "pos": [1500, 0, 0] }
+  ],
+  "units": [{ "id": "anc-1", "kind": "anchor", "pos": [-80, 0, 0] }],
+  "commands": [{ "tick": 1, "command": { "type": "tow", "unitId": "anc-1", "anomalyId": "an-t", "target": [600, 0, 0] } }],
+  "ticks": 2400,
+  "expect": [
+    { "type": "separation", "a": "an-t", "b": "an-far", "change": "shrinks", "by": 590 },
+    { "type": "slows", "anomaly": "an-t", "below": 0.3 },
+    { "type": "holds", "unit": "anc-1" }
+  ]
+}

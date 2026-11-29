@@ -36,7 +36,8 @@ reported.
 **Your answers after Part 0 (2026-11-29: "Yes, all five"):**
 1. **The tow:** any sighting, the cost by its weight; a top tow speed of 6 u/s; into orbit only
    where the core's pull is under four fifths of the tractor's (beyond about 400 units of a
-   heavyweight), refused nearer with the reason.
+   heavyweight), refused nearer with the reason. (Changed while building, accepted: about 530; see
+   *Progress*, Part 1.)
 2. **The rim sounding:** read at the true highest point; the escape speed that way ±0.05 u/s; under
    39 is "a thin place"; it says where the rim begins that way.
 3. **A pair's gap:** the Mothership's engines hold it. The pair speeds up at G × its weight ÷ gap²,
@@ -243,3 +244,45 @@ soundings.
     - **I recommend:** flip flies a half circle round the partner at the ride's gap at 5 u/s.
   - **Your choices (2026-11-29): "Yes, all five"**, as recommended; the parts above are revised to
     match, and the brainstorm records them.
+- **Part 1, built 2026-11-29 (rules v45, golden `b44e7c59`), not committed yet:** the Anchor's tow.
+  - **How it is built:** the tow is the Anchor's Place with a destination (`Tow` on the stabilize
+    order; the view shows it as `type: 'tow'` with its `target`, and `orbitOf`), so travel, holding,
+    the charge drained by strain, crews and stalls are all Place's own. `tractor` aims for the tow's
+    velocity in place of rest (`towAim`); `towDone` ends it.
+  - **Changed while building:**
+    - **Braking:** correcting the speed over Place's 10 s braked too late, and a tow overshot and
+      swung to and fro until its charge ran out. Now it gives the approach's braking outright, corrects
+      over 4 s, and counts on 0.6 of the tractor's strongest pull (its swing round to the braking side
+      takes about 13 s). Within 6 units and under 1 u/s it hands over to Place, which stops the
+      sighting within a few units and holds it (the tow's brisker hand swung a short tow across its
+      target).
+    - **Into orbit, letting go:** released at the Anchor's hovering distance, its own pull (250 at 75
+      units out-pulls a 13,000 core at 600) threw the new orbit off (600 → 334 to 629). Once on the
+      orbit for 5 s it now circles out, still correcting, lets go at about 400 units, and moves 400 out
+      of the orbit's plane so the sighting doesn't come round past it.
+    - **Too close for an orbit:** about 530 units from a 13,000 core (`orbitShare` 0.45 of the
+      tractor's strongest pull), not the 400 you chose: at 500 the charge ran out before it settled,
+      while 520 and 560 worked. Nearer is refused with the reason. **You accepted it (2026-11-29).**
+    - **The core's weight is the player's:** `orbit` needs the core weighed above zero ("weigh it
+      first: an orbit's speed comes from its weight"); the orbit's speed and the too-close limit use
+      the weighed value, so nothing reads a hidden weight (a test weighs a core light and the limit
+      comes in).
+  - **Measured as built** (Sector 01's laws): a light 24-cell towed 600 units arrives in about 3
+    minutes at 6 u/s with two fifths of its charge left, 100 units in 77 s; a heavy ring of 5 runs the
+    charge out about 190 units into a 200-unit tow (a short hop, as Part 0 had it). Into orbit round a
+    weighed ring of 5: at 520, 560, 600 and 900, the first whole orbit after letting go stays within
+    about 7 to 9% (600: 528 to 612); at 1,200 it spreads (890 to 1,271), the idle Anchor's own pull on
+    the core over a 38-minute orbit. The companion counts for the refill. No cost in speed (a 2-hour
+    world times the same as the last commit's, run back to back).
+  - **Input:** the Anchor card's **Tow** button and the **Y** key (rebindable): with the Anchor with
+    a sighting, aim where to take it (the lab's `aimPoint`); with another sighting selected, the tow
+    puts it in orbit round that one, as far out as the click. The help table and the agent help say
+    so; `docs/PROTOCOL.md` and the README have the command (Part 5 fills the rest).
+  - **Tests:** new `tests/tow.test.ts` (7): to a point (arrives, at most 6 u/s, Place stops it within
+    10 and holds it); the view while under way; a heavy one costs more than twice the charge; setAnchor
+    ends a tow; refusals; into orbit (unweighed, below zero, too close, itself, a lighter weighing moves
+    the limit); a companion put on a round orbit at 600 stays within 0.8 to 1.15 of it and counts.
+    The lab scenario `tow` (a light sighting towed 600 and held, the Anchor still holding). 769 tests.
+    **In the browser** (game-test, lab sandbox): a tow ordered through the agent API shows as
+    `tow` with its target, the Anchor's card has its Tow button, the agent help has the command; no
+    console errors. The pane was hidden, so the aiming by click and the card's live text weren't seen.

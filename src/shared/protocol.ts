@@ -44,6 +44,14 @@ export type Command =
    * brings it to rest as a gravity tractor. Both off: it follows the sighting, free, recharging.
    */
   | { type: 'stabilize'; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
+  /**
+   * The Anchor tows a sighting (build order step 10b): it goes beside it and pulls it by gravity
+   * toward `target`, at up to 6 u/s, slowing to bring it to rest there, then holds its place. With
+   * `orbit` (a found sighting you have weighed above zero) it brings it instead onto a round orbit
+   * about that one, as far out as `target` is, and lets go: the orbit's speed comes from your
+   * weighing. Its charge drains with the thrust it spends, as Place's does.
+   */
+  | { type: 'tow'; unitId: string; anomalyId: string; target: Vec3; orbit?: string }
   /** The Gravimeter weighs a sighting: a short free fall beside it, then one timed orbit. */
   | { type: 'weigh'; unitId: string; anomalyId: string }
   /**
@@ -86,6 +94,8 @@ export interface OrderView {
   progress: number;
   /** An Anchor's holds: its clock (time) and its motion (place). */
   holds?: { time: boolean; place: boolean };
+  /** A tow into orbit (build order step 10b): the sighting it is putting it in orbit round. */
+  orbitOf?: string;
   /**
    * A surveying pair: the view it is on (`view` of `of`), the clearest clarity it has read
    * (null: none yet), and whether it is watching a clear path before capturing it.

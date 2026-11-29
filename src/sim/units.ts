@@ -164,7 +164,7 @@ export type Order =
    * `want`: holding place, the pull it means to give the sighting, smoothed over a few seconds;
    * `outside`: the pull of other masses on the sighting, averaged.
    */
-  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 }; want?: Vec3; outside?: Vec3 }
+  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 }; want?: Vec3; outside?: Vec3; tow?: Tow }
   /** The Gravimeter: to a station beside the sighting, then falling and orbiting free. */
   | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
   /** The Gravimeter sensing the pull at a point: to `station` and to rest, then drifting with its engines off (build order step 9b). */
@@ -240,6 +240,37 @@ export const OFF_STATION = 3;
  * each, not one a swing).
  */
 export const STALL = { seconds: 3, headway: 0.5, against: 0.9, holdSeconds: 1, rearm: 0.9, calmSeconds: 30 } as const;
+
+/**
+ * The Anchor's tow (build order step 10b): its Place with a destination. It heads the sighting for
+ * its target at up to `speed` u/s, braking in time to stop it there, counting on `margin` of its
+ * tractor's strongest pull on that sighting (G × its weight ÷ (radius + closest)²: about 0.1 u/s² on a
+ * light one, 0.07 on a heavy one, whatever it weighs; holding beside a heavy one costs far more
+ * charge), and leaving room for its swing round to the braking side. It corrects the sighting's
+ * speed over `lag` seconds (Place's is gentler). Within `arrive` units of its target (or a quarter
+ * of its radius) and under `rest` u/s, it hands over to Place, which stops it within a few units and
+ * holds it. Into orbit, once within `within` of the round orbit's distance and speed for `settle`
+ * seconds, Into orbit it then circles out, still correcting, and lets go
+ * once at least `letGo` of its farthest away (its own pull close by, 250 at 75 units, out-pulls a
+ * heavyweight at 600, and would throw the new orbit off as the sighting left it), the orbit still
+ * within twice `within`. An orbit is refused nearer than where the core, at its weighed weight,
+ * pulls harder than `orbitShare` of the tractor's strongest pull (about 530 units from a 13,000
+ * core; at 500 a charge runs out before it settles, measured).
+ */
+export const TOW = { speed: 6, margin: 0.6, lag: 4, arrive: 6, rest: 1, within: 0.05, settle: 5, letGo: 0.9, orbitShare: 0.45 } as const;
+
+/** A tow under way: its target; into orbit, the core, the distance and the weighed weight it uses, and the orbit's plane. */
+export interface Tow {
+  target: Vec3;
+  orbit?: string;
+  radius?: number;
+  mass?: number;
+  normal?: Vec3;
+  /** Into orbit: ticks in a row it has been on the round orbit. */
+  settled: number;
+  /** Into orbit: on it, the Anchor circles out to let go. */
+  leaving?: boolean;
+}
 
 function limit(v: Vec3, max: number): Vec3 {
   const l = len3(v);

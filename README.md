@@ -125,7 +125,9 @@ well, a push), ends its order and says so, as does an idle ship that can't hold 
 (about one arrival in 25), a sighting weighs below zero: it pushes everything away and is still
 pulled by everything, so it falls toward whatever it pushes. Nothing gives its sign away before a
 weighing.
-- **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor).
+- **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
+  one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
+  weighed, where it feeds that one.
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
 - **Gravimeter:** weighs a sighting by a short fall and one timed orbit (one that weighs below zero
   pushes it away, nothing orbits a push, and it is weighed by its fall), and senses the pull at a

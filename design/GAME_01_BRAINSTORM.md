@@ -1461,7 +1461,10 @@ Part 0):
 1. **The tow:** the Anchor's gravity tractor pulls a sighting at most about 0.1 u/s² whatever it
    weighs; holding beside a heavy one strains its engines, so heavy tows are short hops and light ones
    go far. Any sighting may be towed, at up to 6 u/s; into orbit only beyond where a core pulls harder
-   than four fifths of the tractor (about 400 units from a heavyweight).
+   than four fifths of the tractor (about 400 units from a heavyweight). **Changed while building
+   (accepted 2026-11-29):** about 530 units (0.45 of the tractor's strongest pull): at 500 the charge
+   ran out before the orbit settled, while 520 and 560 worked. The orbit's speed and that limit come
+   from the player's own weighing of the core, which an orbit needs.
 2. **The rim sounding** reads the escape speed that way from the true highest point of a throw,
    ±0.05 u/s; under 39 is a thin place; it also says where the rim begins, found by going there.
 3. **The Mothership's engines hold a pair's gap.** Measured: a free pair holds only within 1 to 2%,

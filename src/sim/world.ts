@@ -56,7 +56,7 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, STALL, TENDER, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, STALL, TENDER, TOW, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Tow, type Unit } from './units';
 import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -640,6 +640,13 @@ export class World {
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
         return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
       }
+      case 'tow': {
+        const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
+        if (err) return err;
+        if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
+        if ((this.unit(cmd.unitId)!.charge ?? 0) < ANCHOR.minCharge) return `${this.unit(cmd.unitId)!.name} needs more charge to tow; it refills while not holding`;
+        return cmd.orbit === undefined ? null : this.orbitProblem(cmd.anomalyId, cmd.orbit, cmd.target);
+      }
       case 'beam': {
         const err = needUnit(cmd.unitId, 'tender');
         if (err) return err;
@@ -782,6 +789,26 @@ export class World {
         this.emit('order_issued', `${u.name}: ${holdWords(time, place)} ${an.designation}.`, { unitIds: [u.id], anomalyId: an.def.id });
         return;
       }
+      case 'tow': {
+        // Its Place with a destination (build order step 10b): to the sighting first, then the tractor heads it there.
+        const u = this.unit(cmd.unitId)!;
+        const an = this.anomaly(cmd.anomalyId)!;
+        this.cancel(u);
+        const offset = scale3(norm3(sub3(u.pos, an.pos), [1, 0, 0]), an.def.radius + ANCHOR.standoff);
+        const target = [...cmd.target] as Vec3;
+        let tow: Tow = { target, settled: 0 };
+        const core = cmd.orbit ? this.anomaly(cmd.orbit)! : undefined;
+        if (core) {
+          // The orbit's plane holds the core, the target and where the sighting is now (flat, if those line up).
+          const out = sub3(target, core.pos);
+          let normal = cross3(out, sub3(an.pos, core.pos));
+          if (!(len3(normal) > 1e-6 * len3(out) * Math.max(len3(sub3(an.pos, core.pos)), 1))) normal = cross3(out, Math.abs(out[1]) < 0.9 * len3(out) ? [0, 1, 0] : [1, 0, 0]);
+          tow = { target, orbit: core.def.id, radius: len3(out), mass: core.evidence.mass!.value, normal: norm3(normal, [0, 1, 0]), settled: 0 };
+        }
+        u.order = { type: 'stabilize', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel', time: false, place: true, tow };
+        this.emit('order_issued', `${u.name}: tow ${an.designation}${core ? ` into orbit round ${core.designation}` : ' there'}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
       case 'weigh': {
         const u = this.unit(cmd.unitId)!;
         const an = this.anomaly(cmd.anomalyId)!;
@@ -818,6 +845,8 @@ export class World {
         const o = u.order as Extract<Order, { type: 'stabilize' }>;
         o.time = cmd.time;
         o.place = cmd.place;
+        // Switching its holds ends a tow: it holds the sighting where it is.
+        delete o.tow;
         if (o.phase !== 'travel') o.phase = o.time || o.place ? 'holding' : 'following';
         this.emit('order_issued', `${u.name}: ${holdWords(o.time, o.place)} ${this.anomaly(o.anomalyId)!.designation}.`, { unitIds: [u.id], anomalyId: o.anomalyId });
         return;
@@ -1707,6 +1736,7 @@ export class World {
     if (o.type === 'stabilize' && o.phase === 'holding' && o.place) {
       this.tractor(u, an, o, bodies);
       this.follow(o, an);
+      if (o.tow && this.towDone(u, an, o)) return;
     }
     // On station: keep it, as the sighting moves. Pulled harder than its engines can give, it slides off.
     this.fly(u, g, (h, gNow) => steer(u, o.station, h, stationVel, gNow, gNow, c));
@@ -1787,7 +1817,11 @@ export class World {
     const others = (o.outside = o.outside ? ease(o.outside, pulled, ANCHOR.outside) : pulled);
     // Its own pull nudges the sighting, which changes what is wanted, which moves where it hovers:
     // chasing that loop tick by tick only burns charge, so it smooths what it wants over a few seconds.
-    const now = scale3(sub3(scale3(an.vel, -1 / ANCHOR.settle), others), 1 / crewIds.size);
+    // A tow (build order step 10b) wants a velocity toward its target, or round its core, in place of rest.
+    const aim = o.tow ? this.towAim(an, o.tow) : null;
+    const now = aim
+      ? scale3(sub3(add3(scale3(sub3(aim.vel, an.vel), 1 / TOW.lag), aim.brake), sub3(others, aim.core)), 1 / crewIds.size)
+      : scale3(sub3(scale3(an.vel, -1 / ANCHOR.settle), others), 1 / crewIds.size);
     const want = (o.want = o.want ? ease(o.want, now, ANCHOR.smooth) : now);
     const need = len3(want);
     const pull = G * UNIT_STATS.anchor.mass;
@@ -1798,8 +1832,10 @@ export class World {
     const most = ANCHOR.circleSpeed * TICK_DT;
     const least = pull / (far * far);
     const wobble = least / (ANCHOR.circleSpeed / far);
-    if (o.circling && need > (3 * wobble) / ANCHOR.settle) delete o.circling;
-    else if (!o.circling && need < least) o.circling = { axis: circleAxis(from, an.vel) };
+    // A tow into orbit, once on it, circles out to let go, however little it still corrects.
+    const leaving = !!o.tow?.leaving;
+    if (o.circling && !leaving && need > (3 * wobble) / ANCHOR.settle) delete o.circling;
+    else if (!o.circling && (leaving || need < least)) o.circling = { axis: circleAxis(from, an.vel) };
     if (o.circling) {
       // Nearer on the side the sighting should go, farther across from it: a lap's pulls then
       // leave a little of what is wanted instead of cancelling exactly.
@@ -1820,6 +1856,107 @@ export class World {
     side = scale3(side, 1 / len3(side));
     const heading = add3(scale3(from, cos(turn)), scale3(side, sin(turn)));
     o.offset = scale3(heading, Math.max(near, cur + out));
+  }
+
+  /**
+   * What a tow wants the sighting to do (build order step 10b): head for its target at up to
+   * TOW.speed, slowing so the tractor can stop it there (TOW.margin of its strongest pull on this
+   * sighting); or, into orbit, close on the round orbit's distance from its core while taking up the
+   * round orbit's speed, from the player's weighing of the core. `brake`: the slowing that following
+   * that approach takes, given outright while it closes (waiting for the speed to lag behind would
+   * brake too late). `core`: the core's own pull, which the orbit uses, so the tractor leaves it alone.
+   */
+  private towAim(an: AnomalyRuntime, tow: Tow): { vel: Vec3; brake: Vec3; core: Vec3 } {
+    const near = an.def.radius + ANCHOR.closest;
+    const most = (TOW.margin * this.laws.G * UNIT_STATS.anchor.mass) / (near * near);
+    const toward = (gap: number) => Math.min(TOW.speed, Math.sqrt(2 * most * Math.abs(gap)));
+    /** Closing on a goal `gap` away along `dir` at `closing`: the slowing the approach asks for (none while it is still speeding up to TOW.speed). */
+    const slowing = (dir: Vec3, gap: number, closing: number): Vec3 => {
+      const wanted = toward(gap);
+      if (!(wanted < TOW.speed) || !(closing > 0) || !(wanted > 0)) return [0, 0, 0];
+      return scale3(dir, -most * Math.min(1, closing / wanted));
+    };
+    const core = tow.orbit ? this.anomaly(tow.orbit) : undefined;
+    if (!core || core.faded) {
+      const d = sub3(tow.target, an.pos), dist = len3(d);
+      if (!(dist > 1e-9)) return { vel: [0, 0, 0], brake: [0, 0, 0], core: [0, 0, 0] };
+      const dir = scale3(d, 1 / dist);
+      return { vel: scale3(dir, toward(dist)), brake: slowing(dir, dist, dot3(an.vel, dir)), core: [0, 0, 0] };
+    }
+    const rel = sub3(an.pos, core.pos), r = Math.max(len3(rel), 1e-9);
+    const out = scale3(rel, 1 / r);
+    const across = norm3(cross3(tow.normal!, out), [0, 0, 1]);
+    const speed = Math.sqrt((this.laws.G * tow.mass!) / Math.max(r, tow.radius!));
+    const gap = tow.radius! - r;
+    const dir = gap >= 0 ? out : scale3(out, -1);
+    const vel = add3(core.vel, add3(scale3(dir, toward(gap)), scale3(across, speed)));
+    const body: Body = { id: core.def.id, pos: core.pos, vel: core.vel, mass: core.mass, radius: core.def.radius, ...(core.def.layer ? { layer: core.def.layer } : {}) };
+    return { vel, brake: slowing(dir, Math.abs(gap), dot3(sub3(an.vel, core.vel), dir)), core: accelAt(an.pos, [body], this.laws, { radius: an.def.radius, layer: an.def.layer }) };
+  }
+
+  /**
+   * Whether a tow is done (build order step 10b): nearly at its target and slow, it hands over to
+   * Place, which brings the sighting to rest there and holds it; on its round orbit for TOW.settle
+   * seconds, it circles out and lets go. True when the order ended. Its core gone, the tow ends and it
+   * holds the sighting where it is.
+   */
+  private towDone(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'stabilize' }>): boolean {
+    const tow = o.tow!;
+    const core = tow.orbit ? this.anomaly(tow.orbit) : undefined;
+    if (tow.orbit && (!core || core.faded)) {
+      delete o.tow;
+      this.emit('order_cancelled', `${u.name}: what ${an.designation} was to circle is gone; holding it here.`, { unitIds: [u.id], anomalyId: an.def.id });
+      return false;
+    }
+    if (core) {
+      const rel = sub3(an.pos, core.pos), v = sub3(an.vel, core.vel);
+      const r = len3(rel), speed = Math.sqrt((this.laws.G * tow.mass!) / tow.radius!);
+      const radial = dot3(v, rel) / r;
+      const along = len3(sub3(v, scale3(rel, radial / r)));
+      const off = tow.leaving ? 2 * TOW.within : TOW.within;
+      const onOrbit = Math.abs(r - tow.radius!) < off * tow.radius! && Math.abs(radial) < off * speed && Math.abs(along - speed) < off * speed;
+      if (!tow.leaving) {
+        // On it for a while: it circles out (the tractor), still correcting, to let go far off.
+        tow.settled = onOrbit ? tow.settled + 1 : 0;
+        if (tow.settled >= TOW.settle * TICK_HZ) {
+          tow.leaving = true;
+          tow.settled = 0;
+        }
+        return false;
+      }
+      if (!(onOrbit && dist3(u.pos, an.pos) >= an.def.radius + TOW.letGo * ANCHOR.farthest)) return false;
+      // Let go, and out of the orbit's plane, so the sighting doesn't come round past it.
+      u.order = { type: 'move', target: add3(u.pos, scale3(tow.normal!, ANCHOR.farthest)) };
+      this.emit('order_completed', `${u.name}: ${an.designation} is in orbit round ${core.designation}; let go, and moving clear of its path.`, { unitIds: [u.id], anomalyId: an.def.id });
+      return true;
+    }
+    // Nearly there and slow: Place takes over, gentler, and stops it within a few units (the tow's
+    // brisker hand would only swing it to and fro across the target).
+    if (!(dist3(an.pos, tow.target) < Math.max(TOW.arrive, 0.25 * an.def.radius) && len3(an.vel) < TOW.rest)) return false;
+    delete o.tow;
+    this.emit('order_completed', `${u.name}: brought ${an.designation} there; holding its place.`, { unitIds: [u.id], anomalyId: an.def.id });
+    return false;
+  }
+
+  /**
+   * Why a tow can't put `id` in orbit round `coreId` as far out as `target` (null: it can). The
+   * orbit's speed comes from the player's own weighing of the core, so an unweighed one is refused,
+   * and so is a place nearer than where the core, at that weight, pulls harder than TOW.orbitShare of the
+   * tractor's strongest pull on this sighting. Nothing here reads a hidden weight.
+   */
+  private orbitProblem(id: string, coreId: string, target: Vec3): string | null {
+    const an = this.anomaly(id)!;
+    const core = this.anomaly(coreId);
+    if (!core || !core.detected || (core.def.layer === 'null' && !this.sector.lab)) return `no resolved anomaly ${coreId}`;
+    if (core.faded) return `${core.designation} ${core.left ? 'has left the galaxy' : 'has faded'}`;
+    if (coreId === id) return `${an.designation} can't orbit itself`;
+    const m = core.evidence.mass;
+    if (!m) return `weigh ${core.designation} first: an orbit's speed comes from its weight`;
+    if (!(m.value > 0)) return `${core.designation} weighs below zero: nothing orbits a push`;
+    const near = an.def.radius + ANCHOR.closest;
+    const most = (TOW.orbitShare * UNIT_STATS.anchor.mass) / (near * near);
+    const least = Math.max(core.def.radius + an.def.radius, Math.sqrt(m.value / most));
+    return dist3(target, core.pos) < least ? `too close to ${core.designation}: at the weight you measured it pulls harder there than the Anchor can; aim at least ${Math.ceil(least)} from it` : null;
   }
 
   /**
