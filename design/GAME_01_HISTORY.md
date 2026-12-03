@@ -628,7 +628,7 @@ Plan: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › *Progress*. Decisi
 Rules v49 to v51. Commits: 775f718 (the plan, with Part 0's measurements and the operator's choices),
 37ccaab (Part 1, the automatic ride, riding as work, weight from cargo, v49), 52e91a9 (Part 2, two
 galaxies on one clock, v50), c6b6669 (Part 3, crossing, v51), 35e6a42 (Part 4, seeing two galaxies),
-f186531 (Part 5, the path-ahead line), 6a89d70 (Part 6, saves as snapshots), and Part 7 (docs,
+f186531 (Part 5, the path-ahead line), 6a89d70 (Part 6, saves as snapshots), 7482884 (Part 7, docs,
 records and the close).
 Plan: [GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01_SECOND_GALAXY_PLAN.md) › *Progress*. Decisions: the
 brainstorm's *Two galaxies and one crossing, step 10* › *Agreed after 10b*, *Decided for 10c after
