@@ -206,8 +206,9 @@ export class ClientStore {
     const t = b.tick === a.tick ? 1 : Math.min(1, Math.max(0, (this.renderTick - a.tick) / (b.tick - a.tick)));
     const prevUnits = new Map(a.units.map((u) => [u.id, u]));
     // Docked ships (build order step 10b) are inside their Mothership: not drawn, not picked.
-    // Only the galaxy in view (build order step 10c; the first until the switcher comes).
-    const here = (galaxy?: string) => (galaxy ?? this.sectorId) === this.sectorId;
+    // Only the galaxy in view (build order step 10c; the first until the switcher comes), and the gap
+    // beyond its rim, which is in its frame.
+    const here = (galaxy?: string) => (galaxy ?? this.sectorId) === this.sectorId || galaxy === `${this.sectorId}:gap`;
     const units: InterpUnit[] = b.units.filter((u) => !u.dockedIn && here(u.galaxy)).map((u) => {
       const p = prevUnits.get(u.id) ?? u;
       return { ...u, ipos: lerp3(p.pos, u.pos, t), iforward: lerp3(p.forward, u.forward, t) };

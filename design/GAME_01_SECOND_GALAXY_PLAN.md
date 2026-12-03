@@ -312,7 +312,7 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     checked: the help table, aiming by click.
   - **Speed:** a 2-hour world runs in about 8.5 s, the same as at the last commit (twice each, back to
     back; the machine was slower that day for both).
-- **Part 2, built 2026-12-03 (rules v50, golden `7bc126bb`; not yet committed):** two galaxies on
+- **Part 2, done 2026-12-03 (rules v50, golden `7bc126bb`, commit 52e91a9):** two galaxies on
   one clock.
   - **The player's record** (`src/sim/record.ts`, `PlayerRecord`): readings, soundings, rim
     soundings, discoveries, events, the command log, the logbook, the field guide and the counters
@@ -343,3 +343,68 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     one world at the last commit.
   - **In the browser** (game-test): the game runs, all eight ships `sector-01`, an order goes
     through, eight cards; the lab's `ride` scenario runs as a universe of one; no console errors.
+- **Part 3, built 2026-12-03 (rules v51, golden `270ff886`; not yet committed):** crossing.
+  - **The gap:** each galaxy has a gap beyond its rim, a world of its own (`<galaxy>:gap`) in that
+    galaxy's frame, with its laws and no rim, awake while anything is in it. After each tick the
+    universe moves whole parties (a ship, the ships docked in it, the partner of a riding Mothership)
+    out when every one of them is past the rim's shell moving out; back when any one is inside it
+    again; and into the other galaxy when any one is as far out as it and within 30° of the line to
+    it. Sightings that leave by themselves still leave for good. Crossing into the other galaxy ends
+    every order but the ride; into the gap and back, a move carries on. Events `crossing` in words
+    (who left, and whether its line reaches a galaxy; who is back; who arrived), and each world's
+    books close across what crosses (a sighting's motion, rim height, heat and pulls, booked out of
+    one world and into the other).
+  - **The crossing ride:** `ride` takes `galaxy`; the universe plans the point in this frame the
+    pair rides for, on the straight line the crossing carries to the point chosen (`order.goal`).
+    Refused outside the cone; refused if holding the gap all the way would take more charge than
+    the Mothership has, by the player's weighing (a heavy partner: about 198%); refused if a rim
+    sounding within 10° of the way out says the pair would meet the rim slower than 5 above the
+    speed that leaves there. The countdown allows for the rims on the way.
+  - **Changed while building:**
+    - *Each galaxy's own frame, not the universe's:* the gap is in the frame of the galaxy it lies
+      beyond, and arriving shifts the party into the other galaxy's frame.
+    - *A shift, not a turn:* arriving moves everything by one offset and keeps every velocity and
+      direction. The point as far out as the other galaxy goes to its rim on the near side, as far off
+      its middle as the line was off the line between them, on the same side. Leaving one galaxy's
+      middle along that line reaches the other's middle, and the cone spans its whole width. A
+      rotation was tried first: every straight line out of the middle then led to the other galaxy's
+      middle, so no point off it could be reached.
+    - *The speed check by soundings only:* the plan said the ride would plan to meet the rim at 45
+      u/s, or at a sounded thin place. Where the rim begins is hidden in the game (pillar 5), so the
+      check uses the player's rim soundings: refused only when a sounding near the way out says the
+      pair would be too slow; with none, the order's words say the rim hasn't been sounded that way.
+      For a ride within one galaxy that goes out past its rim or back in from the gap, the countdown
+      likewise allows only for a rim sounded on the way, at the depth sounded. Between galaxies it
+      uses the rims' usual depth, which is public (the speed that leaves, 40).
+    - *The charge check:* not in the plan; added when a heavy partner was measured to drain the
+      Mothership halfway across.
+    - *Two physics fixes,* found when long rides stopped up to 15% short. Ships now coast at their
+      velocity through a sighting's step in `stepFree`, so a sighting moving with a ship at 80 u/s
+      feels it where it is rather than 8 units back. The ride's hold now measures from where the place
+      was at the start of each part of the tick. Rides now come to rest within 0.4 to 3.8% of the
+      point, and the session's golden record didn't change.
+  - **Measured** (two galaxies of edge 3,500, a light partner; times are the whole ride):
+
+    | Ride | Time | Arrives at | Comes to rest | Charge |
+    |---|---|---|---|---|
+    | Middle to middle, 7 ships docked | 11.6 min | 47.9 u/s | 359 from the point | 36% (38% planned) |
+    | Middle to middle, the Mothership alone | 12.3 min | 45.2 u/s | 584 from the point | 25% (28% planned) |
+    | From 1,000 behind the middle to 1,000 past galaxy two's middle | 11.6 min | 54.7 u/s | 795 from it | |
+    | To 1,500 off galaxy two's middle | 11.7 min | 47.9 u/s | 580 from it | |
+    | Out to 15,000 in the gap (no galaxy that way) | 7.2 min | | 485 past | |
+    | Back to the middle, the rim sounded that way | 7.4 min | | 262 past | |
+    | Back to the middle, unsounded | 7.5 min | | 1,491 past | |
+
+    The gap between the pair after arriving stays at 43 to 64; no pair parted.
+  - **Tests:** new `tests/crossing.test.ts` (5): a pair with 7 ships docked crosses and comes to
+    rest within 1,000 of the point in galaxy two, everything always in one world, the snapshot tagging
+    the gap, each world's books checked across every crossing; the refusals (cone, charge, a rim
+    sounding too near, the same accepted from farther back); out of the cone into the gap and back in;
+    a scout flung at 38 u/s crossing at a thin place and turning back where the rim is deep; a
+    sighting leaving by itself gone, nothing in the gaps. The golden check now hashes every world.
+    805 tests.
+  - **Speed:** a 2-hour game takes about 7.5 s, the same as at the last commit.
+  - **Docs:** PROTOCOL (ride's `galaxy`, `order.goal`, crossing), the agent help, README; the HUD's
+    ride status says "across the gap". The Ships page waits for Part 4, when the HUD can order a
+    crossing. **Not checked in the browser:** the lab is one galaxy, and a crossing in the game needs
+    a weighed negative sighting; the sim tests cover it.

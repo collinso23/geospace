@@ -61,6 +61,9 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
   },
 };
 
+/** The ride's phases in which the Mothership holds its partner: the pair is one, and crosses as one (build order step 10c). */
+export const RIDING: ReadonlySet<OrderPhase> = new Set<OrderPhase>(['riding', 'flipping', 'slowing']);
+
 /** Docking (build order step 10b): alongside, within `reach` of the Mothership's hull and slower than `speed` against it, a ship docks. */
 export const DOCK = { reach: 4, speed: 3 } as const;
 
@@ -207,9 +210,10 @@ export type Order =
    * speeding up, as seen); `release`: how slow the pair is when it lets go; `off`: ticks off its
    * place; `aim`: its place's bearing from the sighting, riding and slowing; flipping, its bearing is
    * at `angle` from `flipFrom` (the way) toward `side`, turning on to `flipTo`; `seen`: the numbers
-   * its card shows.
+   * its card shows. `goal`: a crossing ride's (build order step 10c), the point in the other galaxy,
+   * in its frame; `target` is then the point in this frame the crossing carries there.
    */
-  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number } }
+  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number }; goal?: { galaxy: string; target: Vec3 } }
   /**
    * Following another ship: `station` is that ship's position plus `offset`, every tick.
    * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.
@@ -420,8 +424,11 @@ export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0
  * match its velocity and how it is speeding up, closing any error over RIDE.lag seconds at up to
  * RIDE.close u/s, with no top speed (the pair carries it), as far as the engines allow.
  */
-export function hold(u: Unit, place: Vec3, placeVel: Vec3, placeAcc: Vec3, dt: number, g: Vec3 = [0, 0, 0], c = Infinity): void {
-  const closing = limit(scale3(sub3(place, u.pos), 1 / RIDE.lag), RIDE.close);
+export function hold(u: Unit, place: Vec3, placeVel: Vec3, placeAcc: Vec3, dt: number, g: Vec3 = [0, 0, 0], c = Infinity, ahead = 0): void {
+  // `ahead`: how far into the coming step `place` already is (the partner moved before the ship
+  // does): it is measured against where the ship is now from where the place was then, or the ship
+  // would sit a step's travel off it (8 units at 80 u/s; build order step 10c).
+  const closing = limit(scale3(sub3(sub3(place, scale3(placeVel, ahead)), u.pos), 1 / RIDE.lag), RIDE.close);
   thrust(u, sub3(add3(add3(placeVel, scale3(placeAcc, dt)), closing), u.vel), g, dt, c);
   face(u, dt);
 }

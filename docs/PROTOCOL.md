@@ -27,7 +27,7 @@ AI agents, and later remote clients.
 { type: 'tow', unitId, anomalyId, target, orbit? }     // anchor: pull it to target and hold it there; orbit: onto a round orbit about a weighed sighting, then let go
 { type: 'dock', unitIds, mothershipId }                // ships dock in the Mothership: docked (unit.dockedIn) they do nothing and add their weight
 { type: 'undock', unitIds }                            // docked ships come out beside it
-{ type: 'ride', unitId, anomalyId, target }            // mothership: ride a sighting weighed below zero to target: the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
+{ type: 'ride', unitId, anomalyId, target, galaxy? }   // mothership: ride a sighting weighed below zero to target (in galaxy, if another: a crossing): the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
 { type: 'stopRide', unitId }                           // mothership, riding: flip at once, and the pair slows to rest wherever that takes it
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
@@ -136,6 +136,9 @@ The command log, together with the seed, is the save.
   as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
   off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
   can't be held; `order_completed` once clear. A ride needs the player's own weighing below zero.
+  A crossing ride's order carries `goal { galaxy, target }`, the point chosen in the other galaxy;
+  its `target` is the point in this frame the pair rides for, on the straight line the crossing
+  carries to the goal.
 - **Galaxies** (build order step 10c): the game is a universe of two galaxies on one clock, Sector
   01 and a second from its own seed (`galaxy-02`, its ids beginning `g2-`), 30,000 beyond Sector
   01's rim. Every `UnitView`, `AnomalyView`, event, `Sounding`, `RimSounding` and `UnseenView`
@@ -143,6 +146,24 @@ The command log, together with the seed, is the save.
   of the player's ships sleeps and catches up, exactly as live, when one arrives. Orders go to the
   galaxy holding the unit they name. The player's record (readings, events, the logbook, the field
   guide, designations) is one across galaxies.
+- **Crossing** (build order step 10c): a ship past a galaxy's rim (its shell: `edge` + 10) moving
+  out goes into the gap beyond it, tagged `<galaxy>:gap` (`sector-01:gap`) and in that galaxy's
+  frame, where nothing pulls but the travellers. A ship's rim stops it unless it is flung faster
+  than the speed that leaves there (40, a thin place's centre 31.8). A riding Mothership goes with
+  every ship docked in it and its partner, once both are past. Sightings that leave by themselves
+  still leave for good (`anomaly_left`). From the gap a traveller comes back in through the rim it
+  left by, or, once as far out as the other galaxy and within 30° of the line to it, reaches that
+  galaxy's rim on its near side, as far off its middle as it was off the line, and goes in at the
+  speed it has, gaining what the rim's climb gives. Coming straight out of one galaxy's middle along
+  the line reaches the other's middle; the cone spans its whole width. Elsewhere it carries on into
+  empty space, unless a ride turns it back. Events of type `crossing`, in words: who left, and
+  whether its line reaches a galaxy; who came back in; who reached a galaxy. Crossing into another
+  galaxy ends every order but a ride (`order_cancelled`); into the gap and back, a move carries on.
+  A crossing ride (`ride` with `galaxy`) is refused if the point can't be reached within the
+  cone, if holding the gap all the way would take more charge than the Mothership has (by the
+  player's weighing), or if a rim sounding within 10° of the way out says the pair would meet the
+  rim slower than 5 above the speed that leaves there. With no sounding that way, the order's words
+  say the rim is unsounded.
 - **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
   0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
   idle ship overpowered for 1 s says so once (`cant_hold`), and again only after 30 s calm. Neither

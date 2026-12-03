@@ -58,7 +58,7 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
 import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -69,6 +69,19 @@ type RimOrder = Extract<Order, { type: 'soundRim' }>;
 type SenseOrder = Extract<Order, { type: 'sense' }>;
 /** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
 const sightingOf = (o: Order | null): string | undefined => (o && 'anomalyId' in o ? o.anomalyId : undefined);
+/** What else an order names: the ship it follows, the Mothership it docks in, its parallax partner. */
+const shipOf = (o: Order | null): string | undefined => (!o ? undefined : o.type === 'follow' ? o.targetId : o.type === 'dock' ? o.mothershipId : o.type === 'pair' ? o.partnerId : undefined);
+
+/**
+ * A crossing ride's plan (build order step 10c), worked out by the universe: the point in this
+ * galaxy's frame the pair rides for, which the crossing carries to the goal in the other galaxy, and
+ * the words the order adds.
+ */
+export interface RidePlan {
+  target: Vec3;
+  goal: { galaxy: string; target: Vec3 };
+  words: string;
+}
 
 /** The clarity history behind the meter: a sample every half second, the last 30 seconds kept. */
 const HISTORY_EVERY = 5;
@@ -99,6 +112,11 @@ export interface SectorDef {
   landmarks: Landmark[];
   /** Put before the ids of the sightings it spawns and of its fixes (build order step 10c: galaxy 2's are `g2-`), so ids never meet across galaxies. */
   idPrefix?: string;
+  /**
+   * The gap beyond a galaxy's rim (build order step 10c): the galaxy whose frame it uses. Travellers
+   * there keep that galaxy's coordinates, nothing pulls but themselves, and there is no rim.
+   */
+  frameOf?: string;
   /** Sightings come and go (absent: every sighting is in place for good, as in the test fixtures). */
   life?: SectorLife;
   /** Its physics (absent: no gravity, as in the test fixtures). */
@@ -380,6 +398,23 @@ export class World {
    * once they have come back inside and gone out again (the lab never removes what it placed).
    */
   private readonly startedOutside = new Set<string>();
+  /** Bodies that came in from the gap (build order step 10c): crossing the rim inward isn't turning back from it. */
+  private readonly crossedIn = new Set<string>();
+  /** Crossing rides' plans, by the command carrying one, until it is applied. */
+  private readonly plans = new WeakMap<Command, RidePlan>();
+  /**
+   * In a universe of more than one galaxy (build order step 10c): a partner a Mothership is riding
+   * goes past the rim with it, into the gap, rather than leaving for good.
+   */
+  crossing = false;
+  /**
+   * In a universe of more than one galaxy: what the rims ahead give a ride from its partner's place
+   * to a point (both in this world's frame) in a galaxy (its id): what a rim it goes in
+   * through gives, less what one it goes out through takes. Bound for another galaxy, both rims at
+   * their usual depth (public, as the speed that leaves is); within one, only a rim the player has
+   * sounded on the way, at the depth sounded (where a rim begins is never given away).
+   */
+  rimAhead: ((galaxy: string, from: Vec3, target: Vec3) => number) | null = null;
 
   constructor(
     readonly sector: SectorDef,
@@ -597,11 +632,21 @@ export class World {
     return this.anomalies.find((a) => a.def.id === id);
   }
 
+  /** The galaxy whose frame this world uses: its own, or for the gap beyond a galaxy, that galaxy's (build order step 10c). */
+  get frameId(): string {
+    return this.sector.frameOf ?? this.sector.id;
+  }
+
   // ------------------------------------------------------------------ commands
 
-  submit(cmd: Command): { ok: true } | { ok: false; error: string } {
+  /** An order, with a crossing ride's plan if it has one (the universe's, build order step 10c). */
+  submit(cmd: Command, plan?: RidePlan): { ok: true } | { ok: false; error: string } {
+    if (plan) this.plans.set(cmd, plan);
     const error = this.validate(cmd);
-    if (error) return { ok: false, error };
+    if (error) {
+      this.plans.delete(cmd);
+      return { ok: false, error };
+    }
     this.commandLog.push({ tick: this.tick, command: cmd });
     // The logbook is the player's own notebook: filing a sighting takes no game time.
     if (cmd.type === 'link' || cmd.type === 'unlink') this.apply(cmd);
@@ -688,8 +733,10 @@ export class World {
         const err = needUnit(cmd.unitId, 'mothership') ?? needLive(cmd.anomalyId);
         if (err) return err;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
+        const plan = this.plans.get(cmd);
+        if (cmd.galaxy !== undefined && cmd.galaxy !== this.frameId && !plan) return `unknown galaxy ${cmd.galaxy}`;
         const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
-        if (dist3(cmd.target, an.pos) < 1) return 'target must be away from the sighting: where the pair goes';
+        if (dist3(plan?.target ?? cmd.target, an.pos) < 1) return 'target must be away from the sighting: where the pair goes';
         if ((m.charge ?? 0) < MOTHERSHIP.minCharge) return `${m.name} needs more charge to ride; it refills while not riding`;
         // Only the player's own weighing says whether it pushes (nothing reads a hidden weight).
         const w = an.evidence.mass;
@@ -937,9 +984,12 @@ export class World {
       case 'ride': {
         const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
         this.cancel(m);
-        const dir = norm3(sub3(cmd.target, an.pos), [1, 0, 0]);
-        m.order = { type: 'ride', anomalyId: an.def.id, target: [...cmd.target] as Vec3, dir, station: add3(an.pos, scale3(dir, this.rideGap(m, an))), phase: 'travel', off: 0 };
-        this.emit('order_issued', `${m.name}: to ride ${an.designation} to the point chosen.`, { unitIds: [m.id], anomalyId: an.def.id });
+        // A crossing ride (build order step 10c) rides for the point the crossing carries to its goal.
+        const plan = this.plans.get(cmd);
+        const target = plan?.target ?? cmd.target;
+        const dir = norm3(sub3(target, an.pos), [1, 0, 0]);
+        m.order = { type: 'ride', anomalyId: an.def.id, target: [...target] as Vec3, dir, station: add3(an.pos, scale3(dir, this.rideGap(m, an))), phase: 'travel', off: 0, ...(plan ? { goal: { galaxy: plan.goal.galaxy, target: [...plan.goal.target] as Vec3 } } : {}) };
+        this.emit('order_issued', `${m.name}: to ride ${an.designation} to the point chosen${plan?.words ?? '.'}`, { unitIds: [m.id], anomalyId: an.def.id });
         return;
       }
       case 'stopRide': {
@@ -1208,7 +1258,9 @@ export class World {
     if (!rim) return;
     const live = this.anomalies.filter((a) => !a.faded);
     for (const a of live) if (this.startedOutside.has(a.def.id) && len3(a.pos) <= rim.edge) this.startedOutside.delete(a.def.id);
-    const beyond = live.filter((a) => len3(a.pos) > rim.edge + rim.width && !this.startedOutside.has(a.def.id));
+    // Crossing (build order step 10c), a partner being ridden goes into the gap with its Mothership.
+    const ridden = this.crossing ? new Set(this.units.flatMap((u) => (u.order?.type === 'ride' && RIDING.has(u.order.phase) ? [u.order.anomalyId] : []))) : null;
+    const beyond = live.filter((a) => len3(a.pos) > rim.edge + rim.width && !this.startedOutside.has(a.def.id) && !ridden?.has(a.def.id));
     if (beyond.length === 0) return;
     const out = new Set(beyond);
     const inside: Body[] = [...this.sightingBodies().filter((b) => !beyond.some((a) => a.def.id === b.id)), ...this.unitBodies()];
@@ -1241,27 +1293,36 @@ export class World {
     }
   }
 
-  /** A sighting leaves the galaxy: gone for good, ships at work on it released, what it carried off booked. */
-  private leave(an: AnomalyRuntime, leaving: ReadonlySet<AnomalyRuntime>): void {
-    // Its books, first: the pulls between it and the sightings it leaves behind go with it.
+  /**
+   * A sighting's books as it goes (`sign` 1) or comes (-1; build order step 10c): its motion, its
+   * height on the rim, its heat, and the pulls between it and the sightings here, so the galaxy's
+   * totals close across it.
+   */
+  private book(an: AnomalyRuntime, leaving: ReadonlySet<AnomalyRuntime>, sign: 1 | -1): void {
+    // The pulls between it and the sightings it leaves behind go with it.
     const c = this.laws.c;
     const book = an.def.layer === 'null' ? this.carriedOff.null : this.carriedOff.real;
-    book.momentum = add3(book.momentum, scale3(properVelocity(an.vel, c), an.mass));
-    book.energy += kineticEnergy(an.mass, an.vel, c) + an.mass * rimPotential(an.pos, this.rim());
-    book.energy += internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
+    book.momentum = add3(book.momentum, scale3(properVelocity(an.vel, c), sign * an.mass));
+    book.energy += sign * (kineticEnergy(an.mass, an.vel, c) + an.mass * rimPotential(an.pos, this.rim()));
+    book.energy += sign * internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
     for (const o of this.anomalies) {
       if (o === an || o.faded || leaving.has(o)) continue;
       const pull = -an.mass * potentialAt(an.pos, [{ id: o.def.id, pos: o.pos, vel: o.vel, mass: o.mass, radius: o.def.radius, ...(o.def.layer ? { layer: o.def.layer } : {}) }], this.laws, { radius: an.def.radius, layer: an.def.layer });
-      if ((o.def.layer ?? 'real') === (an.def.layer ?? 'real')) book.energy += pull;
-      else this.carriedOff.cross += pull;
+      if ((o.def.layer ?? 'real') === (an.def.layer ?? 'real')) book.energy += sign * pull;
+      else this.carriedOff.cross += sign * pull;
     }
     // Leaving with others (a bound pair): the pulls among them go too, each pair once, by the first.
     for (const o of leaving) {
       if (o === an || o.faded) continue;
       const pull = -an.mass * potentialAt(an.pos, [{ id: o.def.id, pos: o.pos, vel: o.vel, mass: o.mass, radius: o.def.radius, ...(o.def.layer ? { layer: o.def.layer } : {}) }], this.laws, { radius: an.def.radius, layer: an.def.layer });
-      if ((o.def.layer ?? 'real') === (an.def.layer ?? 'real')) book.energy += pull;
-      else this.carriedOff.cross += pull;
+      if ((o.def.layer ?? 'real') === (an.def.layer ?? 'real')) book.energy += sign * pull;
+      else this.carriedOff.cross += sign * pull;
     }
+  }
+
+  /** A sighting leaves the galaxy: gone for good, ships at work on it released, what it carried off booked. */
+  private leave(an: AnomalyRuntime, leaving: ReadonlySet<AnomalyRuntime>): void {
+    this.book(an, leaving, 1);
     an.faded = true;
     an.left = true;
     this.inWall.delete(an.def.id);
@@ -1276,6 +1337,51 @@ export class World {
       unitIds: released.map((u) => u.id),
     });
     this.checkLogbook();
+  }
+
+  /**
+   * What crosses out of this world (build order step 10c): ships (with any docked), and a partner
+   * a Mothership rides, which the universe carries into the gap or another galaxy. The partner's
+   * books go with it, as a sighting that leaves takes its own; ships here at work on what goes are
+   * released.
+   */
+  takeOut(units: readonly Unit[], partner: AnomalyRuntime | null, to: string): void {
+    if (partner) {
+      this.book(partner, new Set([partner]), 1);
+      this.anomalies.splice(this.anomalies.indexOf(partner), 1);
+      this.inWall.delete(partner.def.id);
+      this.startedOutside.delete(partner.def.id);
+      this.crossedIn.delete(partner.def.id);
+    }
+    for (const u of units) {
+      this.units.splice(this.units.indexOf(u), 1);
+      this.inWall.delete(u.id);
+      this.crossedIn.delete(u.id);
+    }
+    const gone = new Set([...units.map((u) => u.id), ...(partner ? [partner.def.id] : [])]);
+    this.log.push({ tick: this.tick, type: 'crossed_out', data: { to, units: units.map((u) => u.id), ...(partner ? { anomaly: partner.def.id } : {}) } });
+    const released = this.units.filter((u) => gone.has(sightingOf(u.order) ?? '') || gone.has(shipOf(u.order) ?? ''));
+    for (const u of released) u.order = null;
+    if (released.length) this.emit('order_cancelled', `${names(released)}: released; what ${released.length > 1 ? 'they were' : 'it was'} working with has left.`, { unitIds: released.map((u) => u.id) });
+  }
+
+  /** What crosses into this world (build order step 10c): crossing the rim inward isn't turning back from it, and the partner's books come with it. */
+  bringIn(units: readonly Unit[], partner: AnomalyRuntime | null, from: string): void {
+    for (const u of units) {
+      this.units.push(u);
+      this.crossedIn.add(u.id);
+    }
+    if (partner) {
+      this.anomalies.push(partner);
+      this.crossedIn.add(partner.def.id);
+      this.book(partner, new Set(), -1);
+    }
+    this.log.push({ tick: this.tick, type: 'crossed_in', data: { from, units: units.map((u) => u.id), ...(partner ? { anomaly: partner.def.id } : {}) } });
+  }
+
+  /** Says something to the player from this world (the universe's crossings, build order step 10c). */
+  announce(type: GameEventType, text: string, refs: GameEvent['refs']): void {
+    this.emit(type, text, refs);
   }
 
   /** A sighting as tides see it: its weight, size, long-run motion and pace, and its layer. */
@@ -1332,6 +1438,11 @@ export class World {
   private noteEdge(): void {
     if (!Number.isFinite(this.edge)) return;
     const turned = (id: string, pos: Vec3): boolean => {
+      // In from the gap (build order step 10c): through the rim, not turned back by it.
+      if (this.crossedIn.has(id)) {
+        if (len3(pos) <= this.edge) this.crossedIn.delete(id);
+        return false;
+      }
       if (len3(pos) > this.edge) {
         if (!this.inWall.has(id)) {
           this.inWall.add(id);
@@ -1573,7 +1684,10 @@ export class World {
       // along the way: the whole stop × the share of its speed that is along the way.
       const r = dist3(u.pos, an.pos), pull = (this.laws.G * this.massOf(u)) / (r * r);
       const thrown = (2 * pull * gap) / RIDE.flipSpeed, whole = Math.sqrt(speed * speed + thrown * thrown);
-      const stopsWhole = Number.isFinite(c) ? ((c * c) / pull) * (lorentzFactor(whole, c) - 1) : (whole * whole) / (2 * pull);
+      // Crossing (build order step 10c), the rims on the way give or take speed: the far one, coming
+      // in downhill, gives what the near one took, so from the gap the stop is that much longer.
+      const ahead = this.rimAhead ? this.rimAhead(o.goal?.galaxy ?? this.frameId, an.pos, o.target) : 0;
+      const stopsWhole = (Number.isFinite(c) ? ((c * c) / pull) * (lorentzFactor(whole, c) - 1) : (whole * whole) / (2 * pull)) + ahead / pull;
       const stops = (stopsWhole * speed) / Math.max(whole, 1e-9);
       // The half circle turns from where it leans to the mirror of that about the side (startFlip),
       // and through its first half the pull still speeds the pair up a little (its average, 2/π of
@@ -1593,7 +1707,7 @@ export class World {
       const onPlace = add3(an.pos, scale3(o.dir, gap));
       o.station = this.rideApproach(u, o, an, gap);
       const near = dist3(u.pos, onPlace) <= 3 * RIDE.arrive;
-      if (near) this.fly(u, g, (h, gNow) => hold(u, onPlace, an.vel, acc, h, gNow, c));
+      if (near) this.holdOn(u, g, onPlace, an.vel, acc);
       else {
         const thereStation = there(o.station);
         this.fly(u, g, (h, gNow) => steer(u, o.station, h, an.vel, gNow, thereStation, c));
@@ -1657,7 +1771,7 @@ export class World {
       placeAcc = add3(acc, scale3(out, -RIDE.flipSpeed * w));
     } else place = add3(an.pos, scale3(o.aim ?? o.dir, gap));
     o.station = place;
-    this.fly(u, g, (h, gNow) => hold(u, place, placeVel, placeAcc, h, gNow, c));
+    this.holdOn(u, g, place, placeVel, placeAcc);
     report();
     u.charge = Math.max(0, (u.charge ?? 0) - ((u.strain ?? 0) * dt) / MOTHERSHIP.rideSeconds);
     if (u.charge === 0) {
@@ -1687,6 +1801,18 @@ export class World {
       this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'leaving' } });
       this.emit('ride', `The pair has slowed almost to rest, ${Math.round(o.seen!.from)} units on: ${u.name} lets ${an.designation} go and backs away.`, { unitIds: [u.id], anomalyId: an.def.id });
     }
+  }
+
+  /**
+   * The Mothership holds a place that has already moved this tick with its partner (sightings move
+   * first): over each part of the tick, measured from where the place was when that part began.
+   */
+  private holdOn(u: Unit, g: Vec3, place: Vec3, placeVel: Vec3, placeAcc: Vec3): void {
+    let left = TICK_DT;
+    this.fly(u, g, (h, gNow) => {
+      hold(u, place, placeVel, placeAcc, h, gNow, this.laws.c, left);
+      left -= h;
+    });
   }
 
   /**

@@ -252,7 +252,10 @@ export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
 /**
  * One step for bodies that move under gravity alone (sightings): kick, drift, kick (velocity
  * Verlet), which keeps orbits from creeping. `sources` pull on them but are moved elsewhere (ships
- * fly by thrust, in whole steps). Past the edge the `rim` pulls them back (RIM); a body whose step
+ * fly by thrust, in whole steps); through the step they coast at their velocity, so a body moving
+ * with a ship feels it where it is rather than where it was as the step began (build order step
+ * 10c: at a ride's 80 u/s the ship would lag 8 units behind a 54-unit gap, its pull wrong by
+ * nearly a fifth). Past the edge the `rim` pulls them back (RIM); a body whose step
  * touches its shell takes that pull at its own finer level (rimLevel), as a close pair does.
  *
  * A pair in a close pass steps finer (CLOSE_PASS): the pull is split into groups by each pair's
@@ -268,7 +271,8 @@ export function pairLevel(a: Body, b: Body, laws: Laws, dt: number): number {
  * symplectic, and momentum Σ m·γv stays exact.
  */
 export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, dt: number, rim: Rim | null = null): void {
-  const all = [...bodies, ...sources];
+  const moving = sources.map((s) => ({ ...s, pos: [...s.pos] as Vec3 }));
+  const all = [...bodies, ...moving];
   const close: { a: Body; b: Body; level: number }[] = [];
   const partners = new Map<Body, Set<Body>>();
   let deepest = 0;
@@ -318,7 +322,10 @@ export function stepFree(bodies: Body[], sources: readonly Body[], laws: Laws, d
     if (level < deepest) {
       advance(level + 1, h / 2);
       advance(level + 1, h / 2);
-    } else for (const b of bodies) b.pos = add3(b.pos, scale3(b.vel, h));
+    } else {
+      for (const b of bodies) b.pos = add3(b.pos, scale3(b.vel, h));
+      for (const s of moving) s.pos = add3(s.pos, scale3(s.vel, h));
+    }
     kick(level, h / 2);
   };
   advance(0, dt);

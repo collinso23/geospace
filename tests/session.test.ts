@@ -33,10 +33,12 @@ describe('demo session (rushed: quick scans, quick surveys)', () => {
   it('is deterministic: same script, same honest record', () => {
     const again = runSession(demo);
     expect(again.world.logHash()).toBe(run.world.logHash());
+    expect(again.universe.logHash()).toBe(run.universe.logHash());
   });
 
+  // Every galaxy's record and every gap's (from rules v51, build order step 10c; Sector 01's alone before).
   it('matches the golden record for this rules version (tests/golden.json)', () => {
-    const hash = run.world.logHash();
+    const hash = run.universe.logHash();
     const recorded = golden.versions[String(RULES_VERSION)];
     expect(recorded, `no golden entry for rules v${RULES_VERSION}: add "${RULES_VERSION}": "${hash}" to tests/golden.json`).toBeDefined();
     expect(hash, `outcomes changed under rules v${RULES_VERSION}: bump RULES_VERSION and add an entry; never edit an old one`).toBe(recorded);

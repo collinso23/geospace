@@ -45,6 +45,7 @@ function orderView(u: Unit, tick: number): OrderView | null {
       // Flipping: how far round, from where it began (the mirror of where it ends) to where it ends.
       progress: o.phase === 'flipping' && o.flipTo !== undefined ? round(((o.angle ?? 0) - (Math.PI - o.flipTo)) / (2 * o.flipTo - Math.PI), 3) : o.phase === 'slowing' || o.phase === 'leaving' ? 1 : 0,
       ...(o.seen ? { ride: o.seen } : {}),
+      ...(o.goal ? { goal: { galaxy: o.goal.galaxy, target: r3(o.goal.target) } } : {}),
     };
   if (o.type === 'soundRim')
     return { type: 'soundRim', phase: o.phase, target: r3(o.station), restAt: r3(o.station), progress: o.phase === 'measuring' ? 0.5 : 0 };
@@ -204,14 +205,17 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
 }
 
 /**
- * The universe's snapshot (build order step 10c): the first galaxy's, with every other galaxy's
- * ships, sightings, signals and fixes added, each saying its galaxy. The player's record is one, so
- * the logbook is the first's. A sleeping galaxy holds none of the player's ships and nothing found.
+ * The universe's snapshot (build order step 10c): the first galaxy's, with every other world's
+ * ships, sightings, signals and fixes added, each saying its galaxy (the gap beyond a galaxy's rim
+ * says `<galaxy>:gap`, in that galaxy's frame). The player's record is one, so the logbook is the
+ * first's. A sleeping galaxy holds none of the player's ships and nothing found; an empty gap is
+ * left out.
  */
 export function buildUniverseSnapshot(u: Universe, speed: number): Snapshot {
   const s = buildSnapshot(u.home, speed);
-  for (const g of u.galaxies.slice(1)) {
-    const o = buildSnapshot(g.world, speed);
+  for (const w of u.worlds().slice(1)) {
+    if (!w.units.length && !w.anomalies.length) continue;
+    const o = buildSnapshot(w, speed);
     s.units.push(...o.units);
     s.anomalies.push(...o.anomalies);
     s.signals.push(...o.signals);

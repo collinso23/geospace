@@ -129,7 +129,10 @@ weighing.
   part of its weight, doing nothing until they undock. It rides a sighting weighed below zero (I, or
   its card, then click where to go): the two speed up together, its engines holding the gap on its
   charge, and it flips by itself and comes to rest there (P stops a ride early). The riding
-  Mothership and every ship docked in it keep its partner's clock slow.
+  Mothership and every ship docked in it keep its partner's clock slow. A ride fast enough at the
+  rim crosses it with its partner and docked fleet, and one aimed within 30° of the second galaxy
+  (30,000 beyond the rim, about 12 minutes) arrives there (for now through `window.geometrica`,
+  until the galaxy switcher).
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.

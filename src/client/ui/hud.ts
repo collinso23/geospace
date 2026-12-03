@@ -127,9 +127,11 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     if (o.phase === 'leaving') return `Backing away from ${des(o.anomalyId)}`;
     const r = o.ride;
     const doing = o.phase === 'riding' ? 'Riding with' : o.phase === 'flipping' ? 'Flipping round' : 'Slowing with';
-    if (!r) return `${doing} ${des(o.anomalyId)}`;
+    // A crossing ride (build order step 10c) is bound for a point in the other galaxy.
+    const across = o.goal ? ' · across the gap' : '';
+    if (!r) return `${doing} ${des(o.anomalyId)}${across}`;
     const when = r.flipIn === undefined ? `${Math.round(r.toGo)} to go` : `flips in ${Math.max(0, Math.round(r.flipIn))}`;
-    return `${doing} ${des(o.anomalyId)} · ${r.speed.toFixed(1)} u/s · ${when}`;
+    return `${doing} ${des(o.anomalyId)}${across} · ${r.speed.toFixed(1)} u/s · ${when}`;
   }
   if (o.type === 'move') return 'Moving';
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;

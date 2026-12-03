@@ -82,9 +82,12 @@ export type Command =
    * 10b and 10c): it parks beyond it on that side, its hull 10 out from the sighting's surface, and
    * the two speed up that way together (a weight below zero falls toward a weight above zero, which
    * it pushes away). Its engines hold the gap, spending charge by how far the two weights differ.
-   * It flips by itself when the pair must start slowing, and lets go at the target.
+   * It flips by itself when the pair must start slowing, and lets go at the target. `galaxy`: the
+   * galaxy the target lies in, in its own frame (absent: the Mothership's own; build order step 10c).
+   * In another galaxy, the pair crosses: out past this galaxy's rim, over the gap, and in through the
+   * other's, which a departure reaches only within 30° of the line to it.
    */
-  | { type: 'ride'; unitId: string; anomalyId: string; target: Vec3 }
+  | { type: 'ride'; unitId: string; anomalyId: string; target: Vec3; galaxy?: string }
   /** Stop a ride now: the Mothership flips at once, and the pair slows to rest wherever that takes it. */
   | { type: 'stopRide'; unitId: string }
   /** Switch an Anchor's holds while it is with a sighting. */
@@ -130,6 +133,8 @@ export interface OrderView {
    * sped up), so that it comes to rest at the target.
    */
   ride?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number };
+  /** A crossing ride (build order step 10c): the galaxy its target lies in, and the point in that galaxy's frame. */
+  goal?: { galaxy: string; target: Vec3 };
   /**
    * A surveying pair: the view it is on (`view` of `of`), the clearest clarity it has read
    * (null: none yet), and whether it is watching a clear path before capturing it.
@@ -692,7 +697,9 @@ export type GameEventType =
   /** Soundings crossed into a fix on something unseen, or a fix was confirmed, or they disagree (build order step 9b). */
   | 'unseen'
   /** The Mothership's ride (build order step 10b): the pair moving off, the flip done, letting go, out of charge. */
-  | 'ride';
+  | 'ride'
+  /** Ships (and a ridden partner) crossed a galaxy's rim (build order step 10c): out into the gap, back, or in to another galaxy. */
+  | 'crossing';
 
 export interface GameEvent {
   id: string;

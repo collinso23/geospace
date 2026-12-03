@@ -93,7 +93,12 @@ Act (all orders are high-level and take game time):
   back: event edge_bounce) and lets faster leave for good (event anomaly_left, state 'left'). No
   ship's engines climb it. Any move is accepted; a ship that gets no nearer, dragged harder than
   its engines can push (the rim, a deep well, a push), ends its order and says so (event
-  cant_hold), as does an idle ship that can't hold its place.
+  cant_hold), as does an idle ship that can't hold its place. A ship flung out faster than the rim
+  lets out, or a riding Mothership with its partner and docked ships, crosses into the gap beyond
+  (galaxy '<galaxy>:gap', in that galaxy's frame; nothing pulls there but the travellers): it
+  comes back in through the same rim, or, within 30° of the line to the other galaxy and as far out
+  as it, reaches that galaxy's rim and goes in (events crossing, in words; crossing into another
+  galaxy ends every order but a ride).
   Anomalies can change during their life. When one of your ships sees it (event anomaly_changed),
   each evidence slot it touched gets changedSince (the tick): a reading from before the change,
   kept but no longer used by the rules, and replaced by any fresh one; a confirmed discovery gets
@@ -142,7 +147,7 @@ Act (all orders are high-level and take game time):
                                                  fuller hold speeds up and brakes more slowly).
   order({type:'undock', unitIds})                                 docked ships come out beside it,
                                                  moving with it.
-  order({type:'ride', unitId:'ms-1', anomalyId, target})        The Mothership rides a sighting
+  order({type:'ride', unitId:'ms-1', anomalyId, target, galaxy?}) The Mothership rides a sighting
                                                  you have weighed below zero to target: it parks
                                                  beyond it that way (hull 10 out from its surface),
                                                  and the two speed up that way together at about
@@ -157,6 +162,11 @@ Act (all orders are high-level and take game time):
                                                  pair slows, and it lets go at the point and backs
                                                  away 400). The riding Mothership and every ship
                                                  docked in it count as at work on its partner.
+                                                 galaxy (the other one's id): target is a point in
+                                                 it, and the ride crosses (order.goal); refused
+                                                 outside the 30° cone, short of charge for the way
+                                                 (by your weighing), or too slow to get out where a
+                                                 rim sounding near the way out says.
   order({type:'stopRide', unitId:'ms-1'})                         riding: it flips at once, and the
                                                  pair slows to rest wherever that takes it.
   order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
