@@ -5,14 +5,14 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 10b, ships, Part 2: the Gravimeter's rim sounding (rules v46):
+**The one next priority:** step 10b, ships, Part 3: the Mothership, built heavy, and docking (rules v47):
 [GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md).
 
-**Where we are:** rules v45 in the working tree (10b Part 1, the Anchor's tow, built and checked,
-not committed); v44 committed, and 10b's plan with Part 0 (e566ce7). Steps 1 to 10a and the refill
-are built and closed. Nothing is pushed.
+**Where we are:** rules v46 in the working tree (10b Part 2, the Gravimeter's rim sounding, built and
+checked, not committed); v45 committed (d1139c2, Part 1, the tow; the plan with Part 0 in e566ce7). Steps 1 to 10a and the refill are built and closed. Nothing is pushed.
 
 **Waiting on you:**
+- Committing 10b Part 2, the rim sounding.
 - Your lab session on negative weight (point 16), now that it is in the game; one thing to look at
   there, a runaway pair that left the galaxy (brainstorm › *Open*).
 - Archiving the Part 0 session (the permission check refused it from here).

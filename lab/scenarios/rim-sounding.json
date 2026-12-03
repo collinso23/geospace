@@ -1,0 +1,17 @@
+{
+  "name": "rim-sounding",
+  "note": "The Gravimeter's rim sounding (build order step 10b). The rim begins 500 from the centre here, with the game's escape speed (40) and its three thin places. Two Gravimeters sound it two ways: each flies out until it feels the rim pull it back, comes to rest 20 inside, then throws itself outward at 20 units/s with its engines off. It climbs 3 to 4.5 units into the rim and falls back within a second; its highest point and the pull it felt there give where the rim begins that way and the speed that would just leave there, to within 0.05 units/s. A reading under 39 is a thin place. The logbook's Unseen tab lists them, and a ring on the map marks each, amber at a thin place.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "radius": 200,
+  "edge": 500,
+  "anomalies": [],
+  "units": [
+    { "id": "gm-1", "kind": "gravimeter", "pos": [0, 0, 0] },
+    { "id": "gm-2", "kind": "gravimeter", "pos": [0, 20, 0] }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "soundRim", "unitId": "gm-1", "direction": [1, 0, 0] } },
+    { "tick": 1, "command": { "type": "soundRim", "unitId": "gm-2", "direction": [0, 0, 1] } }
+  ],
+  "ticks": 500
+}

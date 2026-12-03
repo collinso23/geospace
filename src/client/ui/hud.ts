@@ -121,6 +121,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   if (!o) return 'Holding';
   if (o.type === 'move') return 'Moving';
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
+  if (o.type === 'soundRim') return o.phase === 'measuring' ? 'Sounding the rim · climbing' : 'Sounding the rim · out to it';
   if (o.type === 'sense') return o.phase === 'drifting' ? `Sensing the pull · drifting · ${Math.round(o.progress * 100)}%` : 'Sensing the pull · en route';
   if (o.survey) return `${o.survey.depth === 'deep' ? 'Deep survey of' : 'Surveying'} ${des(o.anomalyId)} · ${surveyWords(o.survey, o.phase)}`;
   if (o.type === 'tow') return o.phase === 'travel' ? `En route to tow ${des(o.anomalyId)}` : o.orbitOf ? `Towing ${des(o.anomalyId)} into orbit round ${des(o.orbitOf)}` : `Towing ${des(o.anomalyId)}`;
@@ -500,6 +501,13 @@ export class Hud {
             });
           };
           row.append(b);
+          // The rim sounding (build order step 10b): aim the way out to sound.
+          const rim = button('hold', 'Rim', `Sound the galaxy's rim ({key:soundRim}): click the way to go, out from the centre through there. It flies out until it feels the rim, then throws itself outward at ${GRAVIMETER.rim.share < 1 ? 'its top speed' : 'speed'} and measures how far it climbs: where the rim begins that way, and how deep it is there. A shallow place is a thin place.`);
+          rim.onclick = (e) => {
+            e.stopPropagation();
+            controls.startRimSounding(u.id);
+          };
+          row.append(rim);
           c.append(row);
         }
         c.onclick = (e) => {
@@ -1234,6 +1242,7 @@ export class Hud {
         <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
         <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
+        <tr><td>Gravimeter · Rim (${k('soundRim')})</td><td>click the way out to sound: it flies out until it feels the galaxy's rim, then throws itself outward and measures how far it climbs. The logbook's Unseen tab and a ring on the map show where the rim begins that way and how deep it is; a shallow reading is a thin place</td></tr>
         <tr><td>Gravimeter · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>

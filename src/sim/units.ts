@@ -68,7 +68,17 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
  * apart from nothing over that drift, units/s², so a sounding stands clear at twice that: the heaviest
  * hidden bodies read from beyond 2,000 units, a light one from about 250 (measured, step 9b Part 0).
  */
-export const GRAVIMETER = { standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05, sense: { seconds: 10, floor: 0.0003 } } as const;
+export const GRAVIMETER = {
+  standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05, sense: { seconds: 10, floor: 0.0003 },
+  /**
+   * Its rim sounding (build order step 10b): out until it feels the rim pull it back harder than
+   * `contact` u/s², to rest `standoff` inside, then a throw outward at its top speed (at most `share`
+   * of the rim's law's escape speed, so it never leaves), engines off. A reading under `thinShare` of
+   * that escape speed is a thin place; its error is `sigma` u/s (the ranging). No rim felt in
+   * `maxSeconds` out: it gives up.
+   */
+  rim: { contact: 1, standoff: 20, share: 0.6, thinShare: 0.975, sigma: 0.05, maxSeconds: 1200 },
+} as const;
 
 /** A sounding in progress: the ship's last two positions, and the pull left over so far. */
 export interface Sensing {
@@ -169,6 +179,12 @@ export type Order =
   | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
   /** The Gravimeter sensing the pull at a point: to `station` and to rest, then drifting with its engines off (build order step 9b). */
   | { type: 'sense'; station: Vec3; phase: OrderPhase; ticks: number; s?: Sensing }
+  /**
+   * The Gravimeter sounding the rim (build order step 10b): `travel` out along `dir` until it feels
+   * the rim (`contact`, its distance from the centre), then back to rest at `station` just inside;
+   * `measuring`: the throw, engines off, its highest point and the pull felt there kept.
+   */
+  | { type: 'soundRim'; dir: Vec3; station: Vec3; phase: OrderPhase; ticks: number; contact?: number; climb?: { speed: number; peak: number; pull: number } }
   | {
       /** A parallax pair holding a view of an anomaly. The leader drives both ships. */
       type: 'pair';

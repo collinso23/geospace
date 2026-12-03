@@ -15,6 +15,7 @@ import type {
   ProjectionObservation,
   SaveFile,
   ServerMessage,
+  RimSounding,
   Sounding,
   SpatialObservation,
   UnseenView,
@@ -61,7 +62,8 @@ import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
-type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' }>;
+type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' }>;
+type RimOrder = Extract<Order, { type: 'soundRim' }>;
 type SenseOrder = Extract<Order, { type: 'sense' }>;
 /** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
 const sightingOf = (o: Order | null): string | undefined => (o && 'anomalyId' in o ? o.anomalyId : undefined);
@@ -274,6 +276,8 @@ export class World {
   readonly observations: Observation[] = [];
   /** The Gravimeter's soundings of the pull (build order step 9b), oldest first. */
   readonly soundings: Sounding[] = [];
+  /** Its rim soundings (build order step 10b), oldest first. */
+  readonly rimSoundings: RimSounding[] = [];
   /** Fixes on something unseen, the rules' deduction from those soundings alone (sim/unseen.ts). */
   unseen: UnseenView[] = [];
   readonly discoveries: Discovery[] = [];
@@ -628,6 +632,14 @@ export class World {
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         return null;
       }
+      case 'soundRim': {
+        const err = needUnit(cmd.unitId, 'gravimeter');
+        if (err) return err;
+        if (!this.rim()) return 'this galaxy has no rim to sound';
+        if (cmd.direction === undefined) return null;
+        if (!Array.isArray(cmd.direction) || cmd.direction.length !== 3 || !cmd.direction.every((x) => Number.isFinite(x))) return 'direction must be three finite numbers';
+        return len3(cmd.direction) > 0 ? null : 'direction must point somewhere';
+      }
       case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
           return 'projection needs two different parallax scouts';
@@ -823,6 +835,15 @@ export class World {
         this.cancel(u);
         u.order = { type: 'sense', station: cmd.target ? ([...cmd.target] as Vec3) : ([...u.pos] as Vec3), phase: 'travel', ticks: 0 };
         this.emit('order_issued', `${u.name}: sense the pull ${cmd.target ? 'there' : 'here'}.`, { unitIds: [u.id] });
+        return;
+      }
+      case 'soundRim': {
+        // Out along the way given (its own bearing out from the centre if none), until it feels the rim.
+        const u = this.unit(cmd.unitId)!;
+        this.cancel(u);
+        const dir = norm3(cmd.direction ? ([...cmd.direction] as Vec3) : u.pos, [1, 0, 0]);
+        u.order = { type: 'soundRim', dir, station: add3(u.pos, scale3(dir, 1e6)), phase: 'travel', ticks: 0 };
+        this.emit('order_issued', `${u.name}: sound the rim that way.`, { unitIds: [u.id] });
         return;
       }
       case 'beam': {
@@ -1288,7 +1309,7 @@ export class World {
     const out: Unit[] = [];
     for (const u of this.units) {
       const o = u.order;
-      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.anomalyId !== an.def.id) continue;
+      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.anomalyId !== an.def.id) continue;
       if (o.type === 'weigh' && touches.includes('mass') && o.phase !== 'travel') {
         o.phase = 'travel';
         o.ticks = 0;
@@ -1690,6 +1711,7 @@ export class World {
       return;
     }
     if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station), pullHere);
+    if (o.type === 'soundRim') return this.rimStep(u, o, g, there(o.station), pullHere);
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
     // The station moves with the sighting; the ship matches its pace.
@@ -2088,6 +2110,84 @@ export class World {
     s.positions++;
     o.ticks += clock;
     if (o.ticks >= GRAVIMETER.sense.seconds * TICK_HZ) this.sensed(u, o);
+  }
+
+  /**
+   * One tick of a rim sounding (build order step 10b). Out along its way until the rim pulls it back
+   * (it feels it: GRAVIMETER.rim.contact), then to rest just inside; then a throw outward at a known
+   * speed, engines off, stepped finely in the rim as every ship is. At the true highest point it has
+   * climbed by the throw's energy, (γ − 1)c², to where the rim's height is that, and the pull it feels
+   * there is the rim's slope. By the rim's law (a smootherstep rise across its width), those two give
+   * where the rim begins that way and how deep it is (`rimReading`). Only what the climb measured.
+   */
+  private rimStep(u: Unit, o: RimOrder, g: Vec3, gThere: Vec3, pullHere: () => Vec3): void {
+    const c = this.laws.c;
+    const rim = this.rim();
+    const law = GRAVIMETER.rim;
+    o.ticks++;
+    if (!rim) {
+      u.order = null;
+      return;
+    }
+    if (o.phase === 'travel') {
+      const settled = this.fly(u, g, (h, gNow) => steer(u, o.station, h, [0, 0, 0], gNow, gThere, c));
+      if (o.contact === undefined) {
+        // It feels the rim pull it back: where that begins, more or less, is where it stops.
+        if (dot3(rimAccel(u.pos, rim), o.dir) < -law.contact) {
+          o.contact = dot3(u.pos, o.dir);
+          o.station = scale3(o.dir, o.contact - law.standoff);
+        } else if (o.ticks > law.maxSeconds * TICK_HZ) {
+          u.order = null;
+          this.emit('order_completed', `${u.name}: found no rim that way.`, { unitIds: [u.id] });
+        }
+        return;
+      }
+      if (!settled) {
+        if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't come back in from the rim: something drags it harder than its engines can push.`);
+        return;
+      }
+      // At rest just inside: the throw, outward at its top speed (never fast enough to leave).
+      const speed = Math.min(UNIT_STATS.gravimeter.maxSpeed, law.share * this.rimSettings.escape);
+      u.vel = scale3(o.dir, speed);
+      o.climb = { speed, peak: len3(u.pos), pull: 0 };
+      o.phase = 'measuring';
+      return;
+    }
+    // The throw: engines off; its highest point, and the pull felt there, kept as it climbs.
+    const climb = o.climb!;
+    this.fly(u, g, (h, gNow) => {
+      u.vel = kickVelocity(u.vel, gNow, h, c);
+      u.pos = add3(u.pos, scale3(u.vel, h));
+      const r = len3(u.pos);
+      if (r > climb.peak) {
+        climb.peak = r;
+        climb.pull = -dot3(gNow, scale3(u.pos, 1 / r));
+      }
+    });
+    u.strain = 0;
+    u.thrustUsed = 0;
+    // Back in past where it began: the reading, and the order is done.
+    if (dot3(u.vel, u.pos) >= 0 || len3(u.pos) > (o.contact ?? 0) - law.standoff / 2) return;
+    u.order = null;
+    const read = rimReading(climb.speed, climb.peak, climb.pull, rim.width, c);
+    const escape = round(read.escape, 2);
+    const s: RimSounding = {
+      id: `rim-${this.rimSoundings.length + 1}`,
+      tick: this.tick,
+      unitId: u.id,
+      direction: o.dir.map((x) => round(x, 4)) as Vec3,
+      begins: round(read.begins, 1),
+      at: scale3(o.dir, read.begins).map((x) => round(x, 1)) as Vec3,
+      escape,
+      sigma: law.sigma,
+      thin: read.escape < law.thinShare * this.rimSettings.escape,
+      speed: round(climb.speed, 2),
+      climbed: round(climb.peak - read.begins, 2),
+    };
+    this.rimSoundings.push(s);
+    this.outbox.push({ kind: 'rimSounding', rimSounding: s });
+    this.log.push({ tick: this.tick, type: 'rimSounding', data: { unit: u.id, escape, begins: s.begins } });
+    this.emit('sounding', `${u.name} sounded the rim: it begins ${fmtMass(s.begins)} from the centre that way, where the speed that would just leave is about ${escape.toFixed(1)} ± ${law.sigma} units/s${s.thin ? ': a thin place, shallower than the rim’s usual' : ''}.`, { unitIds: [u.id] });
   }
 
   /**
@@ -2883,6 +2983,31 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
 
 function names(units: Unit[]): string {
   return units.map((u) => u.name).join(', ');
+}
+
+/**
+ * What a throw into the rim reads (build order step 10b): thrown outward at `speed` from inside, its
+ * highest point at `peak` from the centre, where it felt the rim pull it back at `pull`. Its energy
+ * there, (γ − 1)c² (½v² without light speed), is the rim's height D·S(x), and the pull its slope
+ * D·S′(x)/width, x being how far across the width it climbed. Their ratio, S′(x)/S(x) = width × pull ÷
+ * energy, falls steadily with x, so x is found by halving; then the depth D, where the rim begins
+ * (peak − x × width), and the depth as the speed that would just leave, c√(1 − 1/(1 + D/c²)²).
+ */
+function rimReading(speed: number, peak: number, pull: number, width: number, c: number): { begins: number; escape: number } {
+  const energy = Number.isFinite(c) ? (1 / Math.sqrt(1 - (speed * speed) / (c * c)) - 1) * c * c : (speed * speed) / 2;
+  const S = (x: number) => x * x * x * (10 + x * (-15 + 6 * x));
+  const slope = (x: number) => 30 * x * x * (1 - x) * (1 - x);
+  const want = (width * Math.max(pull, 0)) / energy;
+  let lo = 1e-9, hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (slope(mid) / S(mid) > want) lo = mid;
+    else hi = mid;
+  }
+  const x = (lo + hi) / 2;
+  const depth = energy / S(x);
+  const escape = Number.isFinite(c) ? c * Math.sqrt(1 - 1 / ((1 + depth / (c * c)) * (1 + depth / (c * c)))) : Math.sqrt(2 * depth);
+  return { begins: peak - x * width, escape };
 }
 
 /** What an Anchor's holds do, said before the sighting's name. */

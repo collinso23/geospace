@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Sounding, UnseenView } from '../../shared/protocol';
+import type { RimSounding, Sounding, UnseenView } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 
 /** How long a sounding stays drawn, in game seconds: it fades over that time, since what it read may have moved on. */
@@ -12,6 +12,8 @@ const PALE = 0x9fb4d8;
 const GHOST = 0x9fe6c8;
 /** The most fixes drawn at once (the newest). */
 const MAX_FIXES = 6;
+/** The most rim soundings marked at once (the newest); the rim stays where it is, so they don't fade. */
+const MAX_RIMS = 24;
 
 /**
  * The Gravimeter's soundings (build order step 9b), each drawn where its drift was. An unexplained
@@ -27,8 +29,16 @@ export class SoundingLayer {
   private readonly arrows: THREE.ArrowHelper[] = [];
   private readonly rings: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = [];
   private readonly fixes: THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>[] = [];
+  private readonly rims: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = [];
 
   constructor() {
+    // A rim sounding (build order step 10b): a ring where the rim begins that way, facing out; amber at a thin place.
+    for (let i = 0; i < MAX_RIMS; i++) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(40, 46, 48), new THREE.MeshBasicMaterial({ color: PALE, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
+      ring.visible = false;
+      this.rims.push(ring);
+      this.group.add(ring);
+    }
     for (let i = 0; i < MAX_FIXES; i++) {
       const s = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1, 2)), new THREE.LineBasicMaterial({ color: GHOST, transparent: true, depthWrite: false }));
       s.visible = false;
@@ -52,7 +62,16 @@ export class SoundingLayer {
     }
   }
 
-  update(soundings: readonly Sounding[], unseen: readonly UnseenView[], tick: number, camera: THREE.Camera): void {
+  update(soundings: readonly Sounding[], unseen: readonly UnseenView[], tick: number, camera: THREE.Camera, rims: readonly RimSounding[] = []): void {
+    const marked = rims.filter((r) => r.tick <= tick).slice(-MAX_RIMS);
+    for (let i = 0; i < MAX_RIMS; i++) {
+      const r = marked[i], ring = this.rims[i];
+      ring.visible = !!r;
+      if (!r) continue;
+      ring.position.set(...r.at);
+      ring.lookAt(r.at[0] * 2, r.at[1] * 2, r.at[2] * 2);
+      ring.material.color.setHex(r.thin ? AMBER : PALE);
+    }
     const placed = unseen.filter((f) => f.pos && f.tick <= tick && (tick - f.tick) / TICK_HZ < SHOWN_SECONDS).slice(-MAX_FIXES);
     for (let i = 0; i < MAX_FIXES; i++) {
       const f = placed[i], s = this.fixes[i];

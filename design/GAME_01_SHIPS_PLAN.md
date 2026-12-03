@@ -165,9 +165,9 @@ soundings.
 
 | Part | What |
 |---|---|
-| Plan | this plan into `design/` |
-| 0 | the measurements and your choices, this plan revised (documents only) |
-| 1 | the Anchor's tow (rules v45) |
+| Plan | this plan into `design/`, with Part 0's measurements and choices (e566ce7) |
+| 0 | the measurements and your choices, this plan revised (documents only; with the plan, e566ce7) |
+| 1 | the Anchor's tow (rules v45, d1139c2) |
 | 2 | the Gravimeter's rim sounding (rules v46) |
 | 3 | the Mothership, docking (rules v47) |
 | 4 | the ride and the flip (rules v48) |
@@ -244,7 +244,7 @@ soundings.
     - **I recommend:** flip flies a half circle round the partner at the ride's gap at 5 u/s.
   - **Your choices (2026-11-29): "Yes, all five"**, as recommended; the parts above are revised to
     match, and the brainstorm records them.
-- **Part 1, built 2026-11-29 (rules v45, golden `b44e7c59`), not committed yet:** the Anchor's tow.
+- **Part 1, done 2026-11-29 (rules v45, golden `b44e7c59`, commit d1139c2):** the Anchor's tow.
   - **How it is built:** the tow is the Anchor's Place with a destination (`Tow` on the stabilize
     order; the view shows it as `type: 'tow'` with its `target`, and `orbitOf`), so travel, holding,
     the charge drained by strain, crews and stalls are all Place's own. `tractor` aims for the tow's
@@ -286,3 +286,34 @@ soundings.
     **In the browser** (game-test, lab sandbox): a tow ordered through the agent API shows as
     `tow` with its target, the Anchor's card has its Tow button, the agent help has the command; no
     console errors. The pane was hidden, so the aiming by click and the card's live text weren't seen.
+- **Part 2, built 2026-12-02 (rules v46, golden `4b321416`), not committed yet:** the Gravimeter's rim
+  sounding.
+  - **The order** `soundRim { unitId, direction? }`: out along the way given (its own bearing out from
+    the centre if none) until it feels the rim pull it back (over 1 u/s²), back to rest 20 inside,
+    then a throw outward at its top speed (20; at most 0.6 of the rim's law's escape speed, so it never
+    leaves), engines off, stepped finely in the rim as every ship is. It gives up after 20 minutes out
+    with no rim ("found no rim that way").
+  - **The reading** (`rimReading` in `world.ts`): at the true highest point it has climbed by the
+    throw's energy, (γ − 1)c², to where the rim's height is that, and the pull it feels there is the
+    rim's slope. By the rim's law (a smootherstep across its width), the ratio of the two fixes how
+    far across it climbed, and from that the depth and where the rim begins. **Chosen while
+    building:** no threshold for "where it begins" (one would have biased it by about 1.5%); the
+    highest point and the pull there are enough. Measured: exactly the truth at the rim's start
+    (500 and 3,500) and its escape speed (31.77 at a thin place's centre, 40.00 elsewhere); reported
+    ±0.05 u/s; under 0.975 of the law's escape speed (39 for the game's 40) is a thin place. From the
+    centre of Sector 01 a sounding takes about 3 minutes, from a galaxy of 500 about 30 s.
+  - **What it sends:** a `RimSounding` (direction, where the rim begins and the point, escape ±
+    sigma, thin, the throw's speed and how far it climbed) as a `rimSounding` message and in the
+    resync; an event in words; the logbook's Unseen tab has a section "The rim" (each with Show on the
+    map); the map marks each with a ring where the rim begins, facing out, amber at a thin place. It
+    never sends the rim's width, depth or thin places' directions (a test checks).
+  - **Input:** the Gravimeter card's **Rim** button and the **U** key (rebindable): aim the way, out
+    from the centre through the point clicked. Help, agent help (`rimSoundings()`), PROTOCOL and README.
+  - **Tests:** new `tests/rimSounding.test.ts` (5): at a thin place's centre and at full depth the
+    reading is within its error of the truth and where the rim begins within 0.5; with no way given,
+    its own bearing; only what the climb measured is sent, in words; the view while under way;
+    refusals (not a Gravimeter, no way, not a number, no rim). The lab scenario `rim-sounding` (two
+    Gravimeters, two ways). 775 tests. **In the browser** (game-test, lab `rim-sounding`): both
+    soundings came back (39.42; 36.86, a thin place), the Unseen tab lists them under "The rim" with
+    their words, the Gravimeter's card has its Rim button; no console errors. The pane was hidden, so
+    the rings on the map and the aiming by click weren't seen.

@@ -129,7 +129,9 @@ weighing.
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
-- **Gravimeter:** weighs a sighting by a short fall and one timed orbit (one that weighs below zero
+- **Gravimeter:** sounds the galaxy's rim (U: out until it feels it, then a throw outward: where it
+  begins that way and how deep, a thin place shallower), weighs a sighting by a short fall and one
+  timed orbit (one that weighs below zero
   pushes it away, nothing orbits a push, and it is weighed by its fall), and senses the pull at a
   point: a 10 s drift with its engines off, less what the known masses give there. What is left
   shows as an arrow: something nothing known accounts for pulls or pushes along its line. Soundings

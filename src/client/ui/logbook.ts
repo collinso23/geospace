@@ -181,8 +181,22 @@ function unseenTab(deps: LogbookDeps): HTMLElement {
   const age = (tick: number) => ageTip((now - tick) / TICK_HZ) ?? '';
   const fixes = [...(store.latest?.unseen ?? [])].reverse();
   const soundings = [...store.soundings.values()].reverse();
+  const rims = [...store.rimSoundings.values()].reverse();
+  if (rims.length) {
+    // The rim (build order step 10b): where it begins each way sounded, and how deep it is there.
+    wrap.append(h('div', 'lb-ship-head', 'The rim'));
+    for (const r of rims) {
+      const card = h('div', 'lb-note');
+      card.append(tip(h('div', 'lb-note-title', `${r.id.replace('rim-', 'Rim sounding ')}${r.thin ? ' · a thin place' : ''}`), age(r.tick)));
+      card.append(h('p', '', `It begins ${Math.round(r.begins).toLocaleString('en-GB')} from the centre that way; the speed that would just leave there is about ${r.escape.toFixed(1)} ± ${r.sigma} units/s${r.thin ? ', shallower than the rim’s usual' : ''}. (Thrown at ${r.speed} units/s, it climbed ${r.climbed} units in.)`));
+      const go = button('', 'Show on the map', 'Bring the camera to where the rim begins that way');
+      go.onclick = () => deps.goToPoint(r.at, 300);
+      card.append(go);
+      wrap.append(card);
+    }
+  }
   if (!soundings.length) {
-    wrap.append(h('p', 'muted', 'No soundings yet. Select the Gravimeter and press Sense: it drifts with its engines off and feels for whatever nothing known accounts for.'));
+    wrap.append(h('p', 'muted', rims.length ? 'No soundings of the pull yet.' : 'No soundings yet. Select the Gravimeter and press Sense: it drifts with its engines off and feels for whatever nothing known accounts for. Or sound the rim far out.'));
     return wrap;
   }
   if (fixes.length) {

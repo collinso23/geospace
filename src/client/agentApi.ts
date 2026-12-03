@@ -21,6 +21,8 @@ Read:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows in each reading's tooltip
   soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
+  rimSoundings()       → its rim soundings, oldest first: direction, begins (distance from the
+                         centre), at, escape ± sigma (units/s), thin, speed, climbed
   unseen()             → fixes on something unseen, the rules' deduction from your soundings
                          alone: tier 'fix' (two lines cross), 'confirmed' (another agrees) or
                          'disagree'; pos ± posError, weight ± weightError, pushes (a body in
@@ -161,6 +163,13 @@ Act (all orders are high-level and take game time):
                                                  unweighed (their pull is in the residual). Whatever
                                                  gives a residual lies along its line: ahead if it
                                                  pulls, behind if it pushes; one can't tell which.
+  order({type:'soundRim', unitId:'gm-1', direction?})            Gravimeter · sounds the rim:
+                                                 out along direction (its bearing out from the
+                                                 centre if none) until it feels the rim, to rest
+                                                 just inside, then a throw outward at its top speed,
+                                                 engines off. rimSoundings(): where the rim begins
+                                                 that way and the escape speed there ± 0.05; under
+                                                 39 (the usual 40) is a thin place.
   order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
                                                  power (ion drives push harder with more power).
                                                  wide: shared among every ship within 50 of it;
@@ -304,6 +313,7 @@ export function installAgentApi(deps: AgentDeps): void {
       });
     },
     soundings: () => [...store.soundings.values()],
+    rimSoundings: () => [...store.rimSoundings.values()],
     unseen: () => store.latest?.unseen ?? [],
     observations: (anomalyId?: string) =>
       anomalyId ? store.observationsFor(anomalyId) : [...store.observations.values()],

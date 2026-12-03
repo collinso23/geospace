@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { goneFromSpace, type SectorLayout, type Sounding, type UnseenView, type Vec3 } from '../../shared/protocol';
+import { goneFromSpace, type SectorLayout, type RimSounding, type Sounding, type UnseenView, type Vec3 } from '../../shared/protocol';
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
@@ -23,6 +23,8 @@ export interface ViewState {
   edgeBrightness: number;
   /** The Gravimeter's soundings, drawn where each drift was, and the fixes they add up to (build order step 9b). */
   soundings: readonly Sounding[];
+  /** The Gravimeter's rim soundings, marked where the rim begins each way (build order step 10b). */
+  rimSoundings?: readonly RimSounding[];
   unseen: readonly UnseenView[];
 }
 
@@ -109,7 +111,7 @@ export class GameView {
     this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance, state.edgeBrightness);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
     this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
-    this.soundings.update(state.soundings, state.unseen, frame.tick, this.camera);
+    this.soundings.update(state.soundings, state.unseen, frame.tick, this.camera, state.rimSoundings);
     this.renderer.render(this.scene, this.camera);
   }
 

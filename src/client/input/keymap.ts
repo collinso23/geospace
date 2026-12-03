@@ -13,7 +13,7 @@ export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
   | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid'
-  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'tow' | 'clear'
+  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'soundRim' | 'tow' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
@@ -47,6 +47,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'matchHeight', group: 'Orders', label: "Move: match the anomaly's height", defaults: ['KeyZ'] },
   { id: 'stop', group: 'Orders', label: 'Hold position', defaults: ['KeyX'] },
   { id: 'sense', group: 'Orders', label: 'Gravimeter: sense the pull where it is', defaults: ['KeyN'] },
+  { id: 'soundRim', group: 'Orders', label: 'Gravimeter: sound the galaxy’s rim (click the way out)', defaults: ['KeyU'] },
   { id: 'tow', group: 'Orders', label: 'Anchor: tow the sighting it is with (click where to); with another sighting selected, into orbit round it', defaults: ['KeyY'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({

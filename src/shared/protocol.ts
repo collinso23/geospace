@@ -61,6 +61,14 @@ export type Command =
    * is a sounding: what is left, and its error. One sounding can't tell a pull from a push.
    */
   | { type: 'sense'; unitId: string; target?: Vec3 }
+  /**
+   * The Gravimeter sounds the galaxy's rim (build order step 10b): it flies out along `direction`
+   * (from the centre; its own bearing out if left out) until it feels the rim, comes to rest just
+   * inside, then throws itself outward at a known speed, engines off. How high it climbs, and the pull
+   * it feels at the top, give where the rim begins that way and how deep it is there, as an escape
+   * speed: a `rimSounding` message.
+   */
+  | { type: 'soundRim'; unitId: string; direction?: Vec3 }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -422,6 +430,31 @@ export interface GravimeterObservation extends ObservationBase {
 export type Observation = SpatialObservation | ProjectionObservation | DynamicsObservation | GravimeterObservation;
 
 /**
+ * A rim sounding (build order step 10b): the Gravimeter threw itself outward into the galaxy's rim at
+ * a known speed and ranged its climb. Its highest point and the pull it felt there give where the rim
+ * begins that way and how deep it is there, read as the speed that would just leave: only what the
+ * climb measured, by the rim's law (a smooth rise across its width).
+ */
+export interface RimSounding {
+  id: string;
+  tick: number;
+  unitId: string;
+  /** The way it sounded, out from the centre (a unit vector). */
+  direction: Vec3;
+  /** Where the rim begins that way: its distance from the centre, and the point. */
+  begins: number;
+  at: Vec3;
+  /** The speed that would just leave that way, units/s, and its error. */
+  escape: number;
+  sigma: number;
+  /** Shallower than the rim's usual depth: a thin place. */
+  thin: boolean;
+  /** The throw's speed, and how far into the rim it climbed. */
+  speed: number;
+  climbed: number;
+}
+
+/**
  * A sounding (build order step 9b): the Gravimeter drifted with its engines off, ranged its own fall,
  * and took away what the known masses give there. What is left is a pull nothing known accounts
  * for: whatever gives it lies along its line, ahead if it pulls, behind if it pushes. Units/s².
@@ -668,6 +701,8 @@ export type ServerMessage =
   | { kind: 'event'; event: GameEvent }
   | { kind: 'observation'; observation: Observation }
   | { kind: 'sounding'; sounding: Sounding }
+  /** A rim sounding (build order step 10b). */
+  | { kind: 'rimSounding'; rimSounding: RimSounding }
   | { kind: 'discovery'; discovery: Discovery }
   | { kind: 'fieldNote'; note: FieldNote }
   | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string }
@@ -685,6 +720,7 @@ export type ServerMessage =
       snapshot: Snapshot;
       observations: Observation[];
       soundings: Sounding[];
+      rimSoundings: RimSounding[];
       discoveries: Discovery[];
       events: GameEvent[];
       fieldNotes: FieldNote[];

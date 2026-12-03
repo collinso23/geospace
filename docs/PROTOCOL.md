@@ -29,6 +29,7 @@ AI agents, and later remote clients.
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
 { type: 'sense', unitId, target? }                     // gravimeter: to rest, a 10 s drift; a sounding of the pull nothing known accounts for
+{ type: 'soundRim', unitId, direction? }               // gravimeter: out until it feels the rim, then a throw outward; a rimSounding (where the rim begins, its escape speed)
 { type: 'link', anomalyId, entryId }                   // logbook — instant, even paused
 { type: 'unlink', anomalyId }                          // logbook — instant, even paused
 ```

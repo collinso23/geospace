@@ -33,6 +33,8 @@ function orderView(u: Unit, tick: number): OrderView | null {
     const need = GRAVIMETER.sense.seconds * TICK_HZ;
     return { type: 'sense', phase: o.phase, restAt: r3(o.station), progress: o.phase === 'drifting' ? round(Math.min(1, o.ticks / need), 3) : 0 };
   }
+  if (o.type === 'soundRim')
+    return { type: 'soundRim', phase: o.phase, target: r3(o.station), restAt: r3(o.station), progress: o.phase === 'measuring' ? 0.5 : 0 };
   if (o.type === 'stabilize' && o.tow)
     return { type: 'tow', phase: o.phase, anomalyId: o.anomalyId, target: r3(o.tow.target), restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place }, ...(o.tow.orbit ? { orbitOf: o.tow.orbit } : {}) };
   if (o.type === 'stabilize')

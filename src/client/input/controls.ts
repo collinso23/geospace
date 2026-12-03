@@ -409,6 +409,20 @@ export class Controls {
   beamPick: string | null = null;
 
   /**
+   * The Gravimeter's rim sounding (build order step 10b): aim the way out to sound, from the centre
+   * through the point clicked.
+   */
+  startRimSounding(gravimeterId: string): void {
+    const g = this.lastFrame?.units.find((u) => u.id === gravimeterId);
+    if (!g) return;
+    this.aimPoint({
+      from: g.ipos,
+      label: 'Sound the rim: click the way to go, out from the centre through there',
+      onPick: (p) => this.hooks.issue({ type: 'soundRim', unitId: gravimeterId, ...(Math.hypot(...p) > 1 ? { direction: p } : {}) }),
+    });
+  }
+
+  /**
    * The Anchor's tow (build order step 10b): aim where to take the sighting it is with (or, if it is
    * with none, the selected one). With another sighting selected, the tow puts it in orbit round that
    * one, as far out as the click is from it.
@@ -913,6 +927,12 @@ export class Controls {
         const ids = (this.lastFrame?.units ?? []).filter((u) => u.kind === 'gravimeter' && this.selection.has(u.id)).map((u) => u.id);
         if (!ids.length) this.hooks.toast('Select a Gravimeter first: it senses the pull where it is.', 'error');
         for (const unitId of ids) this.hooks.issue({ type: 'sense', unitId });
+        break;
+      }
+      case 'soundRim': {
+        const g = this.selectedUnits().find((u) => u.kind === 'gravimeter');
+        if (!g) this.hooks.toast('Select the Gravimeter first: it sounds the rim.', 'error');
+        else this.startRimSounding(g.id);
         break;
       }
       case 'tow': {

@@ -11,6 +11,7 @@ import type {
   ServerMessage,
   Signal,
   Snapshot,
+  RimSounding,
   Sounding,
   UnitView,
   Vec3,
@@ -60,6 +61,8 @@ export class ClientStore {
   readonly observations = new Map<string, Observation>();
   /** The Gravimeter's soundings of the pull (build order step 9b). */
   readonly soundings = new Map<string, Sounding>();
+  /** Its rim soundings (build order step 10b). */
+  readonly rimSoundings = new Map<string, RimSounding>();
   readonly discoveries = new Map<string, Discovery>();
   readonly fieldNotes = new Map<string, FieldNote>();
   /** How many notes each field-guide page has (their text arrives only as they unlock). */
@@ -119,6 +122,9 @@ export class ClientStore {
         this.soundings.set(m.sounding.id, m.sounding);
         this.fire({ type: 'sounding', sounding: m.sounding });
         return;
+      case 'rimSounding':
+        this.rimSoundings.set(m.rimSounding.id, m.rimSounding);
+        return;
       case 'discovery':
         this.discoveries.set(m.discovery.id, m.discovery);
         this.fire({ type: 'discovery', discovery: m.discovery });
@@ -151,6 +157,8 @@ export class ClientStore {
         for (const o of m.observations) this.observations.set(o.id, o);
         this.soundings.clear();
         for (const s of m.soundings) this.soundings.set(s.id, s);
+        this.rimSoundings.clear();
+        for (const s of m.rimSoundings ?? []) this.rimSoundings.set(s.id, s);
         for (const d of m.discoveries) this.discoveries.set(d.id, d);
         this.events = [...m.events];
         this.fieldNotes.clear();

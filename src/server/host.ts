@@ -145,6 +145,7 @@ export class GameHost {
       snapshot: buildSnapshot(this.world, this.speed),
       observations: this.world.observations,
       soundings: this.world.soundings,
+      rimSoundings: this.world.rimSoundings,
       discoveries: this.world.discoveries,
       events: this.world.events.slice(-200),
       fieldNotes: this.world.fieldNotes,
