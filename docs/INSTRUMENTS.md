@@ -169,6 +169,23 @@ Share of random views that are clear, and of crowded views that mislead
   negative weight nobody has found (a ship sent there finds it if it is in our space); a pull is a
   sighting nobody has found.
 
+**Gravimeter's rim sounding** (`soundRim`, build order step 10b; not used by the rules)
+- **Method:** out along the way given (its own bearing from the centre if none) until it feels the
+  rim pull it back (over 1 unit/s²), back to rest 20 inside, then a throw outward at its top speed
+  (20, never more than 0.6 of the rim's escape speed, so it never leaves) with its engines off,
+  stepped finely as every ship is in the rim. It ranges its climb and its fall back, as a
+  rise-and-fall gravimeter times a mass thrown up. It gives up after 20 minutes out with no rim.
+- **The reading:** at its highest point the throw's energy, (γ − 1)c², is the rim's height there,
+  and the pull it feels is the rim's slope. By the rim's law (a smootherstep across its width) their
+  ratio says how far across the width it climbed, and from that where the rim begins that way and
+  how deep it is, given as the speed that would just leave there, ± 0.05 units/s (its ranging).
+  Under 0.975 of the rim's usual escape speed (39 for Sector 01's 40) it is a thin place.
+- **What it sends:** the way, where the rim begins (the distance and the point), the escape speed
+  and its error, thin or not, the throw's speed and how far it climbed. Never the rim's width or
+  depth, nor where its thin places are.
+- **Measured:** the truth at full depth and at a thin place's centre (40.00 and 31.77), and where
+  the rim begins within 0.5. From the centre of Sector 01 a sounding takes about 3 minutes.
+
 **Dynamics probe** (Flow Probe; range 30; 20 s)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
 - **Regime:** chaotic if λ̂ > 4σ, neutral if |λ̂| < 3σ, ambiguous otherwise.

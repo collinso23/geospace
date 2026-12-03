@@ -1,8 +1,7 @@
 # Build order step 10b: ships (rules v45 to v48)
 
-> **Status (2026-11-28): approved, being built.** Approved by the operator the day it was drafted.
-> This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
-> notes (*Progress*, at the end).
+> **Status (2026-12-02): built and closed** (rules v45 to v48). Approved by the operator the day it
+> was drafted; this file is the only copy, with the progress notes (*Progress*, at the end).
 > Background: the brainstorm's *Galaxies, crossing the edge and multiplayer* (decisions 20 to 27,
 > 31) and *Two galaxies and one crossing, step 10* (points 2, 7, 8, 9).
 
@@ -170,8 +169,8 @@ soundings.
 | 1 | the Anchor's tow (rules v45, d1139c2) |
 | 2 | the Gravimeter's rim sounding (rules v46, ccc5d06) |
 | 3 | the Mothership, docking (rules v47, 63f4eda) |
-| 4 | the ride and the flip (rules v48) |
-| 5 | docs and records |
+| 4 | the ride and the flip (rules v48, 2748d58) |
+| 5 | docs and records, and the close |
 
 ## Progress
 
@@ -374,7 +373,7 @@ soundings.
     - no console errors.
 
     The map icon wasn't seen.
-- **Part 4, built 2026-12-02 (rules v48, golden `c0f01ca4`; not yet committed):** the ride, the
+- **Part 4, done 2026-12-02 (rules v48, golden `c0f01ca4`, commit 2748d58):** the ride, the
   flip, and the Mothership's charge.
   - **The charge** (`MOTHERSHIP`): a full one gives 300 s of full thrust holding a ride's gap. It
     refills in 240 s while not riding, and a ride needs 0.1 to start. It drains by the engines' strain
@@ -445,3 +444,16 @@ soundings.
     - the chronicle has the ride's events; no console errors.
 
     The aiming by click (Ride, then a point) and the help table weren't checked.
+- **Part 5, done 2026-12-02:** docs and records, and the close.
+  - **Docs:** `docs/INSTRUMENTS.md` has the rim sounding; `docs/PROTOCOL.md` has rim soundings, the
+    tow's view and the Mothership (docking, charge, the ride's order and events); `lab/README.md` has
+    the four new scenarios.
+  - **The Ships page:** the Anchor's page gained the tow, and the Gravimeter's the rim sounding. The
+    Mothership's had a wrong fact ("weighs as much as a light sighting"): it now says 1,000, and gives
+    its charge. The Anchor's page no longer calls it the one ship built heavy.
+  - **Elsewhere:** `CLAUDE.md`'s first invented premise names the Mothership as built (a fact). The
+    `ride` and `ride-flip` scenarios gained checks (the sighting passes a quarter of light speed;
+    flipped, it ends under 0.3 u/s). 793 tests.
+  - **Records:** the brainstorm records what was decided while building, and the light-partner
+    finding is in its *Open* list. The status is rewritten, the history has its entry, and this plan
+    is in `done/`.

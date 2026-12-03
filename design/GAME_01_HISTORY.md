@@ -595,3 +595,30 @@ brainstorm's *Two galaxies and one crossing, step 10* › *What refills a sighti
 - **Found while measuring:** a negative heavyweight and Nullspace's copy of the same object can make
   an exact runaway pair that leaves the galaxy; left for the operator's lab session.
 - 758 tests.
+
+## 2026-12-02: step 10b, ships
+
+Rules v45 to v48. Commits: e566ce7 (the plan, with Part 0's measurements and the operator's choices),
+d1139c2 (Part 1, the tow, v45), ccc5d06 (Part 2, the rim sounding, v46), 63f4eda (Part 3, the
+Mothership and docking, v47), 2748d58 (Part 4, the ride and the flip, v48), and Part 5 (docs,
+records and the close).
+Plan: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › *Progress*. Decisions: the brainstorm's
+*Two galaxies and one crossing, step 10* › *Decided for 10b after measuring* (2026-11-29) and
+*Decided while building 10b*.
+
+- **The Anchor's tow:** its Place with a destination. It pulls a sighting by gravity at up to 6 u/s
+  to a point and holds it there, or puts it on a round orbit about a sighting you have weighed (no
+  nearer than about 530 units of a heavyweight), where it feeds that one. A light sighting goes far
+  on a charge, a heavy one a short hop.
+- **The Gravimeter's rim sounding:** out until it feels the rim, then a throw outward with its
+  engines off. Its highest point and the pull there give where the rim begins that way and its
+  escape speed ± 0.05 u/s; under 39 is a thin place. Listed in the Unseen tab, ringed on the map.
+- **The Mothership:** built heavy (1,000), in Sector 01's fleet. Ships dock in it (out of space,
+  doing nothing, their weight added to its) and undock beside it.
+- **The ride and the flip:** beyond a sighting weighed below zero, the pair speeds up at G × its
+  weight ÷ gap², its engines holding the gap on a new charge. The flip is a half circle at 5 u/s,
+  and then the pair slows. It leans to keep the pair on its line (the flip throws it sideways), lets
+  go so the sighting is left nearly still, and its card counts down to the flip.
+- **Found:** a light partner is nearly a passenger (brainstorm › *Open*), and a light sighting that
+  weighs below zero chases a Mothership brought beside it.
+- 793 tests.

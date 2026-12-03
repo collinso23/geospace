@@ -1,7 +1,7 @@
 import { LAWS_01 } from '../../content/sector01';
 import type { UnitKind } from '../../shared/protocol';
 import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
-import { ANCHOR, GRAVIMETER, TENDER, UNIT_STATS } from '../../sim/units';
+import { ANCHOR, GRAVIMETER, MOTHERSHIP, TENDER, TOW, UNIT_STATS } from '../../sim/units';
 
 /**
  * The logbook's Ships page: what each kind of ship is for, how to use it, and what to mind.
@@ -88,10 +88,12 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     how: [
       'Stabilize sends it beside a sighting holding both.',
       'Time and Place on its card switch each hold; with both off it just follows the sighting, free, and recharges.',
+      `Tow on its card, or the Tow key, with the Anchor at a sighting: click where to take it, and it pulls it there by gravity at up to ${TOW.speed} units/s and holds it. With another sighting you have weighed selected, it puts it in orbit round that one instead, as far out as you click, and lets go.`,
     ],
     mind: [
       'It can only pull, so a sighting held in place wobbles a little and is pulled back.',
-      'It is built heavy, the one ship that is: that is what pulls, and ships close by feel it slightly too.',
+      'It is built heavy, as only it and the Mothership are: that is what pulls, and ships close by feel it slightly too.',
+      'A tow costs charge by the thrust it spends: a light sighting goes far on one charge, a heavy one only a short hop. An orbit can’t be too close in, where the core pulls harder than the Anchor can hold.',
       'It lets go when its charge runs out.',
       'Two Anchors on one sighting share the work. Holding one sighting away from another heavy one costs more charge: it must hover close in on the far side.',
       'Beside a sighting that weighs below zero, its weight draws the sighting in: left idle beside a heavy one, it is chased off, the two speeding up together. Holding its place keeps one still while the charge lasts.',
@@ -117,19 +119,22 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
   gravimeter: {
     title: 'Gravimeter',
     role: 'Weighing',
-    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it. It also senses the pull at a point, the way gravity is mapped by tracking a spacecraft in free fall.',
+    purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it. It also senses the pull at a point, the way gravity is mapped by tracking a spacecraft in free fall, and sounds the galaxy’s rim by throwing itself into it and ranging how high it climbs.',
     facts: facts('gravimeter', [
       `Starts ${GRAVIMETER.standoff} beyond the surface · doesn’t fly an orbit slower than ${GRAVIMETER.maxOrbitSeconds / 60} minutes`,
       `Senses with a ${GRAVIMETER.sense.seconds} s drift · tells apart a pull of ${GRAVIMETER.sense.floor} units/s² from nothing`,
+      `Sounds the rim with a throw at ${UNIT_STATS.gravimeter.maxSpeed} units/s: where it begins that way, and the speed that would just leave there, ± ${GRAVIMETER.rim.sigma}`,
     ]),
     how: [
       'Weigh sends it. Its trail shows the orbit; the Mass row in the Anomaly panel shows the result.',
       'Sense on its fleet card, or the Sense key, has it sense the pull where it is: engines off for a short drift. An amber arrow where it drifted is a pull nothing known accounts for; a pale ring, none.',
+      'Rim on its card, or the Rim key: click the way to sound, out from the centre. It flies out until it feels the rim, then throws itself in with its engines off. The logbook’s Unseen tab lists each sounding, and a ring on the map marks where the rim begins, amber at a thin place.',
     ],
     mind: [
       'Other masses nearby spoil a weighing, and so does the galaxy’s rim far out: weigh a sighting away from them.',
       'Something very light takes too long to orbit: it is weighed by its fall alone, and the reading says so.',
       'Something that weighs below zero pushes it away, and nothing orbits a push: it is weighed by its fall alone, below zero, and the reading says so.',
+      'A thin place is where the rim is shallower, so something slower can leave there. From the middle of the galaxy a rim sounding takes about 3 minutes.',
       'Two soundings whose arrows’ lines cross fix whatever gives them, and another that fits confirms it: the logbook’s Unseen tab and a sphere on the map. A push from where nothing can be seen is a body in Nullspace, or a sighting of negative weight nobody has found.',
       'A sounding takes away only what you know: weigh the sightings nearby first, or their pull is in it too, and the reading names them. One sounding can’t tell a pull from a push: whatever gives it lies along the arrow’s line, ahead if it pulls, behind if it pushes.',
       'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds (very rarely one weighs below zero: the sign is the sighting’s own).',
@@ -139,7 +144,10 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     title: 'Mothership',
     role: 'Home',
     purpose: 'The fleet’s home. Ships dock in it and ride as part of its weight; built heavy, it is the one ship that can pair with a sighting that weighs below zero.',
-    facts: facts('mothership', ['Built heavy: it weighs as much as a light sighting, more with ships docked in it']),
+    facts: facts('mothership', [
+      `Built heavy: ${UNIT_STATS.mothership.mass}, more with ships docked in it`,
+      `A full charge gives ${MOTHERSHIP.rideSeconds / 60} minutes of full thrust holding a ride’s gap; it refills in about ${MOTHERSHIP.rechargeSeconds / 60} minutes`,
+    ]),
     how: [
       'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',
       'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them.',

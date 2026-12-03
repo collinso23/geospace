@@ -93,5 +93,18 @@
       }
     }
   ],
-  "ticks": 2800
+  "ticks": 2800,
+  "expect": [
+    {
+      "type": "slows",
+      "anomaly": "an",
+      "below": 0.3
+    },
+    {
+      "type": "under",
+      "body": "an",
+      "share": 0.4,
+      "reaches": 0.15
+    }
+  ]
 }

@@ -79,7 +79,7 @@ On Windows:
 
 - **Physics stays grounded in real maths and physics.** Flag anything invented, and keep the
   invented premises to these two:
-  1. **some ships are built heavy** (today the Anchor; later the Mothership);
+  1. **some ships are built heavy** (the Anchor and the Mothership);
   2. **negative weight**, in two forms: a hidden layer whose pull on ours is reversed (Nullspace),
      and, rarely, a body in our own layer whose weight is negative (from build order step 9; the
      lab has both; the game has Nullspace since step 9b, and rare negative weight since 10a). The layer's

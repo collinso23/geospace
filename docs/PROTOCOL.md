@@ -111,6 +111,27 @@ The command log, together with the seed, is the save.
   find it by going there. Event `edge_bounce` when a found sighting turns back from it ("turned back
   sharply, as if pulled from outside"), once until it is back inside; `anomaly_left` when one leaves.
   No order is refused for where it points, and no ship's engines climb it.
+- **Rim soundings** (build order step 10b): `soundRim` sends a Gravimeter out along a way (its own
+  bearing from the centre if none) until it feels the rim, back to rest just inside, then a throw
+  outward with its engines off; its order shows phases `travel` and `measuring`. A `rimSounding`
+  message follows (`RimSounding`: `direction`; `begins` and `at`, where the rim begins that way;
+  `escape` ± `sigma`, the speed that would just leave there, units/s; `thin`, under 0.975 of the
+  usual; `speed` and `climbed`, the throw). An event `sounding` says it in words; `resync` carries
+  every one (`rimSoundings`); agents read `geometrica.rimSoundings()`. Only what the climb
+  measured: never the rim's width or depth, nor where its thin places are.
+- **The tow** (build order step 10b): an Anchor's `tow` is its Place with a destination, so its
+  charge, crews and stalls are Place's. Its order shows `type: 'tow'` with `target`, and
+  `orbitOf` when into orbit. Into orbit needs the core weighed above zero, and is refused nearer
+  than where the core's pull, by that weighing, passes 0.45 of the tractor's strongest; the
+  orbit's speed comes from the weighing too, so nothing reads a hidden weight.
+- **The Mothership** (build order step 10b): built heavy (1,000), it pulls as every ship does.
+  `UnitView.dockedIn`: docked in that Mothership, so out of space (not drawn, sees nothing), its
+  weight added to the Mothership's, every order but `undock` refused. Its `charge` (0..1) is
+  spent by the thrust holding a ride's gap. A ride's order (`type: 'ride'`, `anomalyId`, `target`
+  the point aimed at) has phases `travel`, `riding`, `flipping` (`progress` round the half
+  circle), `slowing` and `leaving`, and `ride { speed, gap, from, toGo, flipIn }`. Events of type
+  `ride`: the pair moving off, the flip done, letting go, out of charge; `cant_hold` if the gap
+  can't be held; `order_completed` once clear. A ride needs the player's own weighing below zero.
 - **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
   0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
   idle ship overpowered for 1 s says so once (`cant_hold`), and again only after 30 s calm. Neither

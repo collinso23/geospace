@@ -78,7 +78,9 @@ plan before it is built.
     for): a sighting holding companions in a true orbit drains more slowly, and with three runs back
     up. See *Two galaxies and one crossing, step 10* › *What refills a sighting*.
   - **10b. Ships:** the Anchor's tow order and the Gravimeter's rim sounding; the Mothership (built
-    heavy, docking, carrying, and the pair's ride and flip orders).
+    heavy, docking, carrying, and the pair's ride and flip orders). Built 2026-12-02 (rules v45 to
+    v48; see *Two galaxies and one crossing, step 10* › *Decided for 10b after measuring* and
+    *Decided while building 10b*).
   - **10c. The second galaxy:** made from the seed; the trip across the gap (a distance that takes
     minutes) and arrival; saves as snapshots carrying the fingerprint chain, in the browser's larger
     storage; the path-ahead line, to plan flings and pairs.
@@ -1456,7 +1458,7 @@ built as a step of its own: [GAME_01_REFILL_PLAN.md](done/GAME_01_REFILL_PLAN.md
   scenario, `refill`, shows a core running back up.
 
 **Decided for 10b after measuring** (the operator, 2026-11-29: "Yes, all five", on Claude's
-recommendations; the numbers are in [GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md) › *Progress*,
+recommendations; the numbers are in [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › *Progress*,
 Part 0):
 1. **The tow:** the Anchor's gravity tractor pulls a sighting at most about 0.1 u/s² whatever it
    weighs; holding beside a heavy one strains its engines, so heavy tows are short hops and light ones
@@ -1479,6 +1481,25 @@ Part 0):
 5. **The flip** is a half circle round the partner at the ride's gap, at 5 u/s: a matched pair feels
    no pull between the two as it moves, so it costs only the turn.
 
+**Decided while building 10b** (2026-12-02; the numbers are in [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › Parts 3 and 4):
+- **Docking:** a docked ship is out of space. It sees nothing, takes no order but undock, and adds its
+  weight to the Mothership's. Undocked, ships come out in formation places round it, moving with it.
+- **The Mothership's charge** was set in Part 4, where it is first spent: 300 s of full thrust
+  holding a ride's gap, refilling in 240 s.
+- **A ride needs the player's own weighing below zero,** as the tow's orbit needs a weighing, so
+  nothing reads a hidden weight. It is refused if, by that weighing, the push would take more than
+  0.9 of the engines at the gap. (The plan had a ride on a positive weight end at once.)
+- **The flip throws the pair sideways,** about 2GM ÷ (gap × 5), 7 u/s for the Mothership: its pull
+  sweeps round one side. So, riding and slowing, the Mothership leans its place off the line (at
+  most half its pull, turning at most 0.1 rad/s) to bring the pair back onto it, and slowing it
+  brakes against the pair's whole motion.
+- **It lets go** once slow enough that backing away takes off the rest, worked out from its own
+  weight, engines and the gap, so the sighting is left nearly still.
+- **The card counts down to the flip,** allowing for the coast through the half circle and for
+  relativity's longer stop (pillar 1: no maths to play). It comes to rest within about 2% along the
+  way on a 5,000-unit ride and 50 across; on a short ride about 5% along and over 200 across.
+- The finding that a light partner is nearly a passenger is in *Open*.
+
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
@@ -1499,7 +1520,7 @@ Part 0):
   3.4 u/s² of engines against 2.9 below zero. So a ride refused on a positive weight is a rule, not
   physics, and the ride's real gift is going past the Mothership's top speed of 12. Whether to keep
   the rule, let the Mothership tow anything this way, or make the pair matter more (a lighter
-  Mothership, matched partners) is for the operator. Details: GAME_01_SHIPS_PLAN.md › Part 4.
+  Mothership, matched partners) is for the operator. Details: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › Part 4.
 - **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly

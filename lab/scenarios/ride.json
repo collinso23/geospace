@@ -15,5 +15,8 @@
     { "tick": 150, "command": { "type": "move", "unitIds": ["gm-1"], "target": [0, 0, 400] } },
     { "tick": 160, "command": { "type": "ride", "unitId": "ms-1", "anomalyId": "an", "toward": [3000, 0, 0] } }
   ],
-  "ticks": 1800
+  "ticks": 1800,
+  "expect": [
+    { "type": "under", "body": "an", "share": 0.6, "reaches": 0.25 }
+  ]
 }
