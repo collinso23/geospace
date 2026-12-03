@@ -1,0 +1,19 @@
+{
+  "name": "ride",
+  "note": "The Mothership's ride (build order step 10b). A light 24-cell weighs below zero (about −57). The Gravimeter weighs it first (a weight below zero is weighed by its fall alone: nothing orbits a push), while the Mothership waits 600 out so its own weight doesn't spoil the weighing. Then the Mothership rides it toward +x: it flies round to the far side, parks with its hull 10 beyond the sighting's surface, and the two speed up together at G × 1,000 ÷ 54² ≈ 0.34 u/s² (the sighting falls toward a weight above zero; it pushes the Mothership away a little, and the Mothership's engines make up the rest, spending charge). Past its top speed of 12 within a minute; nothing slows it until it flips.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 100000,
+  "anomalies": [
+    { "id": "an", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0], "negative": true }
+  ],
+  "units": [
+    { "id": "ms-1", "kind": "mothership", "pos": [-600, 0, 0] },
+    { "id": "gm-1", "kind": "gravimeter", "pos": [0, 0, 80] }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "weigh", "unitId": "gm-1", "anomalyId": "an" } },
+    { "tick": 150, "command": { "type": "move", "unitIds": ["gm-1"], "target": [0, 0, 400] } },
+    { "tick": 160, "command": { "type": "ride", "unitId": "ms-1", "anomalyId": "an", "toward": [3000, 0, 0] } }
+  ],
+  "ticks": 1800
+}

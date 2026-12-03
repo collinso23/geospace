@@ -167,8 +167,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }
 .bar[hidden] { display: none; }
-.anchor-holds, .tender-beam, .gravimeter-sense, .mothership-dock { display: flex; gap: 6px; margin-top: 5px; }
-.mothership-dock .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
+.anchor-holds, .tender-beam, .gravimeter-sense, .mothership-dock, .mothership-ride { display: flex; gap: 6px; margin-top: 5px; }
+.mothership-dock .hold, .mothership-ride .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
 .card.docked { opacity: 0.6; margin-left: 14px; }
 .anchor-holds[hidden] { display: none; }
 .anchor-holds .hold, .tender-beam .hold, .gravimeter-sense .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }

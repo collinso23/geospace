@@ -1491,6 +1491,15 @@ Part 0):
   reached 43 u/s in 6 minutes and left the galaxy through the rim, both of it. Decision 1 above said
   nothing leaves by accident. Real physics, and rare; whether to keep it, or keep a negative arrival
   from being an object whose Nullspace copy is alive, is for that session.
+- **A light partner is nearly a passenger (found 2026-12-02, building 10b Part 4).** With the
+  Mothership's engines holding the gap (decided for 10b, point 3), the pair speeds up by the
+  Mothership's own weight, and with a light partner its engines do almost all the work (0.32 of 0.34
+  u/s²): its weight drags the sighting along by gravity, a gravity tractor. A sighting weighing above
+  zero could be towed the same way for about 10% more charge, and a heavy one above zero for about
+  3.4 u/s² of engines against 2.9 below zero. So a ride refused on a positive weight is a rule, not
+  physics, and the ride's real gift is going past the Mothership's top speed of 12. Whether to keep
+  the rule, let the Mothership tow anything this way, or make the pair matter more (a lighter
+  Mothership, matched partners) is for the operator. Details: GAME_01_SHIPS_PLAN.md › Part 4.
 - **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly

@@ -140,6 +140,24 @@ Act (all orders are high-level and take game time):
                                                  (1,000 built heavy, and each docked ship's own).
   order({type:'undock', unitIds})                                 docked ships come out beside it,
                                                  moving with it.
+  order({type:'ride', unitId:'ms-1', anomalyId, toward})        The Mothership rides a sighting
+                                                 you have weighed below zero: it parks beyond it
+                                                 toward the point (hull 10 out from its surface),
+                                                 and the two speed up that way together at about
+                                                 G × its weight ÷ gap² (a weight below zero falls
+                                                 toward one above zero, which it pushes away). Its
+                                                 engines hold the gap, spending charge (unit.charge)
+                                                 by the thrust; out of charge, the pair parts.
+                                                 order.ride: speed, gap, from (along the way since it
+                                                 began), toGo (to the point, along the way), flipIn
+                                                 (riding: how much farther before flipping to come
+                                                 to rest about at the point; 0 or less: flip now).
+  order({type:'flip', unitId:'ms-1'})                             riding: it goes round to the other
+                                                 side at 5 u/s, and the pair slows for as long as it
+                                                 sped up; slow, it lets go and backs away 400. Flip
+                                                 when flipIn reaches 0 to come to rest about at the
+                                                 point (the half circle throws the pair a little to
+                                                 the side it goes round).
   order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
                                                  pulls it by gravity toward target at up to 6 u/s
                                                  and holds it there (order.type 'tow' until then).

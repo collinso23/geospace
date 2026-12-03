@@ -408,6 +408,26 @@ export class Controls {
   /** A Tender whose Narrow was pressed with no ship to beam to: the next ship right-clicked gets the beam. */
   beamPick: string | null = null;
 
+  /** The selected Mothership, else the fleet's (build order step 10b). */
+  private mothership() {
+    const units = this.lastFrame?.units ?? [];
+    return this.selectedUnits().find((u) => u.kind === 'mothership') ?? units.find((u) => u.kind === 'mothership');
+  }
+
+  /** The ride (build order step 10b): with a sighting selected, aim the way the pair goes, out from the sighting through the point clicked. */
+  startRide(mothershipId: string): void {
+    const an = this.lastFrame?.anomalies.find((a) => a.id === this.selectedAnomaly);
+    if (!an) {
+      this.hooks.toast('Select the sighting to ride first: one you have weighed below zero.', 'error');
+      return;
+    }
+    this.aimPoint({
+      from: an.pos,
+      label: `Ride ${an.designation}: click the way to go (flip at halfway to come to rest there)`,
+      onPick: (p) => this.hooks.issue({ type: 'ride', unitId: mothershipId, anomalyId: an.id, toward: p }),
+    });
+  }
+
   /**
    * Docking (build order step 10b): the selected ships dock in the Mothership (`mothershipId`, else
    * the nearest); any selected that are docked already undock.
@@ -957,6 +977,18 @@ export class Controls {
       case 'dock':
         this.dockSelected();
         break;
+      case 'ride': {
+        const m = this.mothership();
+        if (!m) this.hooks.toast('There is no Mothership to ride with.', 'error');
+        else this.startRide(m.id);
+        break;
+      }
+      case 'flip': {
+        const m = this.mothership();
+        if (!m) this.hooks.toast('There is no Mothership to flip.', 'error');
+        else this.hooks.issue({ type: 'flip', unitId: m.id });
+        break;
+      }
       case 'soundRim': {
         const g = this.selectedUnits().find((u) => u.kind === 'gravimeter');
         if (!g) this.hooks.toast('Select the Gravimeter first: it sounds the rim.', 'error');

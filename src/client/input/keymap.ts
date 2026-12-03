@@ -13,7 +13,7 @@ export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
   | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid'
-  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'soundRim' | 'tow' | 'dock' | 'clear'
+  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'soundRim' | 'tow' | 'dock' | 'ride' | 'flip' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
@@ -49,6 +49,8 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'sense', group: 'Orders', label: 'Gravimeter: sense the pull where it is', defaults: ['KeyN'] },
   { id: 'soundRim', group: 'Orders', label: 'Gravimeter: sound the galaxy’s rim (click the way out)', defaults: ['KeyU'] },
   { id: 'dock', group: 'Orders', label: 'Dock the selected ships in the Mothership, or undock the selected docked ones', defaults: ['KeyO'] },
+  { id: 'ride', group: 'Orders', label: 'Mothership: ride the selected sighting (one weighed below zero; click the way to go)', defaults: ['KeyI'] },
+  { id: 'flip', group: 'Orders', label: 'Mothership: flip the ride, so the pair slows', defaults: ['KeyP'] },
   { id: 'tow', group: 'Orders', label: 'Anchor: tow the sighting it is with (click where to); with another sighting selected, into orbit round it', defaults: ['KeyY'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({

@@ -143,9 +143,13 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     how: [
       'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',
       'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them.',
+      'Ride a sighting you have weighed below zero (Ride on its card, then click the way): it parks beyond it, and the two speed up together that way, far faster than its engines alone would take it.',
+      'Flip when its status says "flip now" (it counts down): the pair slows for as long as it sped up, and it lets go and backs away about where you aimed. The half circle throws the pair a little to the side it goes round.',
     ],
     mind: [
       'Docked, a ship does nothing: it sees nothing and takes no orders until it undocks.',
+      'Riding, its engines hold the gap, and that spends its charge (the bar): little with a light partner, most of it with a heavy one. Out of charge, the pair parts.',
+      'A sighting that weighs below zero always falls toward it, ride or not: keep it apart from one you mean to leave alone.',
       'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',
     ],
   },

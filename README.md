@@ -126,7 +126,9 @@ well, a push), ends its order and says so, as does an idle ship that can't hold 
 pulled by everything, so it falls toward whatever it pushes. Nothing gives its sign away before a
 weighing.
 - **Mothership:** the fleet's home, built heavy (1,000). Ships dock in it (O, or its card) and ride as
-  part of its weight, doing nothing until they undock.
+  part of its weight, doing nothing until they undock. It rides a sighting weighed below zero (I, or
+  its card, then click the way): the two speed up together, its engines holding the gap on its
+  charge; Flip (P) when its status says "flip now", and the pair slows to rest about where you aimed.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.

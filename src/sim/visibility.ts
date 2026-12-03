@@ -34,6 +34,16 @@ function orderView(u: Unit, tick: number): OrderView | null {
     return { type: 'sense', phase: o.phase, restAt: r3(o.station), progress: o.phase === 'drifting' ? round(Math.min(1, o.ticks / need), 3) : 0 };
   }
   if (o.type === 'dock') return { type: 'dock', phase: o.phase, targetId: o.mothershipId, restAt: r3(o.station), progress: 0 };
+  if (o.type === 'ride')
+    return {
+      type: 'ride',
+      phase: o.phase,
+      anomalyId: o.anomalyId,
+      target: r3(o.toward),
+      restAt: r3(o.station),
+      progress: o.phase === 'flipping' ? round((o.angle ?? 0) / Math.PI, 3) : o.phase === 'slowing' || o.phase === 'leaving' ? 1 : 0,
+      ...(o.seen ? { ride: o.seen } : {}),
+    };
   if (o.type === 'soundRim')
     return { type: 'soundRim', phase: o.phase, target: r3(o.station), restAt: r3(o.station), progress: o.phase === 'measuring' ? 0.5 : 0 };
   if (o.type === 'stabilize' && o.tow)

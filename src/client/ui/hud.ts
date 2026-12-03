@@ -122,6 +122,15 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
   if (!o) return 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
+  if (o.type === 'ride') {
+    if (o.phase === 'travel') return `On its way to ride ${des(o.anomalyId)}`;
+    if (o.phase === 'leaving') return `Backing away from ${des(o.anomalyId)}`;
+    const r = o.ride;
+    const doing = o.phase === 'riding' ? 'Riding with' : o.phase === 'flipping' ? 'Flipping round' : 'Slowing with';
+    if (!r) return `${doing} ${des(o.anomalyId)}`;
+    const when = r.flipIn === undefined ? `${Math.round(r.toGo)} to go` : r.flipIn > 0 ? `flip in ${Math.round(r.flipIn)}` : 'flip now';
+    return `${doing} ${des(o.anomalyId)} · ${r.speed.toFixed(1)} u/s · ${when}`;
+  }
   if (o.type === 'move') return 'Moving';
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
   if (o.type === 'soundRim') return o.phase === 'measuring' ? 'Sounding the rim · climbing' : 'Sounding the rim · out to it';
@@ -150,7 +159,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
  */
 export function atWork(u: UnitView): boolean {
   const o = u.order;
-  return !!o && o.type !== 'move' && o.type !== 'follow' && o.phase !== 'travel';
+  return !!o && o.type !== 'move' && o.type !== 'follow' && o.type !== 'ride' && o.phase !== 'travel';
 }
 
 function withClock(status: string, u: UnitView, lightSpeed?: number): string {
@@ -418,7 +427,7 @@ export class Hud {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating' || o?.phase === 'drifting';
       // The Anchor's bar is its charge.
-      return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: u.kind === 'anchor' || u.kind === 'tender' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
+      return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
     // Rebuilt when the fleet changes (a lab world can swap ships for others), not just its size.
@@ -518,7 +527,22 @@ export class Hud {
             });
           };
           row.append(dock, out);
-          c.append(row);
+          // The ride (build order step 10b).
+          const rideRow = h('div', 'mothership-ride');
+          const ride = button('hold', 'Ride', 'Ride the selected sighting ({key:ride}), one you have weighed below zero: click the way to go. It parks beyond it, and the two speed up together that way; its engines hold the gap, spending charge (the bar)');
+          ride.onclick = (e) => {
+            e.stopPropagation();
+            controls.startRide(u.id);
+          };
+          const flip = button('hold', 'Flip', 'Flip the ride ({key:flip}): it goes round to the other side and the pair slows for as long as it sped up, then it lets go and backs away. Flip when its status says (it counts down) to come to rest about where you aimed');
+          flip.onclick = (e) => {
+            e.stopPropagation();
+            void this.deps.issue({ type: 'flip', unitId: u.id }).then((r) => {
+              if (!r.ok && r.error) this.toast(r.error, 'error');
+            });
+          };
+          rideRow.append(ride, flip);
+          c.append(row, rideRow);
         }
         if (u.kind === 'gravimeter') {
           // Sensing the pull where it is (build order step 9b).
@@ -1270,6 +1294,8 @@ export class Hud {
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
         <tr><td>Mothership · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>
+        <tr><td>Mothership · Ride (${k('ride')})</td><td>with a sighting selected that you have weighed below zero, click the way to go: it parks beyond it, and the two speed up together that way (a weight below zero falls toward one above zero, which it pushes away). Its engines hold the gap, spending charge</td></tr>
+        <tr><td>Mothership · Flip (${k('flip')})</td><td>it goes round to the other side, and the pair slows for as long as it sped up; slow, it lets go and backs away. Flip when its status says "flip now" (it counts down, allowing for the half circle) to come to rest about where you aimed</td></tr>
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
         <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>

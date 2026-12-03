@@ -5,17 +5,20 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 10b, ships, Part 4: the ride and the flip, and the Mothership's charge
-(rules v48): [GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md).
+**The one next priority:** step 10b, ships, Part 5: docs and records, closing the step:
+[GAME_01_SHIPS_PLAN.md](GAME_01_SHIPS_PLAN.md).
 
-**Where we are:** 10b Part 3 (the Mothership and docking, rules v47) is built and checked, not yet
-committed; rules v46 is committed (ccc5d06, Part 2, the rim sounding; Part 1, the tow, in d1139c2; the
-plan with Part 0 in e566ce7). Steps 1 to 10a and the refill are built and closed. Nothing is pushed.
+**Where we are:** 10b Part 4 (the ride and the flip, rules v48) is built and checked, not yet
+committed; rules v47 is committed (63f4eda, Part 3, the Mothership and docking; Part 2 in ccc5d06;
+Part 1 in d1139c2; the plan with Part 0 in e566ce7). Steps 1 to 10a and the refill are built and
+closed. Nothing is pushed.
 
 **Waiting on you:**
 - Your lab session on negative weight (point 16), now that it is in the game; one thing to look at
   there, a runaway pair that left the galaxy (brainstorm › *Open*).
 - Archiving the Part 0 session (the permission check refused it from here).
+- A finding from Part 4: with the engines holding the gap, a light partner is nearly a passenger, so
+  refusing a ride on a weight above zero is a rule, not physics (brainstorm › *Open*).
 
 **After that, in order** (details in the brainstorm's *Build order*):
 - 10. Two galaxies and one crossing: 10b ships (tow, rim sounding, the Mothership), 10c the second

@@ -63,6 +63,29 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
 export const DOCK = { reach: 4, speed: 3 } as const;
 
 /**
+ * The Mothership's charge (build order step 10b): a full one gives `rideSeconds` of full thrust
+ * holding a ride's gap; it refills in `rechargeSeconds` while not riding, and it won't start a ride
+ * with less than `minCharge`.
+ */
+export const MOTHERSHIP = { rideSeconds: 300, rechargeSeconds: 240, minCharge: 0.1 } as const;
+
+/**
+ * The ride (build order step 10b). The Mothership's hull rides `standoff` beyond its partner's
+ * surface. It holds that place, closing any error over `lag` seconds at up to `close` u/s against
+ * it, and the ride begins once it is within `arrive` of it and slower than `match` against it.
+ * More than `lost` of the gap off its place for `lostSeconds`, the pair has parted. The flip goes
+ * round at `flipSpeed`. Done, it backs away to `clear` from its partner. It won't start a ride whose
+ * gap would take more than `most` of its engines to hold (by the player's weighing). Riding and
+ * slowing, its place's bearing from the sighting steers the pair (the pull points that way), turning
+ * at most `turn` radians a second: riding, it leans off the line by what would bring the pair back
+ * onto it (`steer`: how briskly, per second; `lean`: the most of its pull turned across the way);
+ * slowing, it brakes against the pair's motion and leans toward the line too (the flip's half
+ * circle throws the pair to the side it goes round), the lean fading out below `ease` times the
+ * speed it lets go at, so the last of the motion points away from it and backing away takes it off.
+ */
+export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost: 0.3, lostSeconds: 3, flipSpeed: 5, clear: 400, most: 0.9, steer: 0.1, lean: 0.5, turn: 0.1, ease: 3 } as const;
+
+/**
  * The Gravimeter weighs a sighting the way astronomers weigh a planet by its moon. From
  * `standoff` beyond the surface it cuts its engines and falls a little (a `fallShare` of the way
  * in, or for `fallSeconds`, whichever comes first), a rough mass from how far it fell in how long,
@@ -170,6 +193,17 @@ export type Order =
   | { type: 'move'; target: Vec3 }
   /** Flying to a Mothership to dock (build order step 10b): `station`, alongside it. */
   | { type: 'dock'; mothershipId: string; station: Vec3; phase: OrderPhase }
+  /**
+   * The Mothership riding a sighting that weighs below zero (build order step 10b): `travel` to its
+   * place beyond it along `dir` (from the sighting toward `toward`); `riding`, holding the gap as
+   * the pair speeds up; `flipping` round it at the gap (`angle` so far, turning toward `side`);
+   * `slowing` on the other side as the pair slows; `leaving`: let go, backing away to `away`.
+   * `start`: where the sighting was when the ride began; `last`: its velocity a tick ago (how it is
+   * speeding up, as seen); `release`: how slow the pair is when it lets go; `off`: ticks off its
+   * place; `aim`: its place's bearing from the sighting, riding and slowing; `flipFrom`: that bearing
+   * when the flip began; `seen`: the numbers its card shows.
+   */
+  | { type: 'ride'; anomalyId: string; toward: Vec3; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number } }
   /**
    * Following another ship: `station` is that ship's position plus `offset`, every tick.
    * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.
@@ -364,6 +398,17 @@ export function steer(u: Unit, target: Vec3, dt: number, targetVel: Vec3 = [0, 0
   thrust(u, sub3(desired, u.vel), g, dt, c);
   face(u, dt);
   return false;
+}
+
+/**
+ * Hold a place that moves and speeds up (a ride's place beside its partner, build order step 10b):
+ * match its velocity and how it is speeding up, closing any error over RIDE.lag seconds at up to
+ * RIDE.close u/s, with no top speed (the pair carries it), as far as the engines allow.
+ */
+export function hold(u: Unit, place: Vec3, placeVel: Vec3, placeAcc: Vec3, dt: number, g: Vec3 = [0, 0, 0], c = Infinity): void {
+  const closing = limit(scale3(sub3(place, u.pos), 1 / RIDE.lag), RIDE.close);
+  thrust(u, sub3(add3(add3(placeVel, scale3(placeAcc, dt)), closing), u.vel), g, dt, c);
+  face(u, dt);
 }
 
 /** Come to rest and hold position (against gravity `g`, as far as the engines can). */

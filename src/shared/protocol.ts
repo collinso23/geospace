@@ -77,6 +77,18 @@ export type Command =
   | { type: 'dock'; unitIds: string[]; mothershipId: string }
   /** Docked ships come out beside their Mothership, moving with it. */
   | { type: 'undock'; unitIds: string[] }
+  /**
+   * The Mothership rides a sighting the player has weighed below zero (build order step 10b): it
+   * parks beyond it toward `toward`, its hull 10 out from the sighting's surface, and the two speed
+   * up that way together (a weight below zero falls toward a weight above zero, which it pushes
+   * away). Its engines hold the gap, spending charge by how far the two weights differ.
+   */
+  | { type: 'ride'; unitId: string; anomalyId: string; toward: Vec3 }
+  /**
+   * The riding Mothership goes round its partner to the other side, and the pair slows for as long
+   * as it sped up; slow, it lets go and backs away.
+   */
+  | { type: 'flip'; unitId: string }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -91,7 +103,7 @@ export type Command =
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting' | 'riding' | 'flipping' | 'slowing' | 'leaving';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -112,6 +124,14 @@ export interface OrderView {
   holds?: { time: boolean; place: boolean };
   /** A tow into orbit (build order step 10b): the sighting it is putting it in orbit round. */
   orbitOf?: string;
+  /**
+   * A ride (build order step 10b): the pair's speed (units/s), the gap from the Mothership's hull to
+   * its partner's surface, how far the pair has come along the way since the ride began, and how
+   * far it still is to the point aimed at, along the way. Riding, `flipIn`: how much farther it can
+   * go before flipping to come to rest about there (the flip takes it on at speed, then the pair
+   * slows over as far as it sped up), 0 or less: flip now.
+   */
+  ride?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number };
   /**
    * A surveying pair: the view it is on (`view` of `of`), the clearest clarity it has read
    * (null: none yet), and whether it is watching a clear path before capturing it.
@@ -662,7 +682,9 @@ export type GameEventType =
   /** The Gravimeter sensed the pull at a point (build order step 9b). */
   | 'sounding'
   /** Soundings crossed into a fix on something unseen, or a fix was confirmed, or they disagree (build order step 9b). */
-  | 'unseen';
+  | 'unseen'
+  /** The Mothership's ride (build order step 10b): the pair moving off, the flip done, letting go, out of charge. */
+  | 'ride';
 
 export interface GameEvent {
   id: string;

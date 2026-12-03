@@ -57,12 +57,13 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, OFF_STATION, STALL, TENDER, TOW, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
 import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
-type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' | 'dock' }>;
+type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' | 'dock' | 'ride' }>;
+type RideOrder = Extract<Order, { type: 'ride' }>;
 type RimOrder = Extract<Order, { type: 'soundRim' }>;
 type SenseOrder = Extract<Order, { type: 'sense' }>;
 /** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
@@ -261,6 +262,15 @@ function witnessing(o: Order): o is AtSighting {
   if (o.type === 'pair') return o.phase === 'calibrating' || o.phase === 'live';
   if (o.type === 'weigh') return o.phase === 'falling' || o.phase === 'orbiting';
   return false;
+}
+
+/** Turn the unit vector `a` toward `b` by at most `most` radians, in the plane of the two (any plane, if they point opposite ways). */
+function turnToward(a: Vec3, b: Vec3, most: number): Vec3 {
+  const angle = acos(Math.max(-1, Math.min(1, dot3(a, b))));
+  if (angle <= most) return b;
+  let across = sub3(b, scale3(a, dot3(a, b)));
+  if (len3(across) < 1e-9) across = cross3(a, Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+  return norm3(add3(scale3(a, cos(most)), scale3(norm3(across), sin(most))), b);
 }
 
 /**
@@ -498,7 +508,7 @@ export class World {
       vel: [...(u.vel ?? [0, 0, 0])] as Vec3,
       forward: [0, 0, 1] as Vec3,
       order: null,
-      ...(u.kind === 'anchor' || u.kind === 'tender' ? { charge: 1 } : {}),
+      ...(u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? { charge: 1 } : {}),
     };
   }
 
@@ -639,11 +649,40 @@ export class World {
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
         const err = needUnit(cmd.mothershipId, 'mothership');
         if (err) return err;
+        const home = this.unit(cmd.mothershipId)!;
+        if (home.order?.type === 'ride' && ['riding', 'flipping', 'slowing'].includes(home.order.phase)) return `${home.name} is riding: dock before the ride or after it`;
         for (const id of cmd.unitIds) {
           const e = needUnit(id);
           if (e) return e;
           if (this.unit(id)!.kind === 'mothership') return `${this.unit(id)!.name} can't dock: it is the home the others dock in`;
         }
+        return null;
+      }
+      case 'ride': {
+        const err = needUnit(cmd.unitId, 'mothership') ?? needLive(cmd.anomalyId);
+        if (err) return err;
+        if (!Array.isArray(cmd.toward) || cmd.toward.length !== 3 || !cmd.toward.every((x) => Number.isFinite(x))) return 'toward must be three finite numbers';
+        const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
+        if (dist3(cmd.toward, an.pos) < 1) return 'toward must point away from the sighting: the way the pair goes';
+        if ((m.charge ?? 0) < MOTHERSHIP.minCharge) return `${m.name} needs more charge to ride; it refills while not riding`;
+        // Only the player's own weighing says whether it pushes (nothing reads a hidden weight).
+        const w = an.evidence.mass;
+        if (!w) return `weigh ${an.designation} first: only a weight below zero pushes, and a pair needs a push`;
+        if (w.value >= 0) return `${an.designation} weighs above zero (by your weighing): it pulls, and a pair needs a push`;
+        const gap = this.rideGap(m, an);
+        const brakeNeeded = (this.laws.G * (-w.value - this.massOf(m))) / (gap * gap);
+        if (brakeNeeded > RIDE.most * engines(m))
+          return `${an.designation} pushes too hard to hold the gap (about ${brakeNeeded.toFixed(1)} u/s² by your weighing, against engines of ${engines(m)})`;
+        return null;
+      }
+      case 'flip': {
+        const err = needUnit(cmd.unitId, 'mothership');
+        if (err) return err;
+        const m = this.unit(cmd.unitId)!, o = m.order;
+        if (o?.type !== 'ride') return `${m.name} isn't riding (send it to ride a sighting first)`;
+        if (o.phase === 'travel') return `${m.name} isn't riding yet: it is still on its way`;
+        if (o.phase === 'flipping') return `${m.name} is flipping already`;
+        if (o.phase !== 'riding') return `${m.name} has flipped already: the pair is slowing`;
         return null;
       }
       case 'undock': {
@@ -868,6 +907,25 @@ export class World {
           u.order = { type: 'dock', mothershipId: m.id, station: [...m.pos] as Vec3, phase: 'travel' };
         }
         this.emit('order_issued', `${names(units)}: dock in ${m.name}.`, { unitIds: cmd.unitIds });
+        return;
+      }
+      case 'ride': {
+        const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
+        this.cancel(m);
+        const dir = norm3(sub3(cmd.toward, an.pos), [1, 0, 0]);
+        m.order = { type: 'ride', anomalyId: an.def.id, toward: [...cmd.toward] as Vec3, dir, station: add3(an.pos, scale3(dir, this.rideGap(m, an))), phase: 'travel', off: 0 };
+        this.emit('order_issued', `${m.name}: to ride ${an.designation}, out beyond it the way chosen.`, { unitIds: [m.id], anomalyId: an.def.id });
+        return;
+      }
+      case 'flip': {
+        const m = this.unit(cmd.unitId)!;
+        const o = m.order as RideOrder;
+        // Round from where it is, in the plane of that bearing and the level (or, straight up or down, of it and x).
+        o.flipFrom = o.aim ?? o.dir;
+        o.side = norm3(cross3(o.flipFrom, Math.abs(o.flipFrom[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]), [0, 0, 1]);
+        o.angle = 0;
+        o.phase = 'flipping';
+        this.emit('order_issued', `${m.name}: flipping round ${this.anomaly(o.anomalyId)!.designation}, so the pair slows.`, { unitIds: [m.id], anomalyId: o.anomalyId });
         return;
       }
       case 'undock': {
@@ -1288,7 +1346,7 @@ export class World {
       noted ||= !!(u || an);
     }
     if (!has('slow')) {
-      const u = this.units.find((x) => (x.clock ?? 1) <= 0.99 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.phase !== 'travel');
+      const u = this.units.find((x) => (x.clock ?? 1) <= 0.99 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.type !== 'ride' && x.order.phase !== 'travel');
       const o = u?.order;
       if (u && o && o.type !== 'move' && o.type !== 'follow') {
         const near = this.anomaly(sightingOf(o) ?? '');
@@ -1298,7 +1356,7 @@ export class World {
     }
     // A clock 1% fast at work: only a push does that, a hill rather than a well (build order step 9b).
     if (!has('pushed')) {
-      const u = this.units.find((x) => (x.clock ?? 1) >= 1.01 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.phase !== 'travel');
+      const u = this.units.find((x) => (x.clock ?? 1) >= 1.01 && x.order && x.order.type !== 'move' && x.order.type !== 'follow' && x.order.type !== 'ride' && x.order.phase !== 'travel');
       const o = u?.order;
       if (u && o && o.type !== 'move' && o.type !== 'follow') {
         const near = this.anomaly(sightingOf(o) ?? '');
@@ -1362,7 +1420,7 @@ export class World {
     const out: Unit[] = [];
     for (const u of this.units) {
       const o = u.order;
-      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.type === 'dock' || o.anomalyId !== an.def.id) continue;
+      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.type === 'dock' || o.type === 'ride' || o.anomalyId !== an.def.id) continue;
       if (o.type === 'weigh' && touches.includes('mass') && o.phase !== 'travel') {
         o.phase = 'travel';
         o.ticks = 0;
@@ -1462,6 +1520,168 @@ export class World {
   }
 
   /**
+   * The Mothership's ride (build order step 10b). On its way it goes round the sighting if it must
+   * (by halves, a little wider than the gap), then holds its place beyond it: the sighting falls
+   * after it (a weight below zero falls toward one above zero), it is pushed ahead, and its engines
+   * hold the gap, spending charge by the thrust that takes. Flipping, its place goes round the
+   * sighting at RIDE.flipSpeed to the other side, where the pair slows. Slow enough that backing
+   * away will take off the rest, it lets go and backs away. It sees its partner speed up from one
+   * tick to the next, as anyone could; it never reads its weight.
+   */
+  private rideStep(u: Unit, o: RideOrder, g: Vec3, there: (p: Vec3) => Vec3, pullHere: () => Vec3): void {
+    const dt = TICK_DT, c = this.laws.c;
+    const an = this.anomaly(o.anomalyId);
+    // A partner gone ends it through the fade (the lab can take one away as well).
+    if (!an || an.faded) {
+      u.order = null;
+      return;
+    }
+    const gap = this.rideGap(u, an);
+    const acc: Vec3 = o.last ? scale3(sub3(an.vel, o.last), 1 / dt) : [0, 0, 0];
+    o.last = [...an.vel] as Vec3;
+    const report = () => {
+      const speed = len3(an.vel), toGo = dot3(sub3(o.toward, an.pos), o.dir);
+      // Riding: the flip takes it on at speed for its half circle, then the pair slows at what its
+      // own weight gives at the gap as it is, which near light speed takes longer (a steady push
+      // stops it in c²/a × (γ − 1)), so it can go on until those two together reach the point.
+      const r = dist3(u.pos, an.pos), slows = (this.laws.G * this.massOf(u)) / (r * r);
+      const stops = Number.isFinite(c) ? ((c * c) / slows) * (lorentzFactor(speed, c) - 1) : (speed * speed) / (2 * slows);
+      const flipIn = toGo - speed * ((Math.PI * gap) / RIDE.flipSpeed) - stops;
+      o.seen = {
+        speed: round(speed, 2),
+        gap: round(dist3(u.pos, an.pos) - gap + RIDE.standoff, 1),
+        from: round(o.start ? dot3(sub3(an.pos, o.start), o.dir) : 0, 1),
+        toGo: round(toGo, 1),
+        ...(o.phase === 'riding' ? { flipIn: round(flipIn, 0) } : {}),
+      };
+    };
+    if (o.phase === 'travel') {
+      const onPlace = add3(an.pos, scale3(o.dir, gap));
+      o.station = this.rideApproach(u, o, an, gap);
+      const near = dist3(u.pos, onPlace) <= 3 * RIDE.arrive;
+      if (near) this.fly(u, g, (h, gNow) => hold(u, onPlace, an.vel, acc, h, gNow, c));
+      else {
+        const thereStation = there(o.station);
+        this.fly(u, g, (h, gNow) => steer(u, o.station, h, an.vel, gNow, thereStation, c));
+      }
+      report();
+      if (dist3(u.pos, onPlace) <= RIDE.arrive && len3(sub3(u.vel, an.vel)) < RIDE.match) {
+        o.phase = 'riding';
+        o.station = onPlace;
+        o.start = [...an.pos] as Vec3;
+        o.off = 0;
+        this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'riding' } });
+        this.emit('ride', `${u.name} is beyond ${an.designation}: it pushes, and the pair is moving off. Flip when its card says, to come to rest about where you aimed.`, { unitIds: [u.id], anomalyId: an.def.id });
+      } else if (!near && this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${an.designation}: something drags it back harder than its engines can push.`, an.def.id);
+      return;
+    }
+    if (o.phase === 'leaving') {
+      const away = o.away!;
+      const thereAway = there(away);
+      const done = this.fly(u, g, (h, gNow) => steer(u, away, h, [0, 0, 0], gNow, thereAway, c));
+      report();
+      if (done || dist3(u.pos, an.pos) >= RIDE.clear) {
+        u.order = null;
+        this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'done' } });
+        this.emit('order_completed', `${u.name} is clear of ${an.designation}: the ride is done.`, { unitIds: [u.id], anomalyId: an.def.id });
+      }
+      return;
+    }
+    // Riding, flipping or slowing: it holds its place at the gap, wherever the pair goes. Riding and
+    // slowing, the place's bearing from the sighting steers the pair (its own weight at the gap says
+    // how hard it pulls), turning at most RIDE.turn a second, so the place never jumps.
+    if (o.phase === 'riding' || o.phase === 'slowing') {
+      const pull = (this.laws.G * this.massOf(u)) / (gap * gap);
+      const across = (v: Vec3) => sub3(v, scale3(o.dir, dot3(v, o.dir)));
+      // Across the way: what would bring the pair back onto the line, as a share of its pull.
+      let lean = scale3(add3(scale3(across(an.vel), 2 * RIDE.steer), scale3(across(sub3(an.pos, o.start!)), RIDE.steer * RIDE.steer)), -1 / pull);
+      if (len3(lean) > RIDE.lean) lean = scale3(lean, RIDE.lean / len3(lean));
+      // Slowing, the lean fades out as the pair comes down to the speed it lets go at.
+      const speed = len3(an.vel);
+      if (o.phase === 'slowing') lean = scale3(lean, Math.max(0, Math.min(1, (speed - o.release!) / ((RIDE.ease - 1) * o.release!))));
+      const rest = Math.sqrt(Math.max(0, 1 - dot3(lean, lean)));
+      // The rest of its pull: ahead along the way, riding; slowing, against the pair's motion.
+      const want = add3(scale3(o.phase === 'riding' ? o.dir : norm3(an.vel, o.dir), o.phase === 'riding' ? rest : -rest), lean);
+      const was = o.aim ?? o.dir;
+      if (len3(want) > 0.05) o.aim = turnToward(was, norm3(want, was), RIDE.turn * dt);
+    }
+    let place: Vec3, placeVel: Vec3 = an.vel, placeAcc: Vec3 = acc;
+    if (o.phase === 'flipping') {
+      const w = RIDE.flipSpeed / gap;
+      o.angle = Math.min(Math.PI, o.angle! + w * dt);
+      const ca = cos(o.angle), sa = sin(o.angle);
+      const out = add3(scale3(o.flipFrom!, ca), scale3(o.side!, sa));
+      place = add3(an.pos, scale3(out, gap));
+      placeVel = add3(an.vel, scale3(add3(scale3(o.flipFrom!, -sa), scale3(o.side!, ca)), RIDE.flipSpeed));
+      placeAcc = add3(acc, scale3(out, -RIDE.flipSpeed * w));
+    } else place = add3(an.pos, scale3(o.aim ?? o.dir, gap));
+    o.station = place;
+    this.fly(u, g, (h, gNow) => hold(u, place, placeVel, placeAcc, h, gNow, c));
+    report();
+    u.charge = Math.max(0, (u.charge ?? 0) - ((u.strain ?? 0) * dt) / MOTHERSHIP.rideSeconds);
+    if (u.charge === 0) {
+      u.order = null;
+      this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'empty' } });
+      this.emit('ride', `${u.name} ran out of charge holding the gap: it lets ${an.designation} go, and the pair parts.`, { unitIds: [u.id], anomalyId: an.def.id });
+      return;
+    }
+    o.off = dist3(u.pos, place) > RIDE.lost * gap ? o.off + 1 : 0;
+    if (o.off >= RIDE.lostSeconds * TICK_HZ) {
+      u.order = null;
+      this.log.push({ tick: this.tick, type: 'stall', data: { unit: u.id, ride: an.def.id } });
+      this.emit('cant_hold', `${u.name} couldn't hold the gap to ${an.designation}: the pair parted.`, { unitIds: [u.id], anomalyId: an.def.id });
+      return;
+    }
+    if (o.phase === 'flipping' && o.angle! >= Math.PI) {
+      o.phase = 'slowing';
+      o.aim = scale3(o.flipFrom!, -1);
+      o.release = this.releaseSpeed(u, gap);
+      this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'slowing', release: round(o.release, 3) } });
+      this.emit('ride', `${u.name} is round to the other side of ${an.designation}: the pair is slowing.`, { unitIds: [u.id], anomalyId: an.def.id });
+    } else if (o.phase === 'slowing' && len3(an.vel) <= o.release!) {
+      o.phase = 'leaving';
+      // Straight back along the line it slowed on, so what its pull still gives takes off the rest.
+      o.away = add3(an.pos, scale3(norm3(sub3(u.pos, an.pos), scale3(o.dir, -1)), RIDE.clear));
+      this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'leaving' } });
+      this.emit('ride', `The pair has slowed almost to rest, ${Math.round(o.seen!.from)} units on: ${u.name} lets ${an.designation} go and backs away.`, { unitIds: [u.id], anomalyId: an.def.id });
+    }
+  }
+
+  /** Where a Mothership on its way to ride goes next: straight to its place if it is already on that side, otherwise round the sighting by halves. */
+  private rideApproach(u: Unit, o: RideOrder, an: AnomalyRuntime, gap: number): Vec3 {
+    const from = norm3(sub3(u.pos, an.pos), o.dir);
+    if (dot3(from, o.dir) >= 0.5) return add3(an.pos, scale3(o.dir, gap));
+    let mid = add3(from, o.dir);
+    if (len3(mid) < 0.2) mid = cross3(o.dir, Math.abs(o.dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    return add3(an.pos, scale3(norm3(mid, o.dir), 1.5 * gap));
+  }
+
+  /**
+   * How slow the pair should be when the Mothership lets go (build order step 10b). Backing away,
+   * its pull goes on slowing its partner (a sighting falls toward a weight above zero whatever its
+   * own weight), so it lets go while the pair still moves at about what that will take off: worked
+   * out from its own weight, its engines, its top speed and the gap, flying straight back to
+   * RIDE.clear. Its partner's weight plays no part.
+   */
+  private releaseSpeed(u: Unit, gap: number): number {
+    const GM = this.laws.G * this.massOf(u), a = engines(u), top = UNIT_STATS[u.kind].maxSpeed;
+    let v = 0;
+    for (let k = 0; k < 4; k++) {
+      // The sighting from 0 and the Mothership from -gap, both moving at v, it backing away.
+      let s = 0, vs = v, m = -gap, vm = v;
+      for (let t = 0; t < 1200 && s - m < RIDE.clear; t++) {
+        const r = s - m;
+        vs -= (GM / (r * r)) * TICK_DT;
+        vm = Math.max(-top, vm - a * TICK_DT);
+        s += vs * TICK_DT;
+        m += vm * TICK_DT;
+      }
+      v -= vs;
+    }
+    return Math.max(0, v);
+  }
+
+  /**
    * Each beaming Tender shares its output (as thrust) among the ships it reaches: as extra
    * acceleration, a light ship gains more from the same power than a heavy one.
    */
@@ -1516,6 +1736,11 @@ export class World {
 
   unitBodies(): Body[] {
     return this.units.filter((u) => !u.dockedIn).map((u) => ({ id: u.id, pos: u.pos, vel: u.vel, mass: this.massOf(u), radius: UNIT_STATS[u.kind].radius }));
+  }
+
+  /** A ride's gap (build order step 10b), centre to centre: the partner's radius, the standoff and the Mothership's hull. */
+  rideGap(m: Unit, an: AnomalyRuntime): number {
+    return an.def.radius + RIDE.standoff + UNIT_STATS[m.kind].radius;
   }
 
   /** What a ship weighs: its own, and a Mothership's with every ship docked in it (build order step 10b). */
@@ -1755,6 +1980,8 @@ export class World {
     u.clock = tick;
     // The Anchor's charge refills whenever it isn't holding something.
     if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
+    // The Mothership's whenever it isn't holding a ride's gap (build order step 10b).
+    if (u.kind === 'mothership' && !(o?.type === 'ride' && (o.phase === 'riding' || o.phase === 'flipping' || o.phase === 'slowing'))) u.charge = Math.min(1, (u.charge ?? 0) + dt / MOTHERSHIP.rechargeSeconds);
     if (!o) {
       // Nothing to do: it holds where it is, as far as its engines can.
       this.fly(u, g, (h, gNow) => brake(u, h, gNow, c));
@@ -1806,6 +2033,7 @@ export class World {
       return;
     }
     if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station), pullHere);
+    if (o.type === 'ride') return this.rideStep(u, o, g, there, pullHere);
     if (o.type === 'soundRim') return this.rimStep(u, o, g, there(o.station), pullHere);
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);

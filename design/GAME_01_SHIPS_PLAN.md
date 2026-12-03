@@ -169,7 +169,7 @@ soundings.
 | 0 | the measurements and your choices, this plan revised (documents only; with the plan, e566ce7) |
 | 1 | the Anchor's tow (rules v45, d1139c2) |
 | 2 | the Gravimeter's rim sounding (rules v46, ccc5d06) |
-| 3 | the Mothership, docking (rules v47) |
+| 3 | the Mothership, docking (rules v47, 63f4eda) |
 | 4 | the ride and the flip (rules v48) |
 | 5 | docs and records |
 
@@ -317,7 +317,7 @@ soundings.
     soundings came back (39.42; 36.86, a thin place), the Unseen tab lists them under "The rim" with
     their words, the Gravimeter's card has its Rim button; no console errors. The pane was hidden, so
     the rings on the map and the aiming by click weren't seen.
-- **Part 3, built 2026-12-02 (rules v47, golden `cbb551df`; not yet committed):** the Mothership and
+- **Part 3, done 2026-12-02 (rules v47, golden `cbb551df`, commit 63f4eda):** the Mothership and
   docking.
   - **The unit:** `mothership` (weight 1,000, built heavy; engines 4 u/s², top speed 12, hull 20; it
     sees 150 out and carries no instrument). It starts in Sector 01's fleet at (0, −12, 150), about
@@ -374,3 +374,74 @@ soundings.
     - no console errors.
 
     The map icon wasn't seen.
+- **Part 4, built 2026-12-02 (rules v48, golden `c0f01ca4`; not yet committed):** the ride, the
+  flip, and the Mothership's charge.
+  - **The charge** (`MOTHERSHIP`): a full one gives 300 s of full thrust holding a ride's gap. It
+    refills in 240 s while not riding, and a ride needs 0.1 to start. It drains by the engines' strain
+    while riding, flipping and slowing. Measured over a minute of riding: a light partner (−57) costs
+    about 0.026, a heavy one (−13,027) about 0.16. A 5,000-unit ride costs about 4% (light) or 65%
+    (heavy).
+  - **The ride** `ride { unitId, anomalyId, toward }`:
+    - It flies to its place beyond the sighting toward the point, going round the sighting by halves
+      if it starts on the wrong side (it never passes through it).
+    - It parks with its hull 10 beyond the sighting's surface (a gap of 54 for a 24-cell), and the
+      pair speeds up at G × 1,000 ÷ r², as measured tick by tick.
+    - The gap holds within about 10%: 54 at first, about 58 near 40 u/s.
+  - **The flip** `flip { unitId }`: a half circle at the gap at 5 u/s, 34 s for a 24-cell.
+  - **Changed while building:**
+    1. **A ride needs your own weighing below zero,** in place of "on a positive one it ends at
+       once". As with the tow's orbit, only what the player knows decides (pillar 5). It is also
+       refused if, by that weighing, the push would take more than 0.9 of the engines at the gap.
+    2. **The flip throws the pair sideways.** Its pull sweeps round one side, about 2GM ÷ (gap × 5),
+       so 7 u/s for 1,000 at 54. Flipped at halfway, the pair came to rest 740 units off a 2,000-unit
+       line. Now, riding and slowing, the Mothership leans its place off the line to bring the pair
+       back onto it: at most half its pull, its bearing turning at most 0.1 rad/s so the place never
+       jumps. Slowing, it brakes against the pair's whole motion.
+    3. **Letting go:** slow enough that backing away takes off the rest. Its pull goes on slowing the
+       sighting as it backs away, so it works out that speed from its own weight, engines, top speed
+       and the gap, and backs away 400. The sighting ends at 0.07 to 0.17 u/s; the parked
+       Mothership's pull then draws it in slowly (0.2 to 0.5 u/s a minute later).
+    4. **The countdown:** the card says "flip in N", then "flip now". N allows for the coast through
+       the half circle at speed, and for the slowing distance at the gap as it is, with relativity:
+       c² ÷ a × (γ − 1). "Flip at halfway" overshot by the flip's coast (860 units on a 2,000-unit
+       ride) and by about 8% from relativity.
+  - **Measured** (flipping on the countdown, light and heavy partners):
+
+    | Ride | Comes to rest along the way | Across it |
+    |---|---|---|
+    | 1,000 | 1–3% past | about 225 |
+    | 2,000 | 5–6% past | about 230 |
+    | 5,000 | within 2% | about 50 |
+
+    Top speed on a 5,000-unit ride: 37 u/s (light), 31 (heavy); about 5 and 6 minutes.
+  - **Found, for you** (brainstorm › *Open*): with the engines holding the gap, a light partner is
+    nearly a passenger. The Mothership's engines give 0.32 of the pair's 0.34 u/s², and its weight
+    drags the sighting along by gravity. A sighting weighing above zero could be towed the same way
+    for about 10% more charge, so refusing a ride on one is a rule we chose, not physics.
+  - **Input and view:**
+    - the Mothership's card has **Ride** (with a sighting selected, then click the way) and **Flip**;
+      the **I** and **P** keys (rebindable) do the same;
+    - its status reads "On its way to ride …", "Riding with … · 15.5 u/s · flip in 1735", "Flipping
+      round …", "Slowing with …", "Backing away from …"; its bar is its charge;
+    - the view's `order.ride` has speed, gap, from, toGo and flipIn; events of type `ride`;
+    - also the help table, agent help, the Ships page, PROTOCOL and the README.
+  - **Tests:** new `tests/ride.test.ts` (5):
+    - the pair speeds up at G × M ÷ r², the gap held, past its top speed;
+    - flipped on the countdown, light toward +x and heavy toward −z, it comes to rest within 6% along
+      and 150 across, nearly still, and backs away clear; the four events in order;
+    - charge: a heavy partner costs over 4 times a light one; out of charge the pair parts, and it
+      refills;
+    - refusals (unweighed, above zero, too heavy, not a Mothership, at the sighting, low charge, flip
+      at each wrong time, docking while riding);
+    - from the wrong side it goes round without passing through.
+
+    New lab scenarios `ride` and `ride-flip` (a Gravimeter weighs first). 790 tests in all.
+  - **Speed:** a 2-hour world runs in about 6.7 s, the same as at the last commit (twice each, back
+    to back).
+  - **In the browser** (game-test, lab `ride`):
+    - the Mothership's card read "Riding with Anomaly α · 15.5 u/s · flip in 1735", with its charge
+      bar and its Dock, Undock all, Ride and Flip buttons;
+    - its Flip button turned it to "Flipping round Anomaly α";
+    - the chronicle has the ride's events; no console errors.
+
+    The aiming by click (Ride, then a point) and the help table weren't checked.
