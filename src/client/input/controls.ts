@@ -45,7 +45,17 @@ interface MoveMode {
    */
   held?: { x: number; y: number };
   /** A point being aimed for someone else (the force lab), not a move: no ships, a callback instead of an order. */
-  pick?: { label: string; onPick(p: Vec3): void };
+  pick?: { label: string; onPick(p: Vec3): void; crossing?: Crossing };
+}
+
+/**
+ * A point that may be aimed in another galaxy (build order step 10c: a crossing ride): the galaxy it
+ * starts in, where the disc starts there, and what the hint says with each galaxy in view.
+ */
+interface Crossing {
+  home: string;
+  from: Vec3;
+  label(view: string): string;
 }
 
 interface Press {
@@ -357,10 +367,98 @@ export class Controls {
     this.view.rig.focus(c, Math.max(55, spread * 3 + 60), followId, why);
   }
 
-  /** Rides with the sighting, as with one ship: they drift and fall. */
+  /** Rides with the sighting, as with one ship: they drift and fall. One in another galaxy is put in view first. */
   focusAnomaly(id: string, why = 'focus'): void {
-    const a = this.lastFrame?.anomalies.find((x) => x.id === id);
-    if (a) this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, goneFromSpace(a) ? null : id, why);
+    let a = this.lastFrame?.anomalies.find((x) => x.id === id);
+    if (!a) {
+      const far = this.store.latest?.anomalies.find((x) => x.id === id);
+      if (!far || this.store.inView(far.galaxy)) return;
+      this.showGalaxy(this.store.frameOf(far.galaxy), 'none', why);
+      this.selectAnomaly(id);
+      a = far;
+    }
+    this.view.rig.focus(new THREE.Vector3(...a.pos), a.radius * 6, goneFromSpace(a) ? null : id, why);
+  }
+
+  // ---------------------------------------------------------------- galaxies (build order step 10c)
+
+  /** The last stop the switcher's key went to: a galaxy, or 'travellers'. */
+  private viewStop: string | null = null;
+
+  /**
+   * Put a galaxy in view: only it and the gap beyond its rim are drawn, picked and ordered in, so
+   * the selection goes (its ships may be elsewhere). A ride being aimed carries on, its point now
+   * chosen in this galaxy (a crossing). The camera goes to the galaxy's ships, or its middle, unless
+   * `focus` is 'none'.
+   */
+  showGalaxy(id: string, focus: 'ships' | 'none' = 'ships', why = 'galaxy'): void {
+    if (!this.store.galaxies.some((g) => g.id === id)) return;
+    this.viewStop = id;
+    if (id !== this.store.galaxyInView) {
+      this.store.setGalaxyInView(id);
+      this.select([]);
+      this.selectAnomaly(null);
+      this.beamPick = null;
+      const crossing = this.move?.pick?.crossing;
+      if (this.move && crossing) {
+        const from = (id === crossing.home ? [...crossing.from] : [0, 0, 0]) as Vec3;
+        Object.assign(this.move, { y0: from[1], center: from, ground: from, dy: 0 });
+        this.move.pick!.label = crossing.label(id);
+        this.updateMoveGround(this.pointer.x, this.pointer.y);
+        this.updateReadout();
+      } else if (this.move) this.endMoveMode();
+    }
+    if (focus === 'none') return;
+    const ships = (this.store.latest?.units ?? []).filter((u) => !u.dockedIn && (u.galaxy ?? this.store.sectorId) === id);
+    if (ships.length) this.focusAt(ships.map((u) => u.pos), null, 170, why);
+    else this.focusAt([[0, 0, 0]], null, 900, why);
+  }
+
+  /** The ships in the gap beyond a galaxy: that galaxy in view and the camera on them. False if there are none. */
+  showTravellers(why = 'travellers'): boolean {
+    const away = (this.store.latest?.units ?? []).filter((u) => !u.dockedIn && u.galaxy?.endsWith(':gap'));
+    if (!away.length) return false;
+    const frame = this.store.frameOf(away[0].galaxy);
+    const here = away.filter((u) => this.store.frameOf(u.galaxy) === frame);
+    this.showGalaxy(frame, 'none', why);
+    this.viewStop = 'travellers';
+    this.focusAt(here.map((u) => u.pos), here.length === 1 ? here[0].id : null, 55, why);
+    return true;
+  }
+
+  /** A ship wherever it is: its galaxy in view, the ship selected, the camera on it (following it if `follow`). */
+  goToUnit(id: string, follow: boolean, why = 'go to'): void {
+    const units = this.store.latest?.units ?? [];
+    const u = units.find((x) => x.id === id);
+    if (!u) return;
+    const lead = (u.dockedIn && units.find((x) => x.id === u.dockedIn)) || u;
+    this.showGalaxy(this.store.frameOf(u.galaxy), 'none', why);
+    this.select([id]);
+    this.focusAt([lead.pos], follow ? lead.id : null, 55, why);
+  }
+
+  /** The switcher's key: each galaxy in turn, then the ships in the gap if any are there. */
+  nextGalaxy(): void {
+    const stops = this.store.galaxies.map((g) => g.id);
+    if (stops.length < 2) {
+      this.hooks.toast('There is only one galaxy here.');
+      return;
+    }
+    if ((this.store.latest?.units ?? []).some((u) => !u.dockedIn && u.galaxy?.endsWith(':gap'))) stops.push('travellers');
+    const cur = stops.indexOf(this.viewStop ?? this.store.galaxyInView);
+    const next = stops[(cur + 1) % stops.length];
+    if (next === 'travellers') this.showTravellers('key');
+    else this.showGalaxy(next, 'ships', 'key');
+    this.hooks.toast(next === 'travellers' ? 'The ships in the gap.' : `In view: ${this.store.placeName(next)}.`);
+  }
+
+  /** The camera on these points (seen whole), following one ship if `followId`. */
+  private focusAt(points: Vec3[], followId: string | null, least: number, why: string): void {
+    const c = new THREE.Vector3();
+    for (const p of points) c.add(new THREE.Vector3(...p));
+    c.multiplyScalar(1 / points.length);
+    const spread = Math.max(...points.map((p) => c.distanceTo(new THREE.Vector3(...p))));
+    this.view.rig.focus(c, Math.max(least, spread * 3 + 60), followId, why);
   }
 
   /** A place with nothing to follow there (a fix on something unseen), seen whole with its error round it. */
@@ -421,10 +519,21 @@ export class Controls {
       this.hooks.toast('Select the sighting to ride first: one you have weighed below zero.', 'error');
       return;
     }
+    // With another galaxy put in view while aiming, the point is there: the ride crosses (build order step 10c).
+    const home = this.store.galaxyInView;
+    const more = this.store.galaxies.length > 1;
+    const label = (view: string) =>
+      view === home
+        ? `Ride ${an.designation}: click where to go (it flips by itself and comes to rest there)${more ? ' · {key:nextGalaxy}: aim in another galaxy' : ''}`
+        : `Ride ${an.designation} across to ${this.store.placeName(view)}: click where to go there (it crosses, flips by itself and comes to rest there) · {key:nextGalaxy}: another galaxy`;
     this.aimPoint({
       from: an.pos,
-      label: `Ride ${an.designation}: click where to go (it flips by itself and comes to rest there)`,
-      onPick: (p) => this.hooks.issue({ type: 'ride', unitId: mothershipId, anomalyId: an.id, target: p }),
+      label: label(home),
+      crossing: { home, from: [...an.pos] as Vec3, label },
+      onPick: (p) => {
+        const view = this.store.galaxyInView;
+        this.hooks.issue({ type: 'ride', unitId: mothershipId, anomalyId: an.id, target: p, ...(view !== home ? { galaxy: view } : {}) });
+      },
     });
   }
 
@@ -433,7 +542,8 @@ export class Controls {
    * the nearest); any selected that are docked already undock.
    */
   dockSelected(mothershipId?: string): void {
-    const units = this.store.latest?.units ?? [];
+    // Only in the galaxy in view (build order step 10c): a Mothership elsewhere is out of reach.
+    const units = (this.store.latest?.units ?? []).filter((u) => this.store.inView(u.galaxy));
     const chosen = units.filter((u) => this.selection.has(u.id) && u.kind !== 'mothership');
     if (!chosen.length) {
       this.hooks.toast('Select ships to dock (on their cards, docked ones to undock).', 'error');
@@ -558,9 +668,9 @@ export class Controls {
    * ships. The disc follows the cursor at that height; the wheel or a modifier drag sets height and
    * Z matches the selected anomaly's; a left click picks (`onPick`), a right click or Esc cancels.
    */
-  aimPoint(opts: { from: Vec3; label: string; onPick(p: Vec3): void }): void {
+  aimPoint(opts: { from: Vec3; label: string; onPick(p: Vec3): void; crossing?: Crossing }): void {
     const from = [...opts.from] as Vec3;
-    this.move = { y0: from[1], center: from, ground: from, dy: 0, pick: { label: opts.label, onPick: opts.onPick } };
+    this.move = { y0: from[1], center: from, ground: from, dy: 0, pick: { label: opts.label, onPick: opts.onPick, ...(opts.crossing ? { crossing: opts.crossing } : {}) } };
     this.updateMoveGround(this.pointer.x, this.pointer.y);
     this.updateReadout();
   }
@@ -952,6 +1062,9 @@ export class Controls {
       case 'topDown':
         this.view.rig.topDown();
         break;
+      case 'nextGalaxy':
+        this.nextGalaxy();
+        break;
       case 'sideOn':
         this.view.rig.sideOn();
         break;
@@ -1025,7 +1138,8 @@ export class Controls {
         this.hooks.openLogbook();
         break;
       case 'cycleShips': {
-        const units = this.store.latest?.units ?? [];
+        // The ships in the galaxy in view (build order step 10c), docked ones too (to undock them).
+        const units = (this.store.latest?.units ?? []).filter((u) => this.store.inView(u.galaxy));
         if (units.length === 0) break;
         const cur = units.findIndex((u) => this.selection.has(u.id));
         // Select only: the camera stays, so a ship off screen can be sent where you are looking.

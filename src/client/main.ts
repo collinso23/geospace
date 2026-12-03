@@ -38,10 +38,8 @@ function setSpeed(speed: number): void {
 
 let hud: Hud;
 const controls = new Controls(canvas, view, store, {
-  issue: (c) =>
-    void issue(c).then((r) => {
-      if (!r.ok && r.error) hud.toast(r.error, 'error');
-    }),
+  // A refusal shows once, through the store's error event (the HUD toasts it).
+  issue: (c) => void issue(c),
   setSpeed,
   togglePause: () => setSpeed(store.speed > 0 ? 0 : resumeSpeed),
   stepSpeed: (dir) => {
@@ -122,8 +120,11 @@ if (import.meta.hot && !LAB) {
   },
 };
 
+// The galaxy in view (build order step 10c): its landmarks, and every other galaxy a smudge in its sky.
 store.on((e) => {
-  if (e.type === 'welcome') view.setLayout(store.layout);
+  if (e.type !== 'welcome' && e.type !== 'view') return;
+  view.setLayout(store.inViewGalaxy?.layout ?? store.layout);
+  view.setGalaxies(store.galaxies, store.galaxyInView);
 });
 
 // Frame the fleet whenever a world (re)starts — or restore the camera after a dev reload.
@@ -142,7 +143,10 @@ store.on((e) => {
     resume = null;
     return;
   }
-  const units = store.latest?.units ?? [];
+  // The galaxy with the fleet in view (build order step 10c): a loaded world may have none at home.
+  const fleet = (store.latest?.units ?? []).filter((u) => !u.dockedIn);
+  if (fleet.length && !fleet.some((u) => store.inView(u.galaxy))) store.setGalaxyInView(store.frameOf(fleet[0].galaxy));
+  const units = fleet.filter((u) => store.inView(u.galaxy));
   if (units.length === 0) return;
   const c = new THREE.Vector3();
   for (const u of units) c.add(new THREE.Vector3(...u.pos));
@@ -176,11 +180,11 @@ function loop(now: number): void {
     controls.tick(frame, dt);
     view.render(
       frame,
-      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness'), soundings: [...store.soundings.values()], rimSoundings: [...store.rimSoundings.values()], unseen: store.latest?.unseen ?? [] },
+      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness'), soundings: [...store.soundings.values()].filter((s) => store.inView(s.galaxy)), rimSoundings: [...store.rimSoundings.values()].filter((s) => store.inView(s.galaxy)), unseen: (store.latest?.unseen ?? []).filter((x) => store.inView(x.galaxy)) },
       dt,
     );
     recorder.sample(now, view.rig, controls.heldInput());
-    labels.update(frame, view, controls.selection, store.discoveries, (id) => controls.groups.groupsOf(id));
+    labels.update(frame, view, controls.selection, store.discoveries, (id) => controls.groups.groupsOf(id), view.galaxyLabels());
     hud.update(frame, dt);
   }
   companion.tick(dt);

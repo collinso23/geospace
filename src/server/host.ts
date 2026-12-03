@@ -1,6 +1,6 @@
 import { SECTOR_01 } from '../content/sector01';
 import { LAB_SPEEDS } from '../shared/lab';
-import type { ClientMessage, ServerMessage } from '../shared/protocol';
+import type { ClientMessage, SectorLayout, ServerMessage } from '../shared/protocol';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
 import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
 import { runLabOp } from '../sim/labView';
@@ -13,6 +13,11 @@ const MAX_STEPS_PER_ADVANCE = 8;
 /** The fastest a world may run: the game's worlds, and a lab world (dev only). */
 const MAX_SPEED = 8;
 const LAB_MAX_SPEED = Math.max(...LAB_SPEEDS);
+
+/** What a player is told of a galaxy's layout: never the rim's edge (build order step 10a), which ships find by going there. The lab sends its own. */
+function layoutOf(w: World): SectorLayout {
+  return { radius: w.sector.radius, ...(Number.isFinite(w.laws.c) ? { lightSpeed: w.laws.c } : {}), landmarks: w.sector.landmarks };
+}
 
 /**
  * Hosts one authoritative universe: its galaxies on one clock (build order step 10c), the force lab
@@ -46,13 +51,10 @@ export class GameHost {
       sectorId: this.sector.id,
       sectorName: this.sector.name,
       tickHz: TICK_HZ,
-      layout: {
-        radius: this.sector.radius,
-        // Never the rim's edge (build order step 10a): ships find it by going there. The lab sends its own.
-        ...(Number.isFinite(this.world.laws.c) ? { lightSpeed: this.world.laws.c } : {}),
-        landmarks: this.sector.landmarks,
-      },
+      layout: layoutOf(this.world),
       fieldGuide: FIELD_GUIDE_LAYOUT,
+      // Every galaxy and where it lies (build order step 10c): public, as the landmarks are.
+      galaxies: this.universe.galaxies.map((g) => ({ id: g.world.sector.id, name: g.world.sector.name, at: [...g.at], layout: layoutOf(g.world) })),
     });
   }
 

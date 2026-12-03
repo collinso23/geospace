@@ -7,6 +7,7 @@ import { shipPages } from '../src/client/ui/shipGuide';
 import type { UnitKind } from '../src/shared/protocol';
 import { UNIT_STATS } from '../src/sim/units';
 import { HELD, Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
+import { ClientStore } from '../src/client/store';
 
 /** An in-memory stand-in for localStorage. */
 function memory(): KeyValueStore & { data: Map<string, string> } {
@@ -167,6 +168,20 @@ describe('mouse and keys', () => {
       for (const tag of src.match(/<button[^>]*>/g) ?? []) expect(tag, f).toMatch(/data-tip="/);
       expect(src, f).not.toMatch(/\.title = | title="/);
     }
+  });
+
+  it('a refused order says so once: the store tells the HUD, and no order’s own handler toasts it again', () => {
+    const store = new ClientStore();
+    const said: string[] = [];
+    store.on((e) => {
+      if (e.type === 'error') said.push(e.message);
+    });
+    const { requestId, result } = store.track();
+    store.apply({ kind: 'commandResult', requestId, ok: false, error: 'weigh it first' });
+    expect(said).toEqual(['weigh it first']);
+    void result;
+    const files = ['src/client', 'src/client/ui', 'src/client/input'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`));
+    for (const f of files) expect(readFileSync(f, 'utf8'), f).not.toMatch(/toast\(r\.error/);
   });
 
   it('every kind of ship has a page in the logbook, with its own numbers', () => {

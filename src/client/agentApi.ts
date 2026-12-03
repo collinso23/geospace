@@ -1,4 +1,4 @@
-import type { ClientMessage, Command } from '../shared/protocol';
+import { frameOf, type ClientMessage, type Command } from '../shared/protocol';
 import { matchDiscovery, type FacetFilter } from '../shared/facets';
 import { UNIT_STATS } from '../sim/units';
 import { shipPages } from './ui/shipGuide';
@@ -9,14 +9,19 @@ import type { ClientStore } from './store';
 
 const HELP = `GEOMETRICA · prototype 2 — agent interface (window.geometrica)
 
-You command four ships in one sector. Distortions ("anomalies") hide objects whose true
-nature is unknown. Gather three kinds of evidence per anomaly; deterministic rules then
+You command a fleet of ships in a universe of two galaxies. Distortions ("anomalies") hide
+objects whose true nature is unknown. Gather three kinds of evidence per anomaly; deterministic rules then
 classify it and reveal what it is.
 
 Read:
-  getView()            → tick, speed, units (id, kind, pos, order), anomalies (evidence,
-                         discovery), signals (bearing-only), recentEvents, edge (the map's
-                         edge, from the centre), lightSpeed (units/s: nothing reaches it)
+  getView()            → tick, speed, units (id, kind, galaxy, pos, order), anomalies (galaxy,
+                         evidence, discovery), signals (bearing-only), recentEvents, edge (the
+                         map's edge, from the centre), lightSpeed (units/s: nothing reaches it).
+                         Every galaxy's ships and sightings, each in its own galaxy's frame
+  getView({galaxy})    → only what is in that galaxy and the gap beyond its rim (one frame)
+  galaxies()           → every galaxy: id, name, at (its centre; the first's at the origin, so
+                         another's direction is where to aim a crossing), lightSpeed, units (ids
+                         of your ships in it), inGap (ids in the gap beyond its rim)
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
                          (getView().tick − tick) / 10 is its age in game seconds, the age the
                          HUD shows in each reading's tooltip
@@ -282,14 +287,18 @@ export function installAgentApi(deps: AgentDeps): void {
     help: () => HELP,
     /** The logbook's Ships page, as data. */
     ships: () => shipPages(),
-    getView() {
+    getView(opts: { galaxy?: string } = {}) {
       const s = store.latest;
       if (!s) return null;
+      // One galaxy and the gap beyond its rim, if asked for (build order step 10c): they share a frame.
+      const keep = (galaxy?: string) => !opts.galaxy || frameOf(galaxy, store.sectorId) === opts.galaxy;
+      const units = s.units.filter((u) => keep(u.galaxy));
+      const shown = new Set(units.map((u) => u.id));
       return {
         tick: s.tick,
         time: s.time,
         speed: s.speed,
-        units: s.units.map((u) => {
+        units: units.map((u) => {
           const st = UNIT_STATS[u.kind];
           return {
             id: u.id, kind: u.kind, name: u.name, galaxy: u.galaxy, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
@@ -301,7 +310,7 @@ export function installAgentApi(deps: AgentDeps): void {
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),
-        anomalies: s.anomalies.map((a) => {
+        anomalies: s.anomalies.filter((a) => keep(a.galaxy)).map((a) => {
           const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
           return {
             id: a.id,
@@ -328,12 +337,24 @@ export function installAgentApi(deps: AgentDeps): void {
               : null,
           };
         }),
-        signals: s.signals,
+        signals: s.signals.filter((x) => shown.has(x.fromUnitId)),
         recentEvents: store.events.slice(-15).map((e) => `[t${e.tick}] ${e.text}`),
         // The force lab's edge only: the game never sends where its rim is (build order step 10a).
         edge: store.layout?.edge ?? null,
         lightSpeed: store.layout?.lightSpeed ?? null,
       };
+    },
+    /** Every galaxy: where it lies (public), and which of your ships are in it or in the gap beyond it. */
+    galaxies: () => {
+      const units = store.latest?.units ?? [];
+      return store.galaxies.map((g) => ({
+        id: g.id,
+        name: g.name,
+        at: g.at,
+        lightSpeed: g.layout.lightSpeed ?? null,
+        units: units.filter((u) => (u.galaxy ?? store.sectorId) === g.id).map((u) => u.id),
+        inGap: units.filter((u) => u.galaxy === `${g.id}:gap`).map((u) => u.id),
+      }));
     },
     order: (cmd: Command) => deps.issue(cmd),
     setSpeed: (speed: number) => deps.send({ kind: 'setSpeed', speed }),

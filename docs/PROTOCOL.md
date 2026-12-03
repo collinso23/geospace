@@ -145,7 +145,12 @@ The command log, together with the seed, is the save.
   carries its `galaxy`; the snapshot carries every galaxy's ships and sightings. A galaxy with none
   of the player's ships sleeps and catches up, exactly as live, when one arrives. Orders go to the
   galaxy holding the unit they name. The player's record (readings, events, the logbook, the field
-  guide, designations) is one across galaxies.
+  guide, designations) is one across galaxies. `welcome.galaxies` lists every galaxy, the first the
+  player's start: `{ id, name, at, layout }`, `at` its centre (the first's at the origin), public as
+  the landmarks are, so a crossing can be aimed; `layout` its own landmarks and light speed, never a
+  rim's edge. Each galaxy, and the gap beyond its rim, is a frame of its own: a position means
+  something only in its galaxy's (`frameOf(galaxy, home)` strips `:gap`). The HUD draws, picks and
+  orders in the galaxy in view only; agents read `galaxies()` and `getView({ galaxy })`.
 - **Crossing** (build order step 10c): a ship past a galaxy's rim (its shell: `edge` + 10) moving
   out goes into the gap beyond it, tagged `<galaxy>:gap` (`sector-01:gap`) and in that galaxy's
   frame, where nothing pulls but the travellers. A ship's rim stops it unless it is flung faster

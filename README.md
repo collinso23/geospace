@@ -46,7 +46,11 @@ npm run build
   the selected ships follow it (a Tender on Narrow beams to it instead, and keeps with it). Tab
   selects the next ship and leaves the camera where it is; double-click a fleet card to bring the
   camera to that ship. The wheel or Page Up /
-  Page Down zoom. Every key can be
+  Page Down zoom. Two galaxies: the tabs in the top bar (or J) put either in view, or your ships in
+  the gap between them; each is its own space, so what you select and order is in the galaxy in
+  view, and the fleet panel groups ships by where they are (click one elsewhere to go to it). The
+  other galaxy shows in the sky as a lit smudge with its name, and a ship in the gap says the galaxy
+  it is closing on, how far its middle is and how long at that speed. Every key can be
   rebound and the mouse's back and forward buttons can stand in for keys (Settings, or K); the
   other mouse buttons are fixed.
 - **A configurable interface.** Every panel and window can be dragged by its title bar, resized
@@ -131,8 +135,8 @@ weighing.
   charge, and it flips by itself and comes to rest there (P stops a ride early). The riding
   Mothership and every ship docked in it keep its partner's clock slow. A ride fast enough at the
   rim crosses it with its partner and docked fleet, and one aimed within 30° of the second galaxy
-  (30,000 beyond the rim, about 12 minutes) arrives there (for now through `window.geometrica`,
-  until the galaxy switcher).
+  (30,000 beyond the rim, about 12 minutes) arrives there: press Ride, put the other galaxy in view
+  (J) and click where to go there.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.

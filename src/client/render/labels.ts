@@ -1,4 +1,4 @@
-import { goneFromSpace, type Discovery } from '../../shared/protocol';
+import { goneFromSpace, type Discovery, type Vec3 } from '../../shared/protocol';
 import type { Frame } from '../store';
 import type { GameView } from './scene';
 
@@ -19,8 +19,18 @@ export class Labels {
     return e;
   }
 
-  update(frame: Frame, view: GameView, selection: Set<string>, discoveries: Map<string, Discovery>, groupsOf: (unitId: string) => number[]): void {
+  update(frame: Frame, view: GameView, selection: Set<string>, discoveries: Map<string, Discovery>, groupsOf: (unitId: string) => number[], galaxies: readonly { id: string; name: string; pos: Vec3 }[] = []): void {
     const live = new Set<string>();
+    // Each other galaxy's name under its smudge in the sky (build order step 10c).
+    for (const g of galaxies) {
+      const s = view.toScreen(g.pos);
+      if (!s.visible) continue;
+      const id = `galaxy:${g.id}`;
+      const e = this.el(id, 'galaxy');
+      e.textContent = g.name;
+      e.style.transform = `translate(${Math.round(s.x - e.offsetWidth / 2)}px, ${Math.round(s.y + 16)}px)`;
+      live.add(id);
+    }
     const blend = view.rig.mapBlend;
     for (const u of frame.units) {
       const show = blend > 0.35 || selection.has(u.id);

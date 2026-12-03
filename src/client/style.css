@@ -170,6 +170,18 @@ button:disabled { opacity: 0.4; cursor: default; }
 .anchor-holds, .tender-beam, .gravimeter-sense, .mothership-dock, .mothership-ride { display: flex; gap: 6px; margin-top: 5px; }
 .mothership-dock .hold, .mothership-ride .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
 .card.docked { opacity: 0.6; margin-left: 14px; }
+/* Galaxies (build order step 10c): the switcher's tabs, the fleet's headings, a ship elsewhere, the trip, a smudge's name. */
+.sector.switcher { display: flex; gap: 2px; font-family: inherit; font-style: normal; }
+.galaxy-tab { background: rgba(20, 28, 48, 0.75); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 4px 9px; cursor: pointer; color: var(--muted); }
+.galaxy-tab:hover { border-color: var(--gold-dim); }
+.galaxy-tab.on { border-color: var(--gold); color: var(--gold); }
+.galaxy-tab.travellers { color: var(--cyan); }
+.fleet-group { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin: 8px 2px 4px; }
+.fleet-group:first-child { margin-top: 0; }
+.card.elsewhere { opacity: 0.55; }
+.card.docked.elsewhere { opacity: 0.4; }
+.card .trip { font-size: 11px; color: var(--cyan); margin-top: 2px; }
+.label.galaxy { font-family: var(--serif); font-size: 13px; color: var(--gold-dim); letter-spacing: 0.08em; }
 .anchor-holds[hidden] { display: none; }
 .anchor-holds .hold, .tender-beam .hold, .gravimeter-sense .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
 .anchor-holds .hold.on, .tender-beam .hold.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }

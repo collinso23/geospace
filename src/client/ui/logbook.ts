@@ -21,7 +21,7 @@ export interface LogbookDeps {
   /** Select a sighting and bring the camera to it. */
   goTo(anomalyId: string): void;
   /** Bring the camera to a place, seen whole with its error round it (a fix on something unseen). */
-  goToPoint(pos: Vec3, radius: number): void;
+  goToPoint(pos: Vec3, radius: number, galaxy?: string): void;
   /** Choose an entry to file this sighting under, coming back to the logbook afterwards. */
   openLinkChooser(anomalyId: string): void;
   /** Redraw whatever logbook view is open, after a link or unlink lands. */
@@ -190,7 +190,7 @@ function unseenTab(deps: LogbookDeps): HTMLElement {
       card.append(tip(h('div', 'lb-note-title', `${r.id.replace('rim-', 'Rim sounding ')}${r.thin ? ' · a thin place' : ''}`), age(r.tick)));
       card.append(h('p', '', `It begins ${Math.round(r.begins).toLocaleString('en-GB')} from the centre that way; the speed that would just leave there is about ${r.escape.toFixed(1)} ± ${r.sigma} units/s${r.thin ? ', shallower than the rim’s usual' : ''}. (Thrown at ${r.speed} units/s, it climbed ${r.climbed} units in.)`));
       const go = button('', 'Show on the map', 'Bring the camera to where the rim begins that way');
-      go.onclick = () => deps.goToPoint(r.at, 300);
+      go.onclick = () => deps.goToPoint(r.at, 300, r.galaxy);
       card.append(go);
       wrap.append(card);
     }
@@ -209,7 +209,7 @@ function unseenTab(deps: LogbookDeps): HTMLElement {
       if (f.pos) {
         card.append(h('div', 'lb-cites', `near ${f.pos.map((x) => Math.round(x)).join(', ')}, ± ${Math.round(f.posError ?? 0)} units, as of its newest sounding · from ${f.soundingIds.length} soundings`));
         const go = button('', 'Show on the map', 'Bring the camera to where the fix puts it, as of its newest sounding: it may have moved since');
-        go.onclick = () => deps.goToPoint(f.pos!, f.posError ?? 100);
+        go.onclick = () => deps.goToPoint(f.pos!, f.posError ?? 100, f.galaxy);
         card.append(go);
       }
       wrap.append(card);

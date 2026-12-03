@@ -1,9 +1,11 @@
+import { frameOf } from '../shared/protocol';
 import type {
   AnomalyView,
   Discovery,
   EntryView,
   FieldGuideLayout,
   FieldNote,
+  GalaxyInfo,
   GameEvent,
   Observation,
   SaveFile,
@@ -35,6 +37,8 @@ export interface Frame {
 export type StoreEvent =
   | { type: 'welcome' }
   | { type: 'resync' }
+  /** The galaxy in view changed (build order step 10c). */
+  | { type: 'view' }
   | { type: 'event'; event: GameEvent }
   | { type: 'observation'; observation: Observation }
   | { type: 'sounding'; sounding: Sounding }
@@ -55,7 +59,15 @@ export class ClientStore {
   sectorName = '';
   sectorId = '';
   rulesVersion = 0;
+  /** The layout of the galaxy the player starts in. */
   layout: SectorLayout | null = null;
+  /** Every galaxy, the first the player's start (build order step 10c; the force lab: one). */
+  galaxies: GalaxyInfo[] = [];
+  /**
+   * The galaxy in view: only it, and the gap beyond its rim (in its frame), is drawn, picked and
+   * ordered in; the switcher changes it.
+   */
+  galaxyInView = '';
   private snapshots: Snapshot[] = [];
   private renderTick = 0;
   readonly observations = new Map<string, Observation>();
@@ -104,6 +116,8 @@ export class ClientStore {
         this.rulesVersion = m.rulesVersion;
         this.layout = m.layout;
         this.fieldGuide = m.fieldGuide;
+        this.galaxies = m.galaxies ?? [{ id: m.sectorId, name: m.sectorName, at: [0, 0, 0], layout: m.layout }];
+        if (!this.galaxies.some((g) => g.id === this.galaxyInView)) this.galaxyInView = m.sectorId;
         this.fire({ type: 'welcome' });
         return;
       case 'snapshot':
@@ -206,9 +220,8 @@ export class ClientStore {
     const t = b.tick === a.tick ? 1 : Math.min(1, Math.max(0, (this.renderTick - a.tick) / (b.tick - a.tick)));
     const prevUnits = new Map(a.units.map((u) => [u.id, u]));
     // Docked ships (build order step 10b) are inside their Mothership: not drawn, not picked.
-    // Only the galaxy in view (build order step 10c; the first until the switcher comes), and the gap
-    // beyond its rim, which is in its frame.
-    const here = (galaxy?: string) => (galaxy ?? this.sectorId) === this.sectorId || galaxy === `${this.sectorId}:gap`;
+    // Only the galaxy in view (build order step 10c), and the gap beyond its rim, which is in its frame.
+    const here = (galaxy?: string) => this.inView(galaxy);
     const units: InterpUnit[] = b.units.filter((u) => !u.dockedIn && here(u.galaxy)).map((u) => {
       const p = prevUnits.get(u.id) ?? u;
       return { ...u, ipos: lerp3(p.pos, u.pos, t), iforward: lerp3(p.forward, u.forward, t) };
@@ -226,7 +239,37 @@ export class ClientStore {
       }
       return { ...an, pos };
     });
-    return { tick: lerp(a.tick, b.tick, t), time: lerp(a.time, b.time, t), speed: b.speed, units, anomalies, signals: b.signals };
+    const shown = new Set(units.map((u) => u.id));
+    return { tick: lerp(a.tick, b.tick, t), time: lerp(a.time, b.time, t), speed: b.speed, units, anomalies, signals: b.signals.filter((s) => shown.has(s.fromUnitId)) };
+  }
+
+  /** Put another galaxy in view (build order step 10c). */
+  setGalaxyInView(id: string): void {
+    if (id === this.galaxyInView || !this.galaxies.some((g) => g.id === id)) return;
+    this.galaxyInView = id;
+    this.fire({ type: 'view' });
+  }
+
+  /** The galaxy in view: its id, name, place and layout. */
+  get inViewGalaxy(): GalaxyInfo | undefined {
+    return this.galaxies.find((g) => g.id === this.galaxyInView);
+  }
+
+  /** Whether something tagged with this galaxy is in view: the galaxy in view or the gap beyond its rim. */
+  inView(galaxy: string | undefined): boolean {
+    return frameOf(galaxy, this.sectorId) === this.galaxyInView;
+  }
+
+  /** The galaxy whose frame a tag is in. */
+  frameOf(galaxy: string | undefined): string {
+    return frameOf(galaxy, this.sectorId);
+  }
+
+  /** A galaxy's name, or the gap beyond one in words, for a galaxy tag. */
+  placeName(galaxy: string | undefined): string {
+    const g = this.galaxies.find((x) => x.id === this.frameOf(galaxy));
+    const name = g?.name ?? this.frameOf(galaxy);
+    return galaxy?.endsWith(':gap') ? `the gap beyond ${name}` : name;
   }
 
   observationsFor(anomalyId: string): Observation[] {

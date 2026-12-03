@@ -19,6 +19,7 @@ import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
 import { buildSettings } from './settingsWindow';
+import { tripWords } from './trip';
 
 const SAVE_KEY = 'geometrica.p1.save';
 /** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
@@ -368,7 +369,10 @@ export class Hud {
       }
       if (e.type === 'error') this.toast(e.message, 'error');
       if (e.type === 'save') this.onSave(e.save);
-      if (e.type === 'welcome') this.sector.textContent = deps.store.sectorName;
+      if (e.type === 'welcome') {
+        this.sector.dataset.key = '';
+        this.renderSwitcher();
+      }
       if (e.type === 'discovery') this.toast(`${e.discovery.designation} classified — ${e.discovery.name}`, 'discovery');
     });
     if (!deps.lab)
@@ -395,7 +399,8 @@ export class Hud {
       this.logbookDeps().refresh();
     }
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
-    this.renderFleet(this.fleetList(frame.units), frame.anomalies);
+    this.renderSwitcher();
+    this.renderFleet(this.fleetList(), store.latest?.anomalies ?? frame.anomalies);
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
@@ -416,15 +421,64 @@ export class Hud {
     if (this.openPlateId) this.refreshPlate();
   }
 
-  /** The fleet's cards: each ship docked in a Mothership (build order step 10b), out of the scene, listed just under it. */
-  private fleetList(units: UnitView[]): UnitView[] {
-    const docked = (this.deps.store.latest?.units ?? []).filter((u) => u.dockedIn);
-    if (!docked.length) return units;
-    return units.flatMap((u) => [u, ...docked.filter((d) => d.dockedIn === u.id)]);
+  /**
+   * The galaxy switcher (build order step 10c), in the top bar where the sector's name was: a tab for
+   * each galaxy, with how many ships are in it, and one for the ships in the gap while any are.
+   * With one galaxy (the force lab), the name alone.
+   */
+  private renderSwitcher(): void {
+    const { store, controls } = this.deps;
+    const el = this.sector;
+    const gs = store.galaxies;
+    if (gs.length < 2) {
+      el.classList.remove('switcher');
+      if (el.textContent !== store.sectorName) el.textContent = store.sectorName;
+      return;
+    }
+    const units = (store.latest?.units ?? []).filter((u) => !u.dockedIn);
+    const count = (id: string) => units.filter((u) => (u.galaxy ?? store.sectorId) === id).length;
+    const away = units.filter((u) => u.galaxy?.endsWith(':gap')).length;
+    const key = `${gs.map((g) => `${g.id}:${count(g.id)}`).join(' ')} ${away}`;
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.innerHTML = '';
+      el.classList.add('switcher');
+      for (const g of gs) {
+        const n = count(g.id);
+        const b = button('galaxy-tab', `${g.name.split(' · ')[0]}${n ? ` · ${n}` : ''}`, `${g.name}: put it in view, ${n ? `${n} ship${n > 1 ? 's' : ''} in it` : 'none of your ships in it'} · {key:nextGalaxy} steps through the galaxies`);
+        b.dataset.id = g.id;
+        b.onclick = () => controls.showGalaxy(g.id, 'ships', 'switcher');
+        el.append(b);
+      }
+      if (away) {
+        const b = button('galaxy-tab travellers', `In the gap · ${away}`, 'Your ships in the gap between galaxies: bring the camera to them · {key:nextGalaxy} steps here too');
+        b.dataset.id = 'travellers';
+        b.onclick = () => controls.showTravellers('switcher');
+        el.append(b);
+      }
+    }
+    for (const b of el.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', b.dataset.id === store.galaxyInView);
+  }
+
+  /**
+   * The fleet's cards: every ship wherever it is, grouped by galaxy in the universe's order, each
+   * galaxy's gap after it (build order step 10c), and each ship docked in a Mothership (build order
+   * step 10b), out of the scene, listed just under it.
+   */
+  private fleetList(): UnitView[] {
+    const { store } = this.deps;
+    const all = store.latest?.units ?? [];
+    const docked = all.filter((u) => u.dockedIn);
+    const order = (u: UnitView) => {
+      const i = store.galaxies.findIndex((g) => g.id === store.frameOf(u.galaxy));
+      return 2 * (i < 0 ? store.galaxies.length : i) + (u.galaxy?.endsWith(':gap') ? 1 : 0);
+    };
+    const lead = all.filter((u) => !u.dockedIn).map((u, i) => ({ u, i })).sort((a, b) => order(a.u) - order(b.u) || a.i - b.i).map((x) => x.u);
+    return lead.flatMap((u) => [u, ...docked.filter((d) => d.dockedIn === u.id)]);
   }
 
   private renderFleet(units: UnitView[], anomalies: AnomalyView[]): void {
-    const { controls } = this.deps;
+    const { controls, store } = this.deps;
     const rows = units.map((u) => {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating' || o?.phase === 'drifting';
@@ -432,15 +486,27 @@ export class Hud {
       return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
-    // Rebuilt when the fleet changes (a lab world can swap ships for others), not just its size.
-    const ids = units.map((u) => u.id).join(' ');
+    // Rebuilt when the fleet changes (a lab world can swap ships for others), not just its size, or a
+    // ship changes galaxy (build order step 10c).
+    const ids = units.map((u) => `${u.id}@${u.galaxy ?? ''}`).join(' ');
+    const grouped = new Set(units.map((u) => u.galaxy ?? store.sectorId)).size > 1;
     if (body.dataset.ids !== ids) {
       body.dataset.ids = ids;
       body.innerHTML = '';
+      let place: string | undefined = '';
       units.forEach((u) => {
-        const c = tip(h('div', 'card'), 'Click: select · {pmod:selectAdd}-click: add to the selection · double-click: follow it');
+        // A heading for each galaxy and gap, once ships are in more than one.
+        if (grouped && !u.dockedIn && u.galaxy !== place) {
+          place = u.galaxy;
+          body.append(h('div', 'fleet-group', store.placeName(u.galaxy)));
+        }
+        const c = tip(h('div', 'card'), () =>
+          store.inView(u.galaxy)
+            ? 'Click: select · {pmod:selectAdd}-click: add to the selection · double-click: follow it'
+            : `In ${store.placeName(u.galaxy)}: click to put it in view and select this ship · double-click: follow it`,
+        );
         c.dataset.id = u.id;
-        c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="bar"><i></i></div><div class="bar strain" hidden><i></i></div>`;
+        c.innerHTML = `<div class="card-head"><span class="groups"></span><span class="name"></span></div><div class="role"></div><div class="status"></div><div class="trip" hidden></div><div class="bar"><i></i></div><div class="bar strain" hidden><i></i></div>`;
         tip(c.querySelector('.strain') as HTMLElement, () => {
           const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.strain ?? 0;
           const boost = this.deps.store.latest?.units.find((x) => x.id === u.id)?.boost ?? 0;
@@ -466,9 +532,7 @@ export class Hud {
                 controls.awaitBeamTarget(u.id);
                 return this.toast(`Right-click the ship ${u.name} should beam to (Esc cancels).`);
               }
-              void this.deps.issue({ type: 'beam', unitId: u.id, mode: m, ...(m === 'narrow' ? { targetId: target } : {}) }).then((r) => {
-                if (!r.ok && r.error) this.toast(r.error, 'error');
-              });
+              void this.deps.issue({ type: 'beam', unitId: u.id, mode: m, ...(m === 'narrow' ? { targetId: target } : {}) });
             };
             modes.append(b);
           };
@@ -494,9 +558,7 @@ export class Hud {
               const o = this.deps.store.latest?.units.find((x) => x.id === u.id)?.order;
               if ((o?.type !== 'stabilize' && o?.type !== 'tow') || !o.holds) return;
               const next = { ...o.holds, [key]: !o.holds[key] };
-              void this.deps.issue({ type: 'setAnchor', unitId: u.id, ...next }).then((r) => {
-                if (!r.ok && r.error) this.toast(r.error, 'error');
-              });
+              void this.deps.issue({ type: 'setAnchor', unitId: u.id, ...next });
             };
             toggles.append(b);
           };
@@ -524,9 +586,7 @@ export class Hud {
             e.stopPropagation();
             const ids = (this.deps.store.latest?.units ?? []).filter((x) => x.dockedIn === u.id).map((x) => x.id);
             if (!ids.length) return this.toast('Nothing is docked in it.', 'error');
-            void this.deps.issue({ type: 'undock', unitIds: ids }).then((r) => {
-              if (!r.ok && r.error) this.toast(r.error, 'error');
-            });
+            void this.deps.issue({ type: 'undock', unitIds: ids });
           };
           row.append(dock, out);
           // The ride (build order step 10b).
@@ -539,9 +599,7 @@ export class Hud {
           const stop = button('hold', 'Stop', 'Stop the ride ({key:stopRide}): it flips at once, and the pair slows to rest wherever that takes it, then it lets go and backs away');
           stop.onclick = (e) => {
             e.stopPropagation();
-            void this.deps.issue({ type: 'stopRide', unitId: u.id }).then((r) => {
-              if (!r.ok && r.error) this.toast(r.error, 'error');
-            });
+            void this.deps.issue({ type: 'stopRide', unitId: u.id });
           };
           rideRow.append(ride, stop);
           c.append(row, rideRow);
@@ -552,9 +610,7 @@ export class Hud {
           const b = button('hold', 'Sense', `Sense the pull here ({key:sense}): engines off for a ${GRAVIMETER.sense.seconds} s drift. Whatever the known masses don't account for shows as an arrow where it drifted. Weigh the sightings nearby first, or their pull is in it too.`);
           b.onclick = (e) => {
             e.stopPropagation();
-            void this.deps.issue({ type: 'sense', unitId: u.id }).then((r) => {
-              if (!r.ok && r.error) this.toast(r.error, 'error');
-            });
+            void this.deps.issue({ type: 'sense', unitId: u.id });
           };
           row.append(b);
           // The rim sounding (build order step 10b): aim the way out to sound.
@@ -570,17 +626,27 @@ export class Hud {
           // A group badge on the card takes this ship out of that group.
           const badge = (e.target as HTMLElement).closest<HTMLElement>('.groups .key');
           if (badge) controls.removeFromGroup(Number(badge.dataset.n), u.id);
+          else if (!store.inView(store.latest?.units.find((x) => x.id === u.id)?.galaxy)) controls.goToUnit(u.id, false, 'fleet card');
           else controls.select([u.id], keymap.pointerHeld('selectAdd', e));
         };
         c.ondblclick = (e) => {
-          if (!(e.target as HTMLElement).closest('.groups')) controls.focusUnits([u.id], true, 'fleet card');
+          if ((e.target as HTMLElement).closest('.groups')) return;
+          if (store.inView(store.latest?.units.find((x) => x.id === u.id)?.galaxy)) controls.focusUnits([u.id], true, 'fleet card');
+          else controls.goToUnit(u.id, true, 'fleet card');
         };
         body.append(c);
       });
     }
-    rows.forEach(({ u, status, progress }, i) => {
-      const c = body.children[i] as HTMLElement;
+    rows.forEach(({ u, status, progress }) => {
+      const c = body.querySelector<HTMLElement>(`.card[data-id="${u.id}"]`);
+      if (!c) return;
       c.classList.toggle('selected', controls.selection.has(u.id));
+      c.classList.toggle('elsewhere', !store.inView(u.galaxy));
+      // In the gap (build order step 10c): where it is heading, as far as anyone can tell.
+      const trip = c.querySelector('.trip') as HTMLElement;
+      const words = u.dockedIn ? null : tripWords(u, store.galaxies, store.sectorId);
+      trip.hidden = !words;
+      if (words && trip.textContent !== words) trip.textContent = words;
       c.querySelector('.name')!.textContent = u.name;
       const groups = controls.groups.groupsOf(u.id).join(' ');
       const badges = c.querySelector('.groups') as HTMLElement;
@@ -831,7 +897,8 @@ export class Hud {
     const f = store.latest;
     const a = f?.anomalies.find((x) => x.id === anomalyId);
     if (!f || !a) return { cmds: [], tip: '' };
-    const units = f.units;
+    // Only ships in the galaxy in view (build order step 10c): one elsewhere can't fly there.
+    const units = f.units.filter((u) => store.inView(u.galaxy));
     const sel = controls.selection;
     const name = (id: string) => units.find((u) => u.id === id)?.name ?? id;
     const who = (p: ShipPick) => `${p.ids.map(name).join(' + ')} · ${p.selected ? 'selected' : 'nearest idle'}`;
@@ -1161,7 +1228,10 @@ export class Hud {
         controls.selectAnomaly(id);
         controls.focusAnomaly(id, 'logbook');
       },
-      goToPoint: (pos, radius) => controls.focusPoint(pos, radius, 'logbook'),
+      goToPoint: (pos, radius, galaxy) => {
+        if (galaxy && !store.inView(galaxy)) controls.showGalaxy(store.frameOf(galaxy), 'none', 'logbook');
+        controls.focusPoint(pos, radius, 'logbook');
+      },
       openLinkChooser: (id) => this.openLinkChooser(id),
       refresh: () => {
         if (this.panels.get('logbook')!.isOpen)
@@ -1293,6 +1363,7 @@ export class Hud {
         <tr><td>${k('cycleShips')}</td><td>select the next ship; the camera stays (double-click its fleet card to follow it)</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
+        <tr><td>${k('nextGalaxy')} · the galaxy tabs (top)</td><td>put another galaxy in view, or your ships in the gap between them. Each galaxy is its own space: what you select and order is in the galaxy in view (a ship elsewhere: click its card). Another galaxy shows in the sky as a smudge. To ride across, press Ride, put the other galaxy in view and click where to go there</td></tr>
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
         <tr><td>Mothership · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>

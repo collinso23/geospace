@@ -343,7 +343,7 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     one world at the last commit.
   - **In the browser** (game-test): the game runs, all eight ships `sector-01`, an order goes
     through, eight cards; the lab's `ride` scenario runs as a universe of one; no console errors.
-- **Part 3, built 2026-12-03 (rules v51, golden `270ff886`; not yet committed):** crossing.
+- **Part 3, done 2026-12-03 (rules v51, golden `270ff886`, commit c6b6669):** crossing.
   - **The gap:** each galaxy has a gap beyond its rim, a world of its own (`<galaxy>:gap`) in that
     galaxy's frame, with its laws and no rim, awake while anything is in it. After each tick the
     universe moves whole parties (a ship, the ships docked in it, the partner of a riding Mothership)
@@ -408,3 +408,46 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     ride status says "across the gap". The Ships page waits for Part 4, when the HUD can order a
     crossing. **Not checked in the browser:** the lab is one galaxy, and a crossing in the game needs
     a weighed negative sighting; the sim tests cover it.
+- **Part 4, built 2026-12-03 (no rules change; not yet committed):** seeing two galaxies.
+  - **The welcome** lists every galaxy (`galaxies: { id, name, at, layout }`): where each lies is
+    public, as the landmarks are; each has its own landmarks; no rim's edge. `frameOf(galaxy, home)`
+    in the protocol gives the galaxy whose frame a tag is in (the gap shares its galaxy's).
+  - **The galaxy in view** (`store.galaxyInView`): only it and the gap beyond its rim are drawn,
+    picked and ordered in (ships, sightings, signals, soundings, rim soundings, fixes), with its own
+    landmarks.
+  - **The switcher:** tabs in the top bar where the sector's name was, one per galaxy with how many
+    ships are in it, and "In the gap" while any are there; the key J (rebindable, *Next galaxy*)
+    steps through the galaxies, then the ships in the gap. Switching clears the selection (each
+    galaxy is its own space); docking, dispatch and Tab only reach ships in view.
+  - **Jumping to a ship goes to its galaxy:** a dimmed fleet card (a ship elsewhere) puts its galaxy
+    in view and selects it; a double-click follows it. The logbook's Focus and "Show on the map" do
+    the same for a sighting, a rim sounding or a fix in another galaxy.
+  - **The fleet panel** lists every ship, grouped in the universe's order with headings (each
+    galaxy, then its gap) once ships are in more than one place.
+  - **Smudges:** each other galaxy is a lit disc with a core and a faint halo in its direction, as
+    big as it looks from the camera (about 8° across from the far side of the gap), named under it;
+    the galaxy in view shows too once the camera is far out in the gap.
+  - **The trip:** a ship in the gap is drawn where it is (its galaxy's frame), and its card says the
+    galaxy it is closing on fastest, how far that galaxy's middle is and how long at its speed now
+    (`ui/trip.ts`), or that it is closing on none. The middle, not the rim: where a rim begins is
+    hidden.
+  - **Agents:** `galaxies()` (id, name, at, lightSpeed, the ships in each and in its gap) and
+    `getView({ galaxy })` (that galaxy and its gap); the help's opening line fixed (it still said
+    four ships in one sector).
+  - **Added:** a crossing from the HUD. Press Ride with the sighting selected, put the other galaxy
+    in view (the aim carries over, its hint saying "across to …"), and click the point there: the
+    order goes with `galaxy`. The help table, README and the Ships page say how.
+  - **Tests:** new `tests/galaxyView.test.ts` (3): the welcome's galaxies (places, own landmarks,
+    no edge); the store draws only the galaxy in view and its gap, and the view moves; the trip
+    words. 808 tests.
+  - **In the browser** (game-test): both tabs, Sector 01's lit; Galaxy 02's smudge and name in the
+    sky; its tab puts Galaxy 02 in view (empty space, its landmarks, every card dimmed); a dimmed
+    card brings Sector 01 back with the ship selected; J steps there and back; Ride, then J, changes
+    the aim's hint to "across to Galaxy 02", and a click there sent the crossing order (refused, the
+    sighting being unweighed, as it should be). No console or server errors. **Not seen:** the
+    fleet headings, the trip line and the "In the gap" tab, which need a ship in the gap (the game
+    needs a weighed negative sighting for that); the trip words are tested.
+  - **Fixed on the way:** every refused order from the HUD showed its message twice (the order's own
+    handler and the store's error event both toasted; so before this part). Now the store's event
+    alone shows it, once for a card button, a key or an agent's order; a test in
+    `tests/interface.test.ts` keeps it so. Seen once each in the browser (Stop on the card, and P). 809 tests.

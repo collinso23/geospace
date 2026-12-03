@@ -153,6 +153,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them.',
       'Ride a sighting you have weighed below zero (Ride on its card, then click where to go): it parks beyond it, and the two speed up together that way, far faster than its engines alone would take it. It flips by itself, the pair slows, and it lets go at the point.',
       'Stop on its card ends a ride early: it flips at once, and the pair slows to rest wherever that takes it.',
+      'Ride across to the other galaxy: press Ride, put that galaxy in view (the tabs at the top, or its key) and click where to go there. It must lie within 30° of the line between the galaxies; the pair takes its docked ships and its partner across the gap, about 12 minutes.',
     ],
     mind: [
       'Docked, a ship does nothing: it sees nothing and takes no orders until it undocks.',
@@ -161,6 +162,8 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'Every ship docked in it adds its weight: the pair speeds up faster, but its engines push and turn it more slowly.',
       'A sighting that weighs below zero always falls toward it, ride or not: keep it apart from one you mean to leave alone.',
       'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',
+      'To leave a galaxy the pair must meet its rim faster than the rim lets out (40 units/s, less at a thin place): start far enough back. Sound the rim that way first, and the order says whether it will; unsounded, a pair too slow turns back and parts.',
+      'Crossing takes charge for the whole way, more with a heavy partner: the order says how much, and refuses one that would run out in the gap.',
     ],
   },
 };

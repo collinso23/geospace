@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { goneFromSpace, type SectorLayout, type RimSounding, type Sounding, type UnseenView, type Vec3 } from '../../shared/protocol';
+import { goneFromSpace, type GalaxyInfo, type SectorLayout, type RimSounding, type Sounding, type UnseenView, type Vec3 } from '../../shared/protocol';
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
+import { GalaxySmudges } from './galaxies';
 import { LandmarkLayer } from './landmarks';
 import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo } from './overlays';
 import { ShipLayer } from './ships';
@@ -35,6 +36,7 @@ export class GameView {
   readonly camera = new THREE.PerspectiveCamera(55, 1, 0.5, 20000);
   readonly rig = new CameraRig(this.camera);
   private readonly sky = new Sky();
+  private readonly galaxies = new GalaxySmudges();
   private readonly ships = new ShipLayer();
   private readonly anomalies = new AnomalyLayer();
   private readonly signals = new SignalLayer();
@@ -54,6 +56,7 @@ export class GameView {
 
     this.scene.add(
       this.sky.group,
+      this.galaxies.group,
       this.landmarks.group,
       this.ships.group,
       this.anomalies.group,
@@ -75,6 +78,16 @@ export class GameView {
   setLayout(layout: SectorLayout | null): void {
     this.landmarks.set(layout);
     if (layout) this.setEdge(layout.edge ?? null, layout.radius);
+  }
+
+  /** The galaxies, and which is in view: every other one is a smudge in the sky (build order step 10c). */
+  setGalaxies(galaxies: readonly GalaxyInfo[], viewId: string): void {
+    this.galaxies.set(galaxies, viewId);
+  }
+
+  /** Where each galaxy's smudge is drawn, for its label. */
+  galaxyLabels(): { id: string; name: string; pos: Vec3 }[] {
+    return this.galaxies.labels();
   }
 
   /**
@@ -104,6 +117,7 @@ export class GameView {
     if (id && !follow) this.rig.lose('gone');
     this.rig.update(dt, follow ? new THREE.Vector3(...follow) : null);
     this.sky.follow(this.camera);
+    this.galaxies.update(this.camera);
     this.ships.update(frame.units, state.selection, this.camera, dt, this.time);
     this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time, state.cloudPointSize);
     this.signals.update(frame.signals, frame.units, this.time);

@@ -5,10 +5,9 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 10c, the second galaxy, Part 4: seeing two galaxies (the switcher,
-the smudges, the agent API's galaxies): [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md).
-Parts 1 and 2 are committed (37ccaab, 52e91a9); Part 3 (crossing, rules v51) is built and checked,
-not yet committed.
+**The one next priority:** step 10c, the second galaxy, Part 5: the path-ahead line:
+[GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md). Parts 1 to 3 are committed (37ccaab,
+52e91a9, c6b6669); Part 4 (seeing two galaxies) is built and checked, not yet committed.
 
 **Where we are:** step 10b, ships, is built and closed (rules v45 to v48: the tow, the rim sounding,
 the Mothership with docking, the ride and the flip). Steps 1 to 10b and the refill are built and

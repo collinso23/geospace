@@ -165,6 +165,27 @@ export interface SectorLayout {
   landmarks: Landmark[];
 }
 
+/**
+ * A galaxy of the universe (build order step 10c): its id and name, where its centre lies (the
+ * first galaxy's at the origin) and its layout. Public, as the landmarks are: each galaxy shows in
+ * the other's sky as a smudge, so a crossing can be aimed; what is in it is known only where ships go.
+ */
+export interface GalaxyInfo {
+  id: string;
+  name: string;
+  at: Vec3;
+  layout: SectorLayout;
+}
+
+/**
+ * The galaxy whose frame a galaxy tag is in: the gap beyond a galaxy (`<galaxy>:gap`) shares its
+ * frame (build order step 10c). Untagged (one galaxy): `home`.
+ */
+export function frameOf(galaxy: string | undefined, home: string): string {
+  const tag = galaxy ?? home;
+  return tag.endsWith(':gap') ? tag.slice(0, -4) : tag;
+}
+
 // ---------------------------------------------------------------- world view
 
 export interface UnitView {
@@ -745,6 +766,8 @@ export type ServerMessage =
       tickHz: number;
       layout: SectorLayout;
       fieldGuide: FieldGuideLayout;
+      /** Every galaxy, the first the one the player starts in (build order step 10c). */
+      galaxies?: GalaxyInfo[];
     }
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'event'; event: GameEvent }
