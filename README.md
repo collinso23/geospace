@@ -109,6 +109,9 @@ npm run build
   changed since it was made, or one whose past was changed, is refused. A downloaded save file is
   still `{seed, rulesVersion, commandLog, chain}`, replayed on loading. Saves from before snapshots
   stay loadable from the World window while the browser still has them.
+- **Watching:** another tab of the same browser at the same address with `?watch` shows the game
+  live and read-only, following that tab's camera and selection; its badge in the top bar switches
+  to a camera of your own.
 - **Camera diagnostics (dev):** press **B** the moment the camera misbehaves. The last 20 s of
   camera motion (with what caused it) and input, plus the next 3 s, are saved to localStorage.
   Read them with `__geoDebug.incidents()`; live history is `__geoDebug.camera()` and `.input()`.

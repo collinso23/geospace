@@ -653,3 +653,14 @@ measuring* and *Decided while building 10c*.
   worker in IndexedDB; the fingerprint chain refuses a changed save or past.
 - **Fixed on the way:** a refused order's message showed twice.
 - 820 tests.
+
+## 2026-12-03: watching, and the lab's border
+
+No rules change. Decisions: the brainstorm's *Development tooling* › *Watching Claude work*.
+
+- **Watch mode:** a tab at `?watch` shows the world another tab of the same browser is playing,
+  live and read-only, following its camera and selection (or a camera of its own); it gives no
+  orders.
+- **Claude's test tab stays in front** while it works, so the operator can follow along.
+- **The lab's border** no longer vanishes when a scenario with the same edge as the last one loads.
+- 822 tests.

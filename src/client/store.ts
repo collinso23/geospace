@@ -63,6 +63,8 @@ export class ClientStore {
   sectorName = '';
   sectorId = '';
   rulesVersion = 0;
+  /** The welcome as it came (a watching tab is caught up with it). */
+  welcomed: Extract<ServerMessage, { kind: 'welcome' }> | null = null;
   /** The layout of the galaxy the player starts in. */
   layout: SectorLayout | null = null;
   /** Every galaxy, the first the player's start (build order step 10c; the force lab: one). */
@@ -117,6 +119,7 @@ export class ClientStore {
   apply(m: ServerMessage): void {
     switch (m.kind) {
       case 'welcome':
+        this.welcomed = m;
         this.sectorName = m.sectorName;
         this.sectorId = m.sectorId;
         this.rulesVersion = m.rulesVersion;

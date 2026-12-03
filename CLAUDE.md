@@ -157,8 +157,11 @@ before step 10c are in localStorage). So:
   the operator's tab, and never copy storage values into it.
 - The operator starts their server from the Browser pane's **Dev servers** menu (the pane must
   be open: Ctrl+Shift+B). Closing a pane's last tab closes the pane.
-- A new tab can come to the front: switch the pane back to the operator's tab afterwards, and
-  close test tabs when done.
+- **The operator watches** (agreed 2026-12-03): open the test tab in front and keep it there while
+  working, so they can follow along; when the work is done, close it and bring the operator's tab
+  back to the front. They can also watch with a camera of their own: a tab at
+  `http://test.localhost:5174/?watch` shows the test tab's world live, read-only, and can follow
+  its camera. Leave a watching tab alone: it is theirs.
 - Drive checks through `window.geometrica` and `window.__lab`; read text before taking
   screenshots. Each script call stops at 45 s, so split long waits. A real mouse move over the
   pane cancels a synthetic drag.

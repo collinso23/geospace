@@ -341,6 +341,7 @@ them.
 | A permissions allowlist | Read-only commands run without asking, so the operator sees fewer approval prompts. |
 | Not now | Extra subagents and an end-to-end browser test suite: the lab scenarios and unit tests already catch most regressions. |
 | Where the record lives (**decided**) | Moved from the idea home into this repo's `design/` on 2026-11-03, and chats start here: every tool lives with the code, with no bridge between folders. The idea home keeps the universe material. Pre-commit is a plain hook; the guard is strict (a change in recorded wording also needs a rules bump); the allowlist is committed. |
+| Watching Claude work (**agreed 2026-12-03**, the operator: "Let's do a and c"; still pictures "wouldn't give the proper feel") | a. Claude's test tab stays in front in the browser pane while it works, and closes when the work is done (`CLAUDE.md` › *Testing in the browser*, the `verify-in-browser` skill). c. A watch mode: a tab at `?watch` shows the world another tab of the same browser is playing, live and read-only, following its camera and selection or with a camera of its own (`src/client/watch.ts`: the playing tab passes on its world's messages over a BroadcastChannel and catches a watcher up from its own store, so a watcher sees exactly what the player's client sees). Not built: watching from another device, which would mean opening the dev server to the home network (only on the operator's say). |
 
 ## AI players, hand-off and co-op (possible design, 2026-11-03)
 

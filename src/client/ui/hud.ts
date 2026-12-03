@@ -216,6 +216,8 @@ export interface HudDeps {
   lab?: boolean;
   /** The path ahead drawn now, if any (build order step 10c, Part 5). */
   pathAhead?(): PathAhead | null;
+  /** Watching another tab's game (?watch): whether one is found, and whether its camera is followed. */
+  watch?: { watching(): boolean; following(): boolean; setFollowing(on: boolean): void };
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -263,6 +265,8 @@ export class Hud {
   readonly lens: Panel;
   private readonly clock: HTMLElement;
   private readonly sector: HTMLElement;
+  /** Watching: the badge saying what is watched and whose camera. */
+  private watchBadge: HTMLButtonElement | null = null;
   private readonly speedButtons = new Map<number, HTMLButtonElement>();
   private readonly fleet: Panel;
   private readonly anomalyPanel: Panel;
@@ -326,7 +330,15 @@ export class Hud {
       wrap.append(b);
       actions.append(wrap);
     }
-    top.append(this.sector, this.clock, speeds, actions);
+    // Watching (?watch): what is watched, and whose camera; a click switches between theirs and your own.
+    if (deps.watch) {
+      const w = deps.watch;
+      this.watchBadge = button('action watch-badge', '', () =>
+        !w.watching() ? 'Waiting for a game to watch: open the game in another tab of this browser' : w.following() ? 'Following their camera and selection: click for a camera of your own' : 'Your own camera: click to follow theirs again',
+      );
+      this.watchBadge.onclick = () => w.setFollowing(!w.following());
+    }
+    top.append(this.sector, ...(this.watchBadge ? [this.watchBadge] : []), this.clock, speeds, actions);
     this.toasts = h('div', 'toasts');
     root.append(top, this.toasts);
 
@@ -390,6 +402,12 @@ export class Hud {
     this.since = 0;
     const { controls, store } = this.deps;
     this.clock.textContent = `t ${frame.time.toFixed(1)} s · tick ${Math.floor(frame.tick)}`;
+    const w = this.deps.watch;
+    if (w && this.watchBadge) {
+      const text = !w.watching() ? 'Watching · waiting for a game' : w.following() ? 'Watching · their camera' : 'Watching · your camera';
+      if (this.watchBadge.textContent !== text) this.watchBadge.textContent = text;
+      this.watchBadge.classList.toggle('on', w.watching() && w.following());
+    }
     // Completed of seen — never how many exist.
     const lb = store.latest?.logbook;
     if (this.logbookButton) this.logbookButton.textContent = lb && lb.seen > 0 ? `Logbook ${lb.completed}/${lb.seen}` : 'Logbook';
@@ -1257,6 +1275,12 @@ export class Hud {
   /** The World window. `ask`: ask the server which saves it keeps (the window redraws when it answers). */
   openWorld(ask = true): void {
     const { send, store } = this.deps;
+    if (this.deps.watch) {
+      const box = h('div', 'list');
+      box.append(h('h2', '', 'World'), h('p', 'muted', 'Watching: saving, loading and new games belong to the tab being watched.'));
+      this.openWindow('world', box);
+      return;
+    }
     if (ask) send({ kind: 'listSlots' });
     const box = h('div', 'list');
     box.append(h('h2', '', 'World'));
@@ -1396,6 +1420,7 @@ export class Hud {
         <tr><td>Gravimeter · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
+        <tr><td>Watching (<code>?watch</code>)</td><td>another tab of this browser at the same address with <code>?watch</code> shows this game live, read-only: following this camera and selection, or (click its badge) a camera of its own</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>
         <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>

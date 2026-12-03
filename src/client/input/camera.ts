@@ -169,6 +169,15 @@ export class CameraRig {
     this.snap('restore');
   }
 
+  /** Ease toward a view (a watching tab following the player's camera): as set, but smoothly, and following nothing of its own. */
+  aim(target: THREE.Vector3, distance: number, yaw: number, pitch: number): void {
+    this.followId = null;
+    this.desiredTarget.copy(target);
+    this.desiredDistance = distance;
+    this.desiredYaw = yaw;
+    this.desiredPitch = pitch;
+  }
+
   /** Jump without easing (used when restoring a saved camera). */
   set(target: THREE.Vector3, distance: number, yaw: number, pitch: number): void {
     this.target.copy(target);

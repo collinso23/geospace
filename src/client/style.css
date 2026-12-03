@@ -181,6 +181,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .card.elsewhere { opacity: 0.55; }
 .card.docked.elsewhere { opacity: 0.4; }
 .card .trip { font-size: 11px; color: var(--cyan); margin-top: 2px; }
+.watch-badge.on { border-color: var(--cyan); color: var(--cyan); }
 .label.galaxy { font-family: var(--serif); font-size: 13px; color: var(--gold-dim); letter-spacing: 0.08em; }
 .anchor-holds[hidden] { display: none; }
 .anchor-holds .hold, .tender-beam .hold, .gravimeter-sense .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }

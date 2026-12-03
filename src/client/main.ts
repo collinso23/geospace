@@ -4,7 +4,8 @@ import { SPEEDS, type ClientMessage, type Command, type SaveFile } from '../shar
 import { installAgentApi } from './agentApi';
 import { CameraRecorder } from './debug/cameraRecorder';
 import { Controls } from './input/controls';
-import { WorkerTransport } from './net';
+import { WorkerTransport, type Transport } from './net';
+import { WatchTransport, broadcastPlay } from './watch';
 import { Labels } from './render/labels';
 import { GameView } from './render/scene';
 import { ClientStore } from './store';
@@ -15,17 +16,28 @@ import { Tooltips } from './ui/framework/tooltips';
 import { Hud } from './ui/hud';
 import './style.css';
 
+/**
+ * Watching another tab's game (a dev tool, 2026-12-03): ?watch in the address. No world of its own:
+ * it shows the playing tab's, live and read-only, following its camera or with its own.
+ */
+const WATCH = new URLSearchParams(location.search).has('watch');
 /** The force lab: the dev server only, with ?lab in the address. A lab world is never saved. */
-const LAB = import.meta.env.DEV && new URLSearchParams(location.search).has('lab');
+const LAB = import.meta.env.DEV && !WATCH && new URLSearchParams(location.search).has('lab');
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const transport = new WorkerTransport();
+const watcher = WATCH ? new WatchTransport() : null;
+const transport: Transport = watcher ?? new WorkerTransport();
 const store = new ClientStore();
 const view = new GameView(canvas);
 const send = (m: ClientMessage) => transport.send(m);
 const recorder = new CameraRecorder();
 
 function issue(command: Command): Promise<{ ok: boolean; error?: string }> {
+  if (watcher) {
+    const error = 'Watching: orders belong to the tab being watched.';
+    hud?.toast(error, 'error');
+    return Promise.resolve({ ok: false, error });
+  }
   const { requestId, result } = store.track();
   send({ kind: 'command', requestId, command });
   return result;
@@ -63,7 +75,34 @@ const controls = new Controls(canvas, view, store, {
     hud.toast(`Camera moment #${n} marked and saved for debugging.`);
   },
 });
-hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current });
+// Watching: follow the player's camera (and what they select) until told otherwise.
+let following = true;
+hud = new Hud(document.getElementById('hud')!, {
+  store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current,
+  ...(watcher ? { watch: { watching: () => watcher.watching, following: () => following, setFollowing: (on: boolean) => (following = on) } } : {}),
+});
+// Playing: a watching tab, if any, sees this world, this camera and this selection. The camera as it
+// is heading (set at once by any move), not as far as it has eased: a tab out of sight draws no
+// frames, so its easing stops while it is watched from another tab; the watcher eases there itself.
+if (!watcher)
+  broadcastPlay(store, transport, () => {
+    const r = view.rig;
+    const t = r.desiredTarget;
+    return { galaxy: store.galaxyInView, target: [t.x, t.y, t.z], distance: r.desiredDistance, yaw: r.desiredYaw, pitch: r.desiredPitch, selection: [...controls.selection], anomaly: controls.selectedAnomaly };
+  });
+let followedSelection = '';
+/** A watching tab following: the player's galaxy, camera and selection, eased. */
+function followPlayer(): void {
+  const p = watcher?.pose;
+  if (!p || !following) return;
+  if (store.galaxyInView !== p.galaxy) controls.showGalaxy(p.galaxy, 'none', 'watch');
+  view.rig.aim(new THREE.Vector3(...p.target), p.distance, p.yaw, p.pitch);
+  const chosen = `${p.selection.join(' ')}|${p.anomaly}`;
+  if (chosen === followedSelection) return;
+  followedSelection = chosen;
+  controls.select(p.selection);
+  controls.selectAnomaly(p.anomaly);
+}
 const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(hud.lens.body, store, hud.lens.frame);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
@@ -79,7 +118,7 @@ interface DevResume {
 }
 const RESUME_KEY = 'geometrica.dev.resume';
 let resume: DevResume | null = null;
-if (import.meta.hot && !LAB) {
+if (import.meta.hot && !LAB && !WATCH) {
   try {
     const raw = sessionStorage.getItem(RESUME_KEY);
     sessionStorage.removeItem(RESUME_KEY);
@@ -132,7 +171,7 @@ store.on((e) => {
 
 // Frame the fleet whenever a world (re)starts — or restore the camera after a dev reload.
 store.on((e) => {
-  if (e.type !== 'resync') return;
+  if (e.type !== 'resync' || WATCH) return;
   // Control groups survive reloads and loaded saves; a new world starts without any.
   const tick = store.latest?.tick ?? 0;
   if (LAB) {
@@ -158,6 +197,8 @@ store.on((e) => {
 });
 
 transport.onMessage((m) => store.apply(m));
+// A watched force-lab world: its border, as the lab draws it (the lab's panel isn't loaded here).
+if (watcher) transport.onMessage((m) => m.kind === 'labState' && view.setEdge(m.state.edge));
 send({ kind: 'hello' });
 // Loaded only in the lab: a built game doesn't contain it.
 if (LAB) void import('./lab/lab').then((m) => m.startLab({ send, onMessage: (cb) => transport.onMessage(cb), store, view, hud, controls, setSpeed }));
@@ -181,6 +222,7 @@ function loop(now: number): void {
   const frame = store.frame();
   if (frame) {
     controls.tick(frame, dt);
+    followPlayer();
     paths.update(store, controls, settings.flag('view.pathAhead'));
     view.setPath(paths.current);
     view.render(

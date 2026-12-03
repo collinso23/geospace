@@ -24,14 +24,15 @@ HUD, rendering, input, `window.geometrica`, the lab panel.
 
 ## 2. A test tab
 
-- **`game-test` running:** `tabs_create`, then `navigate` the new tab to
-  `http://test.localhost:5174`.
+- **`game-test` running:** `tabs_create` with `foreground: true` (the operator watches), then
+  `navigate` the new tab to `http://test.localhost:5174`.
 - **Not running:** `preview_start` with `{ name: "game-test" }`. It starts the server and opens a
   new tab at `http://test.localhost:5174`, returning its tabId.
 
 That tab is the **test tab**: pass its tabId to every call, and `navigate` it to
-`http://test.localhost:5174/?lab` for the force lab. Never `navigate`, reload or run scripts in
-the operator's tab, and never copy storage values between tabs.
+`http://test.localhost:5174/?lab` for the force lab. Keep it in front while you work, so the
+operator can follow along. Never `navigate`, reload or run scripts in the operator's tab, or in a
+watching tab (`?watch`, theirs too), and never copy storage values between tabs.
 
 ## 3. The helpers
 

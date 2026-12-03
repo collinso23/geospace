@@ -293,6 +293,13 @@ export function startLab(deps: LabDeps): void {
   nullOn.addEventListener('change', () => setLaw({ cross: crossNow() }));
   // The edge moves on release, as one edit (Undo goes back to the edge before).
   let shownEdge: number | null = null;
+  // A world's welcome never says where its rim is (the game hides it), and drawing its layout wipes
+  // the border: draw the lab's again (a scenario whose edge matches the last one's sends no new one).
+  store.on((e) => {
+    if ((e.type !== 'welcome' && e.type !== 'view') || shownEdge === null) return;
+    view.setEdge(shownEdge);
+    if (store.layout) store.layout = { ...store.layout, edge: shownEdge };
+  });
   eS.input.addEventListener('input', () => eS.show());
   eS.input.addEventListener('change', () => edit({ kind: 'edge', radius: Math.round(10 ** Number(eS.input.value)) }));
   // The rim's settings change on release, each one edit.
