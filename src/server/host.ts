@@ -4,9 +4,10 @@ import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
 import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
 import { runLabOp } from '../sim/labView';
-import { replay } from '../sim/session';
-import { buildSnapshot } from '../sim/visibility';
-import { World, type SectorDef } from '../sim/world';
+import { replayUniverse, universeFor } from '../sim/session';
+import { Universe } from '../sim/universe';
+import { buildUniverseSnapshot } from '../sim/visibility';
+import type { SectorDef, World } from '../sim/world';
 
 const MAX_STEPS_PER_ADVANCE = 8;
 /** The fastest a world may run: the game's worlds, and a lab world (dev only). */
@@ -14,16 +15,22 @@ const MAX_SPEED = 8;
 const LAB_MAX_SPEED = Math.max(...LAB_SPEEDS);
 
 /**
- * Hosts one authoritative world. Transport-agnostic: today it lives in a Web Worker,
- * later behind a WebSocket on a Node server — the message contract does not change.
+ * Hosts one authoritative universe: its galaxies on one clock (build order step 10c), the force lab
+ * one world alone. Transport-agnostic: today it lives in a Web Worker, later behind a WebSocket on a
+ * Node server — the message contract does not change.
  */
 export class GameHost {
-  private world: World;
+  private universe: Universe;
   private speed = 1;
   private acc = 0;
 
   constructor(private readonly send: (m: ServerMessage) => void, sector: SectorDef = SECTOR_01) {
-    this.world = new World(sector);
+    this.universe = universeFor(sector);
+  }
+
+  /** The galaxy the player starts in (its layout is the one sent). */
+  private get world(): World {
+    return this.universe.home;
   }
 
   /** The sector follows the world: loading a save may switch it. */
@@ -56,11 +63,11 @@ export class GameHost {
         this.resync();
         return;
       case 'command': {
-        const r = this.world.submit(msg.command);
+        const r = this.universe.submit(msg.command);
         this.send({ kind: 'commandResult', requestId: msg.requestId, ok: r.ok, error: r.ok ? undefined : r.error });
         // Logbook orders apply at once (even paused): show their effect straight away.
         if (r.ok && (msg.command.type === 'link' || msg.command.type === 'unlink')) {
-          for (const m of this.world.drainOutbox()) this.send(m);
+          for (const m of this.universe.drainOutbox()) this.send(m);
           this.sendSnapshot();
         }
         return;
@@ -70,11 +77,11 @@ export class GameHost {
         this.sendSnapshot();
         return;
       case 'requestSave':
-        this.send({ kind: 'save', save: this.world.toSave() });
+        this.send({ kind: 'save', save: this.universe.toSave() });
         return;
       case 'load':
         try {
-          this.world = replay(msg.save);
+          this.universe = replayUniverse(msg.save);
           this.acc = 0;
           this.speed = Math.min(this.speed, this.maxSpeed());
           this.welcome();
@@ -84,7 +91,7 @@ export class GameHost {
         }
         return;
       case 'newGame':
-        this.world = new World(this.sector);
+        this.universe = universeFor(this.sector);
         this.acc = 0;
         this.speed = Math.min(this.speed, this.maxSpeed());
         this.resync();
@@ -95,7 +102,7 @@ export class GameHost {
           runLabOp(msg.op, {
             world: () => this.world,
             setWorld: (w) => {
-              this.world = w;
+              this.universe = Universe.single(w);
               this.acc = 0;
             },
             send: this.send,
@@ -123,26 +130,26 @@ export class GameHost {
     const cap = Math.max(MAX_STEPS_PER_ADVANCE, Math.ceil(this.speed * 0.4));
     let steps = 0;
     while (this.acc >= stepMs && steps < cap) {
-      this.world.step();
+      this.universe.step();
       this.acc -= stepMs;
       steps++;
     }
     if (this.acc > stepMs * cap) this.acc = 0; // never spiral
     if (steps > 0) {
-      for (const m of this.world.drainOutbox()) this.send(m);
+      for (const m of this.universe.drainOutbox()) this.send(m);
       this.sendSnapshot();
     }
   }
 
   private sendSnapshot(): void {
-    this.send({ kind: 'snapshot', snapshot: buildSnapshot(this.world, this.speed) });
+    this.send({ kind: 'snapshot', snapshot: buildUniverseSnapshot(this.universe, this.speed) });
   }
 
   private resync(): void {
-    this.world.drainOutbox();
+    this.universe.drainOutbox();
     this.send({
       kind: 'resync',
-      snapshot: buildSnapshot(this.world, this.speed),
+      snapshot: buildUniverseSnapshot(this.universe, this.speed),
       observations: this.world.observations,
       soundings: this.world.soundings,
       rimSoundings: this.world.rimSoundings,

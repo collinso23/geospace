@@ -206,12 +206,14 @@ export class ClientStore {
     const t = b.tick === a.tick ? 1 : Math.min(1, Math.max(0, (this.renderTick - a.tick) / (b.tick - a.tick)));
     const prevUnits = new Map(a.units.map((u) => [u.id, u]));
     // Docked ships (build order step 10b) are inside their Mothership: not drawn, not picked.
-    const units: InterpUnit[] = b.units.filter((u) => !u.dockedIn).map((u) => {
+    // Only the galaxy in view (build order step 10c; the first until the switcher comes).
+    const here = (galaxy?: string) => (galaxy ?? this.sectorId) === this.sectorId;
+    const units: InterpUnit[] = b.units.filter((u) => !u.dockedIn && here(u.galaxy)).map((u) => {
       const p = prevUnits.get(u.id) ?? u;
       return { ...u, ipos: lerp3(p.pos, u.pos, t), iforward: lerp3(p.forward, u.forward, t) };
     });
     const prevAnoms = new Map(a.anomalies.map((x) => [x.id, x]));
-    const anomalies = b.anomalies.map((an) => {
+    const anomalies = b.anomalies.filter((an) => here(an.galaxy)).map((an) => {
       const prev = prevAnoms.get(an.id);
       const p = prev?.projection;
       const c = an.projection;

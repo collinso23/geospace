@@ -77,7 +77,7 @@ describe('the Gravimeter’s rim sounding', () => {
 
   it('sends only what the climb measured, says it in words, and shows as a sounding of the rim', () => {
     const { s, sent, w } = sound(clear());
-    expect(Object.keys(s).sort()).toEqual(['at', 'begins', 'climbed', 'direction', 'escape', 'id', 'sigma', 'speed', 'thin', 'tick', 'unitId']);
+    expect(Object.keys(s).sort()).toEqual(['at', 'begins', 'climbed', 'direction', 'escape', 'galaxy', 'id', 'sigma', 'speed', 'thin', 'tick', 'unitId']);
     expect(sent.filter((m) => m.kind === 'rimSounding')).toEqual([{ kind: 'rimSounding', rimSounding: s }]);
     const said = w.events.filter((e) => e.type === 'sounding').map((e) => e.text);
     expect(said).toEqual([`Gravimeter sounded the rim: it begins 500 from the centre that way, where the speed that would just leave is about 40.0 ± 0.05 units/s.`]);

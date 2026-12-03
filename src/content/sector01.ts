@@ -93,6 +93,30 @@ export const SECTOR_01: SectorDef = {
   nullLife: NULL_LIFE_01,
 };
 
+/**
+ * The second galaxy (build order step 10c): a copy of Sector 01's rules and recipe from its own seed
+ * (point 14), the same kinds in new places and at new times, with no fleet: ships reach it by crossing.
+ * Its ids begin `g2-`, so none meets one of Sector 01's. Where it lies comes from the universe's seed
+ * (sim/universe.ts), 30,000 beyond Sector 01's rim.
+ */
+export const GALAXY_02: SectorDef = {
+  ...generateSector({
+    id: 'galaxy-02',
+    name: 'Galaxy 02 · Far Reach',
+    seed: 'geometrica-p2/galaxy-02',
+    radius: 1400,
+    edge: 3500,
+    units: [],
+    recipe: SECTOR_01_RECIPE,
+    clearZone: 420,
+    separation: 420,
+    laws: LAWS_01,
+    life: LIFE_01,
+  }),
+  nullLife: NULL_LIFE_01,
+  idPrefix: 'g2-',
+};
+
 /** A recipe entry's own object, placed by hand: its family and numbers (the middle of its ranges). */
 const placed = (e: (typeof CLASSIC)[keyof typeof CLASSIC], numbers: Record<string, number> = {}) => {
   const s = settingOf(e);
@@ -145,6 +169,7 @@ export const FIXTURE_03: SectorDef = {
 
 const SECTORS: Record<string, SectorDef> = {
   [SECTOR_01.id]: SECTOR_01,
+  [GALAXY_02.id]: GALAXY_02,
   [FIXTURE_01.id]: FIXTURE_01,
   [FIXTURE_02.id]: FIXTURE_02,
   [FIXTURE_03.id]: FIXTURE_03,

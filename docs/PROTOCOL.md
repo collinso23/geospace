@@ -136,6 +136,13 @@ The command log, together with the seed, is the save.
   as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
   off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
   can't be held; `order_completed` once clear. A ride needs the player's own weighing below zero.
+- **Galaxies** (build order step 10c): the game is a universe of two galaxies on one clock, Sector
+  01 and a second from its own seed (`galaxy-02`, its ids beginning `g2-`), 30,000 beyond Sector
+  01's rim. Every `UnitView`, `AnomalyView`, event, `Sounding`, `RimSounding` and `UnseenView`
+  carries its `galaxy`; the snapshot carries every galaxy's ships and sightings. A galaxy with none
+  of the player's ships sleeps and catches up, exactly as live, when one arrives. Orders go to the
+  galaxy holding the unit they name. The player's record (readings, events, the logbook, the field
+  guide, designations) is one across galaxies.
 - **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
   0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
   idle ship overpowered for 1 s says so once (`cant_hold`), and again only after 30 s calm. Neither

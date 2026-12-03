@@ -282,7 +282,7 @@ export function installAgentApi(deps: AgentDeps): void {
         units: s.units.map((u) => {
           const st = UNIT_STATS[u.kind];
           return {
-            id: u.id, kind: u.kind, name: u.name, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
+            id: u.id, kind: u.kind, name: u.name, galaxy: u.galaxy, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
             ...(u.boost ? { boost: u.boost } : {}),
             ...(u.beam ? { beam: u.beam } : {}),
@@ -295,6 +295,7 @@ export function installAgentApi(deps: AgentDeps): void {
           const d = a.discoveryId ? store.discoveries.get(a.discoveryId) : undefined;
           return {
             id: a.id,
+            galaxy: a.galaxy,
             designation: a.designation,
             pos: a.pos,
             vel: a.vel,

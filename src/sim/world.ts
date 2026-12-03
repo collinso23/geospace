@@ -51,7 +51,8 @@ import {
 } from './instruments/projection';
 import { SURVEY, nextView, noteClarity, sameView, startSurvey, type SurveyState } from './instruments/survey';
 import { SCAN_MODES, SENSOR_DIM, runSpatialAnalyzer } from './instruments/spatialAnalyzer';
-import { Logbook, better, contradictions, type Member } from './logbook';
+import { better, contradictions, type Member } from './logbook';
+import { PlayerRecord } from './record';
 import { randomOrthonormalColumns } from './math/linalg';
 import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } from './math/vec';
 import { forkRng, hashString } from './rng';
@@ -96,6 +97,8 @@ export interface SectorDef {
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
   landmarks: Landmark[];
+  /** Put before the ids of the sightings it spawns and of its fixes (build order step 10c: galaxy 2's are `g2-`), so ids never meet across galaxies. */
+  idPrefix?: string;
   /** Sightings come and go (absent: every sighting is in place for good, as in the test fixtures). */
   life?: SectorLife;
   /** Its physics (absent: no gravity, as in the test fixtures). */
@@ -288,21 +291,42 @@ export class World {
   tick = 0;
   readonly units: Unit[];
   readonly anomalies: AnomalyRuntime[];
-  readonly observations: Observation[] = [];
-  /** The Gravimeter's soundings of the pull (build order step 9b), oldest first. */
-  readonly soundings: Sounding[] = [];
-  /** Its rim soundings (build order step 10b), oldest first. */
-  readonly rimSoundings: RimSounding[] = [];
-  /** Fixes on something unseen, the rules' deduction from those soundings alone (sim/unseen.ts). */
+  // The player's own record spans galaxies (build order step 10c): it lives in `player`, shared by
+  // every galaxy of a universe, and these read it.
+  get observations(): Observation[] {
+    return this.player.observations;
+  }
+  /** The Gravimeter's soundings of the pull (build order step 9b), oldest first, every galaxy's. */
+  get soundings(): Sounding[] {
+    return this.player.soundings;
+  }
+  /** Its rim soundings (build order step 10b), oldest first, every galaxy's. */
+  get rimSoundings(): RimSounding[] {
+    return this.player.rimSoundings;
+  }
+  /** Fixes on something unseen in this galaxy, the rules' deduction from its soundings alone (sim/unseen.ts). */
   unseen: UnseenView[] = [];
-  readonly discoveries: Discovery[] = [];
-  readonly events: GameEvent[] = [];
+  get discoveries(): Discovery[] {
+    return this.player.discoveries;
+  }
+  get events(): GameEvent[] {
+    return this.player.events;
+  }
+  /** This galaxy's honest record (never sent). */
   readonly log: LogEntry[] = [];
-  readonly commandLog: { tick: number; command: Command }[] = [];
+  get commandLog(): { tick: number; command: Command }[] {
+    return this.player.commandLog;
+  }
   /** The player's own record: which sightings they believe are one thing. */
-  readonly logbook = new Logbook();
-  readonly links: { tick: number; anomalyId: string; entryId: string }[] = [];
-  readonly fieldNotes: FieldNote[] = [];
+  get logbook() {
+    return this.player.logbook;
+  }
+  get links(): { tick: number; anomalyId: string; entryId: string }[] {
+    return this.player.links;
+  }
+  get fieldNotes(): FieldNote[] {
+    return this.player.fieldNotes;
+  }
   /** Sightings the player found that have faded since. */
   readonly fadedSightings: { anomalyId: string; tick: number }[] = [];
   /** Found sightings that reached the rim and were turned back, oldest first. */
@@ -349,14 +373,6 @@ export class World {
   /** The force lab's own spawn settings (null: the game's). */
   private labSpawn: SpawnSettings | null = null;
   private pending: Command[] = [];
-  private outbox: ServerMessage[] = [];
-  private obsCounter = 0;
-  private soundingCounter = 0;
-  private eventCounter = 0;
-  private foundCount = 0;
-  /** Every kind confirmed so far in this world: the next confirmation of one is not the first. */
-  private firstKinds = new Set<string>();
-  private reportedContradictions = new Set<string>();
   /** Bodies past the edge now, in the rim: a found sighting turning back from it is said once it is back inside. */
   private readonly inWall = new Set<string>();
   /**
@@ -365,7 +381,12 @@ export class World {
    */
   private readonly startedOutside = new Set<string>();
 
-  constructor(readonly sector: SectorDef, readonly seed: string = sector.seed) {
+  constructor(
+    readonly sector: SectorDef,
+    readonly seed: string = sector.seed,
+    /** The player's own record, shared by every galaxy of a universe (build order step 10c). */
+    readonly player: PlayerRecord = new PlayerRecord(),
+  ) {
     this.tick = sector.startTick ?? 0;
     this.laws = sector.laws ?? NO_GRAVITY;
     this.edge = sector.edge ?? EDGE_FACTOR * sector.radius;
@@ -1403,7 +1424,7 @@ export class World {
       an.discovery = discovery;
       const i = this.discoveries.findIndex((d) => d.id === discovery.id);
       if (i >= 0) this.discoveries[i] = discovery;
-      this.outbox.push({ kind: 'discovery', discovery });
+      this.player.outbox.push({ kind: 'discovery', discovery });
     }
     const restarted = this.restartWork(an, touches);
     const words: Record<EvidenceSlot, string> = { dimension: 'its scan', structure: 'its shadow', dynamics: 'its probe', mass: 'its weighing' };
@@ -1879,6 +1900,9 @@ export class World {
   private spawn(sp: Spawner, life: SectorLife, share = 1, afterMotion = false): boolean {
     sp.source ??= this.makeSource(sp, life);
     let next = sp.waiting ?? sp.source.next();
+    // Its galaxy's own name for it (build order step 10c), so no two galaxies share an id.
+    const prefix = this.sector.idPrefix ?? '';
+    if (!next.id.startsWith(prefix)) next = { ...next, id: prefix + next.id };
     // A source rebuilt for new lab settings can draw an id already in use: it gets a fresh one.
     if (this.anomalies.some((a) => a.def.id === next.id)) next = { ...next, id: `${next.id}-${sp.spawned}` };
     const alive = this.anomalies.filter((a) => !a.faded && a.def.layer === sp.layer).map((a) => a.pos);
@@ -2552,9 +2576,10 @@ export class World {
       thin: read.escape < law.thinShare * this.rimSettings.escape,
       speed: round(climb.speed, 2),
       climbed: round(climb.peak - read.begins, 2),
+      galaxy: this.sector.id,
     };
     this.rimSoundings.push(s);
-    this.outbox.push({ kind: 'rimSounding', rimSounding: s });
+    this.player.outbox.push({ kind: 'rimSounding', rimSounding: s });
     this.log.push({ tick: this.tick, type: 'rimSounding', data: { unit: u.id, escape, begins: s.begins } });
     this.emit('sounding', `${u.name} sounded the rim: it begins ${fmtMass(s.begins)} from the centre that way, where the speed that would just leave is about ${escape.toFixed(1)} ± ${law.sigma} units/s${s.thin ? ': a thin place, shallower than the rim’s usual' : ''}.`, { unitIds: [u.id] });
   }
@@ -2598,7 +2623,7 @@ export class World {
     // 3,000 units, several times the floor, so no distance would be safe to leave out.
     const unweighed = found.filter((a) => !a.evidence.mass);
     const sounding: Sounding = {
-      id: `snd-${++this.soundingCounter}`,
+      id: `snd-${++this.player.soundingCounter}`,
       tick: this.tick,
       unitId: u.id,
       pos: scale3(s.posSum, 1 / Math.max(1, s.positions)).map((x) => round(x, 1)) as Vec3,
@@ -2609,10 +2634,11 @@ export class World {
       unexplained,
       weighed: found.filter((a) => a.evidence.mass).map((a) => ({ anomalyId: a.def.id, mass: a.evidence.mass!.value })),
       unweighed: unweighed.map((a) => a.def.id),
+      galaxy: this.sector.id,
     };
     if (Number.isFinite(this.edge) && len3(sounding.pos) > this.edge) sounding.rim = true;
     this.soundings.push(sounding);
-    this.outbox.push({ kind: 'sounding', sounding });
+    this.player.outbox.push({ kind: 'sounding', sounding });
     this.log.push({ tick: this.tick, type: 'sounding', data: { unit: u.id, residual: sounding.residual, sigma: sounding.sigma } });
     u.order = null;
     const what = unexplained
@@ -2624,7 +2650,9 @@ export class World {
     this.emit('sounding', `${u.name} sensed ${what}${left}`, { unitIds: [u.id] });
     // What the soundings now add up to: a new fix, or one confirmed, or soundings that disagree.
     const before = new Map(this.unseen.map((f) => [f.id, f.tier]));
-    this.unseen = findUnseen(this.soundings, this.laws.G);
+    // This galaxy's soundings only, its fixes named as its own.
+    const prefix = this.sector.idPrefix ?? '';
+    this.unseen = findUnseen(this.soundings.filter((x) => (x.galaxy ?? this.sector.id) === this.sector.id), this.laws.G).map((f) => ({ ...f, id: prefix + f.id, galaxy: this.sector.id }));
     for (const f of this.unseen) {
       if (before.get(f.id) === f.tier) continue;
       this.log.push({ tick: this.tick, type: 'unseen', data: { id: f.id, tier: f.tier } });
@@ -2688,8 +2716,8 @@ export class World {
   }
 
   private nextObservationId(): string {
-    this.obsCounter++;
-    return `obs-${this.obsCounter}`;
+    this.player.obsCounter++;
+    return `obs-${this.player.obsCounter}`;
   }
 
   private finishScan(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'scan' }>): void {
@@ -2805,7 +2833,7 @@ export class World {
   private record(obs: Observation, an: AnomalyRuntime, text: string): void {
     this.observations.push(obs);
     this.log.push({ tick: this.tick, type: 'observation', data: obs });
-    this.outbox.push({ kind: 'observation', observation: obs });
+    this.player.outbox.push({ kind: 'observation', observation: obs });
     this.emit('observation', text, { anomalyId: an.def.id, observationId: obs.id, unitIds: obs.unitIds });
     an.inconsistentReported = false;
     this.evaluate(an);
@@ -2835,15 +2863,15 @@ export class World {
     const discovery = discoveryOf({ def: an.def, designation: an.designation, n: an.model.n, pos: an.pos, pace: an.pace }, r, e, this.tick, revisedFrom);
     // The first confirmation of its kind in this world: the finder's credit.
     if (discovery.kind) {
-      discovery.firstOfKind = !this.firstKinds.has(discovery.kind);
-      this.firstKinds.add(discovery.kind);
+      discovery.firstOfKind = !this.player.firstKinds.has(discovery.kind);
+      this.player.firstKinds.add(discovery.kind);
     }
     an.discovery = discovery;
     const i = this.discoveries.findIndex((d) => d.id === discovery.id);
     if (i >= 0) this.discoveries[i] = discovery;
     else this.discoveries.push(discovery);
     this.log.push({ tick: this.tick, type: 'classified', data: discovery });
-    this.outbox.push({ kind: 'discovery', discovery });
+    this.player.outbox.push({ kind: 'discovery', discovery });
     const text =
       r.tier === 'confirmed'
         ? `${an.designation} confirmed: ${r.title}.` + (revisedFrom ? ` The earlier reading — ${revisedFrom} — was wrong.` : '')
@@ -2854,7 +2882,7 @@ export class World {
 
   private found(an: AnomalyRuntime, by: Unit | null): void {
     an.detected = true;
-    an.foundOrder = this.foundCount++;
+    an.foundOrder = this.player.foundCount++;
     an.designation = designationFor(an.foundOrder);
     this.logbook.add(an.def.id);
     this.log.push({ tick: this.tick, type: 'detected', data: { anomaly: an.def.id, by: by?.id ?? null } });
@@ -2898,7 +2926,7 @@ export class World {
   /** An entry's sightings, in the order they were found. */
   private members(entryId: string): AnomalyRuntime[] {
     const e = this.logbook.entry(entryId);
-    return (e?.anomalyIds ?? []).map((id) => this.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+    return (e?.anomalyIds ?? []).map((id) => (this.anomaly(id) ?? this.player.find(id))!).sort((a, b) => a.foundOrder - b.foundOrder);
   }
 
   /** Both confirmed as the same object. Confirmed is never wrong, so the player knows this too. */
@@ -2948,7 +2976,7 @@ export class World {
       const moved = members.map((m) => m.def.id).filter((id) => !stay.includes(id));
       this.logbook.merge(from.id, into.id, stay);
       this.log.push({ tick: this.tick, type: 'auto_linked', data: { anomalyIds: moved, entryId: into.id } });
-      const along = moved.filter((id) => id !== an.def.id).map((id) => this.anomaly(id)!.designation);
+      const along = moved.filter((id) => id !== an.def.id).map((id) => (this.anomaly(id) ?? this.player.find(id))!.designation);
       this.emit(
         'auto_linked',
         `Logbook: ${an.designation} and ${twin.designation} are both confirmed as ${an.discovery!.title} — one entry now` +
@@ -2983,16 +3011,16 @@ export class World {
       for (const k of this.entryContradictions(e.id)) {
         const key = k.observationIds.join('|');
         current.add(key);
-        if (this.reportedContradictions.has(key)) continue;
+        if (this.player.reportedContradictions.has(key)) continue;
         this.emit('link_contradicted', `Logbook: readings disagree — ${k.text}. These are not one thing.`, { entryId: e.id, observationId: k.observationIds[1] });
       }
     }
-    this.reportedContradictions = current;
+    this.player.reportedContradictions = current;
     const notes = unlockNotes(this.guideContext(), this.tick, (id) => this.fieldNotes.some((n) => n.id === id));
     for (const note of notes) {
       this.fieldNotes.push(note);
       this.log.push({ tick: this.tick, type: 'field_note', data: note.id });
-      this.outbox.push({ kind: 'fieldNote', note });
+      this.player.outbox.push({ kind: 'fieldNote', note });
       this.emit('field_note', `Field guide: a new note, “${note.title}”.`, { noteId: note.id });
     }
   }
@@ -3021,15 +3049,15 @@ export class World {
   // ------------------------------------------------------------------ io
 
   private emit(type: GameEventType, text: string, refs: GameEvent['refs']): void {
-    this.eventCounter++;
-    const event: GameEvent = { id: `ev-${this.eventCounter}`, tick: this.tick, type, text, refs };
+    this.player.eventCounter++;
+    const event: GameEvent = { id: `ev-${this.player.eventCounter}`, tick: this.tick, type, text, refs, galaxy: this.sector.id };
     this.events.push(event);
-    this.outbox.push({ kind: 'event', event });
+    this.player.outbox.push({ kind: 'event', event });
   }
 
   drainOutbox(): ServerMessage[] {
-    const out = this.outbox;
-    this.outbox = [];
+    const out = this.player.outbox;
+    this.player.outbox = [];
     return out;
   }
 

@@ -5,6 +5,7 @@ import { SURVEY } from './instruments/survey';
 import { entryState, pooledEvidence, pooledFacets, pooledVerdict } from './logbook';
 import { dist3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, type Unit } from './units';
+import type { Universe } from './universe';
 import type { AnomalyRuntime, World } from './world';
 import { hypot } from './math/strict';
 
@@ -187,7 +188,36 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
   // Listed in the order they were found: list position says nothing about what a sighting is.
   const anomalies = found.sort((a, b) => a.order - b.order).map((f) => f.view);
   // Fixes on something unseen come from the player's own soundings alone (sim/unseen.ts).
-  return { tick: world.tick, time: world.time, speed, units, anomalies, signals, logbook: logbookView(world, (id) => shown(world.anomaly(id)!)), unseen: structuredCloneJson(world.unseen) };
+  // Every ship and sighting says its galaxy (build order step 10c); the logbook's entries can hold
+  // sightings from another galaxy.
+  const galaxy = world.sector.id;
+  return {
+    tick: world.tick,
+    time: world.time,
+    speed,
+    units: units.map((u) => ({ ...u, galaxy })),
+    anomalies: anomalies.map((a) => ({ ...a, galaxy })),
+    signals,
+    logbook: logbookView(world, (id) => shown((world.anomaly(id) ?? world.player.find(id))!)),
+    unseen: structuredCloneJson(world.unseen),
+  };
+}
+
+/**
+ * The universe's snapshot (build order step 10c): the first galaxy's, with every other galaxy's
+ * ships, sightings, signals and fixes added, each saying its galaxy. The player's record is one, so
+ * the logbook is the first's. A sleeping galaxy holds none of the player's ships and nothing found.
+ */
+export function buildUniverseSnapshot(u: Universe, speed: number): Snapshot {
+  const s = buildSnapshot(u.home, speed);
+  for (const g of u.galaxies.slice(1)) {
+    const o = buildSnapshot(g.world, speed);
+    s.units.push(...o.units);
+    s.anomalies.push(...o.anomalies);
+    s.signals.push(...o.signals);
+    s.unseen.push(...o.unseen);
+  }
+  return { ...s, tick: u.tick };
 }
 
 /**
@@ -196,7 +226,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
  */
 function logbookView(world: World, shown: (id: string) => boolean): LogbookView {
   const entries = world.logbook.entries.flatMap((e): EntryView[] => {
-    const members = e.anomalyIds.filter(shown).map((id) => world.anomaly(id)!).sort((a, b) => a.foundOrder - b.foundOrder);
+    const members = e.anomalyIds.filter(shown).map((id) => (world.anomaly(id) ?? world.player.find(id))!).sort((a, b) => a.foundOrder - b.foundOrder);
     if (!members.length) return [];
     const evidence = pooledEvidence(members.map((m) => m.evidence));
     const contradictions = world.entryContradictions(e.id);

@@ -290,7 +290,7 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
   - **Your choices (2026-12-02): "Yes, all five",** as recommended: a hull of 1,500; a gap of
     30,000; each docked ship counts as at work on a ridden partner; the cone stays 30°; galaxies
     sleep by default. Parts 1 to 3 are revised to match, and the brainstorm records them.
-- **Part 1, built 2026-12-02 (rules v49, golden `ccd8321d`; not yet committed):** the automatic
+- **Part 1, done 2026-12-02 (rules v49, golden `ccd8321d`, commit 37ccaab):** the automatic
   ride, Stop, riding as work, the Mothership's weight from what it carries.
   - **Built:** `ride { unitId, anomalyId, target }` flips by itself when its countdown reaches nothing;
     `stopRide` (the P key, Stop on the card) replaces `flip`. The riding Mothership and each ship
@@ -312,3 +312,34 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     checked: the help table, aiming by click.
   - **Speed:** a 2-hour world runs in about 8.5 s, the same as at the last commit (twice each, back to
     back; the machine was slower that day for both).
+- **Part 2, built 2026-12-03 (rules v50, golden `7bc126bb`; not yet committed):** two galaxies on
+  one clock.
+  - **The player's record** (`src/sim/record.ts`, `PlayerRecord`): readings, soundings, rim
+    soundings, discoveries, events, the command log, the logbook, the field guide and the counters
+    that name things moved out of `World`, which reads them through getters (`world.player`), so
+    `world.ts` barely changed. The honest log stays per galaxy.
+  - **The universe** (`src/sim/universe.ts`): its galaxies (each a `World`, the first with the
+    universe's seed, the others `seed/<id>`) on one clock; a galaxy with none of the player's units
+    sleeps (`settings.sleep`) and catches up by running the ticks it missed, exactly as live; orders
+    go to the galaxy holding the unit they name (or the sighting); one outbox; `toSave()` and a
+    `logHash()` combining galaxies. `Universe.single(world)` for the lab and the fixtures, never
+    sleeping.
+  - **Galaxy 2** (`GALAXY_02` in `src/content/sector01.ts`): Sector 01's recipe, life and laws from
+    the seed `geometrica-p2/galaxy-02`, no fleet, its spawned sightings' and fixes' ids beginning
+    `g2-` (`SectorDef.idPrefix`); its place from the universe's seed, 3,500 + 30,000 + 3,500 out.
+  - **Everything carries its galaxy:** `UnitView`, `AnomalyView`, events, `Sounding`,
+    `RimSounding`, `UnseenView`; fixes come from a galaxy's own soundings; the logbook view and
+    auto-linking find sightings in any galaxy. `buildUniverseSnapshot` adds every galaxy's ships,
+    sightings, signals and fixes; the client draws only the galaxy in view (the first, until Part 4).
+  - **Wired in:** the host holds a universe (the lab's world as a universe of one); sessions run the
+    universe (`universeFor`), saves replay it (`replayUniverse`; `replay` still gives the first
+    galaxy for the tests that want one); the agent view passes the galaxy on; a line in PROTOCOL.
+  - **Tests:** new `tests/universe.test.ts` (4): galaxy 2 from its seed, 37,000 out, the same each
+    time; a sleeping galaxy catches up exactly as it would have run alone, its ids its own; one
+    record across galaxies (designations α then β, one events list tagged by galaxy, orders to the
+    right galaxy, the snapshot tagged); a game save replays the same, galaxies and all. The demo's
+    hash moved only by the bump. 800 tests.
+  - **Speed:** a 2-hour game takes about 7.3 s as a universe of two (galaxy 2 asleep), the same as
+    one world at the last commit.
+  - **In the browser** (game-test): the game runs, all eight ships `sector-01`, an order goes
+    through, eight cards; the lab's `ride` scenario runs as a universe of one; no console errors.

@@ -166,6 +166,8 @@ export interface UnitView {
   id: string;
   kind: UnitKind;
   name: string;
+  /** The galaxy it is in (build order step 10c). */
+  galaxy?: string;
   /** Docked in this Mothership (build order step 10b): out of space, doing nothing, part of its weight. */
   dockedIn?: string;
   /** What it measures; the Anchor measures nothing (null). */
@@ -324,6 +326,8 @@ export interface Facet {
 export interface AnomalyView {
   id: string;
   designation: string;
+  /** The galaxy it is in (build order step 10c). */
+  galaxy?: string;
   pos: Vec3;
   /** Units a second: it coasts, curved only by gravity. */
   vel: Vec3;
@@ -480,6 +484,8 @@ export interface RimSounding {
   /** The throw's speed, and how far into the rim it climbed. */
   speed: number;
   climbed: number;
+  /** The galaxy whose rim it sounded (build order step 10c). */
+  galaxy?: string;
 }
 
 /**
@@ -491,6 +497,8 @@ export interface Sounding {
   id: string;
   tick: number;
   unitId: string;
+  /** The galaxy it drifted in (build order step 10c). */
+  galaxy?: string;
   /** Where it drifted: the middle of its drift. */
   pos: Vec3;
   /** How long it drifted, in game seconds (its own clock may have run slower or faster). */
@@ -519,6 +527,8 @@ export interface Sounding {
  */
 export interface UnseenView {
   id: string;
+  /** The galaxy it lies in (build order step 10c). */
+  galaxy?: string;
   tier: 'fix' | 'confirmed' | 'disagree';
   /** As of the newest sounding in its group. */
   tick: number;
@@ -690,6 +700,8 @@ export interface GameEvent {
   type: GameEventType;
   text: string;
   refs: { unitIds?: string[]; anomalyId?: string; observationId?: string; discoveryId?: string; entryId?: string; noteId?: string };
+  /** The galaxy it happened in (build order step 10c). */
+  galaxy?: string;
 }
 
 // ---------------------------------------------------------------- save files (replayable)

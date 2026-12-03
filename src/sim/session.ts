@@ -1,8 +1,9 @@
-import { sectorById } from '../content/sector01';
+import { GALAXY_02, SECTOR_01, sectorById } from '../content/sector01';
 import type { Command, SaveFile, ServerMessage } from '../shared/protocol';
 import { RULES_VERSION } from '../shared/version';
-import { buildSnapshot } from './visibility';
-import { World, type SectorDef } from './world';
+import { buildUniverseSnapshot } from './visibility';
+import { Universe } from './universe';
+import type { SectorDef, World } from './world';
 
 export interface SessionScript {
   /** Which sector to play; defaults to the live sector. Scripted tests use 'fixture-01'. */
@@ -13,41 +14,57 @@ export interface SessionScript {
 }
 
 export interface SessionResult {
+  /** The first galaxy (where the player starts). */
   world: World;
+  /** Every galaxy, on one clock (build order step 10c). */
+  universe: Universe;
   outbound: ServerMessage[];
   rejected: { tick: number; command: Command; error: string }[];
+}
+
+/**
+ * The universe a sector starts (build order step 10c): Sector 01 with the second galaxy, which
+ * sleeps until one of the player's units is in it; any other sector (a fixture, the force lab) alone.
+ */
+export function universeFor(sector: SectorDef, seed: string = sector.seed): Universe {
+  return sector.id === SECTOR_01.id ? Universe.of([SECTOR_01, GALAXY_02], seed) : Universe.of([sector], seed, { sleep: false });
 }
 
 /** Run a scripted session headless: commands are submitted at their ticks, exactly as a live client would. */
 export function runSession(script: SessionScript, sector?: SectorDef, snapshotEvery = 0): SessionResult {
   const s = sector ?? sectorById(script.sectorId ?? 'sector-01');
-  const world = new World(s, script.seed ?? s.seed);
+  const universe = universeFor(s, script.seed ?? s.seed);
   const commands = [...script.commands].sort((a, b) => a.tick - b.tick);
   const outbound: ServerMessage[] = [];
   const rejected: SessionResult['rejected'] = [];
   let next = 0;
-  while (world.tick < script.untilTick) {
-    while (next < commands.length && commands[next].tick <= world.tick) {
+  while (universe.tick < script.untilTick) {
+    while (next < commands.length && commands[next].tick <= universe.tick) {
       const { command } = commands[next++];
-      const r = world.submit(command);
-      if (!r.ok) rejected.push({ tick: world.tick, command, error: r.error });
+      const r = universe.submit(command);
+      if (!r.ok) rejected.push({ tick: universe.tick, command, error: r.error });
     }
-    world.step();
-    outbound.push(...world.drainOutbox());
-    if (snapshotEvery > 0 && world.tick % snapshotEvery === 0) {
-      outbound.push({ kind: 'snapshot', snapshot: buildSnapshot(world, 1) });
+    universe.step();
+    outbound.push(...universe.drainOutbox());
+    if (snapshotEvery > 0 && universe.tick % snapshotEvery === 0) {
+      outbound.push({ kind: 'snapshot', snapshot: buildUniverseSnapshot(universe, 1) });
     }
   }
-  return { world, outbound, rejected };
+  return { world: universe.home, universe, outbound, rejected };
 }
 
-/** Rebuild a world from a save by replaying its command log. The save names its own sector. */
-export function replay(save: SaveFile): World {
+/** Rebuild a universe from a save by replaying its command log. The save names its own sector. */
+export function replayUniverse(save: SaveFile): Universe {
   if (save.format !== 'geometrica-save') throw new Error('not a Geometrica save file');
   if (save.rulesVersion !== RULES_VERSION)
     throw new Error(`That world was played under rules v${save.rulesVersion}; this build plays v${RULES_VERSION}, so it can't be replayed`);
   const sector = sectorById(save.sectorId);
-  const { world } = runSession({ seed: save.seed, untilTick: save.tick, commands: save.commandLog }, sector);
-  world.drainOutbox();
-  return world;
+  const { universe } = runSession({ seed: save.seed, untilTick: save.tick, commands: save.commandLog }, sector);
+  universe.drainOutbox();
+  return universe;
+}
+
+/** Rebuild a save's first galaxy (where the player starts): its universe replayed. */
+export function replay(save: SaveFile): World {
+  return replayUniverse(save).home;
 }
