@@ -1,9 +1,10 @@
 import { SECTOR_01 } from '../content/sector01';
 import { LAB_SPEEDS } from '../shared/lab';
-import type { ClientMessage, SectorLayout, ServerMessage } from '../shared/protocol';
+import type { ClientMessage, SaveSlot, SectorLayout, ServerMessage } from '../shared/protocol';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
 import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
 import { runLabOp } from '../sim/labView';
+import { SNAPSHOTS, loadSnapshotSave, snapshotSave, takeSnapshot, type SaveStore, type Snapshot } from '../sim/saves';
 import { replayUniverse, universeFor } from '../sim/session';
 import { Universe } from '../sim/universe';
 import { buildUniverseSnapshot } from '../sim/visibility';
@@ -28,8 +29,15 @@ export class GameHost {
   private universe: Universe;
   private speed = 1;
   private acc = 0;
+  /** The last snapshot taken of this universe: a save within SNAPSHOTS.every ticks of it is it plus the orders since. */
+  private snap: { of: Universe; snapshot: Snapshot } | null = null;
 
-  constructor(private readonly send: (m: ServerMessage) => void, sector: SectorDef = SECTOR_01) {
+  constructor(
+    private readonly send: (m: ServerMessage) => void,
+    sector: SectorDef = SECTOR_01,
+    /** Where snapshot saves are kept (build order step 10c, Part 6); none: they can't be made. */
+    private readonly store: SaveStore | null = null,
+  ) {
     this.universe = universeFor(sector);
   }
 
@@ -81,6 +89,15 @@ export class GameHost {
       case 'requestSave':
         this.send({ kind: 'save', save: this.universe.toSave() });
         return;
+      case 'saveSlot':
+        void this.saveTo(msg.slot);
+        return;
+      case 'loadSlot':
+        void this.loadFrom(msg.slot);
+        return;
+      case 'listSlots':
+        void this.listSlots();
+        return;
       case 'load':
         try {
           this.universe = replayUniverse(msg.save);
@@ -115,6 +132,48 @@ export class GameHost {
             snapshot: () => this.sendSnapshot(),
           });
         return;
+    }
+  }
+
+  /**
+   * A snapshot save into a slot (build order step 10c, Part 6): the last snapshot if it is recent,
+   * else a new one, plus the orders since. An autosave before any order is given is skipped.
+   */
+  private async saveTo(slot: SaveSlot): Promise<void> {
+    const u = this.universe;
+    if (!this.store || (import.meta.env.DEV && u.home.sector.lab)) return this.send({ kind: 'slotSaved', slot, ok: false, error: this.store ? 'A force-lab world is never saved.' : 'There is nowhere to keep a save here.' });
+    if (slot === 'auto' && u.player.commandLog.length === 0) return this.send({ kind: 'slotSaved', slot, ok: true, skipped: true });
+    try {
+      if (!this.snap || this.snap.of !== u || u.tick - this.snap.snapshot.tick >= SNAPSHOTS.every) this.snap = { of: u, snapshot: takeSnapshot(u) };
+      const save = { ...snapshotSave(u, this.snap.snapshot), savedAt: new Date().toISOString() };
+      await this.store.put(slot, save);
+      this.send({ kind: 'slotSaved', slot, ok: true, tick: save.tick });
+    } catch (e) {
+      this.send({ kind: 'slotSaved', slot, ok: false, error: (e as Error).message });
+    }
+  }
+
+  /** A snapshot save picked up from its slot: the world it holds, at once. */
+  private async loadFrom(slot: SaveSlot): Promise<void> {
+    try {
+      const save = await this.store?.get(slot);
+      if (!save) throw new Error(slot === 'auto' ? 'There is no autosave.' : 'There is no browser save.');
+      this.universe = loadSnapshotSave(save);
+      this.snap = { of: this.universe, snapshot: save.snapshot };
+      this.acc = 0;
+      this.speed = Math.min(this.speed, this.maxSpeed());
+      this.welcome();
+      this.resync();
+    } catch (e) {
+      this.send({ kind: 'commandResult', ok: false, error: (e as Error).message });
+    }
+  }
+
+  private async listSlots(): Promise<void> {
+    try {
+      this.send({ kind: 'slots', slots: (await this.store?.list()) ?? {} });
+    } catch {
+      this.send({ kind: 'slots', slots: {} });
     }
   }
 

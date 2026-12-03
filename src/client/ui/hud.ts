@@ -22,8 +22,11 @@ import { buildSettings } from './settingsWindow';
 import { tripWords } from './trip';
 import type { PathAhead } from '../../sim/pathAhead';
 
+/**
+ * Saves from before snapshots (build order step 10c, Part 6: the game's saves are now snapshots the
+ * server keeps): still offered while they are in this browser, replayed from their orders.
+ */
 const SAVE_KEY = 'geometrica.p1.save';
-/** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
 const AUTOSAVE_KEY = 'geometrica.p1.autosave';
 
 const ROLE: Record<UnitKind, string> = {
@@ -239,14 +242,6 @@ function readSave(key = SAVE_KEY): SaveFile | null {
   }
 }
 
-function writeSave(save: SaveFile, key = SAVE_KEY): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify({ ...save, savedAt: new Date().toISOString() }));
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Window ids, their titles until their content names them, and their default widths. */
 const WINDOWS: [id: string, title: string, width: number][] = [
@@ -281,7 +276,10 @@ export class Hud {
   private settingsTab = 'Controls';
   private since = 1;
   private lastEventCount = -1;
-  private pendingSave: 'browser' | 'download' | 'auto' | null = null;
+  /** A save file asked for, to download when it comes. */
+  private pendingSave: 'download' | null = null;
+  /** The autosave failed once: said once, not every minute. */
+  private autosaveFailed = false;
   private openPlateId: string | null = null;
   private plateKey = '';
   /** The force lab's Show hidden truth (dev only): each sighting's truth, 'pending' while it is worked out. */
@@ -372,17 +370,16 @@ export class Hud {
       }
       if (e.type === 'error') this.toast(e.message, 'error');
       if (e.type === 'save') this.onSave(e.save);
+      if (e.type === 'slotSaved') this.onSlotSaved(e);
+      if (e.type === 'slots' && this.panels.get('world')!.isOpen) this.openWorld(false);
       if (e.type === 'welcome') {
         this.sector.dataset.key = '';
         this.renderSwitcher();
       }
       if (e.type === 'discovery') this.toast(`${e.discovery.designation} classified — ${e.discovery.name}`, 'discovery');
     });
-    if (!deps.lab)
-      setInterval(() => {
-        this.pendingSave = 'auto';
-        deps.send({ kind: 'requestSave' });
-      }, 60_000);
+    // The autosave, a snapshot the server keeps (build order step 10c, Part 6), every minute.
+    if (!deps.lab) setInterval(() => deps.send({ kind: 'saveSlot', slot: 'auto' }), 60_000);
   }
 
   // ---------------------------------------------------------------- per frame
@@ -1257,17 +1254,19 @@ export class Hud {
     };
   }
 
-  openWorld(): void {
-    const { send } = this.deps;
+  /** The World window. `ask`: ask the server which saves it keeps (the window redraws when it answers). */
+  openWorld(ask = true): void {
+    const { send, store } = this.deps;
+    if (ask) send({ kind: 'listSlots' });
     const box = h('div', 'list');
     box.append(h('h2', '', 'World'));
-    const saved = readSave();
-    const auto = readSave(AUTOSAVE_KEY);
-    const when = (s: SaveFile) => `tick ${s.tick}${s.savedAt ? ' · ' + new Date(s.savedAt).toLocaleString() : ''}`;
+    const saved = store.slots.browser;
+    const auto = store.slots.auto;
+    const when = (s: { tick: number; savedAt?: string }) => `tick ${s.tick}${s.savedAt ? ' · ' + new Date(s.savedAt).toLocaleString() : ''}`;
     box.append(
       h('p', 'muted', saved ? `Browser save: ${when(saved)}` : 'No browser save yet.'),
       h('p', 'muted', auto ? `Autosave (every minute): ${when(auto)}` : 'No autosave yet.'),
-      h('p', 'muted', 'A save is the seed plus every command you gave; loading replays it exactly.'),
+      h('p', 'muted', 'A save is the whole world at a moment, kept in this browser: loading one picks it up at once. A save file is the seed and every order you gave: loading one replays them exactly, which takes longer the longer the game.'),
     );
     const row = h('div', 'buttons');
     const mk = (label: string, tipText: string, fn: () => void, primary = false) => {
@@ -1275,19 +1274,24 @@ export class Hud {
       b.onclick = fn;
       row.append(b);
     };
-    mk('Save to browser', 'Save this world in this browser', () => {
-      this.pendingSave = 'browser';
-      send({ kind: 'requestSave' });
-    }, true);
+    mk('Save to browser', 'Save this world in this browser', () => send({ kind: 'saveSlot', slot: 'browser' }), true);
     mk('Load browser save', 'Replace this world with the one saved in this browser', () => {
-      const s = readSave();
-      if (!s) return this.toast('No browser save found.', 'error');
-      send({ kind: 'load', save: s });
+      if (!saved) return this.toast('No browser save found.', 'error');
+      send({ kind: 'loadSlot', slot: 'browser' });
       this.closeWindow('world');
     });
     if (auto) {
       mk('Load autosave', 'Replace this world with the autosave, taken every minute', () => {
-        send({ kind: 'load', save: auto });
+        send({ kind: 'loadSlot', slot: 'auto' });
+        this.closeWindow('world');
+      });
+    }
+    // Saves from before snapshots, while this browser still has them: replayed from their orders.
+    for (const [key, label] of [[SAVE_KEY, 'old browser save'], [AUTOSAVE_KEY, 'old autosave']] as const) {
+      const old = readSave(key);
+      if (!old) continue;
+      mk(`Load ${label}`, `A save from before saves were snapshots (${when(old)}): its orders are replayed, which takes longer the longer the game`, () => {
+        send({ kind: 'load', save: old });
         this.closeWindow('world');
       });
     }
@@ -1336,15 +1340,15 @@ export class Hud {
   private onSave(save: SaveFile): void {
     const mode = this.pendingSave;
     this.pendingSave = null;
-    if (mode === 'download') {
-      download(`geometrica-save-t${save.tick}.json`, new Blob([JSON.stringify({ ...save, savedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' }));
-    } else if (mode === 'browser') {
-      const ok = writeSave(save);
-      this.toast(ok ? `Saved at tick ${save.tick}.` : 'Browser storage is unavailable.', ok ? 'info' : 'error');
-      if (this.panels.get('world')!.isOpen) this.openWorld();
-    } else if (mode === 'auto') {
-      if (save.commandLog.length > 0) writeSave(save, AUTOSAVE_KEY);
-    }
+    if (mode === 'download') download(`geometrica-save-t${save.tick}.json`, new Blob([JSON.stringify({ ...save, savedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' }));
+  }
+
+  /** A snapshot save made, or not: the player's own says so; the autosave only if it fails (once). */
+  private onSlotSaved(e: { slot: 'browser' | 'auto'; ok: boolean; tick?: number; skipped?: boolean; error?: string }): void {
+    if (e.slot === 'browser') this.toast(e.ok ? `Saved at tick ${e.tick}.` : `Not saved: ${e.error ?? 'the browser’s storage is unavailable'}.`, e.ok ? 'info' : 'error');
+    else if (!e.ok && !this.autosaveFailed) this.toast(`The autosave failed: ${e.error ?? 'the browser’s storage is unavailable'}.`, 'error');
+    if (e.slot === 'auto') this.autosaveFailed = !e.ok;
+    if (this.panels.get('world')!.isOpen) this.openWorld(false);
   }
 
   /** Settings: key bindings, then everything in the settings registry, a tab per section. */

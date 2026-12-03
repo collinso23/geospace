@@ -1,4 +1,4 @@
-import type { Command, SaveFile, ServerMessage, Vec3 } from '../shared/protocol';
+import type { ChainLink, Command, SaveFile, ServerMessage, Vec3 } from '../shared/protocol';
 import { RULES_VERSION } from '../shared/version';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 import { cos, sin } from './math/strict';
@@ -10,6 +10,11 @@ import { World, type AnomalyRuntime, type RidePlan, type SectorDef } from './wor
 import { UNIVERSE } from './crossingRules';
 
 export { UNIVERSE } from './crossingRules';
+
+/** The fingerprint chain (decision 36; build order step 10c, Part 6): a link every `every` ticks (five minutes of play). */
+export const CHAIN = { every: 3000 } as const;
+
+const hex = (h: number) => h.toString(16).padStart(8, '0');
 
 /** A galaxy: its world, where its centre sits in the universe, and the gap beyond its rim (crossing on). */
 export interface Galaxy {
@@ -55,6 +60,8 @@ const listed = (xs: string[]): string => (xs.length < 2 ? (xs[0] ?? '') : `${xs.
  */
 export class Universe {
   tick: number;
+  /** The fingerprint chain so far, a link every CHAIN.every ticks (build order step 10c, Part 6). */
+  chain: ChainLink[] = [];
 
   private constructor(
     readonly galaxies: Galaxy[],
@@ -64,18 +71,26 @@ export class Universe {
     readonly settings: { sleep: boolean },
   ) {
     this.tick = galaxies[0].world.tick;
-    player.find = (id) => {
+    this.wire();
+  }
+
+  /**
+   * The universe's wiring, made when it is made and again when a snapshot is read (build order step
+   * 10c, Part 6: functions aren't saved): the player's record finds a sighting in any galaxy, and
+   * each galaxy and gap knows what the rims on a ride's way give and take: bound for another galaxy,
+   * out through this one's and in through that one's; within one, out through its rim or back in from
+   * the gap, as far as the player's soundings say where the rim is on the way, and how deep.
+   */
+  wire(): void {
+    this.player.find = (id) => {
       for (const w of this.worlds()) {
         const an = w.anomaly(id);
         if (an) return an;
       }
       return undefined;
     };
-    // What the rims on a ride's way give and take: bound for another galaxy, out through this one's
-    // and in through that one's; within one, out through its rim or back in from the gap, as far as
-    // the player's soundings say where the rim is on the way, and how deep.
-    if (galaxies.length > 1)
-      for (const g of galaxies) {
+    if (this.galaxies.length > 1)
+      for (const g of this.galaxies) {
         const id = g.world.sector.id;
         const within = (from: Vec3, target: Vec3) => {
           const way = this.soundedOnWay(id, from, target);
@@ -145,6 +160,19 @@ export class Universe {
   step(): void {
     this.advance();
     this.cross();
+    if (this.tick % CHAIN.every === 0) this.chain.push(this.fingerprint());
+  }
+
+  /**
+   * The fingerprint of everything so far (decision 36): the chain's last link (the seed before the
+   * first), every order given since it, and the honest record of every galaxy as it stands. A changed
+   * past changes it, and every link after.
+   */
+  fingerprint(): ChainLink {
+    const last = this.chain[this.chain.length - 1];
+    const log = this.player.commandLog;
+    const since = log.slice(last?.orders ?? 0).map((c) => ({ tick: c.tick, command: c.command }));
+    return { tick: this.tick, orders: log.length, fingerprint: hex(hashString(`${last?.fingerprint ?? this.seed}|${this.tick}|${JSON.stringify(since)}|${this.logHash()}`)) };
   }
 
   /** A tick's motion: every world that is awake, in a fixed order (step(); apart for tests). */
@@ -194,6 +222,7 @@ export class Universe {
       seed: this.seed,
       tick: this.tick,
       commandLog: this.player.commandLog.map((c) => ({ tick: c.tick, command: c.command })),
+      chain: this.chain.map((l) => ({ ...l })),
     };
   }
 

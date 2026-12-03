@@ -451,7 +451,7 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     handler and the store's error event both toasted; so before this part). Now the store's event
     alone shows it, once for a card button, a key or an agent's order; a test in
     `tests/interface.test.ts` keeps it so. Seen once each in the browser (Stop on the card, and P). 809 tests.
-- **Part 5, built 2026-12-03 (no rules change; not yet committed):** the path-ahead line.
+- **Part 5, done 2026-12-03 (no rules change, commit f186531):** the path-ahead line.
   - **The calculation** (`src/sim/pathAhead.ts`, shared, reading only the player's view): a sighting
     coasting for the next three minutes, stepped as the sim steps sightings (`stepFree`), among the
     sightings weighed (at their weighing, each moving as seen) and every ship (at its stated weight,
@@ -489,3 +489,49 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     three minutes, the panel's "Path ahead" row; `pathAhead` gave the same; a ship gave its reason.
     No console errors. **Not seen:** a ride's line and the rim's words on screen (no negative weight
     or rim sounding in that world); the tests cover them.
+- **Part 6, built 2026-12-03 (no rules change; not yet committed):** saves as snapshots, with the
+  fingerprint chain.
+  - **Snapshots** (`src/sim/snapshot.ts`): the universe whole as text, read back exactly. Generic: it
+    walks every object the universe reaches, naming the sim's classes (an unknown one is an error, so
+    nothing is half saved), keeping numbers exactly (NaN, ±Infinity, −0), empty keys, Maps, Sets,
+    typed arrays and shared objects; the functions the sim keeps are made again on reading (the
+    universe's wiring, now `Universe.wire()`, and three flows' equations). A crossing ride's plan
+    waiting for its tick is kept too (the world's plans are now a Map, cleared each tick).
+  - **The fingerprint chain** (`Universe.chain`, `ChainLink`): every 3,000 ticks a link, the hash of
+    the link before (the seed before the first), the orders given since it and the honest record of
+    every galaxy. A save file carries it, and a replay whose past was changed is refused from the
+    first link that no longer matches.
+  - **Snapshot saves** (`src/sim/saves.ts`): a snapshot (sealed with the fingerprint of everything
+    before it and its own hash), the orders given since, and the chain. A save within five minutes
+    of play of the last snapshot reuses it, so a save a minute stays cheap and loading replays at
+    most five minutes. Loading refuses a snapshot changed since it was made, and orders since that
+    don't match the chain.
+  - **Kept by the server:** the worker opens IndexedDB itself (`src/server/saveStore.ts`) and keeps
+    the browser save and the autosave there; the client names a slot (`saveSlot`, `loadSlot`,
+    `listSlots`) and hears back only ticks and times (`slotSaved`, `slots`). The World window and
+    the minute's autosave use them.
+  - **Changed while building:** *the server keeps the saves, not the page.* The plan said IndexedDB in
+    place of localStorage; but a snapshot holds every hidden fact, and the page storing it would mean a
+    `ServerMessage` carrying hidden spec (pillar 5). So the worker, the stand-in server, stores it.
+    *A downloaded save file stays a replay* (the seed, the orders and now the chain), so no file holds
+    hidden facts. *Saves from before snapshots* are not converted, but stay loadable from the World
+    window (replayed) while the browser has them, so a world in play isn't lost (no rules change here).
+    *Generic, not the lab's pick-up:* the lab's scenario covers sightings; a game also has ships'
+    orders, the player's record, spawners and the gaps, which would each need writing by hand.
+  - **Measured** (a busy two-hour game, both galaxies): the snapshot is 7.9 MB, written in 70 ms and
+    read in 43 ms (replaying the game takes several seconds); at 10, 30, 60 and 120 minutes a universe
+    read back and run on twenty minutes more matched the original state for state. A two-hour world
+    runs as fast as before (7.5 to 8.0 s against 7.5 to 7.7).
+  - **Tests:** new `tests/snapshots.test.ts` (6): read back and run on, the whole state matches at
+    several points of a busy game; a crossing caught in the gap, and one whose order hasn't applied
+    yet, carry on exactly; a save from a snapshot and the orders since loads where it was saved; a
+    changed snapshot, an order since taken out, and another build's rules are refused; the chain,
+    a link every five minutes, a changed past refused and every later link changed; the server's
+    slots, and no message carrying a snapshot. 820 tests.
+  - **In the browser** (game-test): Save to browser said "Saved at tick 399" and the window listed it;
+    run on to 721, Load browser save brought it back to 399; the worker's IndexedDB holds the
+    snapshot (1 MB, rules v51). A second save at 599 reused that snapshot with the one order given
+    since, and loaded back to 599 with the ship where it was. No console or server errors.
+  - **Not done:** the dev server's resume across code reloads still replays the world from its
+    orders (it saves every 2 s, too often for a snapshot each time). `CLAUDE.md` still says the
+    operator's world is the autosave in localStorage: Part 7, with the other `CLAUDE.md` changes.

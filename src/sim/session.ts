@@ -1,5 +1,5 @@
 import { GALAXY_02, SECTOR_01, sectorById } from '../content/sector01';
-import type { Command, SaveFile, ServerMessage } from '../shared/protocol';
+import type { ChainLink, Command, SaveFile, ServerMessage } from '../shared/protocol';
 import { RULES_VERSION } from '../shared/version';
 import { buildUniverseSnapshot } from './visibility';
 import { Universe } from './universe';
@@ -61,7 +61,19 @@ export function replayUniverse(save: SaveFile): Universe {
   const sector = sectorById(save.sectorId);
   const { universe } = runSession({ seed: save.seed, untilTick: save.tick, commands: save.commandLog }, sector);
   universe.drainOutbox();
+  // The fingerprint chain (build order step 10c, Part 6): a replay whose past was changed is refused.
+  const broken = brokenLink(save.chain, universe.chain);
+  if (broken !== null) throw new Error(`That save's past has been changed: its fingerprints stop matching at tick ${broken}`);
   return universe;
+}
+
+/** Where two fingerprint chains first part (the tick of the first link that differs), or null where `saved` matches throughout. */
+export function brokenLink(saved: readonly ChainLink[] | undefined, made: readonly ChainLink[]): number | null {
+  for (const [i, l] of (saved ?? []).entries()) {
+    const m = made[i];
+    if (!m || m.tick !== l.tick || m.orders !== l.orders || m.fingerprint !== l.fingerprint) return l.tick;
+  }
+  return null;
 }
 
 /** Rebuild a save's first galaxy (where the player starts): its universe replayed. */

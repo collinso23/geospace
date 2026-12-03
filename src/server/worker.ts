@@ -3,9 +3,11 @@
 
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 import { GameHost } from './host';
+import { idbSaveStore } from './saveStore';
 
 const post = (m: ServerMessage): void => (self as unknown as { postMessage(m: unknown): void }).postMessage(m);
-const host = new GameHost(post);
+// Snapshot saves are kept here, on the server's side (build order step 10c, Part 6).
+const host = new GameHost(post, undefined, typeof indexedDB === 'undefined' ? null : idbSaveStore());
 
 self.onmessage = (e: MessageEvent<ClientMessage>) => host.handle(e.data);
 

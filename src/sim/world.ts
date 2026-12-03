@@ -400,8 +400,8 @@ export class World {
   private readonly startedOutside = new Set<string>();
   /** Bodies that came in from the gap (build order step 10c): crossing the rim inward isn't turning back from it. */
   private readonly crossedIn = new Set<string>();
-  /** Crossing rides' plans, by the command carrying one, until it is applied. */
-  private readonly plans = new WeakMap<Command, RidePlan>();
+  /** Crossing rides' plans, by the command carrying one, until it is applied (a Map, so a snapshot keeps one waiting). */
+  private readonly plans = new Map<Command, RidePlan>();
   /**
    * In a universe of more than one galaxy (build order step 10c): a partner a Mothership is riding
    * goes past the rim with it, into the gap, rather than leaving for good.
@@ -1128,6 +1128,7 @@ export class World {
     for (const s of this.sector.script ?? []) if (s.tick === this.tick) this.submit(s.command);
     for (const c of this.pending) this.apply(c);
     this.pending = [];
+    this.plans.clear();
     // Each runs its own motion at its own pace (faster once tides have heated it).
     for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT * a.pace);
     this.ageSightings();

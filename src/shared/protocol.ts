@@ -739,6 +739,23 @@ export interface GameEvent {
 
 // ---------------------------------------------------------------- save files (replayable)
 
+/**
+ * A link of the fingerprint chain (decision 36; build order step 10c, Part 6): at `tick`, with the
+ * first `orders` orders of the command log given, the fingerprint of everything so far: the link
+ * before, the orders given since it, and the honest record as it stands. A changed past changes its
+ * link and every one after.
+ */
+export interface ChainLink {
+  tick: number;
+  orders: number;
+  fingerprint: string;
+}
+
+/**
+ * A save as a file: the seed and every order given, each at its tick; loading replays them exactly.
+ * It carries the fingerprint chain, so a replay whose past was changed is refused. (The game's own
+ * saves are snapshots, kept by the server: build order step 10c, Part 6.)
+ */
 export interface SaveFile {
   format: 'geometrica-save';
   rulesVersion: number;
@@ -746,8 +763,12 @@ export interface SaveFile {
   seed: string;
   tick: number;
   commandLog: { tick: number; command: Command }[];
+  chain?: ChainLink[];
   savedAt?: string;
 }
+
+/** Where the server keeps a snapshot save (build order step 10c, Part 6): the player's own, and the autosave. */
+export type SaveSlot = 'browser' | 'auto';
 
 // ---------------------------------------------------------------- messages
 
@@ -757,6 +778,10 @@ export type ClientMessage =
   | { kind: 'setSpeed'; speed: number }
   | { kind: 'requestSave' }
   | { kind: 'load'; save: SaveFile }
+  /** Snapshot saves (build order step 10c, Part 6): the server keeps them; the client names the slot. */
+  | { kind: 'saveSlot'; slot: SaveSlot }
+  | { kind: 'loadSlot'; slot: SaveSlot }
+  | { kind: 'listSlots' }
   | { kind: 'newGame' }
   /** Dev only: the force lab. */
   | { kind: 'lab'; op: LabOp };
@@ -784,6 +809,10 @@ export type ServerMessage =
   | { kind: 'fieldNote'; note: FieldNote }
   | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string }
   | { kind: 'save'; save: SaveFile }
+  /** A snapshot save made (or not, saying why); an autosave with no order given yet is skipped. */
+  | { kind: 'slotSaved'; slot: SaveSlot; ok: boolean; tick?: number; skipped?: boolean; error?: string }
+  /** The snapshot saves the server keeps: the tick and time of each. */
+  | { kind: 'slots'; slots: Partial<Record<SaveSlot, { tick: number; savedAt: string }>> }
   /** Dev only: the force lab's view of the truth. */
   | { kind: 'labState'; state: LabState }
   /** Dev only: one sighting's hidden truth, for the force lab's Show hidden truth. */

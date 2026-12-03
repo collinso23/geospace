@@ -102,7 +102,12 @@ npm run build
   never how many exist. Sightings are named in the order you find them.
 - **Field guide:** a blacked-out section of the logbook that writes itself from experience,
   mostly from being misled and then finding out. Notes quote your own data, never thresholds.
-- **Saves are replays:** `{seed, rulesVersion, commandLog}`.
+- **Saves are snapshots:** the World window's browser save and the autosave (every minute) are the
+  world whole at a moment plus the orders since, kept by the game's worker in the browser's
+  IndexedDB, so a long game loads at once. A fingerprint chain runs through the orders: a save
+  changed since it was made, or one whose past was changed, is refused. A downloaded save file is
+  still `{seed, rulesVersion, commandLog, chain}`, replayed on loading. Saves from before snapshots
+  stay loadable from the World window while the browser still has them.
 - **Camera diagnostics (dev):** press **B** the moment the camera misbehaves. The last 20 s of
   camera motion (with what caused it) and input, plus the next 3 s, are saved to localStorage.
   Read them with `__geoDebug.incidents()`; live history is `__geoDebug.camera()` and `.input()`.

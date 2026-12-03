@@ -10,8 +10,11 @@ AI agents, and later remote clients.
 | `hello` | `welcome` + `resync` (full player-visible state) |
 | `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` |
 | `setSpeed` `{ speed }` | 0 (pause), 0.5, 1, 2, 4 (max 8); solo worlds only |
-| `requestSave` | `save` — `{ format, rulesVersion, sectorId, seed, tick, commandLog }` |
-| `load` `{ save }` | rebuilds the world by replay, then `resync` |
+| `requestSave` | `save` — a save file: `{ format, rulesVersion, sectorId, seed, tick, commandLog, chain }` |
+| `load` `{ save }` | rebuilds the world from a save file by replay (refused if its `chain` doesn't match), then `resync` |
+| `saveSlot` `{ slot }` | a snapshot save the server keeps (`'browser'` or `'auto'`); answered with `slotSaved` |
+| `loadSlot` `{ slot }` | the world from that snapshot save, at once: `welcome` + `resync`, or a `commandResult` saying why not |
+| `listSlots` | `slots`: the tick and time of each snapshot save kept |
 | `newGame` | fresh world, then `resync` |
 
 ## Commands (high-level orders; all take game time)
@@ -49,9 +52,26 @@ views, it captures the clearest it saw, weak with its reason. It starts from the
 earlier survey of that sighting read, else from where the scouts come in. Its order carries
 `survey {depth, view, of, clearest, watching}`; a new `projectionScan` on the same pair starts a
 fresh survey.
-The command log, together with the seed, is the save.
+The command log, together with the seed, is the save file.
+
+**Saves** (build order step 10c, Part 6). The game's own saves are **snapshots**, kept by the server
+(in the browser, the worker's IndexedDB, one per origin): the universe whole at one tick, read back
+exactly (`src/sim/snapshot.ts`), plus the orders given since; loading picks the world up at once.
+A save within five minutes of play of the last snapshot reuses it, so loading replays at most those
+five minutes. A snapshot holds every hidden fact, so it never crosses the protocol: the client names a
+slot, and `slotSaved` and `slots` say only ticks and times (pillar 5). The **fingerprint chain**
+(decision 36, `ChainLink { tick, orders, fingerprint }`): every 3,000 ticks a link, the hash of the
+link before (the seed before the first), the orders given since it, and the honest record of every
+galaxy as it stands; a snapshot is sealed with the fingerprint of everything before it and its own
+hash. A snapshot changed since it was made, or a past changed under its links (in a snapshot save's
+orders since, or in a save file's command log), is refused, from the first link that no longer
+matches. A save file (`requestSave`) is still the seed and every order, now with its chain.
 
 ## Server → client
+
+Besides the world's own messages: `slotSaved { slot, ok, tick?, skipped?, error? }` (an autosave
+before any order is given is skipped) and `slots { slots: { browser?, auto? } }`, each `{ tick,
+savedAt }`.
 
 - **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
   live projection feed with the pair's clarity, watch time and the last 30 s of clarity

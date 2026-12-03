@@ -14,6 +14,7 @@ import type {
   Signal,
   Snapshot,
   RimSounding,
+  SaveSlot,
   Sounding,
   UnitView,
   Vec3,
@@ -45,6 +46,9 @@ export type StoreEvent =
   | { type: 'discovery'; discovery: Discovery }
   | { type: 'fieldNote'; note: FieldNote }
   | { type: 'save'; save: SaveFile }
+  /** Snapshot saves (build order step 10c, Part 6): which the server keeps, and one made. */
+  | { type: 'slots' }
+  | { type: 'slotSaved'; slot: SaveSlot; ok: boolean; tick?: number; skipped?: boolean; error?: string }
   | { type: 'error'; message: string };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -80,6 +84,8 @@ export class ClientStore {
   /** How many notes each field-guide page has (their text arrives only as they unlock). */
   fieldGuide: FieldGuideLayout | null = null;
   events: GameEvent[] = [];
+  /** The snapshot saves the server keeps, as last told (build order step 10c, Part 6). */
+  slots: Partial<Record<SaveSlot, { tick: number; savedAt: string }>> = {};
   private listeners = new Set<(e: StoreEvent) => void>();
   private requests = new Map<number, (r: { ok: boolean; error?: string }) => void>();
   private requestCounter = 0;
@@ -162,6 +168,14 @@ export class ClientStore {
       }
       case 'save':
         this.fire({ type: 'save', save: m.save });
+        return;
+      case 'slots':
+        this.slots = m.slots;
+        this.fire({ type: 'slots' });
+        return;
+      case 'slotSaved':
+        if (m.ok && m.tick !== undefined) this.slots = { ...this.slots, [m.slot]: { tick: m.tick, savedAt: new Date().toISOString() } };
+        this.fire({ type: 'slotSaved', slot: m.slot, ok: m.ok, ...(m.tick !== undefined ? { tick: m.tick } : {}), ...(m.skipped ? { skipped: true } : {}), ...(m.error ? { error: m.error } : {}) });
         return;
       case 'resync':
         this.snapshots = [m.snapshot];
