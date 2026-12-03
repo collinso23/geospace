@@ -622,3 +622,34 @@ Plan: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › *Progress*. Decisi
 - **Found:** a light partner is nearly a passenger (brainstorm › *Open*), and a light sighting that
   weighs below zero chases a Mothership brought beside it.
 - 793 tests.
+
+## 2026-12-03: step 10c, the second galaxy
+
+Rules v49 to v51. Commits: 775f718 (the plan, with Part 0's measurements and the operator's choices),
+37ccaab (Part 1, the automatic ride, riding as work, weight from cargo, v49), 52e91a9 (Part 2, two
+galaxies on one clock, v50), c6b6669 (Part 3, crossing, v51), 35e6a42 (Part 4, seeing two galaxies),
+f186531 (Part 5, the path-ahead line), 6a89d70 (Part 6, saves as snapshots), and Part 7 (docs,
+records and the close).
+Plan: [GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01_SECOND_GALAXY_PLAN.md) › *Progress*. Decisions: the
+brainstorm's *Two galaxies and one crossing, step 10* › *Agreed after 10b*, *Decided for 10c after
+measuring* and *Decided while building 10c*.
+
+- **The automatic ride:** one order to a point; the Mothership flips by itself and comes to rest
+  there, and Stop flips at once. Riding counts as work on the partner. The Mothership weighs its hull
+  (1,500) plus what is docked.
+- **Two galaxies on one clock:** Sector 01 and Galaxy 02, from its own seed, 30,000 beyond the rim. A
+  galaxy with none of the player's ships sleeps and catches up exactly; the player's record is one
+  across both.
+- **Crossing:** a riding pair with its docked fleet, or a flung ship, goes into the gap past the rim,
+  and arrives in the other galaxy within 30° of the line to it, or carries on and can be ridden back.
+  A crossing ride to a point in the other galaxy takes about 12 minutes; the books close across
+  every crossing.
+- **Seeing two galaxies:** galaxy tabs and the J key; the other galaxy a named smudge in the sky; the
+  fleet grouped by where ships are; a ship in the gap says where it is heading; crossings aimed from
+  the HUD; `galaxies()` and `getView({ galaxy })` for agents.
+- **The path ahead:** a dashed line where a selected sighting will coast or a riding pair is going,
+  from what the player knows, naming what it leaves out; `pathAhead(id)` for agents.
+- **Saves as snapshots:** the universe whole, read back exactly, plus the orders since, kept by the
+  worker in IndexedDB; the fingerprint chain refuses a changed save or past.
+- **Fixed on the way:** a refused order's message showed twice.
+- 820 tests.

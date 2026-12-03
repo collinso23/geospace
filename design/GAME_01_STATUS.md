@@ -5,25 +5,25 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 10c, the second galaxy, Part 7: docs and records, then the step 10
-playtest: [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md). Parts 1 to 5 are committed
-(37ccaab, 52e91a9, c6b6669, 35e6a42, f186531); Part 6 (saves as snapshots) is built and checked, not
-yet committed.
+**The one next priority:** the playtest of step 10 (two galaxies and one crossing), played by you.
+Worth trying: a crossing (weigh a sighting below zero, dock the fleet, press Ride, put Galaxy 02 in
+view and click a point there; sound the rim that way first), the galaxy tabs and J, the path ahead
+of a selected sighting, and saving and loading a long game.
 
-**Where we are:** step 10b, ships, is built and closed (rules v45 to v48: the tow, the rim sounding,
-the Mothership with docking, the ride and the flip). Steps 1 to 10b and the refill are built and
-closed. Nothing is pushed.
+**Where we are:** step 10c, the second galaxy, is built and closed (rules v49 to v51: the automatic
+ride, two galaxies on one clock, crossing, seeing two galaxies, the path ahead, saves as snapshots
+with the fingerprint chain). Steps 1 to 10c and the refill are built and closed. Nothing is pushed.
 
 **Waiting on you:**
-- Your lab session on negative weight (point 16), now that it is in the game; one thing to look at
-  there, a runaway pair that left the galaxy (brainstorm › *Open*).
+- The step 10 playtest (above).
+- Your lab session on negative weight (point 16); one thing to look at there, a runaway pair that
+  left the galaxy (brainstorm › *Open*).
 - Archiving the 10b Part 0 session (the permission check refused it from here).
 
 **After that, in order** (details in the brainstorm's *Build order*):
-- 10. Two galaxies and one crossing: 10c the second galaxy (several live at once, the trip,
-  snapshots, the path ahead); then a playtest.
-- 11. Building and the economy (a design round first; one question waiting there: whether a
-  permanent system the player builds takes one of a sector's five places).
+- 11. Building and the economy (a design round first; questions waiting there: whether a permanent
+  system the player builds takes one of a sector's five places, and the Mothership's maximum weight
+  raised by research, *Agreed after 10b*, point 8).
 - 12. Multiplayer elements.
 - 13. The wider universe.
 - 14. Technology to discover (tabled).
@@ -31,15 +31,16 @@ closed. Nothing is pushed.
 **Tabled or parked:** the End-of-Part-2 and Honest-AI playtests; calm triad flows; energy as a
 resource (after the build order); engines with a fuel budget; a pull weighed by its fall alone
 reading 1.5% heavy; AI players, hand-off and co-op; what a galaxy's conditions decide (brainstorm ›
-*Open*). See the brainstorm's *Tabled* and each topic's own section.
+*Open*); the dev server's resume across code reloads still replays the whole world (a snapshot
+every 2 s would be too often). See the brainstorm's *Tabled* and each topic's own section.
 
-**Live plans:** [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md) (step 10c);
-[GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide;
-its steps 10 to 12 predate the reshape, and step 10's own plans replace them). Finished plans are
-in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
+**Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its
+steps 11 and 12 predate the reshape). Finished plans are in `done/`, listed in
+[GAME_01_HISTORY.md](GAME_01_HISTORY.md); step 10c's is
+[done/GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01_SECOND_GALAXY_PLAN.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far.
 
-**Check back:** after step 10, look at whether this file stayed short and right (the docs tidy
-of 2026-11-16).
+**Check back:** after the step 10 playtest, look at whether this file stayed short and right (the
+docs tidy of 2026-11-16).

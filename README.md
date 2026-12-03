@@ -2,7 +2,8 @@
 
 The first playable piece of the Geometrica universe. Fly instrument ships through a 3D
 sector, find distortions, and gather three kinds of evidence. Deterministic rules then
-decide what you found.
+decide what you found. A second galaxy lies across the gap beyond the rim, reached by riding a
+sighting that weighs below zero.
 - **Evidence can mislead:** a bad viewing angle hides points, a quick scan misses faint
   directions, and a short watch can't see a slow loop close.
 - **Provisional verdicts** are plain words and can be wrong.
@@ -167,8 +168,9 @@ weighing.
 
 ```
 src/shared/   protocol.ts (the only client↔server contract), version.ts (RULES_VERSION, 10 Hz tick)
-src/sim/      pure TypeScript, no DOM: world, units, anomalies, instruments, classify, visibility (masking)
-src/server/   host.ts (transport-agnostic), worker.ts (prototype 1's stand-in server)
+src/sim/      pure TypeScript, no DOM: universe (galaxies on one clock, crossing), world, units, anomalies,
+              instruments, classify, visibility (masking), pathAhead, snapshot + saves
+src/server/   host.ts (transport-agnostic), worker.ts (prototype 1's stand-in server), saveStore.ts
 src/content/  sector01.ts (hidden specs — sim side only), companionLines.ts
 src/client/   store + interpolation, three.js render layers, input, HUD, plates, agent API
 ```

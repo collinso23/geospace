@@ -1532,7 +1532,7 @@ the light-partner finding):
    heavier things than today's ships (all seven add about 270), which ties this to step 11.
 
 **Decided for 10c after measuring** (the operator, 2026-12-02: "Yes, all five", on Claude's
-recommendations; the numbers are in [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md) ›
+recommendations; the numbers are in [GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01_SECOND_GALAXY_PLAN.md) ›
 *Progress*, Part 0):
 1. **The Mothership's hull weighs 1,500** (10b chose 1,000). A light balanced pair can never leave a
    galaxy (its push needs a run longer than the galaxy is wide), and balance with a heavy partner
@@ -1551,6 +1551,38 @@ recommendations; the numbers are in [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECO
 - Found measuring: the Mothership leads, so it meets the rim first, and the gap closes for a moment
   (58 to 31 at 44 u/s); at the escape speed itself it bounced back and the pair parted. So the ride
   plans to leave at 45 u/s or more, or at a sounded thin place.
+
+**Decided while building 10c** (Claude's, recorded at its close on 2026-12-03; the numbers are in
+[GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01_SECOND_GALAXY_PLAN.md) › *Progress*):
+- **The automatic ride's flip** turns in the plane of the way and the level side, from where the
+  Mothership leans to the mirror of that, so the pull along the way cancels. A lean before the flip,
+  and steering the slowing at the point, were tried and dropped. It comes to rest within about 6%
+  along the way. The engines push the hull alone (4 u/s²), so a fuller hold speeds up more slowly.
+- **The player's record is one across galaxies** (readings, events, the logbook, designations), each
+  galaxy its own world; galaxy 2 is Sector 01's recipe from its own seed, its ids beginning `g2-`.
+- **Each galaxy keeps its own frame,** and the gap beyond each rim is a world of its own in that
+  frame. Arriving shifts a traveller into the other galaxy's frame, keeping its motion: leaving one
+  middle along the line between them reaches the other's middle, and the 30° cone spans its whole
+  width. A turn was tried first; every line out of the middle then led to the other's middle.
+- **A crossing ride checks only what the player knows:** the cone; the charge for the whole way, by
+  the player's weighing (a heavy partner would run out in the gap, at about twice a full charge);
+  and the rim only where a rim sounding covers the way out, since where a rim begins is hidden
+  (pillar 5). Unsounded, the order says so. The countdown likewise allows for a rim within a galaxy
+  only where it was sounded. This replaces "plans to leave at 45 u/s or more" above.
+- **Two physics fixes** for long rides, which had stopped up to 15% short: ships coast through a
+  sighting's step (`stepFree`), and the ride's hold measures from where its place was. Rides now come
+  to rest within 0.4 to 3.8%.
+- **Switching galaxies clears the selection** (each galaxy is its own space). A crossing is aimed
+  from the HUD by pressing Ride and putting the other galaxy in view. A ship in the gap says the
+  galaxy it is closing on by its middle, never its rim.
+- **The path ahead** covers what coasts (sightings), a riding pair and a sighting an Anchor has; a
+  ship under its own orders has none, since ships never coast (an idle one brakes). The welcome
+  states gravity's strength, a law of the game.
+- **Saves are kept by the server:** a snapshot holds every hidden fact, so the worker keeps it in
+  IndexedDB and the page only names a slot (pillar 5). A downloaded save file stays a replay, and
+  saves from before snapshots stay loadable. The snapshot writer is generic (every object the
+  universe holds), and a save within five minutes of play reuses the last snapshot. The fingerprint
+  chain takes a link every five minutes of play.
 
 ## Open — must be decided together
 

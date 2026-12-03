@@ -54,8 +54,14 @@ On Windows:
   speed 100: nothing reaches it, clocks slow deep in a pull), tides and the galaxy's rim, in two
   layers, Realspace and the hidden Nullspace, which push each other where bodies in one layer pull
   (`layerFactor`; in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `units.ts`
-  holds ship stats, orders and steering; `visibility.ts` is the masking layer.
-- `src/server/`: the host, running the sim in a Web Worker as a stand-in server.
+  holds ship stats, orders and steering; `visibility.ts` is the masking layer. `universe.ts` holds the
+  galaxies (each a `World`) on one clock, the gap beyond each rim and crossing (step 10c);
+  `snapshot.ts` and `saves.ts` write the universe whole and read it back exactly, with the
+  fingerprint chain; `pathAhead.ts` works out the path ahead from the player's own view (the client
+  reads it).
+- `src/server/`: the host, running the universe in a Web Worker as a stand-in server. It keeps the
+  snapshot saves in IndexedDB (`saveStore.ts`) and never sends one to the page: they hold every
+  hidden fact.
 - `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and
   the sim. `version.ts` holds `RULES_VERSION`.
 - `src/client/`: rendering (three.js), input, the HUD, `agentApi.ts` (`window.geometrica`).
@@ -88,7 +94,10 @@ On Windows:
 
   The map's edge is a world rule, not physics: a stand-in for a galaxy's pull (since step 10a a
   galaxy's rim: a steep pull, the same for every weight, with an escape speed), and inside it bodies
-  coast with no galaxy-wide pull, a chosen simplification. Check physics changes with the lab scenarios, `npm run probe` and
+  coast with no galaxy-wide pull, a chosen simplification. World rules too (step 10c): orders and views
+  reach units at once in any galaxy, as they already did across one (the player has no place in the
+  sim; light delay is for what passes between players), and the gap between galaxies is a journey,
+  simulated only for what travels. Check physics changes with the lab scenarios, `npm run probe` and
   `npm run sweep` before asking the operator to judge them in play. When debugging physics,
   measure every combination with throwaway scripts before keeping a fix.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are
@@ -137,8 +146,9 @@ A unit or structure that passes still takes the new-command checklist (*Rules*) 
 
 ## Testing in the browser
 
-The operator plays in the desktop app's browser pane while Claude works, and their world is the
-autosave in that origin's localStorage. So:
+The operator plays in the desktop app's browser pane while Claude works, and their world is in
+that origin's storage: the autosave, a snapshot the game's worker keeps in IndexedDB (saves from
+before step 10c are in localStorage). So:
 - Use the **`verify-in-browser` skill** (`.claude/skills/verify-in-browser/`): it follows these
   rules step by step, with helpers for screen points, clicks, drags and waits.
 - Test only on the **`game-test` server (port 5174)**, in a tab at `http://test.localhost:5174`

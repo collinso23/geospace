@@ -1,8 +1,8 @@
 # Build order step 10c: the second galaxy (rules v49 onward)
 
-> **Status (2026-12-02): approved, being built.** Approved by the operator the day it was drafted.
-> This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
-> notes (*Progress*, at the end).
+> **Status (2026-12-03): built and closed** (rules v49 to v51). Approved by the operator the day it
+> was drafted; this is the only copy. What was built: the history's entry for step 10c; choices made
+> while building: the brainstorm's *Decided while building 10c*.
 > Background: the brainstorm's *Galaxies, crossing the edge and multiplayer* (decisions 17 to 36)
 > and *Two galaxies and one crossing, step 10* (points 10 to 15, and *Agreed after 10b*).
 
@@ -489,7 +489,7 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     three minutes, the panel's "Path ahead" row; `pathAhead` gave the same; a ship gave its reason.
     No console errors. **Not seen:** a ride's line and the rim's words on screen (no negative weight
     or rim sounding in that world); the tests cover them.
-- **Part 6, built 2026-12-03 (no rules change; not yet committed):** saves as snapshots, with the
+- **Part 6, done 2026-12-03 (no rules change, commit 6a89d70):** saves as snapshots, with the
   fingerprint chain.
   - **Snapshots** (`src/sim/snapshot.ts`): the universe whole as text, read back exactly. Generic: it
     walks every object the universe reaches, naming the sim's classes (an unknown one is an error, so
@@ -535,3 +535,10 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
   - **Not done:** the dev server's resume across code reloads still replays the world from its
     orders (it saves every 2 s, too often for a snapshot each time). `CLAUDE.md` still says the
     operator's world is the autosave in localStorage: Part 7, with the other `CLAUDE.md` changes.
+- **Part 7, done 2026-12-03:** docs and records, and the close. `CLAUDE.md`: the world rule agreed in
+  point 12 (orders and views reach units at once in any galaxy) beside the map's edge, `universe.ts`,
+  the snapshots and the path ahead in the code map, the host's save store, and where the operator's
+  autosave now lives. README's opening and architecture; the brainstorm's *Decided while building
+  10c*; the history's entry; the status. The docs (README, PROTOCOL, INSTRUMENTS, the Ships page)
+  were kept in step part by part; `lab/README.md`'s ride scenarios already matched. This plan to
+  `done/`. Next: the playtest of step 10.
