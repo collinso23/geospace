@@ -5,19 +5,16 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** plan step 10c, the second galaxy (made from the seed, the trip across the
-gap and arrival, snapshots, the path-ahead line). Settle the light-partner finding first (below):
-it bears on how the Mothership crosses.
+**The one next priority:** step 10c, the second galaxy, Part 1: the automatic ride, riding as work
+(the docked fleet too) and the Mothership's weight from what it carries (rules v49):
+[GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md). Part 0 is measured and your five
+choices made.
 
 **Where we are:** step 10b, ships, is built and closed (rules v45 to v48: the tow, the rim sounding,
 the Mothership with docking, the ride and the flip). Steps 1 to 10b and the refill are built and
 closed. Nothing is pushed.
 
 **Waiting on you:**
-- The light-partner finding from 10b: with the Mothership's engines holding the gap, a light partner
-  is nearly a passenger, so refusing a ride on a weight above zero is a rule, not physics, and the
-  ride's real gift is going past the top speed of 12. Keep the rule, let it tow anything, or make the
-  pair matter more (brainstorm › *Open*).
 - Your lab session on negative weight (point 16), now that it is in the game; one thing to look at
   there, a runaway pair that left the galaxy (brainstorm › *Open*).
 - Archiving the 10b Part 0 session (the permission check refused it from here).
@@ -36,7 +33,8 @@ resource (after the build order); engines with a fuel budget; a pull weighed by 
 reading 1.5% heavy; AI players, hand-off and co-op; what a galaxy's conditions decide (brainstorm ›
 *Open*). See the brainstorm's *Tabled* and each topic's own section.
 
-**Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide;
+**Live plans:** [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md) (step 10c);
+[GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide;
 its steps 10 to 12 predate the reshape, and step 10's own plans replace them). Finished plans are
 in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md).
 

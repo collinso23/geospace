@@ -170,7 +170,7 @@ soundings.
 | 2 | the Gravimeter's rim sounding (rules v46, ccc5d06) |
 | 3 | the Mothership, docking (rules v47, 63f4eda) |
 | 4 | the ride and the flip (rules v48, 2748d58) |
-| 5 | docs and records, and the close |
+| 5 | docs and records, and the close (0235e20) |
 
 ## Progress
 
@@ -444,7 +444,7 @@ soundings.
     - the chronicle has the ride's events; no console errors.
 
     The aiming by click (Ride, then a point) and the help table weren't checked.
-- **Part 5, done 2026-12-02:** docs and records, and the close.
+- **Part 5, done 2026-12-02 (commit 0235e20):** docs and records, and the close.
   - **Docs:** `docs/INSTRUMENTS.md` has the rim sounding; `docs/PROTOCOL.md` has rim soundings, the
     tow's view and the Mothership (docking, charge, the ride's order and events); `lab/README.md` has
     the four new scenarios.

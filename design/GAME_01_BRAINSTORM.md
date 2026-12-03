@@ -1498,29 +1498,76 @@ Part 0):
 - **The card counts down to the flip,** allowing for the coast through the half circle and for
   relativity's longer stop (pillar 1: no maths to play). It comes to rest within about 2% along the
   way on a 5,000-unit ride and 50 across; on a short ride about 5% along and over 200 across.
-- The finding that a light partner is nearly a passenger is in *Open*.
+- The finding that a light partner is nearly a passenger was talked through the same day: below.
+
+**Agreed after 10b: the ride and the Mothership's weight** (the operator, 2026-12-02, talking through
+the light-partner finding):
+1. **The ride becomes automatic** (the operator's idea): one order to a point. The Mothership gets
+   beyond its partner, rides, flips itself at the right moment and lets go at the point; Flip
+   becomes "stop here" (flip early, come to rest where it is). Planning the whole trip, it can lean
+   before the flip to cancel the sideways throw, not only correct it afterwards.
+2. **Balanced weights ride free, close ones cheaply.** The engines hold the gap and pay for the
+   difference between the two weights, nothing when they match (as built). Decision 26's "matching
+   weights is the puzzle" comes back, as the cheap way rather than the only one.
+3. **The Mothership's weight is its hull plus what it carries,** up to a maximum, so the fleet it
+   docks is the ballast that balances the pair. The hull's weight and the starting maximum are to
+   be measured (10c's Part 0). With weight from cargo, a fuller hold should steer slower (today its
+   engines give 4 u/s² whatever it carries), and a heavier Mothership pulls the fleet harder.
+4. **How often a partner turns up stays as it is** (4% of arrivals, at most one alive); the
+   operator tunes it in the lab.
+5. **Riding counts as work on the partner,** so its clock slows as one ship's work slows it (to
+   0.85; a quarter is the floor with nine or more at once). **Corrected 2026-12-02:** this said "to a
+   quarter, about half an hour"; one ship gives a light partner about 9 minutes, short of a crossing
+   (10c's Part 0).
+6. **Capture and positioning need nothing new:** a sighting below zero falls toward the Mothership
+   when it comes near, the Anchor can hold one still, and the automatic ride positions it.
+7. **The charter's towing example is reworded:** any heavy ship pulls by gravity, and placing a
+   sighting by gravity is the Anchor's job (`CLAUDE.md`, charter point 2). A ride still needs a
+   partner below zero: only one can carry the Mothership; with anything else it is towing under its
+   own power, and its top speed applies.
+8. **A maximum raised by research** (the operator's idea): recorded, to come back to once upgrades
+   exist (step 11). A heavier balanced pair speeds up faster (the pull comes from the Mothership's
+   weight), so raising the maximum works as the speed upgrade. Rough figures, before measuring: a
+   60,000-unit crossing takes about 37 minutes balanced at 150, about 11 at 13,000. The hold needs
+   heavier things than today's ships (all seven add about 270), which ties this to step 11.
+
+**Decided for 10c after measuring** (the operator, 2026-12-02: "Yes, all five", on Claude's
+recommendations; the numbers are in [GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md) ›
+*Progress*, Part 0):
+1. **The Mothership's hull weighs 1,500** (10b chose 1,000). A light balanced pair can never leave a
+   galaxy (its push needs a run longer than the galaxy is wide), and balance with a heavy partner
+   needs cargo (step 11). Until then a crossing is a mismatched ride with a light partner, paid in
+   charge; at 1,500 a ride from the middle reaches the rim at about 53 u/s, where 1,000 managed 42
+   to 44, just over the escape speed.
+2. **The gap between galaxies is 30,000,** rim to rim: a trip of about 11 minutes at 1,500, using
+   about a quarter of a charge. A fling takes about half an hour.
+3. **Each docked ship counts as at work on a ridden partner,** as the riding Mothership does (*Agreed
+   after 10b*, 5): with the whole fleet aboard a light partner lasts about 28 minutes; a Mothership
+   riding alone keeps one about 9.
+4. **The cone stays 30°,** a world rule (galaxy 2's rim spans about 7° from 30,000 away): a
+   departure inside it arrives on galaxy 2's near side.
+5. **Galaxies sleep by default:** one with none of the player's units sleeps and catches up when one
+   arrives (about 2.3 s an hour asleep; two live run at about 640 times real time, one at 1,090).
+- Found measuring: the Mothership leads, so it meets the rim first, and the gap closes for a moment
+  (58 to 31 at 44 u/s); at the escape speed itself it bounced back and the pair parted. So the ride
+  plans to leave at 45 u/s or more, or at a sounded thin place.
 
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
   crossing, step 10* › *Decided after measuring*); what refills a sighting was settled on 2026-11-27
-  (*What refills a sighting*). Still open there: the Mothership's weight, the cone's width, and how
-  many live galaxies the worker carries.
+  (*What refills a sighting*). 10c's are decided too (*Decided for 10c after
+  measuring*, 2026-12-02): the hull 1,500, the cone 30°, galaxies sleeping by default. Still open:
+  the Mothership's maximum, with upgrades (*Agreed after 10b*, 8).
 - **For the operator's lab session on negative weight (found 2026-11-27, measuring the refill):** a
   negative heavyweight in our space and Nullspace's copy of the same object weigh exactly opposite,
   so across the layers they make an exact runaway pair; in one world of 16 measured hours one formed,
   reached 43 u/s in 6 minutes and left the galaxy through the rim, both of it. Decision 1 above said
   nothing leaves by accident. Real physics, and rare; whether to keep it, or keep a negative arrival
   from being an object whose Nullspace copy is alive, is for that session.
-- **A light partner is nearly a passenger (found 2026-12-02, building 10b Part 4).** With the
-  Mothership's engines holding the gap (decided for 10b, point 3), the pair speeds up by the
-  Mothership's own weight, and with a light partner its engines do almost all the work (0.32 of 0.34
-  u/s²): its weight drags the sighting along by gravity, a gravity tractor. A sighting weighing above
-  zero could be towed the same way for about 10% more charge, and a heavy one above zero for about
-  3.4 u/s² of engines against 2.9 below zero. So a ride refused on a positive weight is a rule, not
-  physics, and the ride's real gift is going past the Mothership's top speed of 12. Whether to keep
-  the rule, let the Mothership tow anything this way, or make the pair matter more (a lighter
-  Mothership, matched partners) is for the operator. Details: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › Part 4.
+- **A light partner is nearly a passenger (found 2026-12-02, building 10b Part 4):** settled the
+  same day; see *Two galaxies and one crossing, step 10* › *Agreed after 10b*. Details of the
+  finding: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › Part 4.
 - **What a galaxy's conditions decide (2026-11-25, for later).** In step 10 galaxy 2 is a copy of
   the first (the same rules and recipe, its own seed). The operator: a galaxy's conditions could
   shape what a player meets there, such as a galaxy rich in the conditions that spawn the anomaly

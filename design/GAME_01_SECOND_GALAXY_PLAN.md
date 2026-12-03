@@ -1,0 +1,292 @@
+# Build order step 10c: the second galaxy (rules v49 onward)
+
+> **Status (2026-12-02): approved, being built.** Approved by the operator the day it was drafted.
+> This file is the only copy (its draft under `~/.claude/plans/` is retired) and takes the progress
+> notes (*Progress*, at the end).
+> Background: the brainstorm's *Galaxies, crossing the edge and multiplayer* (decisions 17 to 36)
+> and *Two galaxies and one crossing, step 10* (points 10 to 15, and *Agreed after 10b*).
+
+## Context
+
+Step 10 brings a second galaxy and one crossing. 10a laid the physics (the rim, negative weight),
+the refill made systems worth building, and 10b gave the fleet its ships (the tow, the rim
+sounding, the Mothership, docking, the ride and the flip). 10c makes the second galaxy and the trip:
+
+1. **A second galaxy**, made from the seed: a copy of Sector 01's rules and recipe in new places
+   (point 14), seen from the first as a smudge in the sky (decision 18).
+2. **Both galaxies live on one clock** while the player has units in each; one left entirely sleeps
+   and catches up (point 12). Every ship, sighting and event carries its galaxy.
+3. **The trip** (decision 17, points 10 and 11): crossing a rim puts what crosses in transit along the
+   line it left by; only what travels is simulated (the pair, or a flung ship, with anything docked),
+   so the flip is real physics; it arrives at the other galaxy's rim if it left inside a 30° cone
+   round it, and carries on into empty space if not.
+4. **The ride made automatic, riding as work, the Mothership's weight from what it carries**
+   (*Agreed after 10b*, 2026-12-02).
+5. **The path-ahead line** (decision 22, point 10): where a departure is going, from what the player
+   knows, before it leaves.
+6. **Saves as snapshots** (point 15, decision 36): the whole world at a moment plus the orders since,
+   with the fingerprint chain, in the browser's larger storage, so long games load fast.
+
+**The shape of it:** each galaxy stays its own `World` (gravity stays inside a galaxy, decision 7),
+and a new `Universe` holds the galaxies, the travellers in the gap and the player's own record (the
+logbook, the field guide, discoveries, observations, events), which spans galaxies. `world.ts` keeps
+its physics; what moves out of it is the player's record.
+
+**Not in 10c:** more than two galaxies or a galaxy map, warp routes (step 14), galaxies that differ
+(*Open*), signal towers and the ledger (steps 11 and 12), the Mothership's maximum raised by research
+(*Agreed after 10b*, point 8, with upgrades). The force lab stays one galaxy. A playtest of all of
+step 10 follows 10c.
+
+## Part 0. Measure first (throwaway scripts, nothing kept)
+
+As 10a and 10b began. The numbers come back to you before Parts 1 and 3 fix them.
+
+- **Can a pair leave a galaxy?** To leave, the pair must pass the rim at its escape speed (40 u/s,
+  31.8 at a thin place's centre). A pair speeds up at G × the Mothership's weight ÷ gap², so it needs
+  room: at 0.34 u/s² (today's 1,000 with a light partner) about 2,400 units, but at 0.05 (a light
+  balanced pair, weight about 150) about 16,000, more than the galaxy is wide. Measure, for hull
+  weights from 150 to 15,000 and light and heavy partners, balanced and not: whether a run from
+  anywhere in Sector 01 reaches the rim fast enough, the charge it costs, and what docking can trim.
+- **The trip:** the gap's length (decision 32 says minutes: 60,000 units takes at least 10 at light
+  speed). Times across for each weight; leaving costs speed (the climb out) and arriving gives it back
+  (energy is kept, decision 12), so a pair must slow before galaxy 2's rim or overshoot inside it.
+  How the automatic ride plans its flip across two rims, and how well it comes to rest.
+- **The partner's life:** a light sighting lasts about 8 minutes; riding as work slows its clock to a
+  quarter (about 32). Whether that covers a crossing at each weight, and the heavy partners' longer
+  lives.
+- **The cone:** 30° either side of galaxy 2's smudge (point 10): where a departure inside it arrives,
+  and how far a departure outside it goes before a flip brings it back.
+- **Two live galaxies:** the worker's speed with two (one runs about 1,000 times real time headless),
+  and how long catching up a sleeping galaxy takes (an hour asleep is 36,000 ticks).
+- **A snapshot's size and speed:** a two-hour world serialized whole, its size, how long saving and
+  loading take, and the autosave's command log today for comparison.
+- **Results in *Progress*,** with a recommendation for each: the Mothership's hull weight (and
+  whether a crossing then needs a heavy partner, or a mismatched ride on charge), the gap's length,
+  the cone, whether galaxies sleep by default.
+
+## Part 1. The automatic ride, riding as work, and weight from what it carries (rules v49)
+
+- **One order to a point** (*Agreed after 10b*, 1): `ride { unitId, anomalyId, target }` (a point
+  in its galaxy; Part 3 lets the point be in the other galaxy). The Mothership gets beyond its
+  partner, rides, flips itself when the countdown says, and lets go at the point. Planning the whole
+  trip, it leans before the flip to cancel the half circle's sideways throw, as it now leans after.
+- **"Stop here"** replaces Flip: `stopRide { unitId }` flips at once and comes to rest where the pair
+  slows to. The HUD's Flip button and the P key become Stop; the countdown stays in the status.
+- **Riding counts as work** (*Agreed after 10b*, 5, and Part 0): the riding Mothership and each ship
+  docked in it count as at work on its partner, so its clock runs at 0.85 for each (`witnessing`
+  and `clockRate`): with the whole fleet aboard, a light partner lasts about 28 minutes.
+- **Weight from what it carries** (3): a hull of 1,500 (Part 0), plus every docked ship's weight. Its
+  engines give the same thrust whatever it carries (4 u/s² for the hull alone), so a fuller hold
+  speeds up and brakes more slowly. Its pull, its ride and its strain all follow.
+- **The checklist** for `ride`'s change and `stopRide` (`flip` goes: a protocol change, with its
+  docs); tests for each; the lab's `ride` and `ride-flip` scenarios updated. **Rules version** 49.
+
+## Part 2. Two galaxies on one clock (rules v50)
+
+- **Galaxy 2 from the seed:** `generateSector` (`src/sim/sectorGen.ts`) with Sector 01's recipe, life
+  and laws, its own seed, no fleet, its sightings' ids marked as its own. Both sit at places in the
+  universe the seed gives, 30,000 apart rim to rim (Part 0).
+- **`Universe`** (new, `src/sim/universe.ts`): its galaxies (each a `World`), one clock (`step()` steps
+  each live galaxy in a fixed order), commands routed to the galaxy holding the unit. A galaxy with
+  none of the player's units sleeps and catches up when one arrives (about 2.3 s an hour asleep);
+  both are settings (*built to change*, point 12). Saves stay command-log replays of the universe
+  until Part 6.
+- **The player's record moves up:** the logbook, field guide, discoveries (first of a kind across
+  galaxies), observations, soundings, events, designations (found order across galaxies, so there is
+  one Anomaly α) and their counters move from `World` into a record each `World` writes to. The
+  honest log stays per galaxy, the log hash combining them.
+- **Everything carries its galaxy:** `UnitView`, `AnomalyView`, events, soundings, observations
+  (`galaxy`); the snapshot carries both galaxies' bodies, tagged. The client draws only the galaxy
+  in view (galaxy 1 until Part 4), so nothing changes in play yet.
+- **Tests:** the demo session's hash moves only by the bump; galaxy 2 spawns from its seed, the same
+  each time; the player's record is one across galaxies; a save replays the same. **Rules version**
+  50.
+
+## Part 3. Crossing (rules v51)
+
+- **Leaving:** a body past galaxy 1's rim faster than its escape speed, today marked `left`, goes into
+  transit instead when it is one of the player's: the Mothership with whatever is docked and its
+  partner, or a flung ship (point 2). Sightings that leave by themselves still leave for good
+  (point 3). The Mothership leads, so it meets the rim first and the gap closes for a moment (Part 0:
+  58 to 31 at 44 u/s): the ride expects it there and doesn't count the pair as parted.
+- **The gap:** only the travellers are simulated, coasting with no galaxy pulling (a chosen
+  simplification, decision 17), the pair's own pull between them, so riding and flipping work there.
+  Positions in the universe's frame.
+- **Arriving:** a traveller that left inside the 30° cone (a world rule: galaxy 2's rim spans about 7°
+  from 30,000 away) reaches galaxy 2's rim on its near side, as far off its middle as it aimed off;
+  it enters there at its speed, gaining what the climb in gives (the rim is downhill inward), and
+  becomes galaxy 2's. Outside the cone it carries on into empty space; a flip brings
+  it back (9a measured it). Events in words for each (left, in transit, arrived).
+- **The automatic ride across:** `ride`'s target may be a point in the other galaxy; the Mothership
+  plans the climb out, the flip in the gap and the slowing before and after galaxy 2's rim. It plans
+  to reach galaxy 1's rim at 45 u/s or more, or at a thin place it has sounded (Part 0: at the escape
+  speed itself the Mothership bounced and the pair parted). Validation says if the aim is outside
+  the cone, or the pair can't reach that speed from here.
+- **The checklist** where orders change; tests: a pair crosses and comes to rest inside galaxy 2,
+  its docked fleet with it; a departure outside the cone carries on, and a flip brings it back; a
+  flung ship crosses at a thin place; a sighting leaving by itself is gone; nothing is lost from the
+  books (each galaxy's totals close with what crossed). **Rules version** 51.
+
+## Part 4. Seeing two galaxies (the client and the agent API)
+
+- **The galaxy switcher:** a control (and a rebindable key) to put the camera in either galaxy, or on
+  the travellers in the gap; jumping to a unit goes to its galaxy. The fleet panel groups ships by
+  galaxy.
+- **Smudges in the sky:** the other galaxy seen from each as a lit smudge in its direction (public,
+  like the landmarks), so the player can aim; what is in it stays unknown until a ship arrives.
+- **The trip on screen:** the travellers drawn in the gap, with the distance left and the time to
+  arrive (only from what they know).
+- **Agents:** `getView({ galaxy })`, `galaxies()` (each galaxy's id, name, where it lies, which units
+  are in it), orders as today (a unit's galaxy is its own). Agent help, `docs/PROTOCOL.md`.
+- **In the browser:** both galaxies, the switcher, a crossing seen through.
+
+## Part 5. The path-ahead line
+
+- **For a selected ship or pair:** its course over the next minutes as a line, worked out from what
+  the player knows: weighed sightings at their weighed values, every ship, and the rim where it has
+  been sounded (the escape speed of the nearest sounding). Unweighed sightings and unsounded rim are
+  named on it ("Anomaly γ not weighed", "the rim not sounded this way"), so it never claims more than
+  it knows (pillars 2 and 5).
+- **For a departure:** whether it reaches galaxy 2 (inside the cone) or carries on into empty space,
+  before it leaves (point 10). The ride's order shows its planned course the same way.
+- **A client view of a sim calculation** (shared code, so humans and agents get the same line;
+  `geometrica.pathAhead(unitId)`). No rules change: it only reads.
+
+## Part 6. Saves as snapshots, with the fingerprint chain
+
+- **A snapshot** is the universe whole at one tick (every galaxy, the travellers, the player's
+  record, each spawner and sighting picked up exactly, as the lab already picks up a world) plus the
+  orders since. Loading restores it and replays the orders since.
+- **The fingerprint chain** (decision 36): each stretch of play's fingerprint includes the one
+  before, and a snapshot carries the fingerprint of everything before it, so a changed past breaks
+  every later fingerprint.
+- **Stored in IndexedDB** (the browser's larger storage) in place of `localStorage` for the autosave
+  and saves; the old saves aren't converted (a rules bump starts a fresh world anyway).
+- **Tests:** a snapshot restored and run on matches the world run straight through, tick for tick and
+  hash for hash, at many points; a changed past breaks the chain. No rules change, unless picking up
+  exactly needs one.
+
+## Part 7. Docs and records
+
+`README.md`, `docs/PROTOCOL.md` (galaxies, transit, the ride's new order, snapshots),
+`docs/INSTRUMENTS.md` (the path ahead), `lab/README.md` (the ride scenarios), the Ships page
+(the Mothership's ride and stop), `CLAUDE.md` (the world rule agreed in point 12: orders reach units
+at once in any galaxy, beside the map's edge; the code section's `universe.ts`), the brainstorm
+(choices made while building), the status and history, this plan to `done/`. Then the playtest of
+step 10.
+
+## Reused
+
+`generateSector` (`sectorGen.ts`) for galaxy 2; `World` whole for each galaxy; the rim's
+`rimAccel`/`rimLevel` and `fly()` stepping at both rims; `rideStep`, `hold`, `releaseSpeed`,
+`turnToward` and the countdown (`world.ts`) for the automatic ride; `witnessing` for riding as work;
+`massOf` for the hold's weight; the lab's exact pick-up (`scenarioFromWorld`, `labSaves.test.ts`) as
+the start of snapshots; `hashString` (`rng.ts`) for fingerprints; the soundings' rule of using only
+known masses (`unseen.ts`, the sense order) for the path ahead.
+
+## Verification
+
+- `npm run check` at each part, its golden entry, and a 2-hour headless world timed against the last
+  commit (two galaxies cost about twice one; Part 0 says what is acceptable).
+- **Part 1:** a ride to a point ends near it with no flip ordered; stop brings it to rest early; a
+  ridden partner's clock runs at the work rate; a docked fleet slows the Mothership's turns.
+- **Part 2:** galaxy 2 the same from its seed; the record one across galaxies; a save replays.
+- **Part 3:** a crossing end to end; outside the cone and back; a fling at a thin place; the books.
+- **Parts 4 and 5 in the browser** (game-test, `verify-in-browser`): the switcher, the smudge, a
+  crossing watched, the path-ahead line naming what it doesn't know; screenshots.
+- **Part 6:** snapshot round trips at many ticks; a tampered past breaks the chain; a long game loads
+  faster than its replay.
+
+## Commits (each when you say so)
+
+| Part | What |
+|---|---|
+| Plan | this plan into `design/` |
+| 0 | the measurements and your choices, this plan revised (documents only) |
+| 1 | the automatic ride, riding as work, weight from what it carries (rules v49) |
+| 2 | two galaxies on one clock (rules v50) |
+| 3 | crossing (rules v51) |
+| 4 | seeing two galaxies |
+| 5 | the path-ahead line |
+| 6 | saves as snapshots |
+| 7 | docs and records |
+
+## Progress
+
+(Notes per part go here as each is built.)
+- **Part 0, measured 2026-12-02** (throwaway scripts; Sector 01's laws, its rim 3,500 out with
+  escape 40). Your choices are asked at the end of each item.
+  - **Can a pair leave a galaxy?** It must reach the rim at the escape speed: the run it needs is
+    c²/a × (γ − 1), with a = G × the Mothership's weight ÷ gap².
+
+    | Hull | Light partner (gap 54): push, run to 40 u/s | Heavy partner (gap 64): push, run to 40 |
+    |---|---|---|
+    | 150 | 0.05 u/s², 17,700 | 0.04, 24,900 |
+    | 500 | 0.17, 5,300 (only at a thin place) | 0.12, 7,500 (far side and thin place) |
+    | 1,000 | 0.34, 2,660 | 0.24, 3,730 (only at a thin place) |
+    | 1,500 | 0.51, 1,770 | 0.37, 2,490 |
+    | 2,500 | 0.86, 1,060 | 0.61, 1,490 |
+
+    - **A balanced light pair can never leave:** light partners weigh 17 to 140, and at those
+      weights the run is longer than the galaxy is wide (7,000). Balance can carry a pair out only
+      with a heavy partner (5,400 to 20,100), which needs a hold far heavier than the fleet's 270:
+      cargo, step 11.
+    - **The real ride at the rim:** at 1,000 from the centre the pair reached the rim at 42 to 44
+      u/s and got out. The Mothership leads, so it meets the rim first: the climb slowed it from
+      43.6 to 21 u/s while its partner, 58 behind, was still at full speed, and the gap closed to
+      31 (the hulls overlap below 44). At 600 the Mothership met the rim at 39.2, just under the
+      escape speed, and bounced back; its partner passed through it and the pair parted.
+    - **So a crossing needs a margin** (about 45 u/s at the rim, or a sounded thin place), and the
+      ride must expect the gap to close briefly as the pair crosses a rim.
+    - **I recommend a hull of 1,500.** From the middle of the galaxy it reaches the rim at about 53
+      u/s, where 1,000 manages 42 to 44. Its pull on a ship 50 out rises from 0.4 to 0.6 u/s², still
+      under every engine. Balance waits for cargo in step 11; until then a crossing is a mismatched
+      ride with a light partner, paid for in charge.
+  - **The trip** (accelerate from 3,500 inside galaxy 1, flip at the midpoint, stop 3,500 inside
+    galaxy 2; a light partner):
+
+    | Hull | Gap 30,000: top speed, trip, charge | Gap 60,000: top speed, trip, charge |
+    |---|---|---|
+    | 1,000 | 79 u/s, 12.6 min, 0.20 | 89 u/s, 18.5 min, 0.30 |
+    | 1,500 | 86 u/s, 10.9 min, 0.27 | 93 u/s, 16.4 min, 0.41 |
+    | 2,500 | 92 u/s, 9.3 min, 0.39 | 97 u/s, 14.5 min, 0.61 |
+
+    A heavy partner unbalanced costs about 0.7 of the engines the whole way: over 2 charges, so it
+    can't cross. Leaving costs the climb out and arriving gives it back (energy is kept), so the
+    plan is symmetric; a pair arriving slow enters galaxy 2 at the escape speed and needs about
+    2,700 units to stop at 0.34 u/s².
+    - **I recommend a gap of 30,000:** a trip of about 11 minutes at 1,500, inside "10 minutes or
+      more" (point 13) and well inside the partner's life below. A fling (a ship out at a thin place
+      at 32 to 36 u/s keeps about 17 u/s in the gap) takes about half an hour.
+  - **The partner's life.** A light partner lasts about 7.6 minutes unwatched. One ship at work slows
+    a clock to 0.85, not a quarter (the quarter is the floor with nine or more at once); the
+    brainstorm said "a quarter, about half an hour", which was wrong, now fixed.
+
+    | At work on it | A light partner lasts |
+    |---|---|
+    | the riding Mothership alone (0.85) | about 9 minutes |
+    | the Mothership and 7 docked ships (0.85⁸ = 0.27) | about 28 minutes |
+    | held as the Anchor's Time holds (0.4) | about 19 minutes |
+
+    - **Riding as work alone isn't enough** for any trip above (11 to 19 minutes): the partner fades
+      in the gap, and the Mothership is left coasting there.
+    - **I recommend each docked ship counts as at work too** (the crew watching it). With the whole
+      fleet aboard, a light partner lasts about 28 minutes, and gathering the fleet matters (point 6).
+      A Mothership riding alone can't keep a partner long enough to cross.
+  - **The cone.** From 30,000 away galaxy 2's rim spans about 7° either side, so the agreed 30° cone
+    is a world rule, as the journey is (decision 17), not where the line would meet the rim. Inside
+    it a departure arrives on galaxy 2's near side, as far off its middle as it aimed off; outside it
+    carries on, and a flip brings it back.
+    - **I recommend keeping 30°,** as agreed, narrowed after playtests.
+  - **Two live galaxies** (two hours each): one runs at about 1,090 times real time, two at about
+    640. Catching up a galaxy asleep for an hour takes about 2.3 s.
+    - **I recommend sleeping by default,** as agreed: a galaxy with none of your units sleeps, and
+      catches up in a moment when one arrives.
+  - **A snapshot's size and speed:** a two-hour world is about 350 KB as text: every sighting ever
+    seen, which the logbook keeps (190 KB), the honest log (116 KB) and events (27 KB). Its bodies
+    picked up again the lab's way take 0.06 s, where replaying two hours takes 6.6 s. So a long game
+    loads about a hundred times faster, and outgrows `localStorage` (about 5 MB) within a day of
+    play: IndexedDB, as planned.
+  - **Your choices (2026-12-02): "Yes, all five",** as recommended: a hull of 1,500; a gap of
+    30,000; each docked ship counts as at work on a ridden partner; the cone stays 30°; galaxies
+    sleep by default. Parts 1 to 3 are revised to match, and the brainstorm records them.

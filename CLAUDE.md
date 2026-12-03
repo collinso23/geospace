@@ -119,8 +119,9 @@ On Windows:
 Before proposing or building a new unit or structure, check it against all of these:
 1. **A new verb:** it does something no existing unit or structure can. "More of" something is an
    upgrade (a booster for a signal tower), not a new one.
-2. **One job:** if the job fits an existing unit's role, make it an order there instead (towing is
-   the Anchor's; sounding the rim is the Gravimeter's).
+2. **One job:** if the job fits an existing unit's role, make it an order there instead (any heavy
+   ship pulls by gravity, but placing a sighting that way is the Anchor's; sounding the rim is the
+   Gravimeter's).
 3. **Grounded:** it works by real physics or a real way of measuring, and takes its limits from
    that. Anything invented counts against the invented premises (see *Rules*).
 4. **A decision with a cost:** where to put it, when to use it, what it spends (charge, lifetime,

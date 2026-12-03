@@ -600,7 +600,7 @@ brainstorm's *Two galaxies and one crossing, step 10* › *What refills a sighti
 
 Rules v45 to v48. Commits: e566ce7 (the plan, with Part 0's measurements and the operator's choices),
 d1139c2 (Part 1, the tow, v45), ccc5d06 (Part 2, the rim sounding, v46), 63f4eda (Part 3, the
-Mothership and docking, v47), 2748d58 (Part 4, the ride and the flip, v48), and Part 5 (docs,
+Mothership and docking, v47), 2748d58 (Part 4, the ride and the flip, v48), 0235e20 (Part 5, docs,
 records and the close).
 Plan: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › *Progress*. Decisions: the brainstorm's
 *Two galaxies and one crossing, step 10* › *Decided for 10b after measuring* (2026-11-29) and
