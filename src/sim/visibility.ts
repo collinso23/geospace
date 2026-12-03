@@ -33,6 +33,7 @@ function orderView(u: Unit, tick: number): OrderView | null {
     const need = GRAVIMETER.sense.seconds * TICK_HZ;
     return { type: 'sense', phase: o.phase, restAt: r3(o.station), progress: o.phase === 'drifting' ? round(Math.min(1, o.ticks / need), 3) : 0 };
   }
+  if (o.type === 'dock') return { type: 'dock', phase: o.phase, targetId: o.mothershipId, restAt: r3(o.station), progress: 0 };
   if (o.type === 'soundRim')
     return { type: 'soundRim', phase: o.phase, target: r3(o.station), restAt: r3(o.station), progress: o.phase === 'measuring' ? 0.5 : 0 };
   if (o.type === 'stabilize' && o.tow)
@@ -101,6 +102,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     // Its own clock, when 1% off or more: slow deep in a pull or moving fast, fast where something pushes it away.
     ...(u.clock !== undefined && (u.clock <= 0.99 || u.clock >= 1.01) ? { clock: round(u.clock, 3) } : {}),
     ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
+    ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];
@@ -115,6 +117,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       // Faded, or in Nullspace (build order step 9): nothing of it reaches a ship's senses.
       if (an.faded || an.def.layer === 'null') continue;
       for (const u of world.units) {
+        if (u.dockedIn) continue; // docked, it senses nothing
         const faint = UNIT_STATS[u.kind].faintRange;
         const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (faint > 0 && surface <= faint) {

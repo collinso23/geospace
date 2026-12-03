@@ -168,7 +168,7 @@ soundings.
 | Plan | this plan into `design/`, with Part 0's measurements and choices (e566ce7) |
 | 0 | the measurements and your choices, this plan revised (documents only; with the plan, e566ce7) |
 | 1 | the Anchor's tow (rules v45, d1139c2) |
-| 2 | the Gravimeter's rim sounding (rules v46) |
+| 2 | the Gravimeter's rim sounding (rules v46, ccc5d06) |
 | 3 | the Mothership, docking (rules v47) |
 | 4 | the ride and the flip (rules v48) |
 | 5 | docs and records |
@@ -286,7 +286,7 @@ soundings.
     **In the browser** (game-test, lab sandbox): a tow ordered through the agent API shows as
     `tow` with its target, the Anchor's card has its Tow button, the agent help has the command; no
     console errors. The pane was hidden, so the aiming by click and the card's live text weren't seen.
-- **Part 2, built 2026-12-02 (rules v46, golden `4b321416`), not committed yet:** the Gravimeter's rim
+- **Part 2, done 2026-12-02 (rules v46, golden `4b321416`, commit ccc5d06):** the Gravimeter's rim
   sounding.
   - **The order** `soundRim { unitId, direction? }`: out along the way given (its own bearing out from
     the centre if none) until it feels the rim pull it back (over 1 u/s²), back to rest 20 inside,
@@ -317,3 +317,60 @@ soundings.
     soundings came back (39.42; 36.86, a thin place), the Unseen tab lists them under "The rim" with
     their words, the Gravimeter's card has its Rim button; no console errors. The pane was hidden, so
     the rings on the map and the aiming by click weren't seen.
+- **Part 3, built 2026-12-02 (rules v47, golden `cbb551df`; not yet committed):** the Mothership and
+  docking.
+  - **The unit:** `mothership` (weight 1,000, built heavy; engines 4 u/s², top speed 12, hull 20; it
+    sees 150 out and carries no instrument). It starts in Sector 01's fleet at (0, −12, 150), about
+    120 units behind the Anchor, and in the lab's `game` scenario. It pulls as every ship does (G ×
+    weight): 0.87 u/s² at 34 units, so a ship parked right beside it shows a strain of 14%, and 0.4
+    at 50.
+  - **Changed from the plan:** its charge moves to Part 4, where holding the ride's gap first spends
+    it; nothing in Part 3 would use it.
+  - **Docking:** `dock { unitIds, mothershipId }`. Each ship flies alongside, moving at the
+    Mothership's pace, and docks once it is within 4 units of the hull and slower than 3 u/s against
+    it (`DOCK`). A docked ship:
+    - is out of space: it has no body, isn't drawn and can't be picked;
+    - adds its weight to the Mothership's in every pull (`massOf`) and rides with it;
+    - sees nothing: no finding, no faint signals, and it doesn't count as watching a sighting change;
+    - takes no order but undock ("Witness Frame is docked in Mothership: undock it first"), and can't
+      be beamed to or followed;
+    - a ship following one that docks stops ("stops following: … docked").
+  - **Undocking:** `undock { unitIds }` brings them out round it in formation places, clear of its
+    hull and of the others, at its velocity.
+  - **Seen while building:** a light sighting that weighs below zero chases a Mothership brought
+    beside it (Part 4's pair). In the negative-weight leak test the whole fleet flew in: the sighting
+    fell through the Mothership at about 10 u/s and was flung past, and the weighing hadn't finished
+    when it faded. That test now leaves the Mothership behind. Worth knowing in play: moving the whole
+    fleet beside a sighting that weighs below zero sets it moving.
+  - **Input and view:**
+    - the Mothership's card has **Dock** (for the selected ships) and **Undock all**;
+    - the **O** key (rebindable) docks the selected ships in the nearest Mothership, or undocks the
+      selected ships that are docked;
+    - docked ships' cards sit under the Mothership's, dimmed and indented, reading "Docked in
+      Mothership"; a ship on its way reads "Docking in Mothership";
+    - keys that act on the selection (hold, an instrument on a sighting) skip docked ships;
+    - on the map it is a square in a square; in space, a long hull with a hangar ring;
+    - `getView()` carries `dockedIn`; also the agent help, the help table, a Ships page for it,
+      PROTOCOL and the README.
+  - **Tests:** new `tests/dock.test.ts` (8):
+    - ships dock, leave space and add their weight;
+    - a docked ship rides along, and sees nothing (a docked Witness Frame doesn't find a sighting 300
+      out; a free one does);
+    - undocked ships come out beside it, clear of it, moving with it;
+    - refusals, and a follower that stops;
+    - a ship docks only within reach and slowly;
+    - Sector 01 starts with it, and a save with docking and undocking replays the same.
+
+    783 tests in all.
+  - **Speed:** a 2-hour world runs in about 6.9 s against 6.35 s at the last commit (twice each, back
+    to back). That is about 8% slower, for one more ship, and the world differs slightly (68
+    sightings against 66: arrivals keep clear of the ships).
+  - **In the browser** (game-test, a fresh world):
+    - the Mothership is in the fleet and in the scene;
+    - its card's Dock button and the O key docked the Flow Probe and the Witness Frame, and their
+      cards moved under it as docked;
+    - a move ordered to a docked ship was refused with its reason;
+    - O undocked one ship and Undock all the other, 29 and 34 units out;
+    - no console errors.
+
+    The map icon wasn't seen.

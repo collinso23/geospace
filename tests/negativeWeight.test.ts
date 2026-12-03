@@ -348,7 +348,9 @@ describe('negative weight in the game (build order step 10a, Part 4)', () => {
       const w = new World(withShare(1, on), 'neg-leak');
       const target = real(w)[0];
       const messages: ServerMessage[] = [];
-      const fleet = w.units.filter((u) => u.kind !== 'gravimeter').map((u) => u.id);
+      // Not the Mothership: its weight beside a sighting that weighs below zero makes a pair (build
+      // order step 10b), which flings the sighting about and holds up the weighing.
+      const fleet = w.units.filter((u) => u.kind !== 'gravimeter' && u.kind !== 'mothership').map((u) => u.id);
       expect(w.submit({ type: 'move', unitIds: fleet, target: target.pos.map((x) => x * 0.8) as Vec3 })).toEqual({ ok: true });
       let views = '';
       let weighedAt = -1;

@@ -82,6 +82,16 @@
         -6,
         -30
       ]
+    },
+    {
+      "id": "ms-1",
+      "kind": "mothership",
+      "name": "Mothership",
+      "pos": [
+        0,
+        -12,
+        150
+      ]
     }
   ],
   "ticks": 600

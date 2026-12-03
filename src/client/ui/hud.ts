@@ -31,6 +31,7 @@ const ROLE: Record<UnitKind, string> = {
   anchor: 'Stabilizer',
   tender: 'Power tender',
   gravimeter: 'Weighing',
+  mothership: 'Home',
 };
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Surveying', probe: 'Probing' };
@@ -118,7 +119,9 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     if (u.beam.mode === 'narrow') return `Beaming to ${ship(u.beam.targetId)} · ${u.beam.to.length ? drawn : 'out of reach'}`;
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
+  if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
   if (!o) return 'Holding';
+  if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'move') return 'Moving';
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
   if (o.type === 'soundRim') return o.phase === 'measuring' ? 'Sounding the rim · climbing' : 'Sounding the rim · out to it';
@@ -381,7 +384,7 @@ export class Hud {
       this.logbookDeps().refresh();
     }
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
-    this.renderFleet(frame.units, frame.anomalies);
+    this.renderFleet(this.fleetList(frame.units), frame.anomalies);
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
@@ -400,6 +403,13 @@ export class Hud {
     );
     if (this.hint.body.textContent !== hint) this.hint.body.textContent = hint;
     if (this.openPlateId) this.refreshPlate();
+  }
+
+  /** The fleet's cards: each ship docked in a Mothership (build order step 10b), out of the scene, listed just under it. */
+  private fleetList(units: UnitView[]): UnitView[] {
+    const docked = (this.deps.store.latest?.units ?? []).filter((u) => u.dockedIn);
+    if (!docked.length) return units;
+    return units.flatMap((u) => [u, ...docked.filter((d) => d.dockedIn === u.id)]);
   }
 
   private renderFleet(units: UnitView[], anomalies: AnomalyView[]): void {
@@ -490,6 +500,26 @@ export class Hud {
           toggles.append(tow);
           c.append(toggles);
         }
+        if (u.kind === 'mothership') {
+          // Docking (build order step 10b): the fleet's home.
+          const row = h('div', 'mothership-dock');
+          const dock = button('hold', 'Dock', 'Dock the selected ships ({key:dock}): each flies to it and docks. Docked, a ship does nothing and rides as part of its weight');
+          dock.onclick = (e) => {
+            e.stopPropagation();
+            controls.dockSelected(u.id);
+          };
+          const out = button('hold', 'Undock all', 'Every ship docked in it comes out beside it, moving with it');
+          out.onclick = (e) => {
+            e.stopPropagation();
+            const ids = (this.deps.store.latest?.units ?? []).filter((x) => x.dockedIn === u.id).map((x) => x.id);
+            if (!ids.length) return this.toast('Nothing is docked in it.', 'error');
+            void this.deps.issue({ type: 'undock', unitIds: ids }).then((r) => {
+              if (!r.ok && r.error) this.toast(r.error, 'error');
+            });
+          };
+          row.append(dock, out);
+          c.append(row);
+        }
         if (u.kind === 'gravimeter') {
           // Sensing the pull where it is (build order step 9b).
           const row = h('div', 'gravimeter-sense');
@@ -533,6 +563,7 @@ export class Hud {
         badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key" data-n="${n}" data-tip="Remove from group ${n}">${n}</span>`).join('') : '';
       }
       c.querySelector('.role')!.textContent = ROLE[u.kind];
+      c.classList.toggle('docked', !!u.dockedIn);
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
       const beam = c.querySelector('.tender-beam') as HTMLElement | null;
@@ -1238,6 +1269,7 @@ export class Hud {
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
+        <tr><td>Mothership · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
         <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>

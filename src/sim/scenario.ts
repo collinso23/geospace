@@ -34,6 +34,7 @@ const UNIT_NAMES: Record<string, string> = {
   anchor: 'Anchor',
   tender: 'Tender',
   gravimeter: 'Gravimeter',
+  mothership: 'Mothership',
 };
 
 /** A scenario's sighting as the world defines it. */

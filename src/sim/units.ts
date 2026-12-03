@@ -50,7 +50,17 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
     maxSpeed: 20, accel: 10, mass: 1, detectRange: 120, faintRange: 0,
     instrument: 'gravimeter', instrumentRange: 100, duration: 0, radius: 4,
   },
+  mothership: {
+    // The fleet's home (build order step 10b), built heavy (the first invented premise, as the
+    // Anchor is): 1,000, so its pull on a ship 50 out (0.4 u/s²) stays well under every engine, while
+    // beside a sighting that weighs below zero it can make a runaway pair. Slow, and the largest hull.
+    maxSpeed: 12, accel: 4, mass: 1000, detectRange: 150, faintRange: 0,
+    instrument: null, instrumentRange: 0, duration: 0, radius: 20,
+  },
 };
+
+/** Docking (build order step 10b): alongside, within `reach` of the Mothership's hull and slower than `speed` against it, a ship docks. */
+export const DOCK = { reach: 4, speed: 3 } as const;
 
 /**
  * The Gravimeter weighs a sighting the way astronomers weigh a planet by its moon. From
@@ -158,6 +168,8 @@ export const ANCHOR = {
 
 export type Order =
   | { type: 'move'; target: Vec3 }
+  /** Flying to a Mothership to dock (build order step 10b): `station`, alongside it. */
+  | { type: 'dock'; mothershipId: string; station: Vec3; phase: OrderPhase }
   /**
    * Following another ship: `station` is that ship's position plus `offset`, every tick.
    * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.
@@ -215,6 +227,8 @@ export interface Unit {
   id: string;
   kind: UnitKind;
   name: string;
+  /** Docked in this Mothership (build order step 10b): it follows it, does nothing, and adds its weight. */
+  dockedIn?: string;
   pos: Vec3;
   vel: Vec3;
   forward: Vec3;

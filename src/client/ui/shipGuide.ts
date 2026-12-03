@@ -19,7 +19,7 @@ export interface ShipPage {
 }
 
 /** The order ships appear in: finding, seeing, probing, holding, powering, weighing. */
-export const SHIP_ORDER: readonly UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter'];
+export const SHIP_ORDER: readonly UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership'];
 
 function facts(kind: UnitKind, extra: string[] = []): string[] {
   const s = UNIT_STATS[kind];
@@ -133,6 +133,20 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'Two soundings whose arrows’ lines cross fix whatever gives them, and another that fits confirms it: the logbook’s Unseen tab and a sphere on the map. A push from where nothing can be seen is a body in Nullspace, or a sighting of negative weight nobody has found.',
       'A sounding takes away only what you know: weigh the sightings nearby first, or their pull is in it too, and the reading names them. One sounding can’t tell a pull from a push: whatever gives it lies along the arrow’s line, ahead if it pulls, behind if it pushes.',
       'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds (very rarely one weighs below zero: the sign is the sighting’s own).',
+    ],
+  },
+  mothership: {
+    title: 'Mothership',
+    role: 'Home',
+    purpose: 'The fleet’s home. Ships dock in it and ride as part of its weight; built heavy, it is the one ship that can pair with a sighting that weighs below zero.',
+    facts: facts('mothership', ['Built heavy: it weighs as much as a light sighting, more with ships docked in it']),
+    how: [
+      'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',
+      'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them.',
+    ],
+    mind: [
+      'Docked, a ship does nothing: it sees nothing and takes no orders until it undocks.',
+      'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',
     ],
   },
 };

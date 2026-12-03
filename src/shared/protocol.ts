@@ -6,7 +6,7 @@ import type { LabOp, LabState, LabTruth, Scenario } from './lab';
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership';
 export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe' | 'gravimeter';
 
 // ---------------------------------------------------------------- commands (high-level orders)
@@ -69,6 +69,14 @@ export type Command =
    * speed: a `rimSounding` message.
    */
   | { type: 'soundRim'; unitId: string; direction?: Vec3 }
+  /**
+   * Ships dock in the Mothership (build order step 10b): each flies to it and, alongside, docks.
+   * Docked, a ship does nothing (it sees nothing, and every order but undock is refused) and rides as
+   * part of the Mothership's weight.
+   */
+  | { type: 'dock'; unitIds: string[]; mothershipId: string }
+  /** Docked ships come out beside their Mothership, moving with it. */
+  | { type: 'undock'; unitIds: string[] }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -140,6 +148,8 @@ export interface UnitView {
   id: string;
   kind: UnitKind;
   name: string;
+  /** Docked in this Mothership (build order step 10b): out of space, doing nothing, part of its weight. */
+  dockedIn?: string;
   /** What it measures; the Anchor measures nothing (null). */
   instrument: InstrumentKind | null;
   pos: Vec3;

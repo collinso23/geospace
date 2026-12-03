@@ -25,6 +25,8 @@ AI agents, and later remote clients.
 { type: 'probe', unitId, anomalyId }                   // flow_probe
 { type: 'stabilize', unitId, anomalyId, time?, place? } // anchor: time (its clock), place (a gravity tractor); both false: follow
 { type: 'tow', unitId, anomalyId, target, orbit? }     // anchor: pull it to target and hold it there; orbit: onto a round orbit about a weighed sighting, then let go
+{ type: 'dock', unitIds, mothershipId }                // ships dock in the Mothership: docked (unit.dockedIn) they do nothing and add their weight
+{ type: 'undock', unitIds }                            // docked ships come out beside it
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit

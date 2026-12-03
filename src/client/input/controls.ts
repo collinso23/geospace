@@ -267,7 +267,7 @@ export class Controls {
     return { center: c, ground: [m.ground[0], c[1], m.ground[2]], final, slots: m.pick ? [] : this.slotsFor(final) };
   }
 
-  /** The selected ships, in the order an order names them. */
+  /** The selected ships, in the order an order names them; not those docked (build order step 10b), which are out of the scene. */
   private selectedUnits() {
     const units = this.lastFrame?.units ?? [];
     return [...this.selection].flatMap((id) => units.filter((u) => u.id === id));
@@ -407,6 +407,31 @@ export class Controls {
    */
   /** A Tender whose Narrow was pressed with no ship to beam to: the next ship right-clicked gets the beam. */
   beamPick: string | null = null;
+
+  /**
+   * Docking (build order step 10b): the selected ships dock in the Mothership (`mothershipId`, else
+   * the nearest); any selected that are docked already undock.
+   */
+  dockSelected(mothershipId?: string): void {
+    const units = this.store.latest?.units ?? [];
+    const chosen = units.filter((u) => this.selection.has(u.id) && u.kind !== 'mothership');
+    if (!chosen.length) {
+      this.hooks.toast('Select ships to dock (on their cards, docked ones to undock).', 'error');
+      return;
+    }
+    const docked = chosen.filter((u) => u.dockedIn);
+    if (docked.length) this.hooks.issue({ type: 'undock', unitIds: docked.map((u) => u.id) });
+    const free = chosen.filter((u) => !u.dockedIn);
+    if (!free.length) return;
+    const homes = units.filter((u) => u.kind === 'mothership' && !u.dockedIn);
+    const c = free.reduce<Vec3>((s, u) => [s[0] + u.pos[0] / free.length, s[1] + u.pos[1] / free.length, s[2] + u.pos[2] / free.length], [0, 0, 0]);
+    const home = mothershipId ? homes.find((u) => u.id === mothershipId) : homes.sort((a, b) => Math.hypot(a.pos[0] - c[0], a.pos[1] - c[1], a.pos[2] - c[2]) - Math.hypot(b.pos[0] - c[0], b.pos[1] - c[1], b.pos[2] - c[2]))[0];
+    if (!home) {
+      this.hooks.toast('There is no Mothership to dock in.', 'error');
+      return;
+    }
+    this.hooks.issue({ type: 'dock', unitIds: free.map((u) => u.id), mothershipId: home.id });
+  }
 
   /**
    * The Gravimeter's rim sounding (build order step 10b): aim the way out to sound, from the centre
@@ -780,7 +805,7 @@ export class Controls {
       const hit = this.pick(e.clientX, e.clientY);
       if (hit?.type === 'anomaly') {
         this.selectAnomaly(hit.id);
-        const cmds = this.instrumentOrders(hit.id, [...this.selection]);
+        const cmds = this.instrumentOrders(hit.id, this.selectedUnits().map((u) => u.id));
         for (const c of cmds) this.hooks.issue(c);
         const scout = this.lastFrame?.units.some((u) => u.kind === 'parallax_scout' && this.selection.has(u.id));
         if (scout && !cmds.some((c) => c.type === 'projectionScan')) this.hooks.toast('Scouts work in pairs, and no idle scout is free to pair with. Select two scouts.', 'error');
@@ -920,7 +945,7 @@ export class Controls {
         this.snapMoveHeight();
         break;
       case 'stop':
-        if (this.selection.size > 0) this.hooks.issue({ type: 'stop', unitIds: [...this.selection] });
+        if (this.selectedUnits().length > 0) this.hooks.issue({ type: 'stop', unitIds: this.selectedUnits().map((u) => u.id) });
         break;
       case 'sense': {
         // The selected Gravimeters sense the pull where each is (build order step 9b).
@@ -929,6 +954,9 @@ export class Controls {
         for (const unitId of ids) this.hooks.issue({ type: 'sense', unitId });
         break;
       }
+      case 'dock':
+        this.dockSelected();
+        break;
       case 'soundRim': {
         const g = this.selectedUnits().find((u) => u.kind === 'gravimeter');
         if (!g) this.hooks.toast('Select the Gravimeter first: it sounds the rim.', 'error');

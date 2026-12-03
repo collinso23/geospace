@@ -133,6 +133,13 @@ Act (all orders are high-level and take game time):
                                                  needs a tenth to start a hold, and lets go when empty
   order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
                                                  sighting; its order.holds shows them (ends a tow)
+  order({type:'dock', unitIds, mothershipId:'ms-1'})             Ships dock in the Mothership:
+                                                 each flies to it and docks; docked (unit.dockedIn)
+                                                 it does nothing, sees nothing, refuses every order
+                                                 but undock, and rides as part of its weight
+                                                 (1,000 built heavy, and each docked ship's own).
+  order({type:'undock', unitIds})                                 docked ships come out beside it,
+                                                 moving with it.
   order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
                                                  pulls it by gravity toward target at up to 6 u/s
                                                  and holds it there (order.type 'tow' until then).
@@ -260,6 +267,7 @@ export function installAgentApi(deps: AgentDeps): void {
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
             ...(u.boost ? { boost: u.boost } : {}),
             ...(u.beam ? { beam: u.beam } : {}),
+            ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
             ...(u.clock !== undefined ? { clock: u.clock } : {}),
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };

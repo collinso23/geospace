@@ -18,6 +18,8 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
   { id: 'anc-1', kind: 'anchor', name: 'Anchor', pos: [0, -4, 32] },
   { id: 'tnd-1', kind: 'tender', name: 'Tender', pos: [0, 6, -40] },
   { id: 'gm-1', kind: 'gravimeter', name: 'Gravimeter', pos: [18, -6, -30] },
+  // The fleet's home (build order step 10b): built heavy, so it waits a little apart from the others.
+  { id: 'ms-1', kind: 'mothership', name: 'Mothership', pos: [0, -12, 150] },
 ];
 
 /**

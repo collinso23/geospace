@@ -57,12 +57,12 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, GRAVIMETER, OFF_STATION, STALL, TENDER, TOW, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, OFF_STATION, STALL, TENDER, TOW, UNIT_STATS, brake, engines, restPoint, steer, type Order, type Tow, type Unit } from './units';
 import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
-type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' }>;
+type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' | 'dock' }>;
 type RimOrder = Extract<Order, { type: 'soundRim' }>;
 type SenseOrder = Extract<Order, { type: 'sense' }>;
 /** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
@@ -485,7 +485,7 @@ export class World {
   /** Sightings and ships as the orbit test sees them (ships count only in the disturbance). */
   private centreBodies(): CentreBody[] {
     const sightings = this.anomalies.filter((a) => !a.faded).map((a) => ({ id: a.def.id, kind: 'anomaly', pos: a.pos, vel: a.vel, mass: a.mass, radius: a.def.radius, ...(a.def.layer ? { layer: a.def.layer } : {}) }));
-    return [...sightings, ...this.units.map((u) => ({ id: u.id, kind: u.kind as string, pos: u.pos, vel: u.vel, mass: UNIT_STATS[u.kind].mass, radius: UNIT_STATS[u.kind].radius }))];
+    return [...sightings, ...this.units.filter((u) => !u.dockedIn).map((u) => ({ id: u.id, kind: u.kind as string, pos: u.pos, vel: u.vel, mass: this.massOf(u), radius: UNIT_STATS[u.kind].radius }))];
   }
 
   /** A ship as the sector places it: at rest unless given a velocity, no orders, full charge. */
@@ -577,6 +577,8 @@ export class World {
     const needUnit = (id: string, kind?: UnitKind): string | null => {
       const u = this.unit(id);
       if (!u) return `unknown unit ${id}`;
+      // Docked (build order step 10b), it does nothing until it undocks.
+      if (u.dockedIn && cmd.type !== 'undock') return `${u.name} is docked in ${this.unit(u.dockedIn)?.name ?? 'the Mothership'}: undock it first`;
       if (kind && u.kind !== kind) return `${u.name} cannot do that (needs a${/^[aeiou]/.test(kind) ? 'n' : ''} ${kind.replace('_', ' ')})`;
       return null;
     };
@@ -632,6 +634,27 @@ export class World {
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         return null;
       }
+      case 'dock': {
+        if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
+        if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
+        const err = needUnit(cmd.mothershipId, 'mothership');
+        if (err) return err;
+        for (const id of cmd.unitIds) {
+          const e = needUnit(id);
+          if (e) return e;
+          if (this.unit(id)!.kind === 'mothership') return `${this.unit(id)!.name} can't dock: it is the home the others dock in`;
+        }
+        return null;
+      }
+      case 'undock': {
+        if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
+        for (const id of cmd.unitIds) {
+          const e = needUnit(id);
+          if (e) return e;
+          if (!this.unit(id)!.dockedIn) return `${this.unit(id)!.name} isn't docked`;
+        }
+        return null;
+      }
       case 'soundRim': {
         const err = needUnit(cmd.unitId, 'gravimeter');
         if (err) return err;
@@ -665,7 +688,7 @@ export class World {
         if (cmd.mode !== 'wide' && cmd.mode !== 'narrow' && cmd.mode !== 'off') return "beam mode is 'wide', 'narrow' or 'off'";
         if (cmd.mode === 'narrow') {
           const t = cmd.targetId ? this.unit(cmd.targetId) : undefined;
-          if (!t || t.id === cmd.unitId) return 'a narrow beam needs another ship to beam to (targetId)';
+          if (!t || t.id === cmd.unitId || t.dockedIn) return 'a narrow beam needs another ship to beam to (targetId), not one docked';
         }
         const u = this.unit(cmd.unitId)!;
         return cmd.mode !== 'off' && (u.charge ?? 0) < TENDER.minCharge ? `${u.name} needs more charge to beam; it refills while nothing draws` : null;
@@ -708,7 +731,7 @@ export class World {
         const slots = formationSlots(cmd.formation ?? DEFAULT_FORMATION, {
           ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
           target: cmd.target,
-          others: this.units.filter((u) => !cmd.unitIds.includes(u.id)).map((u) => ({ pos: restPoint(u), radius: UNIT_STATS[u.kind].radius })),
+          others: this.units.filter((u) => !cmd.unitIds.includes(u.id) && !u.dockedIn).map((u) => ({ pos: restPoint(u), radius: UNIT_STATS[u.kind].radius })),
         });
         units.forEach((u, i) => {
           this.cancel(u);
@@ -726,7 +749,7 @@ export class World {
           ships: units.map((u) => ({ id: u.id, pos: u.pos, radius: UNIT_STATS[u.kind].radius })),
           target: lead.pos,
           others: this.units
-            .filter((u) => !cmd.unitIds.includes(u.id))
+            .filter((u) => !cmd.unitIds.includes(u.id) && !u.dockedIn)
             .map((u) => ({ pos: u === lead ? lead.pos : restPoint(u), radius: UNIT_STATS[u.kind].radius })),
         });
         units.forEach((u, i) => {
@@ -835,6 +858,36 @@ export class World {
         this.cancel(u);
         u.order = { type: 'sense', station: cmd.target ? ([...cmd.target] as Vec3) : ([...u.pos] as Vec3), phase: 'travel', ticks: 0 };
         this.emit('order_issued', `${u.name}: sense the pull ${cmd.target ? 'there' : 'here'}.`, { unitIds: [u.id] });
+        return;
+      }
+      case 'dock': {
+        const m = this.unit(cmd.mothershipId)!;
+        const units = cmd.unitIds.map((id) => this.unit(id)!);
+        for (const u of units) {
+          this.cancel(u);
+          u.order = { type: 'dock', mothershipId: m.id, station: [...m.pos] as Vec3, phase: 'travel' };
+        }
+        this.emit('order_issued', `${names(units)}: dock in ${m.name}.`, { unitIds: cmd.unitIds });
+        return;
+      }
+      case 'undock': {
+        // Out beside the Mothership, each clear of its hull and of where the others rest, at its pace.
+        const units = cmd.unitIds.map((id) => this.unit(id)!);
+        for (const m of new Set(units.map((u) => u.dockedIn!))) {
+          const ship = this.unit(m)!;
+          const out = units.filter((u) => u.dockedIn === m);
+          const slots = formationSlots(DEFAULT_FORMATION, {
+            ships: out.map((u) => ({ id: u.id, pos: ship.pos, radius: UNIT_STATS[u.kind].radius })),
+            target: ship.pos,
+            others: this.units.filter((u) => !u.dockedIn && !out.includes(u)).map((u) => ({ pos: u === ship ? ship.pos : restPoint(u), radius: UNIT_STATS[u.kind].radius })),
+          });
+          out.forEach((u, i) => {
+            delete u.dockedIn;
+            u.pos = [...slots[i]] as Vec3;
+            u.vel = [...ship.vel] as Vec3;
+          });
+          this.emit('order_completed', `${names(out)}: undocked from ${ship.name}.`, { unitIds: out.map((u) => u.id) });
+        }
         return;
       }
       case 'soundRim': {
@@ -1228,7 +1281,7 @@ export class World {
     const has = (k: 'fast' | 'slow' | 'pushed') => this.lightMoments.some((m) => m.kind === k);
     let noted = false;
     if (!has('fast')) {
-      const u = this.units.find((x) => len3(x.vel) >= c / 3);
+      const u = this.units.find((x) => !x.dockedIn && len3(x.vel) >= c / 3);
       const an = u ? undefined : this.anomalies.find((a) => !a.faded && a.detected && len3(a.vel) >= c / 3);
       if (u) this.lightMoments.push({ tick: this.tick, kind: 'fast', who: u.name, share: len3(u.vel) / c, lightSpeed: c });
       else if (an) this.lightMoments.push({ tick: this.tick, kind: 'fast', who: an.designation, anomalyId: an.def.id, share: len3(an.vel) / c, lightSpeed: c });
@@ -1260,8 +1313,8 @@ export class World {
   private seenBy(an: AnomalyRuntime): boolean {
     return this.units.some(
       (u) =>
-        sightingOf(u.order) === an.def.id ||
-        dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange,
+        !u.dockedIn &&
+        (sightingOf(u.order) === an.def.id || dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange),
     );
   }
 
@@ -1309,7 +1362,7 @@ export class World {
     const out: Unit[] = [];
     for (const u of this.units) {
       const o = u.order;
-      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.anomalyId !== an.def.id) continue;
+      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.type === 'dock' || o.anomalyId !== an.def.id) continue;
       if (o.type === 'weigh' && touches.includes('mass') && o.phase !== 'travel') {
         o.phase = 'travel';
         o.ticks = 0;
@@ -1415,14 +1468,14 @@ export class World {
   private beamPower(): void {
     for (const u of this.units) u.boost = 0;
     for (const t of this.units) {
-      if (t.kind !== 'tender' || !t.beam || (t.charge ?? 0) <= 0) {
+      if (t.kind !== 'tender' || !t.beam || (t.charge ?? 0) <= 0 || t.dockedIn) {
         t.beamTo = [];
         continue;
       }
       const to =
         t.beam.mode === 'wide'
-          ? this.units.filter((u) => u.id !== t.id && dist3(u.pos, t.pos) <= TENDER.wideRange)
-          : this.units.filter((u) => u.id === t.beam!.targetId && dist3(u.pos, t.pos) <= TENDER.narrowRange);
+          ? this.units.filter((u) => u.id !== t.id && !u.dockedIn && dist3(u.pos, t.pos) <= TENDER.wideRange)
+          : this.units.filter((u) => u.id === t.beam!.targetId && !u.dockedIn && dist3(u.pos, t.pos) <= TENDER.narrowRange);
       t.beamTo = to.map((u) => u.id);
       for (const u of to) u.boost! += TENDER.thrust / to.length / UNIT_STATS[u.kind].mass;
     }
@@ -1462,7 +1515,14 @@ export class World {
   }
 
   unitBodies(): Body[] {
-    return this.units.map((u) => ({ id: u.id, pos: u.pos, vel: u.vel, mass: UNIT_STATS[u.kind].mass, radius: UNIT_STATS[u.kind].radius }));
+    return this.units.filter((u) => !u.dockedIn).map((u) => ({ id: u.id, pos: u.pos, vel: u.vel, mass: this.massOf(u), radius: UNIT_STATS[u.kind].radius }));
+  }
+
+  /** What a ship weighs: its own, and a Mothership's with every ship docked in it (build order step 10b). */
+  massOf(u: Unit): number {
+    let m = UNIT_STATS[u.kind].mass;
+    if (u.kind === 'mothership') for (const d of this.units) if (d.dockedIn === u.id) m += UNIT_STATS[d.kind].mass;
+    return m;
   }
 
   /**
@@ -1667,6 +1727,19 @@ export class World {
 
   private updateUnit(u: Unit, bodies: readonly Body[]): void {
     const dt = TICK_DT;
+    // Docked (build order step 10b): it rides inside its Mothership and does nothing. Its Mothership
+    // gone (the lab), it is out where it was.
+    if (u.dockedIn) {
+      const m = this.unit(u.dockedIn);
+      if (m) {
+        u.pos = [...m.pos] as Vec3;
+        u.vel = [...m.vel] as Vec3;
+        u.strain = 0;
+        u.thrustUsed = 0;
+        return;
+      }
+      delete u.dockedIn;
+    }
     const o = u.order;
     // The pull here, from every sighting and every other ship (and a spinning one's drag, in the preview).
     const radius = UNIT_STATS[u.kind].radius;
@@ -1697,9 +1770,31 @@ export class World {
       } else if (this.stalled(u, o.target, pullHere())) this.stall(u, `${u.name} can't go further: something drags it back harder than its engines can push.`);
       return;
     }
+    if (o.type === 'dock') {
+      // Alongside its Mothership, at its pace; within reach and slow enough against it, it docks.
+      const m = this.unit(o.mothershipId);
+      if (!m || m.dockedIn) {
+        u.order = null;
+        return;
+      }
+      const reach = UNIT_STATS[m.kind].radius + UNIT_STATS[u.kind].radius;
+      o.station = add3(m.pos, scale3(norm3(sub3(u.pos, m.pos), [1, 0, 0]), reach + DOCK.reach / 2));
+      const thereStation = there(o.station);
+      this.fly(u, g, (h, gNow) => steer(u, o.station, h, m.vel, gNow, thereStation, c));
+      if (dist3(u.pos, m.pos) <= reach + DOCK.reach && len3(sub3(u.vel, m.vel)) < DOCK.speed) {
+        u.order = null;
+        u.dockedIn = m.id;
+        u.pos = [...m.pos] as Vec3;
+        u.vel = [...m.vel] as Vec3;
+        this.emit('order_completed', `${u.name} docked in ${m.name}.`, { unitIds: [u.id, m.id] });
+      } else if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${m.name}: something drags it back harder than its engines can push.`);
+      return;
+    }
     if (o.type === 'follow') {
       const lead = this.unit(o.targetId);
-      if (!lead) {
+      if (!lead || lead.dockedIn) {
+        // The ship it followed is gone, or docked (build order step 10b): it holds where it is.
+        if (lead) this.emit('order_cancelled', `${u.name} stops following: ${lead.name} docked.`, { unitIds: [u.id] });
         u.order = null;
         return;
       }
@@ -2506,6 +2601,7 @@ export class World {
       // its push says it is there.
       if (an.def.layer === 'null') continue;
       for (const u of this.units) {
+        if (u.dockedIn) continue; // docked, it sees nothing
         const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (surface <= UNIT_STATS[u.kind].detectRange) {
           this.found(an, u);

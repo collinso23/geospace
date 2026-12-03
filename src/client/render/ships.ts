@@ -95,6 +95,24 @@ function buildHull(kind: UnitKind): Hull {
       g.add(cone(1, 2, 5, DARK, -2.4, false));
       return { mesh: g, engine: new THREE.Vector3(0, 0, -3.6), radius: UNIT_STATS.gravimeter.radius };
     }
+    case 'mothership': {
+      // The fleet's home: a long, heavy hull with a hangar ring amidships. Drawn for a hull of 6,
+      // then scaled to its own.
+      const k = UNIT_STATS.mothership.radius / 6;
+      g.scale.setScalar(k);
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 9, 8).rotateX(Math.PI / 2), HULL));
+      const hangar = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.6, 6, 16), DARK);
+      g.add(hangar);
+      for (const a of [0, (2 * Math.PI) / 3, (-2 * Math.PI) / 3]) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.6, 2.4), ACCENT);
+        fin.position.set(Math.cos(a) * 2.6, Math.sin(a) * 2.6, -3);
+        fin.rotation.z = a;
+        g.add(fin);
+      }
+      g.add(cone(1.1, 2, 8, LENS, 5.4));
+      g.add(cone(2, 2.4, 8, DARK, -5.6, false));
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -6.6 * k), radius: UNIT_STATS.mothership.radius };
+    }
     case 'tender': {
       // A long body with a wide dish forward: it beams power.
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 7, 6).rotateX(Math.PI / 2), HULL));

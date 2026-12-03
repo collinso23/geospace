@@ -77,6 +77,11 @@ export function iconTexture(kind: IconKind): THREE.Texture {
         g.arc(c + 20, c, 4, 0, Math.PI * 2);
         g.fill();
         break;
+      case 'mothership':
+        // The fleet's home: a square within a square.
+        poly(4, 26, Math.PI / 4);
+        poly(4, 12, Math.PI / 4);
+        break;
       case 'tender':
         poly(6, 22, 0);
         g.beginPath();
