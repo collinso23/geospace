@@ -137,12 +137,14 @@ Act (all orders are high-level and take game time):
                                                  each flies to it and docks; docked (unit.dockedIn)
                                                  it does nothing, sees nothing, refuses every order
                                                  but undock, and rides as part of its weight
-                                                 (1,000 built heavy, and each docked ship's own).
+                                                 (1,500 built heavy, and each docked ship's own;
+                                                 its engines push the hull alone at 4 u/s², so a
+                                                 fuller hold speeds up and brakes more slowly).
   order({type:'undock', unitIds})                                 docked ships come out beside it,
                                                  moving with it.
-  order({type:'ride', unitId:'ms-1', anomalyId, toward})        The Mothership rides a sighting
-                                                 you have weighed below zero: it parks beyond it
-                                                 toward the point (hull 10 out from its surface),
+  order({type:'ride', unitId:'ms-1', anomalyId, target})        The Mothership rides a sighting
+                                                 you have weighed below zero to target: it parks
+                                                 beyond it that way (hull 10 out from its surface),
                                                  and the two speed up that way together at about
                                                  G × its weight ÷ gap² (a weight below zero falls
                                                  toward one above zero, which it pushes away). Its
@@ -150,14 +152,13 @@ Act (all orders are high-level and take game time):
                                                  by the thrust; out of charge, the pair parts.
                                                  order.ride: speed, gap, from (along the way since it
                                                  began), toGo (to the point, along the way), flipIn
-                                                 (riding: how much farther before flipping to come
-                                                 to rest about at the point; 0 or less: flip now).
-  order({type:'flip', unitId:'ms-1'})                             riding: it goes round to the other
-                                                 side at 5 u/s, and the pair slows for as long as it
-                                                 sped up; slow, it lets go and backs away 400. Flip
-                                                 when flipIn reaches 0 to come to rest about at the
-                                                 point (the half circle throws the pair a little to
-                                                 the side it goes round).
+                                                 (riding: how much farther before it flips by itself,
+                                                 a half circle round its partner at 5 u/s; then the
+                                                 pair slows, and it lets go at the point and backs
+                                                 away 400). The riding Mothership and every ship
+                                                 docked in it count as at work on its partner.
+  order({type:'stopRide', unitId:'ms-1'})                         riding: it flips at once, and the
+                                                 pair slows to rest wherever that takes it.
   order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
                                                  pulls it by gravity toward target at up to 6 u/s
                                                  and holds it there (order.type 'tow' until then).

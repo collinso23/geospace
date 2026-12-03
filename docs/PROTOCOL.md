@@ -27,8 +27,8 @@ AI agents, and later remote clients.
 { type: 'tow', unitId, anomalyId, target, orbit? }     // anchor: pull it to target and hold it there; orbit: onto a round orbit about a weighed sighting, then let go
 { type: 'dock', unitIds, mothershipId }                // ships dock in the Mothership: docked (unit.dockedIn) they do nothing and add their weight
 { type: 'undock', unitIds }                            // docked ships come out beside it
-{ type: 'ride', unitId, anomalyId, toward }            // mothership: ride a sighting weighed below zero, the pair speeding up toward the point; order.ride: speed, gap, from, toGo, flipIn
-{ type: 'flip', unitId }                               // mothership, riding: round to the other side, so the pair slows; slow, it lets go and backs away
+{ type: 'ride', unitId, anomalyId, target }            // mothership: ride a sighting weighed below zero to target: the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
+{ type: 'stopRide', unitId }                           // mothership, riding: flip at once, and the pair slows to rest wherever that takes it
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
@@ -124,13 +124,17 @@ The command log, together with the seed, is the save.
   `orbitOf` when into orbit. Into orbit needs the core weighed above zero, and is refused nearer
   than where the core's pull, by that weighing, passes 0.45 of the tractor's strongest; the
   orbit's speed comes from the weighing too, so nothing reads a hidden weight.
-- **The Mothership** (build order step 10b): built heavy (1,000), it pulls as every ship does.
+- **The Mothership** (build order steps 10b and 10c): built heavy (1,500, and each docked ship's
+  weight; its engines push the hull alone at 4 u/s², so a fuller hold speeds up more slowly), it
+  pulls as every ship does.
   `UnitView.dockedIn`: docked in that Mothership, so out of space (not drawn, sees nothing), its
   weight added to the Mothership's, every order but `undock` refused. Its `charge` (0..1) is
   spent by the thrust holding a ride's gap. A ride's order (`type: 'ride'`, `anomalyId`, `target`
-  the point aimed at) has phases `travel`, `riding`, `flipping` (`progress` round the half
-  circle), `slowing` and `leaving`, and `ride { speed, gap, from, toGo, flipIn }`. Events of type
-  `ride`: the pair moving off, the flip done, letting go, out of charge; `cant_hold` if the gap
+  the target) has phases `travel`, `riding`, `flipping` (by itself when `flipIn` reaches nothing, or
+  at once on `stopRide`; `progress` round the half circle), `slowing` and `leaving`, and
+  `ride { speed, gap, from, toGo, flipIn }`. The riding Mothership and every ship docked in it count
+  as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
+  off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
   can't be held; `order_completed` once clear. A ride needs the player's own weighing below zero.
 - **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
   0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An

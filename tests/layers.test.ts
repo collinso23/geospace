@@ -161,8 +161,11 @@ const ring = { generator: 'ringFlow' as const, params: { N: 5, F: 8.5 }, radius:
 const tess = { generator: 'mirrorShape' as const, params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, omega1: 0.27, omega2: 0.19 }, radius: 24 };
 const hidden: AnomalyDef = { id: 'an-hid', ...ring, pos: [0, 0, 150], layer: 'null' };
 const seen: AnomalyDef = { id: 'an-vis', ...tess, pos: [300, 0, 0] };
-/** A game world, not a lab one: nothing is revealed, and ships must find what they find. */
-const game = (anomalies: AnomalyDef[], laws: Laws = LAWS_01): SectorDef => ({ id: 'layers-test', name: 'Layers test', seed: 'layers-test', radius: 1400, units: START_FLEET, anomalies, landmarks: [], laws });
+/**
+ * A game world, not a lab one: nothing is revealed, and ships must find what they find. The fleet
+ * without its Mothership, which waits where the hidden body is put and would pull against its push.
+ */
+const game = (anomalies: AnomalyDef[], laws: Laws = LAWS_01): SectorDef => ({ id: 'layers-test', name: 'Layers test', seed: 'layers-test', radius: 1400, units: START_FLEET.filter((u) => u.kind !== 'mothership'), anomalies, landmarks: [], laws });
 
 /** Every order that names a sighting. */
 const orders = (id: string, entryId: string): Command[] => [

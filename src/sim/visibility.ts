@@ -39,9 +39,10 @@ function orderView(u: Unit, tick: number): OrderView | null {
       type: 'ride',
       phase: o.phase,
       anomalyId: o.anomalyId,
-      target: r3(o.toward),
+      target: r3(o.target),
       restAt: r3(o.station),
-      progress: o.phase === 'flipping' ? round((o.angle ?? 0) / Math.PI, 3) : o.phase === 'slowing' || o.phase === 'leaving' ? 1 : 0,
+      // Flipping: how far round, from where it began (the mirror of where it ends) to where it ends.
+      progress: o.phase === 'flipping' && o.flipTo !== undefined ? round(((o.angle ?? 0) - (Math.PI - o.flipTo)) / (2 * o.flipTo - Math.PI), 3) : o.phase === 'slowing' || o.phase === 'leaving' ? 1 : 0,
       ...(o.seen ? { ride: o.seen } : {}),
     };
   if (o.type === 'soundRim')

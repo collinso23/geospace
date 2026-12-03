@@ -42,7 +42,7 @@ function dock(w: World, ids: string[]): void {
 describe('docking in the Mothership', () => {
   it('each ship flies alongside and docks, leaves space, and adds its weight', () => {
     const w = world();
-    expect(w.massOf(w.unit('ms-1')!)).toBe(1000);
+    expect(w.massOf(w.unit('ms-1')!)).toBe(UNIT_STATS.mothership.mass);
     expect(w.submit({ type: 'dock', unitIds: ['wf-1', 'tnd-1'], mothershipId: 'ms-1' })).toEqual({ ok: true });
     w.step();
     expect(buildSnapshot(w, 1).units.find((u) => u.id === 'wf-1')!.order).toMatchObject({ type: 'dock', targetId: 'ms-1' });
@@ -52,7 +52,7 @@ describe('docking in the Mothership', () => {
     expect(w.events.filter((e) => /docked in/.test(e.text)).map((e) => e.text).sort()).toEqual(['Tender docked in Mothership.', 'Witness Frame docked in Mothership.']);
     // Out of space: no body of its own; its weight is the Mothership's now.
     expect(w.unitBodies().map((b) => b.id).sort()).toEqual(['anc-1', 'ms-1']);
-    const weight = 1000 + UNIT_STATS.witness_frame.mass + UNIT_STATS.tender.mass;
+    const weight = UNIT_STATS.mothership.mass + UNIT_STATS.witness_frame.mass + UNIT_STATS.tender.mass;
     expect(w.unitBodies().find((b) => b.id === 'ms-1')!.mass).toBe(weight);
     expect(w.massOf(w.unit('ms-1')!)).toBe(weight);
     // The view says where it is; it has no order.
@@ -118,7 +118,7 @@ describe('docking in the Mothership', () => {
     }
     expect(d(w.unit('wf-1')!.pos, w.unit('tnd-1')!.pos)).toBeGreaterThan(UNIT_STATS.witness_frame.radius + UNIT_STATS.tender.radius);
     expect(w.events.some((e) => e.text === 'Witness Frame, Tender: undocked from Mothership.')).toBe(true);
-    expect(w.massOf(ms)).toBe(1000);
+    expect(w.massOf(ms)).toBe(UNIT_STATS.mothership.mass);
     expect(w.unitBodies()).toHaveLength(4);
   });
 

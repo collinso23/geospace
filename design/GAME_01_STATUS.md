@@ -5,10 +5,9 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 10c, the second galaxy, Part 1: the automatic ride, riding as work
-(the docked fleet too) and the Mothership's weight from what it carries (rules v49):
-[GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md). Part 0 is measured and your five
-choices made.
+**The one next priority:** step 10c, the second galaxy, Part 2: two galaxies on one clock (rules v50):
+[GAME_01_SECOND_GALAXY_PLAN.md](GAME_01_SECOND_GALAXY_PLAN.md). Part 1 (the automatic ride, riding
+as work, the Mothership's weight, rules v49) is built and checked, not yet committed.
 
 **Where we are:** step 10b, ships, is built and closed (rules v45 to v48: the tow, the rim sounding,
 the Mothership with docking, the ride and the flip). Steps 1 to 10b and the refill are built and

@@ -1,15 +1,17 @@
-// The Mothership's ride (build order step 10b). Beyond a sighting the player has weighed below zero,
-// the two speed up together at G × its weight ÷ gap² (a weight below zero falls toward one above
-// zero, which it pushes away); its engines hold the gap, spending charge by the thrust that takes.
-// The flip is a half circle round the partner at 5 u/s; then the pair slows, and slow enough, it
-// lets go and backs away, leaving the sighting near rest near the point aimed at. Only the player's
-// weighing says whether it pushes.
+// The Mothership's ride (build order steps 10b and 10c). Beyond a sighting the player has weighed
+// below zero, the two speed up together at G × its weight ÷ gap² (a weight below zero falls toward
+// one above zero, which it pushes away); its engines hold the gap, spending charge by the thrust
+// that takes. It flips by itself (a half circle round its partner at 5 u/s, mirrored about the
+// side) when the pair must start slowing, and lets go at the target, leaving the sighting near rest;
+// Stop flips at once. The riding Mothership and every ship docked in it count as at work on its
+// partner. Its weight is its hull's (1,500) and every docked ship's, and its engines push the hull
+// alone at 4 u/s². Only the player's weighing says whether it pushes.
 
 import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
 import { scenarioSector } from '../src/sim/scenario';
-import { RIDE, UNIT_STATS } from '../src/sim/units';
+import { RIDE, UNIT_STATS, engines } from '../src/sim/units';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World } from '../src/sim/world';
 
@@ -43,61 +45,65 @@ function until(w: World, ticks: number, done: () => boolean): number {
   return ticks;
 }
 const ride = (w: World) => w.unit('ms-1')!.order as Extract<NonNullable<ReturnType<World['unit']>>['order'], { type: 'ride' }>;
-/** Rides toward `toward` until the pair is moving off. */
-function riding(w: World, toward: Vec3 = [5000, 0, 0]): void {
-  expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward })).toEqual({ ok: true });
+/** Rides to `target` until the pair is moving off. */
+function riding(w: World, target: Vec3 = [5000, 0, 0]): void {
+  expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target })).toEqual({ ok: true });
   until(w, 1200, () => ride(w)?.phase === 'riding');
   expect(ride(w).phase).toBe('riding');
+}
+/** Where the sighting came to rest, along the way to `aim` and across it. */
+function landed(w: World, aim: Vec3): { along: number; across: number } {
+  const p = w.anomaly('an')!.pos, far = Math.hypot(...aim);
+  const along = (p[0] * aim[0] + p[1] * aim[1] + p[2] * aim[2]) / far;
+  return { along: along / far - 1, across: Math.sqrt(Math.max(0, p[0] ** 2 + p[1] ** 2 + p[2] ** 2 - along * along)) };
 }
 
 describe('the Mothership’s ride', () => {
   it('parks beyond the sighting, and the pair speeds up at about G × its weight ÷ gap², the gap held', () => {
     const w = world();
-    riding(w);
+    riding(w, [20000, 0, 0]);
     const an = w.anomaly('an')!, ms = w.unit('ms-1')!;
     expect(w.events.some((e) => e.type === 'ride' && /it pushes, and the pair is moving off/.test(e.text))).toBe(true);
     until(w, 50, () => false);
-    // Speeding up along the way, tick by tick, as the pull at the true distance gives (well under light speed here).
+    // Speeding up, tick by tick, as the pull at the true distance gives (well under light speed here;
+    // early on part of it leans across the way, straightening the line).
     for (let k = 0; k < 5; k++) {
-      const before = an.vel[0];
+      const before = [...an.vel] as Vec3;
       w.step();
       const r = d(ms.pos, an.pos);
-      expect((an.vel[0] - before) * 10).toBeCloseTo(w.massOf(ms) / (r * r), 1);
+      expect(d(an.vel, before) * 10).toBeCloseTo(w.massOf(ms) / (r * r), 1);
       expect(Math.abs(r - w.rideGap(ms, an))).toBeLessThan(0.1 * w.rideGap(ms, an));
       until(w, 100, () => false);
     }
     // Faster than its engines alone would ever take it.
-    until(w, 600, () => false);
+    until(w, 400, () => false);
     expect(Math.hypot(...ms.vel)).toBeGreaterThan(UNIT_STATS.mothership.maxSpeed * 1.5);
     const v = buildSnapshot(w, 1).units.find((u) => u.id === 'ms-1')!;
-    expect(v.order).toMatchObject({ type: 'ride', phase: 'riding', anomalyId: 'an', target: [5000, 0, 0] });
+    expect(v.order).toMatchObject({ type: 'ride', phase: 'riding', anomalyId: 'an', target: [20000, 0, 0] });
     expect(v.order!.ride!.gap).toBeCloseTo(RIDE.standoff, -1);
     expect(v.order!.ride!.speed).toBeGreaterThan(18);
-    expect(v.order!.ride!.from + v.order!.ride!.toGo).toBeGreaterThan(4900);
+    expect(v.order!.ride!.from + v.order!.ride!.toGo).toBeGreaterThan(19900);
     expect(v.order!.ride!.flipIn).toBeLessThan(v.order!.ride!.toGo);
   });
 
-  it('flipped when its card says, slows to near rest near the point, lets go and backs away clear', () => {
-    for (const [shape, toward] of [[tess, [5000, 0, 0]], [ring, [0, 0, -3000]]] as const) {
+  it('flips by itself, slows to near rest near the target, lets go and backs away clear', () => {
+    for (const [shape, target] of [[tess, [5000, 0, 0]], [ring, [0, 0, -3000]], [tess, [1500, 0, 0]]] as const) {
       const w = world(shape);
-      riding(w, toward as unknown as Vec3);
-      until(w, 4000, () => (ride(w).seen?.flipIn ?? 1) <= 0);
-      expect(w.submit({ type: 'flip', unitId: 'ms-1' })).toEqual({ ok: true });
-      w.step();
+      riding(w, target as unknown as Vec3);
+      until(w, 6000, () => ride(w)?.phase === 'flipping');
       expect(ride(w).phase).toBe('flipping');
-      until(w, 6000, () => !w.unit('ms-1')!.order);
+      until(w, 8000, () => !w.unit('ms-1')!.order);
       const an = w.anomaly('an')!, ms = w.unit('ms-1')!;
       expect(Math.hypot(...an.vel)).toBeLessThan(0.3);
-      const aim = toward as unknown as Vec3;
-      const far = Math.hypot(...aim);
-      // Along the way within 6%; across it within 150 (the half circle throws the pair to one side).
-      const along = (an.pos[0] * aim[0] + an.pos[1] * aim[1] + an.pos[2] * aim[2]) / far;
-      expect(Math.abs(along - far)).toBeLessThan(0.06 * far);
-      expect(Math.sqrt(Math.max(0, an.pos[0] ** 2 + an.pos[1] ** 2 + an.pos[2] ** 2 - along * along))).toBeLessThan(150);
+      // Along the way within 7%; across it within 450 (the half circle throws the pair to one side).
+      const at = landed(w, target as unknown as Vec3);
+      expect(Math.abs(at.along)).toBeLessThan(0.07);
+      expect(at.across).toBeLessThan(450);
       expect(d(ms.pos, an.pos)).toBeGreaterThan(0.9 * RIDE.clear);
       const said = w.events.filter((e) => e.refs.unitIds?.includes('ms-1') && (e.type === 'ride' || e.type === 'order_completed')).map((e) => e.text);
       expect(said.map((t) => t.replace(/\d+ units on/, 'N units on'))).toEqual([
-        'Mothership is beyond Anomaly α: it pushes, and the pair is moving off. Flip when its card says, to come to rest about where you aimed.',
+        'Mothership is beyond Anomaly α: it pushes, and the pair is moving off. It flips by itself to come to rest at the point.',
+        'Mothership flips round Anomaly α: the pair slows from here, to come to rest at the point.',
         'Mothership is round to the other side of Anomaly α: the pair is slowing.',
         'The pair has slowed almost to rest, N units on: Mothership lets Anomaly α go and backs away.',
         'Mothership is clear of Anomaly α: the ride is done.',
@@ -105,10 +111,58 @@ describe('the Mothership’s ride', () => {
     }
   });
 
+  it('stopped, it flips at once and the pair comes to rest well short of the target', () => {
+    const w = world();
+    riding(w, [5000, 0, 0]);
+    until(w, 600, () => false);
+    expect(w.submit({ type: 'stopRide', unitId: 'ms-1' })).toEqual({ ok: true });
+    w.step();
+    expect(ride(w).phase).toBe('flipping');
+    expect(w.events.some((e) => e.text === 'Mothership stops the ride: round Anomaly α now, and the pair slows to rest from here.')).toBe(true);
+    until(w, 6000, () => !w.unit('ms-1')!.order);
+    const an = w.anomaly('an')!;
+    expect(Math.hypot(...an.vel)).toBeLessThan(0.3);
+    expect(an.pos[0]).toBeLessThan(3500);
+  });
+
+  it('riding counts as work on its partner: the riding Mothership and each ship docked in it', () => {
+    const rateWith = (docked: Scenario['units']) => {
+      const w = world(tess, { units: [{ id: 'ms-1', kind: 'mothership', pos: [-150, 0, 40] }, ...docked] });
+      if (docked.length) {
+        expect(w.submit({ type: 'dock', unitIds: docked.map((u) => u.id), mothershipId: 'ms-1' })).toEqual({ ok: true });
+        until(w, 1500, () => docked.every((u) => w.unit(u.id)!.dockedIn === 'ms-1'));
+      }
+      const before = w.anomaly('an')!.rate;
+      riding(w);
+      until(w, 20, () => false);
+      return { before, riding: w.anomaly('an')!.rate };
+    };
+    const alone = rateWith([]);
+    expect(alone.before).toBe(1);
+    expect(alone.riding).toBeCloseTo(0.85, 6);
+    const crewed = rateWith([
+      { id: 'wf-1', kind: 'witness_frame', pos: [-200, 0, 60] },
+      { id: 'tnd-1', kind: 'tender', pos: [-200, 0, 20] },
+    ]);
+    expect(crewed.riding).toBeCloseTo(0.85 ** 3, 6);
+  });
+
+  it('weighs its hull and what it carries: a fuller hold pulls the pair harder and pushes the Mothership more slowly', () => {
+    const w = world(tess, { units: [{ id: 'ms-1', kind: 'mothership', pos: [-150, 0, 40] }, { id: 'anc-1', kind: 'anchor', pos: [-200, 0, 0] }] });
+    const ms = w.unit('ms-1')!;
+    expect(UNIT_STATS.mothership.mass).toBe(1500);
+    expect(engines(ms)).toBe(4);
+    expect(w.submit({ type: 'dock', unitIds: ['anc-1'], mothershipId: 'ms-1' })).toEqual({ ok: true });
+    until(w, 1500, () => w.unit('anc-1')!.dockedIn === 'ms-1');
+    w.step();
+    expect(w.massOf(ms)).toBe(1750);
+    expect(engines(ms)).toBeCloseTo((4 * 1500) / 1750, 9);
+  });
+
   it('holding the gap costs charge by the mismatch: a heavy partner several times a light one, and it refills after', () => {
     const spent = (shape: Shape) => {
       const w = world(shape);
-      riding(w);
+      riding(w, [50000, 0, 0]);
       const ms = w.unit('ms-1')!;
       const before = ms.charge!;
       until(w, 600, () => false);
@@ -116,8 +170,8 @@ describe('the Mothership’s ride', () => {
     };
     const light = spent(tess), heavy = spent(ring);
     expect(light.used).toBeGreaterThan(0);
-    expect(light.used).toBeLessThan(0.04);
-    expect(heavy.used).toBeGreaterThan(4 * light.used);
+    expect(light.used).toBeLessThan(0.06);
+    expect(heavy.used).toBeGreaterThan(3 * light.used);
     // Out of charge, the pair parts.
     const ms = heavy.w.unit('ms-1')!;
     ms.charge = 0.001;
@@ -129,30 +183,30 @@ describe('the Mothership’s ride', () => {
   });
 
   it('refuses what it can’t do, saying why, by the player’s own weighing', () => {
-    expect(world(tess, { weighed: null }).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [500, 0, 0] })).toEqual({ ok: false, error: 'weigh Anomaly α first: only a weight below zero pushes, and a pair needs a push' });
-    expect(world(tess, { positive: true }).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [500, 0, 0] })).toEqual({ ok: false, error: 'Anomaly α weighs above zero (by your weighing): it pulls, and a pair needs a push' });
+    expect(world(tess, { weighed: null }).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] })).toEqual({ ok: false, error: 'weigh Anomaly α first: only a weight below zero pushes, and a pair needs a push' });
+    expect(world(tess, { positive: true }).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] })).toEqual({ ok: false, error: 'Anomaly α weighs above zero (by your weighing): it pulls, and a pair needs a push' });
     // A weighing that says too heavy is refused (its push would beat the engines at the gap).
-    expect(world(ring, { weighed: -25000 }).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [500, 0, 0] })).toMatchObject({ ok: false, error: expect.stringMatching(/pushes too hard to hold the gap/) });
+    expect(world(ring, { weighed: -25000 }).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] })).toMatchObject({ ok: false, error: expect.stringMatching(/pushes too hard to hold the gap/) });
     const w = world(tess, { units: [{ id: 'ms-1', kind: 'mothership', pos: [-150, 0, 40] }, { id: 'wf-1', kind: 'witness_frame', pos: [-200, 0, 0] }] });
-    expect(w.submit({ type: 'ride', unitId: 'wf-1', anomalyId: 'an', toward: [500, 0, 0] })).toMatchObject({ ok: false, error: expect.stringMatching(/needs a mothership/) });
-    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [0, 0, 0] })).toEqual({ ok: false, error: 'toward must point away from the sighting: the way the pair goes' });
-    expect(w.submit({ type: 'flip', unitId: 'ms-1' })).toEqual({ ok: false, error: "Mothership isn't riding (send it to ride a sighting first)" });
+    expect(w.submit({ type: 'ride', unitId: 'wf-1', anomalyId: 'an', target: [500, 0, 0] })).toMatchObject({ ok: false, error: expect.stringMatching(/needs a mothership/) });
+    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0] })).toEqual({ ok: false, error: 'target must be away from the sighting: where the pair goes' });
+    expect(w.submit({ type: 'stopRide', unitId: 'ms-1' })).toEqual({ ok: false, error: "Mothership isn't riding" });
     w.unit('ms-1')!.charge = 0.05;
-    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [500, 0, 0] })).toEqual({ ok: false, error: 'Mothership needs more charge to ride; it refills while not riding' });
+    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] })).toEqual({ ok: false, error: 'Mothership needs more charge to ride; it refills while not riding' });
     w.unit('ms-1')!.charge = 1;
-    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [5000, 0, 0] })).toEqual({ ok: true });
+    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [5000, 0, 0] })).toEqual({ ok: true });
     w.step();
-    expect(w.submit({ type: 'flip', unitId: 'ms-1' })).toEqual({ ok: false, error: "Mothership isn't riding yet: it is still on its way" });
+    expect(w.submit({ type: 'stopRide', unitId: 'ms-1' })).toEqual({ ok: false, error: "Mothership isn't riding yet: it is still on its way (Hold cancels the order)" });
     until(w, 1200, () => ride(w)?.phase === 'riding');
     expect(w.submit({ type: 'dock', unitIds: ['wf-1'], mothershipId: 'ms-1' })).toEqual({ ok: false, error: 'Mothership is riding: dock before the ride or after it' });
-    expect(w.submit({ type: 'flip', unitId: 'ms-1' })).toEqual({ ok: true });
+    expect(w.submit({ type: 'stopRide', unitId: 'ms-1' })).toEqual({ ok: true });
     w.step();
-    expect(w.submit({ type: 'flip', unitId: 'ms-1' })).toEqual({ ok: false, error: 'Mothership is flipping already' });
+    expect(w.submit({ type: 'stopRide', unitId: 'ms-1' })).toEqual({ ok: false, error: 'Mothership is already bringing the pair to rest' });
   });
 
   it('goes round the sighting to its place when it starts on the wrong side, without passing through it', () => {
     const w = world(tess, { units: [{ id: 'ms-1', kind: 'mothership', pos: [-200, 0, 0] }] });
-    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', toward: [5000, 0, 0] })).toEqual({ ok: true });
+    expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [5000, 0, 0] })).toEqual({ ok: true });
     let closest = Infinity;
     until(w, 2000, () => {
       closest = Math.min(closest, d(w.unit('ms-1')!.pos, w.anomaly('an')!.pos));

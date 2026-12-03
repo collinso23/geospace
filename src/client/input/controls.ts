@@ -414,7 +414,7 @@ export class Controls {
     return this.selectedUnits().find((u) => u.kind === 'mothership') ?? units.find((u) => u.kind === 'mothership');
   }
 
-  /** The ride (build order step 10b): with a sighting selected, aim the way the pair goes, out from the sighting through the point clicked. */
+  /** The ride (build order steps 10b and 10c): with a sighting selected, aim where the pair goes; it comes to rest at the point clicked. */
   startRide(mothershipId: string): void {
     const an = this.lastFrame?.anomalies.find((a) => a.id === this.selectedAnomaly);
     if (!an) {
@@ -423,8 +423,8 @@ export class Controls {
     }
     this.aimPoint({
       from: an.pos,
-      label: `Ride ${an.designation}: click the way to go (flip at halfway to come to rest there)`,
-      onPick: (p) => this.hooks.issue({ type: 'ride', unitId: mothershipId, anomalyId: an.id, toward: p }),
+      label: `Ride ${an.designation}: click where to go (it flips by itself and comes to rest there)`,
+      onPick: (p) => this.hooks.issue({ type: 'ride', unitId: mothershipId, anomalyId: an.id, target: p }),
     });
   }
 
@@ -983,10 +983,10 @@ export class Controls {
         else this.startRide(m.id);
         break;
       }
-      case 'flip': {
+      case 'stopRide': {
         const m = this.mothership();
-        if (!m) this.hooks.toast('There is no Mothership to flip.', 'error');
-        else this.hooks.issue({ type: 'flip', unitId: m.id });
+        if (!m) this.hooks.toast('There is no Mothership riding.', 'error');
+        else this.hooks.issue({ type: 'stopRide', unitId: m.id });
         break;
       }
       case 'soundRim': {

@@ -290,3 +290,25 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
   - **Your choices (2026-12-02): "Yes, all five",** as recommended: a hull of 1,500; a gap of
     30,000; each docked ship counts as at work on a ridden partner; the cone stays 30°; galaxies
     sleep by default. Parts 1 to 3 are revised to match, and the brainstorm records them.
+- **Part 1, built 2026-12-02 (rules v49, golden `ccd8321d`; not yet committed):** the automatic
+  ride, Stop, riding as work, the Mothership's weight from what it carries.
+  - **Built:** `ride { unitId, anomalyId, target }` flips by itself when its countdown reaches nothing;
+    `stopRide` (the P key, Stop on the card) replaces `flip`. The riding Mothership and each ship
+    docked in it count as at work on its partner (0.85 each). The hull weighs 1,500; its engines push
+    the hull alone at 4 u/s², so docked weight slows it (`engines` in `units.ts`; the Tender's boost by
+    total weight).
+  - **Changed while building:** the flip turns in the plane of the way and the level side, from where
+    the place leans to the mirror of that, so the pull's part along the way cancels (turning in the
+    plane of a leaning start kept speeding the pair up). The countdown allows for the speed gained
+    mid-turn and for braking along a slanting line after the throw. A lean before the flip and a
+    steer-to-the-target slowing were tried and dropped: the first barely engaged, the second let
+    pairs part or run off backwards.
+  - **Measured** (light and heavy partners): rest within 6% of the target along the way at 1,000,
+    2,000 and 5,000 units, 210 to 410 across (the 1,500 hull's harder pull throws the pair about 11
+    u/s sideways, against 7 before), nearly still (0.2 to 0.3 u/s); no pair parted.
+  - **Tests:** `tests/ride.test.ts` rewritten (8); `tests/dock.test.ts` and `tests/layers.test.ts`
+    follow the new hull. 796 tests. Lab `ride` and `ride-flip` updated. **In the browser** (lab
+    `ride-flip`): the card counted down, flipped by itself, Stop on the card; no errors seen. Not
+    checked: the help table, aiming by click.
+  - **Speed:** a 2-hour world runs in about 8.5 s, the same as at the last commit (twice each, back to
+    back; the machine was slower that day for both).

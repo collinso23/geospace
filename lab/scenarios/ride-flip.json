@@ -1,110 +1,23 @@
 {
   "name": "ride-flip",
-  "note": "The ride flipped (build order step 10b). As in the ride scenario: the Gravimeter weighs a light 24-cell that weighs below zero, then the Mothership rides it, this time toward a point 2,000 out. When its card says (at 140 s), it flips: a half circle round the sighting at 5 u/s, 34 s, through which the pair goes on at speed (the pull sweeps round one side, throwing the pair sideways a little). On the other side the pair slows, the Mothership braking against its motion and leaning to bring it back to the line; slow enough, it lets go and backs away 400, and its last pull takes off the rest. The sighting comes to rest about 2,040 out and 260 to the side the flip went round (on a ride this short the line-steering can only take back part of the throw), nearly still; afterwards the parked Mothership's pull slowly draws it in.",
-  "laws": {
-    "G": 1,
-    "massScale": 0.15,
-    "c": 100
-  },
+  "note": "The ride to a point, flipping by itself (build order steps 10b and 10c). As in the ride scenario: the Gravimeter weighs a light 24-cell that weighs below zero, then the Mothership rides it, this time to a point 2,000 out. Its card counts down to the flip, and at nothing it flips by itself: a half circle round the sighting at 5 u/s, in the plane of the way and the level side, mirrored about the side so the pull's part along the way cancels, through which the pair goes on at speed (the pull sweeps round one side, throwing the pair sideways). On the other side the pair slows, the Mothership braking against its motion and leaning to bring it back to the line; slow enough, it lets go and backs away 400, and its last pull takes off the rest. The sighting comes to rest about 1,990 out and 390 to the side the flip went round, nearly still; afterwards the parked Mothership's pull slowly draws it in.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
   "edge": 100000,
   "anomalies": [
-    {
-      "id": "an",
-      "generator": "mirrorShape",
-      "params": {
-        "mirrors": 4,
-        "m1": 4,
-        "m2": 3,
-        "m3": 3,
-        "off": 1,
-        "omega1": 0.27,
-        "omega2": 0.19
-      },
-      "radius": 24,
-      "pos": [
-        0,
-        0,
-        0
-      ],
-      "negative": true
-    }
+    { "id": "an", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 24, "pos": [0, 0, 0], "negative": true }
   ],
   "units": [
-    {
-      "id": "ms-1",
-      "kind": "mothership",
-      "pos": [
-        -600,
-        0,
-        0
-      ]
-    },
-    {
-      "id": "gm-1",
-      "kind": "gravimeter",
-      "pos": [
-        0,
-        0,
-        80
-      ]
-    }
+    { "id": "ms-1", "kind": "mothership", "pos": [-600, 0, 0] },
+    { "id": "gm-1", "kind": "gravimeter", "pos": [0, 0, 80] }
   ],
   "commands": [
-    {
-      "tick": 1,
-      "command": {
-        "type": "weigh",
-        "unitId": "gm-1",
-        "anomalyId": "an"
-      }
-    },
-    {
-      "tick": 150,
-      "command": {
-        "type": "move",
-        "unitIds": [
-          "gm-1"
-        ],
-        "target": [
-          0,
-          0,
-          400
-        ]
-      }
-    },
-    {
-      "tick": 160,
-      "command": {
-        "type": "ride",
-        "unitId": "ms-1",
-        "anomalyId": "an",
-        "toward": [
-          2000,
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "tick": 1399,
-      "command": {
-        "type": "flip",
-        "unitId": "ms-1"
-      }
-    }
+    { "tick": 1, "command": { "type": "weigh", "unitId": "gm-1", "anomalyId": "an" } },
+    { "tick": 150, "command": { "type": "move", "unitIds": ["gm-1"], "target": [0, 0, 400] } },
+    { "tick": 160, "command": { "type": "ride", "unitId": "ms-1", "anomalyId": "an", "target": [2000, 0, 0] } }
   ],
-  "ticks": 2800,
+  "ticks": 2400,
   "expect": [
-    {
-      "type": "slows",
-      "anomaly": "an",
-      "below": 0.3
-    },
-    {
-      "type": "under",
-      "body": "an",
-      "share": 0.4,
-      "reaches": 0.15
-    }
+    { "type": "slows", "anomaly": "an", "below": 0.4 },
+    { "type": "under", "body": "an", "share": 0.4, "reaches": 0.15 }
   ]
 }

@@ -52,9 +52,11 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
   },
   mothership: {
     // The fleet's home (build order step 10b), built heavy (the first invented premise, as the
-    // Anchor is): 1,000, so its pull on a ship 50 out (0.4 u/s²) stays well under every engine, while
-    // beside a sighting that weighs below zero it can make a runaway pair. Slow, and the largest hull.
-    maxSpeed: 12, accel: 4, mass: 1000, detectRange: 150, faintRange: 0,
+    // Anchor is): 1,500 (10c Part 0: from the middle of the galaxy a ride with a light partner reaches
+    // the rim at about 53 u/s, a margin over its escape speed), so its pull on a ship 50 out (0.6
+    // u/s²) stays under every engine. Its weight is its hull's plus every ship docked in it, and its
+    // engines give 4 u/s² to the hull alone. Slow, and the largest hull.
+    maxSpeed: 12, accel: 4, mass: 1500, detectRange: 150, faintRange: 0,
     instrument: null, instrumentRange: 0, duration: 0, radius: 20,
   },
 };
@@ -82,6 +84,8 @@ export const MOTHERSHIP = { rideSeconds: 300, rechargeSeconds: 240, minCharge: 0
  * slowing, it brakes against the pair's motion and leans toward the line too (the flip's half
  * circle throws the pair to the side it goes round), the lean fading out below `ease` times the
  * speed it lets go at, so the last of the motion points away from it and backing away takes it off.
+ * It flips by itself when the pair, braked against its whole motion after the half circle has
+ * thrown it sideways, would come to rest at the target along the way.
  */
 export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost: 0.3, lostSeconds: 3, flipSpeed: 5, clear: 400, most: 0.9, steer: 0.1, lean: 0.5, turn: 0.1, ease: 3 } as const;
 
@@ -194,16 +198,18 @@ export type Order =
   /** Flying to a Mothership to dock (build order step 10b): `station`, alongside it. */
   | { type: 'dock'; mothershipId: string; station: Vec3; phase: OrderPhase }
   /**
-   * The Mothership riding a sighting that weighs below zero (build order step 10b): `travel` to its
-   * place beyond it along `dir` (from the sighting toward `toward`); `riding`, holding the gap as
-   * the pair speeds up; `flipping` round it at the gap (`angle` so far, turning toward `side`);
+   * The Mothership riding a sighting that weighs below zero (build order steps 10b and 10c): `travel`
+   * to its place beyond it along `dir` (from the sighting toward `target`); `riding`, holding the gap
+   * as the pair speeds up; `flipping` round it at the gap (`angle` so far, turning toward `side`),
+   * by itself when the countdown says, or at once when stopped (`stopped`);
    * `slowing` on the other side as the pair slows; `leaving`: let go, backing away to `away`.
    * `start`: where the sighting was when the ride began; `last`: its velocity a tick ago (how it is
    * speeding up, as seen); `release`: how slow the pair is when it lets go; `off`: ticks off its
-   * place; `aim`: its place's bearing from the sighting, riding and slowing; `flipFrom`: that bearing
-   * when the flip began; `seen`: the numbers its card shows.
+   * place; `aim`: its place's bearing from the sighting, riding and slowing; flipping, its bearing is
+   * at `angle` from `flipFrom` (the way) toward `side`, turning on to `flipTo`; `seen`: the numbers
+   * its card shows.
    */
-  | { type: 'ride'; anomalyId: string; toward: Vec3; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number } }
+  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number } }
   /**
    * Following another ship: `station` is that ship's position plus `offset`, every tick.
    * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.
@@ -263,6 +269,8 @@ export interface Unit {
   name: string;
   /** Docked in this Mothership (build order step 10b): it follows it, does nothing, and adds its weight. */
   dockedIn?: string;
+  /** A Mothership: the weight of the ships docked in it, worked out every tick (build order step 10c). */
+  carried?: number;
   pos: Vec3;
   vel: Vec3;
   forward: Vec3;
@@ -290,7 +298,14 @@ export interface Unit {
 }
 
 /** The most a ship's engines can give now: their own, plus any beamed power. */
-export const engines = (u: Unit): number => UNIT_STATS[u.kind].accel + (u.boost ?? 0);
+/**
+ * What a ship's engines give, units/s²: their thrust over everything they move, so a Mothership with
+ * ships docked in it speeds up and brakes more slowly (build order step 10c), plus a Tender's boost.
+ */
+export const engines = (u: Unit): number => {
+  const s = UNIT_STATS[u.kind];
+  return (s.accel * s.mass) / (s.mass + (u.carried ?? 0)) + (u.boost ?? 0);
+};
 
 /** A ship farther than this from its station is off it: the work there suffers. */
 export const OFF_STATION = 3;
