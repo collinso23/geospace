@@ -8,6 +8,7 @@ import { WorkerTransport } from './net';
 import { Labels } from './render/labels';
 import { GameView } from './render/scene';
 import { ClientStore } from './store';
+import { PathAheadTracker } from './pathAheadView';
 import { Companion } from './ui/companion';
 import { settings } from './ui/framework/settings';
 import { Tooltips } from './ui/framework/tooltips';
@@ -36,6 +37,8 @@ function setSpeed(speed: number): void {
   send({ kind: 'setSpeed', speed });
 }
 
+// The path ahead of the selected sighting or riding pair (build order step 10c, Part 5).
+const paths = new PathAheadTracker();
 let hud: Hud;
 const controls = new Controls(canvas, view, store, {
   // A refusal shows once, through the store's error event (the HUD toasts it).
@@ -60,7 +63,7 @@ const controls = new Controls(canvas, view, store, {
     hud.toast(`Camera moment #${n} marked and saved for debugging.`);
   },
 });
-hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB });
+hud = new Hud(document.getElementById('hud')!, { store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current });
 const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(hud.lens.body, store, hud.lens.frame);
 installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
@@ -178,6 +181,8 @@ function loop(now: number): void {
   const frame = store.frame();
   if (frame) {
     controls.tick(frame, dt);
+    paths.update(store, controls, settings.flag('view.pathAhead'));
+    view.setPath(paths.current);
     view.render(
       frame,
       { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness'), soundings: [...store.soundings.values()].filter((s) => store.inView(s.galaxy)), rimSoundings: [...store.rimSoundings.values()].filter((s) => store.inView(s.galaxy)), unseen: (store.latest?.unseen ?? []).filter((x) => store.inView(x.galaxy)) },

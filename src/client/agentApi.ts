@@ -2,6 +2,7 @@ import { frameOf, type ClientMessage, type Command } from '../shared/protocol';
 import { matchDiscovery, type FacetFilter } from '../shared/facets';
 import { UNIT_STATS } from '../sim/units';
 import { shipPages } from './ui/shipGuide';
+import { pathAheadFor } from './pathAheadView';
 import type { ClientStore } from './store';
 
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
@@ -28,6 +29,13 @@ Read:
   soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
   rimSoundings()       → its rim soundings, oldest first: direction, begins (distance from the
                          centre), at, escape ± sigma (units/s), thin, speed, climbed
+  pathAhead(id)        → a sighting's path ahead (or a riding Mothership's pair's), from your view
+                         alone, as the HUD draws it: kind ('coast': three minutes, a point a
+                         second; 'ride': its straight course to the point; 'held': an Anchor has
+                         it), points, notes (what it shows and leaves out), unweighed (found near
+                         the way, their pull left out). It counts the sightings you weighed, your
+                         ships moving on as they move now, and the rim where it was sounded; else
+                         {id, none} saying why there is none
   unseen()             → fixes on something unseen, the rules' deduction from your soundings
                          alone: tier 'fix' (two lines cross), 'confirmed' (another agrees) or
                          'disagree'; pos ± posError, weight ± weightError, pushes (a body in
@@ -370,6 +378,10 @@ export function installAgentApi(deps: AgentDeps): void {
           }
         }, 50);
       });
+    },
+    pathAhead: (id: string) => {
+      const r = pathAheadFor(store, id);
+      return typeof r === 'string' ? { id, none: r } : r;
     },
     soundings: () => [...store.soundings.values()],
     rimSoundings: () => [...store.rimSoundings.values()],

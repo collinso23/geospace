@@ -151,6 +151,14 @@ The command log, together with the seed, is the save.
   rim's edge. Each galaxy, and the gap beyond its rim, is a frame of its own: a position means
   something only in its galaxy's (`frameOf(galaxy, home)` strips `:gap`). The HUD draws, picks and
   orders in the galaxy in view only; agents read `galaxies()` and `getView({ galaxy })`.
+- **The path ahead** (build order step 10c, Part 5; `src/sim/pathAhead.ts`, read by the client, no
+  rules change): where a sighting will coast over the next three minutes (stepped as the sim steps
+  sightings), or a riding pair's course to the point chosen, or that an Anchor holds or tows it,
+  worked out from the player's view alone: weighed sightings at their weighing, every ship at its
+  stated weight moving on as it moves now, the rim only where it was sounded (`welcome.layout.gravity`
+  is the game's G). Notes in words name what it leaves out: sightings found near the way but not
+  weighed, a rim not sounded where the way goes far out. The HUD draws it for the selected sighting
+  or riding Mothership; agents call `pathAhead(id)`.
 - **Crossing** (build order step 10c): a ship past a galaxy's rim (its shell: `edge` + 10) moving
   out goes into the gap beyond it, tagged `<galaxy>:gap` (`sector-01:gap`) and in that galaxy's
   frame, where nothing pulls but the travellers. A ship's rim stops it unless it is flung faster

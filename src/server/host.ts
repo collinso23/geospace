@@ -16,7 +16,7 @@ const LAB_MAX_SPEED = Math.max(...LAB_SPEEDS);
 
 /** What a player is told of a galaxy's layout: never the rim's edge (build order step 10a), which ships find by going there. The lab sends its own. */
 function layoutOf(w: World): SectorLayout {
-  return { radius: w.sector.radius, ...(Number.isFinite(w.laws.c) ? { lightSpeed: w.laws.c } : {}), landmarks: w.sector.landmarks };
+  return { radius: w.sector.radius, ...(Number.isFinite(w.laws.c) ? { lightSpeed: w.laws.c } : {}), gravity: w.laws.G, landmarks: w.sector.landmarks };
 }
 
 /**

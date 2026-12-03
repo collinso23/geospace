@@ -227,6 +227,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .conf i { display: block; height: 100%; width: 0; background: var(--gold); }
 .buttons { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .shadow-view { border-top: 1px solid rgba(255, 255, 255, 0.05); padding: 6px 0 2px; }
+.path-ahead { border-top: 1px solid rgba(255, 255, 255, 0.05); padding: 6px 0 2px; }
+.path-ahead .pa-notes { font-size: 11px; color: var(--ink); opacity: 0.85; margin-top: 2px; }
 .sv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sv-state { font-size: 11px; color: var(--cyan); font-variant-numeric: tabular-nums; }
 .clarity { height: 3px; background: rgba(255, 255, 255, 0.06); margin: 5px 0; }

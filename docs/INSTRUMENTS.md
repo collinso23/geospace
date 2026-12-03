@@ -193,6 +193,19 @@ Share of random views that are clear, and of crowded views that mislead
 - **Swing:** how much the energy of its motion swung through the watch, the 95th over the 5th
   percentile (1 for a rigid turn). Its weight doesn't swing with it; this is where that clue lives.
 
+## The path ahead (build order step 10c, Part 5)
+
+A dashed line from the selected sighting: where it will coast over the next three minutes, or a
+riding pair's course to the point chosen. It is worked out from what the player knows, never the
+truth (`src/sim/pathAhead.ts`): the sightings weighed, at their weighing, each moving as seen; every
+ship at its stated weight (a Mothership with what is docked in it), moving on as it moves now; and
+the rim only where a rim sounding within 10° says where it begins and how deep it is. A sighting's
+own weight doesn't change how it falls, so it needn't be weighed. Its notes name what is left out:
+sightings found within 1,000 of the way but not weighed, and a rim not sounded where the way goes
+far out (past 1.5 × where sightings arrive). Where everything is known it agrees with the sim to
+within a unit over the three minutes, a sighting leaving through a sounded rim and one turned back
+by it included. Anything unfound (Nullspace among it) isn't in it.
+
 ## Tides
 
 A close pass heats both bodies (`src/sim/physics.ts` `tidalPass`), a fly-by or a body falling to and

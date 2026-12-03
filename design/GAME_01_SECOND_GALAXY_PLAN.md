@@ -408,7 +408,7 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     ride status says "across the gap". The Ships page waits for Part 4, when the HUD can order a
     crossing. **Not checked in the browser:** the lab is one galaxy, and a crossing in the game needs
     a weighed negative sighting; the sim tests cover it.
-- **Part 4, built 2026-12-03 (no rules change; not yet committed):** seeing two galaxies.
+- **Part 4, done 2026-12-03 (no rules change, commit 35e6a42):** seeing two galaxies.
   - **The welcome** lists every galaxy (`galaxies: { id, name, at, layout }`): where each lies is
     public, as the landmarks are; each has its own landmarks; no rim's edge. `frameOf(galaxy, home)`
     in the protocol gives the galaxy whose frame a tag is in (the gap shares its galaxy's).
@@ -451,3 +451,41 @@ known masses (`unseen.ts`, the sense order) for the path ahead.
     handler and the store's error event both toasted; so before this part). Now the store's event
     alone shows it, once for a card button, a key or an agent's order; a test in
     `tests/interface.test.ts` keeps it so. Seen once each in the browser (Stop on the card, and P). 809 tests.
+- **Part 5, built 2026-12-03 (no rules change; not yet committed):** the path-ahead line.
+  - **The calculation** (`src/sim/pathAhead.ts`, shared, reading only the player's view): a sighting
+    coasting for the next three minutes, stepped as the sim steps sightings (`stepFree`), among the
+    sightings weighed (at their weighing, each moving as seen) and every ship (at its stated weight,
+    a Mothership with what is docked, moving on as it moves now), with the rim only where a rim
+    sounding within 10° says where it begins and how deep it is. A sighting's own weight doesn't
+    change how it falls, so it needn't be weighed. A riding pair: its straight course from the partner
+    to the point it rides for. A sighting an Anchor holds or tows: where the Anchor takes it.
+  - **Its words** (no numbers, pillar 1): leaving through a sounded rim ("leaves the galaxy for
+    good"), turned back by one, going far out where the rim hasn't been sounded; sightings found
+    within 1,000 of the way but not weighed, their pull left out; a ride's way out past a sounded rim,
+    on a line that reaches a galaxy or none (the cone from where the galaxies lie, public); a crossing
+    ride, the galaxy it goes to.
+  - **Drawn:** a dashed line with a dot at its end, for the selected sighting, or a selected
+    Mothership while it rides (pale blue a coast, gold a ride, violet held); the Anomaly panel's
+    "Path ahead" row says the words, its tooltip what it counts. Worked out again every half second
+    of game time, at most four times a second. A setting turns it off.
+  - **Agents:** `geometrica.pathAhead(id)`, the same calculation (kind, points, notes, unweighed), or
+    `{ id, none }` saying why there is none.
+  - **Changed while building:** *ships under their own orders have no line.* The plan said "a
+    selected ship or pair", but ships never coast here: an idle ship brakes to hold its place and a
+    moving one steers, so a coasting line for one would show what doesn't happen. The line covers
+    what does coast (sightings), the pair, and a sighting an Anchor has. *Gravity's strength in the
+    layout* (`welcome.layout.gravity`, the game's G): the client can't turn a weighing into a pull
+    without it; a law of the game, as light speed is. *The crossing numbers* moved to
+    `src/sim/crossingRules.ts` so the client reads them without the whole sim.
+  - **Measured** (everything weighed exactly, the rim sounded): the sim strays from the line by at
+    most 0.1 of a unit over three minutes for a fall past a heavy flow, 0.33 for a weight below zero
+    running away with one, and nothing for a sighting leaving through the rim or turned back by it.
+  - **Tests:** new `tests/pathAhead.test.ts` (5): agreement with the sim; the rim only where
+    sounded (out, back, unsounded, a sounding the other way not counted); an unweighed sighting near
+    the way named and its pull left out, and its hidden weight, changed, changing nothing; a ride's
+    course and words, a crossing's, a ship under orders having none, a tow; the client working from
+    its own galaxy's view. 814 tests.
+  - **In the browser** (game-test): Anomaly α selected, the dashed line from it to where it will be in
+    three minutes, the panel's "Path ahead" row; `pathAhead` gave the same; a ship gave its reason.
+    No console errors. **Not seen:** a ride's line and the rim's words on screen (no negative weight
+    or rim sounding in that world); the tests cover them.

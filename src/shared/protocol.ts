@@ -162,6 +162,11 @@ export interface SectorLayout {
   edge?: number;
   /** Light speed, units a second: nothing with weight reaches it, and clocks run slow deep in a pull or moving fast (absent: none). */
   lightSpeed?: number;
+  /**
+   * Gravity's strength, the game's G: a weight M pulls at G × M ÷ distance² (build order step 10c,
+   * for the path ahead; a law of the game, as light speed is). Absent: 1.
+   */
+  gravity?: number;
   landmarks: Landmark[];
 }
 

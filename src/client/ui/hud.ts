@@ -20,6 +20,7 @@ import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type Log
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
 import { buildSettings } from './settingsWindow';
 import { tripWords } from './trip';
+import type { PathAhead } from '../../sim/pathAhead';
 
 const SAVE_KEY = 'geometrica.p1.save';
 /** Autosave has its own slot so it can never overwrite a save the player made on purpose. */
@@ -210,6 +211,8 @@ export interface HudDeps {
   say?(text: string): void;
   /** The force lab: nothing is saved automatically. */
   lab?: boolean;
+  /** The path ahead drawn now, if any (build order step 10c, Part 5). */
+  pathAhead?(): PathAhead | null;
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -726,6 +729,10 @@ export class Hud {
             <button data-a="unlink" data-tip="Give this sighting an entry of its own again">Unlink</button>
           </div>
         </div>
+        <div class="path-ahead" hidden>
+          <div class="sv-head"><span class="ev-label" data-tip="Where it goes over the next three minutes (the dashed line), from what you know: the sightings you have weighed, at your weighing; your ships, moving on as they move now; and the rim only where it was sounded. Anything not found isn't in it, and what is left out is named here.">Path ahead</span></div>
+          <div class="pa-notes"></div>
+        </div>
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
@@ -760,6 +767,13 @@ export class Hud {
       // Their tips say who would go, live: the selection changes, ships finish their work.
       for (const act of DISPATCH) tip(p.querySelector<HTMLElement>(`[data-a="${act}"]`)!, () => this.dispatchPlan(a.id, act).tip);
     }
+    // The path ahead, while it is drawn for this sighting (build order step 10c, Part 5).
+    const path = this.deps.pathAhead?.();
+    const pathBox = p.querySelector<HTMLElement>('.path-ahead')!;
+    pathBox.hidden = path?.id !== a.id;
+    const pathWords = path?.id === a.id ? path.notes.join(' ') : '';
+    const pathNotes = p.querySelector('.pa-notes')!;
+    if (pathNotes.textContent !== pathWords) pathNotes.textContent = pathWords;
     this.anomalyPanel.setTitle(a.designation);
     this.anomalyState.textContent = a.state;
     this.anomalyState.className = 'state ' + a.state;
@@ -1364,6 +1378,7 @@ export class Hud {
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('nextGalaxy')} · the galaxy tabs (top)</td><td>put another galaxy in view, or your ships in the gap between them. Each galaxy is its own space: what you select and order is in the galaxy in view (a ship elsewhere: click its card). Another galaxy shows in the sky as a smudge. To ride across, press Ride, put the other galaxy in view and click where to go there</td></tr>
+        <tr><td>Path ahead (dashed line)</td><td>where the selected sighting will coast over the next three minutes, or where a riding pair is going, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. The Anomaly panel says what it leaves out (sightings not weighed, a rim not sounded); anything not found isn't in it. Off in Settings</td></tr>
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
         <tr><td>Mothership · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>

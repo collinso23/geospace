@@ -4,6 +4,8 @@ import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
 import { GalaxySmudges } from './galaxies';
+import { PathLine } from './pathLine';
+import type { PathAhead } from '../../sim/pathAhead';
 import { LandmarkLayer } from './landmarks';
 import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo } from './overlays';
 import { ShipLayer } from './ships';
@@ -37,6 +39,7 @@ export class GameView {
   readonly rig = new CameraRig(this.camera);
   private readonly sky = new Sky();
   private readonly galaxies = new GalaxySmudges();
+  private readonly path = new PathLine();
   private readonly ships = new ShipLayer();
   private readonly anomalies = new AnomalyLayer();
   private readonly signals = new SignalLayer();
@@ -65,6 +68,7 @@ export class GameView {
       this.space.group,
       this.orders.group,
       this.soundings.group,
+      this.path.group,
     );
     const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
     key.position.set(-0.6, 0.5, 0.35);
@@ -83,6 +87,11 @@ export class GameView {
   /** The galaxies, and which is in view: every other one is a smudge in the sky (build order step 10c). */
   setGalaxies(galaxies: readonly GalaxyInfo[], viewId: string): void {
     this.galaxies.set(galaxies, viewId);
+  }
+
+  /** The path ahead of the selected sighting or riding pair, or none (build order step 10c, Part 5). */
+  setPath(path: PathAhead | null): void {
+    this.path.set(path?.points ?? null, path?.kind);
   }
 
   /** Where each galaxy's smudge is drawn, for its label. */

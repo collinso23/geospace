@@ -50,7 +50,9 @@ npm run build
   the gap between them; each is its own space, so what you select and order is in the galaxy in
   view, and the fleet panel groups ships by where they are (click one elsewhere to go to it). The
   other galaxy shows in the sky as a lit smudge with its name, and a ship in the gap says the galaxy
-  it is closing on, how far its middle is and how long at that speed. Every key can be
+  it is closing on, how far its middle is and how long at that speed. A selected sighting shows its
+  path ahead as a dashed line (where it will coast over the next three minutes, or where a riding
+  pair is going), worked out from what you know; the Anomaly panel names what it leaves out. Every key can be
   rebound and the mouse's back and forward buttons can stand in for keys (Settings, or K); the
   other mouse buttons are fixed.
 - **A configurable interface.** Every panel and window can be dragged by its title bar, resized
