@@ -128,7 +128,8 @@ Act (all orders are high-level and take game time):
   power. Deep in a heavy pull, or moving fast, a ship's clock runs slow, and where something pushes
   it away it runs fast: unit.clock (present when 1% off or more) is its rate, and its work takes
   that much longer, or ends that much sooner. Sightings pull far harder than ships, and not all alike.
-  Very rarely a sighting weighs below zero: it pushes everything away and is still pulled by
+  Now and then a sighting weighs below zero (about one arrival in four, at most two alive at
+  once): it pushes everything away and is still pulled by
   everything, so it falls toward what it pushes and chases it off. Most ships are too light to draw
   it; an idle Anchor (built heavy) beside a heavy one is chased off, and holding its place the Anchor
   keeps it still. Nothing gives the sign away before a weighing, and the sign is the sighting's own:
@@ -195,8 +196,8 @@ Act (all orders are high-level and take game time):
                                                  a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than
                                                  4 minutes isn't flown (the fall's mass, weak); other
-                                                 masses pulling there make it weak too. Rarely a
-                                                 sighting weighs below zero: it pushes, the fall goes
+                                                 masses pulling there make it weak too. Now and
+                                                 then a sighting weighs below zero: it pushes, the fall goes
                                                  outward, nothing orbits it, and the value is below
                                                  zero (its fall alone, weak). Result in
                                                  evidence.mass {value, sigma, orbits}: evidence

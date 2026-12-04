@@ -117,7 +117,7 @@ fields of pull shown. Then:
       own check; size variation; the opening; **Add entry** for any rule family, and **Remove**
       for an added one); **The check at spawn** (on or off); **Nullspace** (below); **Negative
       weight** (build order step 10a: on or off, the share of Realspace's arrivals that weigh below
-      zero, and the most alive; the game's 0.04 and 1; settings saved before it have none). Each
+      zero, and the most alive; the game's 0.25 and 2; settings saved before it have none). Each
       negative arrival is drawn from a stream of its own, so the same objects come in the same
       order and places with it on or off; never in Nullspace.
     - **Nullspace** (build order step 9): Nullspace's own spawner, off at first. It draws the same

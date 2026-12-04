@@ -40,9 +40,10 @@ export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: 100 };
  * Sightings come and go: about 8 minutes each unwatched (the heavy flows 1.3 to 1.7 times as long:
  * lifeByWeight, build order step 10a), 3 to 5 alive, a new one about every 2 minutes, coasting in
  * slowly (in a vacuum nothing slows them: faster arrivals mostly coasted out of the sector before
- * their clocks ran out). Tuning numbers, to be adjusted after playtesting. Rarely, one weighs below zero
- * (build order step 10a, Part 4): 4% of arrivals, about one every 50 minutes, at most one alive,
- * heavyweights included (measured: none drove a sighting out within its life).
+ * their clocks ran out). Tuning numbers, to be adjusted after playtesting. Some weigh below zero
+ * (build order step 10a, Part 4): 25% of arrivals, about one every 10 minutes, at most two alive,
+ * heavyweights included (measured: none drove a sighting out within its life). Raised from 4% and
+ * one alive for the step 10 playtest (2026-12-04), to be tuned down after it.
  */
 const LIFE_01: SectorLife = {
   recipe: SECTOR_01_RECIPE,
@@ -56,7 +57,7 @@ const LIFE_01: SectorLife = {
   clearOfShips: 500,
   separation: 420,
   // The safeguard: `on: false` and no sighting weighs below zero.
-  negative: { on: true, share: 0.04, most: 1 },
+  negative: { on: true, share: 0.25, most: 2 },
   // Fed by what it holds (the refill, rules v43).
   feed: FEED,
 };

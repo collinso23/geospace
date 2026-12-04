@@ -346,7 +346,8 @@ A verdict names facets only where a real name exists:
   family's maths wears out). Unfound companions count, so a slowed ring is a clue. Measured in
   Sector 01 (8 worlds × 2 hours): heavyweights live 1.17 times their drawn life at the median, the
   longest 3.25; none lasts for good unaided; a core kept with three companions stays full.
-- **Below zero:** rarely (4% of Sector 01's arrivals in our space, at most one alive) a sighting
+- **Below zero:** now and then (25% of Sector 01's arrivals in our space, at most two alive; 4% and
+  one before the step 10 playtest) a sighting
   weighs below zero, drawn apart from everything else, so its id, place and object are as any. The
   sign is the sighting's, not its object's: the logbook links by object as ever, and only a
   weighing tells it.

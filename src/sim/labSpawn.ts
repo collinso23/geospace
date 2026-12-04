@@ -46,7 +46,7 @@ export const SPAWN_LIMITS = {
   feedEach: { min: 0.05, max: 1, step: 0.05, label: 'each companion ×', what: 'Each companion it holds in a true orbit multiplies how fast its clock drains by this (the game’s 0.5)', draw: [0.2, 1] },
   feedRefillAt: { min: 1, max: 20, step: 1, label: 'runs back up with', what: 'With this many companions in a true orbit or more, its clock runs back up instead (the game’s 3)', draw: [1, 6] },
   feedRefillSeconds: { min: 10, max: 3600, step: 10, label: 'empty to full (s)', what: 'Running back up, seconds of its own clock from empty to full (the game’s 180)', draw: [30, 900] },
-  negativeShare: { min: 0, max: 1, step: 0.01, label: 'share', what: 'The share of Realspace’s arrivals that weigh below zero (the game’s 0.04: about one an hour)', draw: [0, 0.5] },
+  negativeShare: { min: 0, max: 1, step: 0.01, label: 'share', what: 'The share of Realspace’s arrivals that weigh below zero (the game’s 0.25: about one every 10 minutes)', draw: [0, 0.5] },
   negativeMost: { min: 1, max: 20, step: 1, label: 'most alive', what: 'Never more of its own negative weights alive at once', draw: [1, 4] },
 } as const satisfies Record<string, SpawnLimit>;
 export type SpawnLimitKey = keyof typeof SPAWN_LIMITS;
@@ -148,7 +148,7 @@ export function feedDefaults(): NonNullable<SpawnSettings['feed']> {
 
 export function negativeDefaults(): NegativeSpawn {
   const g = SECTOR_01.life?.negative;
-  return { on: false, share: g?.share ?? 0.04, most: g?.most ?? 1 };
+  return { on: false, share: g?.share ?? 0.25, most: g?.most ?? 2 };
 }
 
 /** What is wrong with these settings, in plain words, or null. `c`: light speed (Infinity for none); `edge`: the map's edge. */

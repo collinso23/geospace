@@ -98,7 +98,7 @@ savedAt }`.
   much of its engines' thrust it spent last tick) and, when a Tender beams to it, `boost`
   (extra units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
   `holds {time, place}`. Sightings carry `vel`. Never sent: masses (only a Gravimeter's
-  weighing, as evidence `mass {value, sigma, orbits}`). Rarely a sighting weighs below zero (build
+  weighing, as evidence `mass {value, sigma, orbits}`). Now and then a sighting weighs below zero (build
   order step 10a): it pushes the Gravimeter away, nothing orbits a push, and it is weighed by its fall
   alone, a `value` below zero, weak, with that reason; nothing else a player is sent tells the sign,
   and the sign is the sighting's, not its object's. A weight follows the long-run average of

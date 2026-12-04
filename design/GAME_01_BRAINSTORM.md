@@ -1585,6 +1585,21 @@ recommendations; the numbers are in [GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01
   universe holds), and a save within five minutes of play reuses the last snapshot. The fingerprint
   chain takes a link every five minutes of play.
 
+## Step 10 playtest (2026-12-04)
+
+Played by Claude through the agent API, watched by the operator in a watch tab (`?watch`).
+
+- **Sightings below zero, raised for now (agreed 2026-12-04, the operator: "Let's bump up the spawn
+  rate for now. We can always tune it down"):** 25% of Realspace's arrivals (was 4%), at most two
+  alive (was one), in both galaxies; rules v52. Why: a run of 27 game minutes found ten sightings
+  and none below zero. Every fresh world has the same seed, and its draws have none between about
+  6 and 28 minutes at 4%. Measured in a fresh world with no orders over 90 minutes: at 4%, two (29
+  and 63 minutes in); at 15% to 30% with one alive, five (0, 29, 37, then 51 or 61, 88: the limit of
+  one alive holds back the rest); at 25% with two alive, nine (0, 2.5, 28, 29.5, 36, 43, 50, 60,
+  88). They live 7 to 8 minutes, as other sightings do. The stated rule and numbers changed (the
+  agent help, the docs, the lab); the in-game words (the field guide, the companion, the Ships page)
+  still say "rarely", to revisit when it is tuned down.
+
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one

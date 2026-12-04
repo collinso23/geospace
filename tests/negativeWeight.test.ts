@@ -308,8 +308,8 @@ describe('negative weight in the game (build order step 10a, Part 4)', () => {
   const withShare = (share: number, on = true): SectorDef => ({ ...SECTOR_01, life: { ...life, negative: { on, share, most: 1 } } });
   const real = (w: World) => w.anomalies.filter((a) => a.spawned && a.def.layer !== 'null');
 
-  it('the game’s: 4% of Realspace’s arrivals, at most one alive; one line turns it off', () => {
-    expect(life.negative).toEqual({ on: true, share: 0.04, most: 1 });
+  it('the game’s: 25% of Realspace’s arrivals, at most two alive; one line turns it off', () => {
+    expect(life.negative).toEqual({ on: true, share: 0.25, most: 2 });
     // Every draw under the share: the first arrival weighs below zero, the next two (alive with it) don't.
     const all = new World(withShare(1), 'neg-first');
     expect(real(all).map((a) => !!a.def.negative)).toEqual([true, false, false]);
