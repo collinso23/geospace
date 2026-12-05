@@ -97,7 +97,8 @@ fields of pull shown. Then:
       values unless the lab's own are applied. The game's: 3 to 5 of its own sightings alive, a
       new one about every 2 minutes, each fading after about 8 (a heavy one up to 1.7 times that),
       drifting in at 0.5–1 u/s, at least 500 from ships and 420 from other sightings (with no
-      ships, anywhere in the sector's ball), and 4% of them weighing below zero, at most one alive.
+      ships, anywhere in the sector's ball), and 25% of them weighing below zero for now (4% before
+      the step 10 playtest), at most two alive.
       Hand-placed sightings don't count toward the 3–5, and they last. Switching it on tops up to
       the starting few at once, with staggered clocks; off, no new ones come and those there fade
       on their own clocks. The same scenario brings the same sightings in the same order.
@@ -395,7 +396,8 @@ hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`), and rare negative weight 
   is in plain sight and every order works on it: the Gravimeter weighs it below zero, by its fall
   alone (nothing orbits a push), and an Anchor may hold its place. The lab's Orbit is still refused
   about anything that pushes.
-- **In the game** (step 10a): 4% of Realspace's arrivals weigh below zero, at most one alive, never
+- **In the game** (step 10a; raised for now at the step 10 playtest, rules v52): 25% of
+  Realspace's arrivals weigh below zero (was 4%), at most two alive (was one), never
   in Nullspace, each drawn from a stream of its own so nothing else shifts. Nothing gives the sign
   away before a weighing (a test checks ids, designations, views and messages). Spawning's
   **Negative weight** group holds the game's values; `negative: { on: false, … }` in Sector 01's

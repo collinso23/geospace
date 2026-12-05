@@ -83,9 +83,11 @@ plan before it is built.
     *Decided while building 10b*).
   - **10c. The second galaxy:** made from the seed; the trip across the gap (a distance that takes
     minutes) and arrival; saves as snapshots carrying the fingerprint chain, in the browser's larger
-    storage; the path-ahead line, to plan flings and pairs.
+    storage; the path-ahead line, to plan flings and pairs. Built 2026-12-03 (rules v49 to v51).
 
-  A playtest after it. Discussed on 2026-11-25, before any plan: see *Two galaxies and one crossing, step 10*.
+  A playtest after it: played by Claude on 2026-12-04, watched by the operator, and its fixes built
+  (rules v52 and v53; see *Step 10 playtest*). Step 10 closed 2026-12-05. Discussed on 2026-11-25,
+  before any plan: see *Two galaxies and one crossing, step 10*.
 - **11. Building and the economy** (decision 30; a design round first): energy as a resource (fuel,
   the Tender as the fleet's battery, slingshots as the real harvest); the Mothership builds units;
   structures, the first the signal tower; upgrades that extend reach.
@@ -1725,6 +1727,14 @@ with the lab's own tools on the first galaxy; `cross` replays the playtest's cro
 
 ## Open — must be decided together
 
+- **Left open by the step 10 playtest (2026-12-04; see *Step 10 playtest*):**
+  - Every new game is the same world (the sector's fixed seed): should each get a fresh seed?
+  - A ride sets off with a ship still on its way to dock, leaving it behind with no warning
+    (finding 3: fine as it is, the operator open to change): should the order say who isn't aboard?
+  - Sightings below zero are 25% of arrivals for now: when to bring them back down, and then the
+    in-game words that still say "rarely" (the field guide, the companion, the Ships page).
+  - Noted, nothing decided: sightings are found late (finding 1), since the Witness Frame hears to
+    950 and they appear out to 1,400; a patrol farther out helped.
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
   crossing, step 10* › *Decided after measuring*); what refills a sighting was settled on 2026-11-27
   (*What refills a sighting*). 10c's are decided too (*Decided for 10c after

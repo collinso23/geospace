@@ -139,8 +139,8 @@ never drawn and never sent to players: a steep pull, the same for every weight, 
 whatever coasts out slower than its escape speed (40 units a second, a little less at a few hidden
 thin places) and lets anything faster leave for good. No ship's engines climb it: any move is
 accepted, and a ship that gets no nearer, dragged harder than its engines can push (the rim, a deep
-well, a push), ends its order and says so, as does an idle ship that can't hold its place. Rarely
-(about one arrival in 25), a sighting weighs below zero: it pushes everything away and is still
+well, a push), ends its order and says so, as does an idle ship that can't hold its place. Now and
+then (one arrival in four for now, at most two alive), a sighting weighs below zero: it pushes everything away and is still
 pulled by everything, so it falls toward whatever it pushes. Nothing gives its sign away before a
 weighing.
 - **Mothership:** the fleet's home, built heavy (1,500, and each docked ship's weight). Ships dock in it (O, or its card) and ride as

@@ -664,3 +664,29 @@ No rules change. Decisions: the brainstorm's *Development tooling* › *Watching
 - **Claude's test tab stays in front** while it works, so the operator can follow along.
 - **The lab's border** no longer vanishes when a scenario with the same edge as the last one loads.
 - 822 tests.
+
+## 2026-12-04: the step 10 playtest
+
+Rules v52 and v53. Commits: e6b8414 (more sightings below zero, v52), f45c696 (the force lab's second
+galaxy), 5526aa6 (Part 1, an honest ride and truer words, v53), fe35f57 (Part 2, the autosave on
+opening, agent saves, small fixes). No plan: the record is the brainstorm's *Step 10 playtest*
+(the run, the findings, the operator's answers and what was built after).
+
+- **The run:** Claude played one world of 50 game minutes through `window.geometrica`, the operator
+  watching in a `?watch` tab, then the lab. The crossing worked end to end, Galaxy 02's instruments
+  and saves of a world in two galaxies too; thirteen findings.
+- **Sightings below zero, raised for now:** 25% of Realspace's arrivals, at most two alive (v52).
+- **The lab's second galaxy:** a scenario's `second` makes a two-galaxy universe; `cross` replays
+  the playtest's crossing and `cross-out` a ride out of the cone.
+- **An honest ride (v53):** steering that keeps heavy pairs together and brings a crossing to rest
+  about 135 from its point (was 1,100); a charge estimate that counts the rims, the flip and the
+  corrections; a ride refused when its partner would fade first.
+- **Truer words (v53):** how far off the nearest rim sounding is; no orbit for a sighting weighed
+  below zero; a weighing names its own ships' share of the sway and says when its sign isn't sure.
+- **The autosave on opening:** the game picks up its autosave when the page opens; a second tab
+  offers to watch the first or plays a separate world that isn't autosaved.
+- **Agents:** `save`, `load`, `slots` and `newGame`; an accepted crossing ride's result carries its
+  plan.
+- **Small:** a click picks whichever ship or sighting is nearest (far out, ships always won); a watch
+  tab with nothing to watch says so; a rim sounding heading out shows no stopping point yet.
+- 848 tests.
