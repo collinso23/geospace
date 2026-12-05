@@ -159,6 +159,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
       'Docked, a ship does nothing: it sees nothing and takes no orders until it undocks.',
       'Riding, its engines hold the gap, and that spends its charge (the bar): little with a light partner, most of it with a heavy one. Out of charge, the pair parts.',
       'The riding Mothership and every ship docked in it count as at work on its partner, slowing its clock: with the whole fleet aboard, a light partner lasts about four times as long.',
+      'It won’t start a ride its partner can’t last: the order says how much of its life the ride would take. A crossing takes most of a fresh light partner’s life; one found late is better ridden somewhere nearer.',
       'Every ship docked in it adds its weight: the pair speeds up faster, but its engines push and turn it more slowly.',
       'A sighting that weighs below zero always falls toward it, ride or not: keep it apart from one you mean to leave alone.',
       'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',

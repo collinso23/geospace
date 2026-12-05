@@ -91,7 +91,7 @@ describe('crossing to another galaxy', () => {
   it('a pair crosses and comes to rest in galaxy two, its docked fleet with it, and the books close', () => {
     const u = pair({ docked: 7, others: true });
     expect(order(u, { type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: true });
-    expect(rideSaid(u)).toMatch(/to the point chosen in two, across the gap\. Holding the gap across takes about \d+% of its charge\. The rim hasn’t been sounded that way/);
+    expect(rideSaid(u)).toMatch(/to the point chosen in two, across the gap\. Holding the gap across takes about \d+% of its charge\. No rim sounding is near where the pair goes out: if it meets the rim too slowly, it turns back/);
     const seen = new Set<string>();
     const ticks = ride(u, 12000, () => {
       const w = where(u, 'ms-1');

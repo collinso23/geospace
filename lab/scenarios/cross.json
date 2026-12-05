@@ -1,6 +1,6 @@
 {
   "name": "cross",
-  "note": "A crossing to a second galaxy (build order step 10c; the step 10 playtest's crossing, replayed). Two galaxies with the game's rim (it begins 3,500 out, escape speed 40), the second 30,000 beyond the first's rim along +x. A light 24-cell that weighs below zero (about −110) sits off the middle; the Gravimeter weighs it while four ships dock in the Mothership, 600 out. The Mothership is ordered to ride it to a point 300 across and 500 up from the second galaxy's middle, and two more ships dock after the order (as in the playtest). It flies round, rides out through the rim (the climb out costs speed), flips halfway across the gap near 0.8 of light speed, slows, climbs in through the second galaxy's rim (which gives the speed back) and comes to rest, its fleet with it, in about 14 minutes: about 630 past the point (the playtest's finding 5: slowing, its lean back toward the line takes some of the braking the countdown counts on). Let go, the sighting falls after the Mothership as it backs away: a weight below zero chases what it pushes.",
+  "note": "A crossing to a second galaxy (build order step 10c; the step 10 playtest's crossing, replayed). Two galaxies with the game's rim (it begins 3,500 out, escape speed 40), the second 30,000 beyond the first's rim along +x. A light 24-cell that weighs below zero (about −110) sits off the middle; the Gravimeter weighs it while four ships dock in the Mothership, 600 out. The Mothership is ordered to ride it to a point 300 across and 500 up from the second galaxy's middle, and two more ships dock after the order (as in the playtest). It flies round, rides out through the rim (the climb out costs speed), flips halfway across the gap near 0.8 of light speed, slows, climbs in through the second galaxy's rim (which gives the speed back) and comes to rest, its fleet with it, in about 14 minutes: within about 150 of the point (in the playtest it came to rest 1,100 past, the lean back toward its line taking braking the countdown counted on; it now steers back gently while the pair has far to go). Let go, the sighting falls after the Mothership as it backs away: a weight below zero chases what it pushes.",
   "laws": { "G": 1, "massScale": 0.15, "c": 100 },
   "edge": 3500,
   "anomalies": [
@@ -26,7 +26,7 @@
   "expect": [
     { "type": "endsIn", "body": "ms-1", "galaxy": "second" },
     { "type": "endsIn", "body": "an", "galaxy": "second" },
-    { "type": "endsNear", "body": "an", "at": [300, 0, 500], "within": 700 },
+    { "type": "endsNear", "body": "an", "at": [300, 0, 500], "within": 300 },
     { "type": "under", "body": "an", "share": 0.85, "reaches": 0.75 }
   ]
 }

@@ -59,7 +59,7 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
-import { sin, cos, atan2, acos, hypot, sq, powInt } from './math/strict';
+import { sin, cos, atan2, acos, hypot, sq, powInt, log } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
@@ -746,6 +746,21 @@ export class World {
         const brakeNeeded = (this.laws.G * (-w.value - this.massOf(m))) / (gap * gap);
         if (brakeNeeded > RIDE.most * engines(m))
           return `${an.designation} pushes too hard to hold the gap (about ${brakeNeeded.toFixed(1)} u/s² by your weighing, against engines of ${engines(m)})`;
+        // Its partner must last the ride (the step 10 playtest). Its clock shows how long it has: the
+        // share left, and how fast that drains. Getting round to it, its clock runs as it runs now;
+        // riding, the Mothership and each ship docked in it (or on its way to dock) count as at work
+        // on it, and at speed its clock runs slow. (Measured in the lab's cross: every ride it lets go lasts,
+        // the heaviest crossing partners with the least to spare, about 7% of their lives.)
+        if (Number.isFinite(an.life) && an.lifeMax > 0) {
+          const ride = this.rideEstimate(m, an, plan?.target ?? cmd.target, w.value);
+          const lab = this.labSpawn;
+          const aboard = this.units.filter((d) => d.dockedIn === m.id || (d.order?.type === 'dock' && d.order.mothershipId === m.id)).length;
+          const riding = clockRate(1 + aboard, false, lab ? { witness: lab.witness, anchor: lab.anchor, floor: lab.floor } : undefined);
+          const round = dist3(m.pos, an.pos) / UNIT_STATS.mothership.maxSpeed + RIDE.gettingRound;
+          const takes = round * an.rate + ride.proper * riding;
+          const share = (x: number) => `${Math.min(100, Math.round((x / an.lifeMax) * 100))}%`;
+          if (an.life < takes) return `${an.designation} would fade before the pair comes to rest: the ride would take about ${share(takes)} of its life, and it has ${share(an.life)} left`;
+        }
         return null;
       }
       case 'stopRide': {
@@ -1739,13 +1754,23 @@ export class World {
     }
     // Riding, flipping or slowing: it holds its place at the gap, wherever the pair goes. Riding and
     // slowing, the place's bearing from the sighting steers the pair (its own weight at the gap says
-    // how hard it pulls), turning at most RIDE.turn a second, so the place never jumps.
+    // how hard it pulls). The bearing turns at most RIDE.turn a second, and never so fast that the
+    // place swings round the sighting faster than RIDE.swing (the step 10 playtest: at a heavy
+    // partner's wider gap the Mothership fell behind its swinging place, and the pair parted), but
+    // at the end, slow, it turns as fast as it can, so the last of the motion points away from it.
     if (o.phase === 'riding' || o.phase === 'slowing') {
       const pull = (this.laws.G * this.massOf(u)) / (gap * gap);
       const across = (v: Vec3) => sub3(v, scale3(o.dir, dot3(v, o.dir)));
       const speed = len3(an.vel);
+      // How briskly it steers back onto the line: RIDE.steer near the end, gentler while the pair has
+      // far to go to rest (the time it takes to stop at its pull, RIDE.settle of those to settle), so
+      // a long ride's corrections stay inside the lean and don't swing it side to side, braking less
+      // than the countdown counts on (the playtest: a crossing came to rest 1,100 past its point).
+      const g2 = lorentzFactor(speed, c);
+      const stopIn = Number.isFinite(c) ? (c / pull) * Math.sqrt(Math.max(0, g2 * g2 - 1)) : speed / pull;
+      const steer = Math.min(RIDE.steer, Math.max(RIDE.steerLeast, RIDE.settle / Math.max(stopIn, 1e-9)));
       // Across the way: what would bring the pair back onto the line, as a share of its pull.
-      let lean = scale3(add3(scale3(across(an.vel), 2 * RIDE.steer), scale3(across(sub3(an.pos, o.start!)), RIDE.steer * RIDE.steer)), -1 / pull);
+      let lean = scale3(add3(scale3(across(an.vel), 2 * steer), scale3(across(sub3(an.pos, o.start!)), steer * steer)), -1 / pull);
       let want: Vec3;
       if (o.phase === 'riding') {
         if (len3(lean) > RIDE.lean) lean = scale3(lean, RIDE.lean / len3(lean));
@@ -1760,7 +1785,7 @@ export class World {
         want = add3(scale3(norm3(an.vel, o.dir), -Math.sqrt(Math.max(0, 1 - dot3(lean, lean)))), lean);
       }
       const was = o.aim ?? o.dir;
-      if (len3(want) > 0.05) o.aim = turnToward(was, norm3(want, was), RIDE.turn * dt);
+      if (len3(want) > 0.05) o.aim = turnToward(was, norm3(want, was), (o.phase === 'slowing' && speed <= RIDE.ease * o.release! ? RIDE.turn : Math.min(RIDE.turn, RIDE.swing / gap)) * dt);
     }
     let place: Vec3, placeVel: Vec3 = an.vel, placeAcc: Vec3 = acc;
     if (o.phase === 'flipping') {
@@ -1782,7 +1807,12 @@ export class World {
       this.emit('ride', `${u.name} ran out of charge holding the gap: it lets ${an.designation} go, and the pair parts.`, { unitIds: [u.id], anomalyId: an.def.id });
       return;
     }
-    o.off = dist3(u.pos, place) > RIDE.lost * gap ? o.off + 1 : 0;
+    // Off its place by more than `lost` of the gap, and not closing on it (the step 10 playtest: a steep
+    // rim kicks whichever of the pair reaches it first, seconds before the other, and the gap opens and
+    // closes again; that isn't parting).
+    const offBy = dist3(u.pos, place);
+    o.off = offBy <= RIDE.lost * gap ? 0 : offBy < (o.offBy ?? Infinity) ? o.off : o.off + 1;
+    o.offBy = offBy;
     if (o.off >= RIDE.lostSeconds * TICK_HZ) {
       u.order = null;
       this.log.push({ tick: this.tick, type: 'stall', data: { unit: u.id, ride: an.def.id } });
@@ -2493,6 +2523,8 @@ export class World {
     if (!core || !core.detected || (core.def.layer === 'null' && !this.sector.lab)) return `no resolved anomaly ${coreId}`;
     if (core.faded) return `${core.designation} ${core.left ? 'has left the galaxy' : 'has faded'}`;
     if (coreId === id) return `${an.designation} can't orbit itself`;
+    // A weight below zero holds no orbit: it falls toward what it pushes and chases it off (the step 10 playtest).
+    if ((an.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): it can't hold an orbit, it would chase ${core.designation} off`;
     const m = core.evidence.mass;
     if (!m) return `weigh ${core.designation} first: an orbit's speed comes from its weight`;
     if (!(m.value > 0)) return `${core.designation} weighs below zero: nothing orbits a push`;
@@ -2536,7 +2568,11 @@ export class World {
     const radius = UNIT_STATS[u.kind].radius;
     const own = len3(accelAt(u.pos, bodies.filter((b) => b.id === an.def.id), this.laws, { radius }));
     const rest = len3(accelAt(u.pos, bodies.filter((b) => b.id !== an.def.id), this.laws, { exclude: u.id, radius }));
-    w.worst = Math.max(w.worst, rest / Math.max(own, 1e-12));
+    if (rest / Math.max(own, 1e-12) > w.worst) {
+      w.worst = rest / Math.max(own, 1e-12);
+      // How much of that the player's own ships gave (their pull is the player's to work out anyway).
+      w.worstShips = len3(accelAt(u.pos, bodies.filter((b) => b.id !== an.def.id && this.unit(b.id)), this.laws, { exclude: u.id, radius })) / Math.max(own, 1e-12);
+    }
     w.walled = Math.max(w.walled ?? 0, len3(rimAccel(u.pos, this.rim())) / Math.max(own, 1e-12));
     if (o.phase === 'falling') {
       // A short fall: until it has moved a twentieth of the way in (or out, pushed), or the fall time is up.
@@ -2790,6 +2826,28 @@ export class World {
     this.checkLogbook();
   }
 
+  /**
+   * A ride's cost, as the order works it out (the step 10 playtest): from the partner's place to
+   * `target` (in this frame), at the gap and pull the Mothership's weight gives there and the strain
+   * the player's weighing says. `seconds`: riding to rest, speeding up to halfway at the pull, the
+   * half circle, slowing again. `charge`: the share of a full charge holding the gap takes, the steady
+   * hold all the way and the half circle at the top speed, where turning the pair round its partner
+   * takes flipSpeed²/gap more, γ² as hard near light speed (a push across the motion turns it less),
+   * with RIDE.slack more for the corrections on the way. A crossing adds its rims (universe.ts).
+   * `proper`: the same ride by the pair's own clock, which runs slow at speed (at a steady push,
+   * c/a × acosh γ to halfway where the world's clock reads c/a × √(γ² − 1)).
+   */
+  rideEstimate(m: Unit, an: AnomalyRuntime, target: Vec3, weighed: number): { seconds: number; proper: number; charge: number } {
+    const c = this.laws.c, gap = this.rideGap(m, an), M = this.massOf(m), push = (this.laws.G * M) / (gap * gap);
+    const strain = Math.min(1, (this.laws.G * Math.abs(-weighed - M)) / (gap * gap) / engines(m));
+    const half = len3(sub3(target, an.pos)) / 2;
+    const top = Number.isFinite(c) ? 1 + (push * half) / (c * c) : 1;
+    const seconds = 2 * (Number.isFinite(c) ? (c / push) * Math.sqrt(top * top - 1) : Math.sqrt((2 * half) / push)) + (Math.PI * gap) / RIDE.flipSpeed;
+    const flip = (Math.PI * RIDE.flipSpeed * top * top) / engines(m);
+    const proper = Number.isFinite(c) ? 2 * (c / push) * log(top + Math.sqrt(top * top - 1)) + (Math.PI * gap) / RIDE.flipSpeed : seconds;
+    return { seconds, proper, charge: (strain * seconds + flip + RIDE.slack * seconds) / MOTHERSHIP.rideSeconds };
+  }
+
   /** The weighing is done: record what it weighs, how sure, and why not surer. */
   private weighed(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'weigh' }>, mass: number, orbits: number, seconds: number, radius: number, short: 'fall' | 'lost' | 'push' | null): void {
     const w = o.w!;
@@ -2810,7 +2868,10 @@ export class World {
     if (short === 'fall') reasons.push(`too light to orbit in under ${GRAVIMETER.maxOrbitSeconds / 60} minutes: weighed by its fall alone, which other masses sway`);
     if (short === 'lost') reasons.push('lost its orbit (another mass pulled it off, or the rough mass was far out): weighed by its fall alone');
     if (short === 'push') reasons.push('it pushes, and nothing orbits a push: weighed by its fall alone, away from it, which other masses sway');
-    if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled or pushed there too (${Math.round(w.worst * 100)}% of this one's pull): weigh it farther from them`);
+    const ships = w.worstShips ?? 0;
+    if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled or pushed there too (${Math.round(w.worst * 100)}% of this one's pull${ships >= 0.1 * w.worst ? `, ${ships >= 0.9 * w.worst ? 'nearly all of it' : `${Math.round(ships * 100)}% of it`} from your own ships` : ''}): weigh it farther from them`);
+    // So near zero, for how sure it is, that it may weigh either side of it.
+    if (Math.abs(mass) < 2 * sigma) reasons.push(`within twice its ± of zero: it may weigh either side of zero`);
     if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the galaxy's rim pulled on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther in`);
     const slot = {
       value: obs.mass, sigma: obs.sigma, orbits, observationId: id,

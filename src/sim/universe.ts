@@ -1,11 +1,11 @@
 import type { ChainLink, Command, SaveFile, ServerMessage, Vec3 } from '../shared/protocol';
 import { RULES_VERSION } from '../shared/version';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
-import { cos, sin } from './math/strict';
+import { acos, cos, sin } from './math/strict';
 import { PlayerRecord } from './record';
 import { rimDepth } from './physics';
 import { forkRng, hashString } from './rng';
-import { MOTHERSHIP, RIDE, RIDING, engines, type Order, type Unit } from './units';
+import { RIDE, RIDING, type Order, type Unit } from './units';
 import { World, type AnomalyRuntime, type RidePlan, type SectorDef } from './world';
 import { UNIVERSE } from './crossingRules';
 
@@ -253,11 +253,12 @@ export class Universe {
    * with how far along the way that is, the speed that leaves there and the depth that gives.
    * Nothing for a crossing no sounding is near (where a rim begins is never given away).
    */
-  private soundedOnWay(id: string, from: Vec3, to: Vec3): Partial<Record<'out' | 'in', { run: number; escape: number; depth: number }>> {
+  private soundedOnWay(id: string, from: Vec3, to: Vec3): Partial<Record<'out' | 'in', { run: number; escape: number; depth: number }>> & { nearestOut?: number } {
     const w = this.galaxy(id)?.world, length = len3(sub3(to, from));
     if (!w || length === 0) return {};
     const d = scale3(sub3(to, from), 1 / length), near = cos((UNIVERSE.sounded * Math.PI) / 180);
     const best: Partial<Record<'out' | 'in', { near: number; run: number; escape: number }>> = {};
+    let closestOut = -Infinity;
     for (const s of this.player.rimSoundings) {
       if ((s.galaxy ?? this.home.sector.id) !== id) continue;
       // Where |from + d·t| is where it begins: in at the first root (from outside), out at the second (to outside).
@@ -267,10 +268,12 @@ export class Universe {
       for (const [kind, t, crosses] of hits) {
         if (!crosses || t < 0 || t > length) continue;
         const close = dot3(norm3(add3(from, scale3(d, t)), d), s.direction);
+        if (kind === 'out') closestOut = Math.max(closestOut, close);
         if (close >= near && !(best[kind] && best[kind]!.near >= close)) best[kind] = { near: close, run: t, escape: s.escape };
       }
     }
-    const out: Partial<Record<'out' | 'in', { run: number; escape: number; depth: number }>> = {};
+    const out: Partial<Record<'out' | 'in', { run: number; escape: number; depth: number }>> & { nearestOut?: number } = {};
+    if (closestOut > -Infinity) out.nearestOut = (acos(Math.max(-1, Math.min(1, closestOut))) * 180) / Math.PI;
     for (const kind of ['out', 'in'] as const) {
       const b = best[kind];
       if (b) out[kind] = { run: b.run, escape: b.escape, depth: rimDepth(b.escape, w.laws.c) };
@@ -429,22 +432,18 @@ export class Universe {
       return `that point can't be reached on a straight ride from here: a crossing reaches ${H.world.sector.name} only within ${UNIVERSE.cone}° of the line to it, on its near side. Ride to a point nearer its middle, and on from there`;
     let words = ` in ${H.world.sector.name}, across the gap.`;
     // Holding the gap all the way, at the strain the player's weighing says (Part 0: unbalanced, a
-    // heavy partner costs over two charges): the push's time to halfway, twice, and the flip.
+    // heavy partner costs over two charges), as World.rideEstimate works it out, and the climbs
+    // through the two rims (the step 10 playtest: the steady hold alone said 24% where 36% went).
     const weighed = an.evidence.mass?.value;
     if (weighed !== undefined && weighed < 0) {
-      const c = w.laws.c, gap = w.rideGap(m, an), M = w.massOf(m), push = (w.laws.G * M) / (gap * gap);
-      const strain = Math.min(1, (w.laws.G * Math.abs(-weighed - M)) / (gap * gap) / engines(m));
-      const half = len3(sub3(target, p)) / 2;
-      const top = Number.isFinite(c) ? 1 + (push * half) / (c * c) : 1;
-      const seconds = 2 * (Number.isFinite(c) ? (c / push) * Math.sqrt(top * top - 1) : Math.sqrt((2 * half) / push)) + (Math.PI * gap) / RIDE.flipSpeed;
-      const need = (strain * seconds) / MOTHERSHIP.rideSeconds, has = m.charge ?? 0;
+      const need = w.rideEstimate(m, an, target, weighed).charge + 2 * RIDE.perRim, has = m.charge ?? 0;
       if (need > has)
         return `holding the gap to ${an.designation} all the way across would take about ${Math.round(need * 100)}% of ${m.name}’s charge (by your weighing), and it has ${Math.round(has * 100)}%: it would run out in the gap`;
       words += ` Holding the gap across takes about ${Math.round(need * 100)}% of its charge.`;
     }
     if (w === F.world) {
       // The rim on the way out, as far as the player's soundings say.
-      const best = this.soundedOnWay(F.world.sector.id, p, add3(p, scale3(d, far))).out;
+      const way = this.soundedOnWay(F.world.sector.id, p, add3(p, scale3(d, far))), best = way.out;
       if (best) {
         const c = w.laws.c, gap = w.rideGap(m, an), push = (w.laws.G * w.massOf(m)) / (gap * gap);
         const g = 1 + (push * best.run) / (Number.isFinite(c) ? c * c : Infinity);
@@ -453,7 +452,11 @@ export class Universe {
         if (speed < need)
           return `from here the pair would meet the rim, where it was sounded that way, at about ${speed.toFixed(0)} units/s, short of the ${need.toFixed(0)} it needs to get out: start the ride farther back`;
         words += ` By the rim sounded that way, the pair meets it at about ${speed.toFixed(0)} units/s, enough to get out.`;
-      } else words += ' The rim hasn’t been sounded that way: if the pair meets it too slowly, it turns back and the pair parts.';
+      } else {
+        // The nearest sounding, if any, and how far off the way out it is (the playtest: one 14° off read as "not sounded that way").
+        const off = way.nearestOut !== undefined ? ` (the nearest sounding is ${Math.round(way.nearestOut)}° off; within ${UNIVERSE.sounded}° counts)` : '';
+        words += ` No rim sounding is near where the pair goes out${off}: if it meets the rim too slowly, it turns back and the pair parts.`;
+      }
     }
     return { target, goal: { galaxy: H.world.sector.id, target: [...goal] as Vec3 }, words };
   }

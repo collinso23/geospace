@@ -1,6 +1,6 @@
 {
   "name": "cross-out",
-  "note": "A ride out of the galaxy away from the second one (outside the 30° cone round the line to it). As in cross, but to a point 20,000 out on the far side, well past the rim at 3,500: the pair is still speeding up when it meets the rim, climbs out through it (the climb costs speed; unsounded, the countdown leaves it out) and comes to rest in the gap beyond, about 700 past the point (as in cross). Outside the cone nothing reaches the second galaxy; from the gap a body comes back only through the rim it left by. Aimed only just past the rim, the pair would already be slowing when it met it, too slow to get out, and be turned back.",
+  "note": "A ride out of the galaxy away from the second one (outside the 30° cone round the line to it). As in cross, but to a point 20,000 out on the far side, well past the rim at 3,500: the pair is still speeding up when it meets the rim, climbs out through it (the climb costs speed; unsounded, the countdown leaves it out) and comes to rest in the gap beyond, about 500 past the point. Outside the cone nothing reaches the second galaxy; from the gap a body comes back only through the rim it left by. Aimed only just past the rim, the pair would already be slowing when it met it, too slow to get out, and be turned back.",
   "laws": { "G": 1, "massScale": 0.15, "c": 100 },
   "edge": 3500,
   "anomalies": [
@@ -26,6 +26,6 @@
   "expect": [
     { "type": "endsIn", "body": "ms-1", "galaxy": "gap" },
     { "type": "endsIn", "body": "an", "galaxy": "gap" },
-    { "type": "endsNear", "body": "an", "at": [-20000, -300, 400], "within": 800 }
+    { "type": "endsNear", "body": "an", "at": [-20000, -300, 400], "within": 650 }
   ]
 }

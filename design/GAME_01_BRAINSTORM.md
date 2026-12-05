@@ -1677,7 +1677,35 @@ with the lab's own tools on the first galaxy; `cross` replays the playtest's cro
   in `cross`); a heavy pair then rides smoothly, though from inside the galaxy it reaches the rim
   short of the escape speed and turns back, as the order warns. Gentler lean gains help some
   crossings and hurt others: the steering back toward the line wants rethinking for long rides.
-- A ride inside a galaxy to a point past its rim says nothing about the rim (a crossing ride does).
+- A ride inside a galaxy to a point past its rim says nothing about the rim in its order's words (a
+  crossing ride does); its path ahead does ("to a point far out where the rim hasn't been sounded").
+
+**Built after the run, Part 1 (rules v53; the operator: "Yes, both parts", "Yes, include it"):**
+- **Steering:** the ride's place never swings round its partner faster than 3 u/s (full turning
+  only at the end, slow, so the pair is let go cleanly); it steers back onto its line gently while
+  the pair has far to go (settling in 8 times the time it takes to stop, between 0.01 and 0.1 a
+  second); a pair counts as parted only while the Mothership is off its place and not closing on it
+  (a steep rim kicks whichever reaches it first, seconds before the other). Measured: no pair from
+  −24 to −2,100 parts inside a galaxy; crossings arrive down to about −450 (heavier ones, from
+  inside, meet the rim below its escape speed and turn back, as the order warns); `cross` comes to
+  rest about 135 from its point (was 630; the playtest's 1,100); crossings spend less (31% in
+  `cross`, was 36%). Where a crossing enters through a thin place, it comes in slower than the
+  countdown counts and stops short (the far rim can't be sounded before arriving).
+- **The charge, honestly (A):** the order's estimate counts the steady hold, the half circle at the
+  top speed (π × 5 × γ² ÷ engines, as measured), corrections growing with the trip's time, and 1.5%
+  for each rim a crossing climbs. Measured over partners from −21 to −450: it says 22% to 46%
+  where 22% to 41% goes (never more than a point short).
+- **The life check (2):** a ride is refused if its partner would fade first, by its clock (the share
+  left, and how fast that drains: nothing hidden), getting round to it at its rate now, riding at
+  the rate the Mothership and every ship docked or docking give, and slower at speed (its own
+  clock, by relativity). Measured: every ride it lets go lasts, the heaviest crossing partners with
+  about 7% of their lives to spare; light ones are refused about 10 points early. A crossing takes
+  most of a fresh light partner's life (an 8-minute one needs about three quarters of it).
+- **True statements (9):** "No rim sounding is near where the pair goes out (the nearest is 14°
+  off; within 10° counts)"; the tow won't put a sighting weighed below zero into orbit; a weighing
+  says how much of the other masses' sway was the player's own ships, and that its sign isn't sure
+  when it lies within twice its ± of zero.
+- **Not changed:** finding 3 (left behind is fine); 6 (left beside the tabled 1.5% item).
 
 ## Open — must be decided together
 

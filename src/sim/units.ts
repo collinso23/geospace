@@ -78,7 +78,7 @@ export const MOTHERSHIP = { rideSeconds: 300, rechargeSeconds: 240, minCharge: 0
  * The ride (build order step 10b). The Mothership's hull rides `standoff` beyond its partner's
  * surface. It holds that place, closing any error over `lag` seconds at up to `close` u/s against
  * it, and the ride begins once it is within `arrive` of it and slower than `match` against it.
- * More than `lost` of the gap off its place for `lostSeconds`, the pair has parted. The flip goes
+ * More than `lost` of the gap off its place for `lostSeconds` while not closing on it, the pair has parted. The flip goes
  * round at `flipSpeed`. Done, it backs away to `clear` from its partner. It won't start a ride whose
  * gap would take more than `most` of its engines to hold (by the player's weighing). Riding and
  * slowing, its place's bearing from the sighting steers the pair (the pull points that way), turning
@@ -88,9 +88,15 @@ export const MOTHERSHIP = { rideSeconds: 300, rechargeSeconds: 240, minCharge: 0
  * circle throws the pair to the side it goes round), the lean fading out below `ease` times the
  * speed it lets go at, so the last of the motion points away from it and backing away takes it off.
  * It flips by itself when the pair, braked against its whole motion after the half circle has
- * thrown it sideways, would come to rest at the target along the way.
+ * thrown it sideways, would come to rest at the target along the way. It steers back onto the line
+ * at `steer` near the end, gentler (to `steerLeast`) while the pair has far to go to rest, settling
+ * in `settle` times the time it takes to stop; its bearing never turns so fast that its place swings
+ * round the sighting faster than `swing`. Its order's estimate (World.rideEstimate) allows
+ * `gettingRound` seconds to get round to its partner, `slack` more for the corrections on the way,
+ * and `perRim` of a charge for each rim a crossing climbs through (the step 10 playtest, measured
+ * in the lab's `cross`).
  */
-export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost: 0.3, lostSeconds: 3, flipSpeed: 5, clear: 400, most: 0.9, steer: 0.1, lean: 0.5, turn: 0.1, ease: 3 } as const;
+export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost: 0.3, lostSeconds: 3, flipSpeed: 5, clear: 400, most: 0.9, steer: 0.1, steerLeast: 0.01, settle: 8, lean: 0.5, turn: 0.1, swing: 3, ease: 3, gettingRound: 15, slack: 0.012, perRim: 0.015 } as const;
 
 /**
  * The Gravimeter weighs a sighting the way astronomers weigh a planet by its moon. From
@@ -152,6 +158,8 @@ export interface Weighing {
   samples: number[];
   /** The most that other masses pulled or pushed there, against the sighting's own pull. */
   worst: number;
+  /** At that moment, how much of it the player's own ships gave, against the sighting's own pull. */
+  worstShips?: number;
   /** The most the rim pulled there, against the sighting's own pull (absent: none yet). */
   walled?: number;
 }
@@ -213,7 +221,7 @@ export type Order =
    * its card shows. `goal`: a crossing ride's (build order step 10c), the point in the other galaxy,
    * in its frame; `target` is then the point in this frame the crossing carries there.
    */
-  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number }; goal?: { galaxy: string; target: Vec3 } }
+  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; offBy?: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number }; goal?: { galaxy: string; target: Vec3 } }
   /**
    * Following another ship: `station` is that ship's position plus `offset`, every tick.
    * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.

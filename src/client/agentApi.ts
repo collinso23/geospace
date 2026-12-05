@@ -176,11 +176,16 @@ Act (all orders are high-level and take game time):
                                                  pair slows, and it lets go at the point and backs
                                                  away 400). The riding Mothership and every ship
                                                  docked in it count as at work on its partner.
+                                                 Refused if its partner would fade first: its clock
+                                                 (the share left, and how fast that drains, slower
+                                                 riding and at speed) against the ride's time.
                                                  galaxy (the other one's id): target is a point in
                                                  it, and the ride crosses (order.goal); refused
                                                  outside the 30° cone, short of charge for the way
-                                                 (by your weighing), or too slow to get out where a
-                                                 rim sounding near the way out says.
+                                                 (by your weighing; the order says about how much:
+                                                 the steady hold, the half circle at speed and the
+                                                 two rims), or too slow to get out where a rim
+                                                 sounding within 10° of the way out says.
   order({type:'stopRide', unitId:'ms-1'})                         riding: it flips at once, and the
                                                  pair slows to rest wherever that takes it.
   order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
@@ -189,14 +194,19 @@ Act (all orders are high-level and take game time):
                                                  orbit (a found sighting you weighed above zero):
                                                  onto a round orbit about it, as far out as target,
                                                  then lets go; refused too near, where it pulls
-                                                 harder at your weighing than the Anchor can.
+                                                 harder at your weighing than the Anchor can, or
+                                                 for a sighting you weighed below zero (it would
+                                                 chase what it circles off).
                                                  The tractor pulls about 0.1 u/s² whatever it
                                                  weighs; a heavy one costs far more charge.
   order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
                                                  a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than
                                                  4 minutes isn't flown (the fall's mass, weak); other
-                                                 masses pulling there make it weak too. Now and
+                                                 masses pulling there make it weak too (the reason
+                                                 says how much of that was your own ships), and so
+                                                 does a value within twice its ± of zero (its sign
+                                                 isn't sure). Now and
                                                  then a sighting weighs below zero: it pushes, the fall goes
                                                  outward, nothing orbits it, and the value is below
                                                  zero (its fall alone, weak). Result in

@@ -142,7 +142,9 @@ Share of random views that are clear, and of crowded views that mislead
   chaotic flow's energy swings ×1.5 to ×39), and every sighting of one object weighs the same.
 - **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
   lost, it pushes, or other masses (or the galaxy's rim) pulled or pushed there at over 5% of the
-  sighting's own pull.
+  sighting's own pull (the reason says how much of that was the player's own ships, whose pull
+  the player can work out anyway), or the value lies within twice its ± of zero, so its sign
+  isn't sure (rules v53).
 
 **Gravimeter's sounding** (`sense`, build order step 9b; not used by the rules)
 - **Method:** to a point and to rest, then a drift of 10 s on its own clock with its engines off.

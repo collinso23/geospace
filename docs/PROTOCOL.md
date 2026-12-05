@@ -27,7 +27,7 @@ AI agents, and later remote clients.
 { type: 'projectionScan', unitIds: [a, b], anomalyId, depth? } // two parallax_scouts survey for a clear view (see below)
 { type: 'probe', unitId, anomalyId }                   // flow_probe
 { type: 'stabilize', unitId, anomalyId, time?, place? } // anchor: time (its clock), place (a gravity tractor); both false: follow
-{ type: 'tow', unitId, anomalyId, target, orbit? }     // anchor: pull it to target and hold it there; orbit: onto a round orbit about a weighed sighting, then let go
+{ type: 'tow', unitId, anomalyId, target, orbit? }     // anchor: pull it to target and hold it there; orbit: onto a round orbit about a weighed sighting, then let go (not for one weighed below zero)
 { type: 'dock', unitIds, mothershipId }                // ships dock in the Mothership: docked (unit.dockedIn) they do nothing and add their weight
 { type: 'undock', unitIds }                            // docked ships come out beside it
 { type: 'ride', unitId, anomalyId, target, galaxy? }   // mothership: ride a sighting weighed below zero to target (in galaxy, if another: a crossing): the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
@@ -155,7 +155,12 @@ savedAt }`.
   `ride { speed, gap, from, toGo, flipIn }`. The riding Mothership and every ship docked in it count
   as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
   off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
-  can't be held; `order_completed` once clear. A ride needs the player's own weighing below zero.
+  can't be held (off its place by more than 0.3 of the gap, and not closing, for 3 s); `order_completed`
+  once clear. A ride needs the player's own weighing below zero, and is refused if its partner
+  would fade before the pair comes to rest: by its clock (what `clock.left` shows, and how fast
+  it drains), getting round to it at its rate now, then riding at the rate the Mothership and its
+  docked ships give and slower still at speed (rules v53). While far from rest the ride steers back
+  onto its line gently, and its place never swings round the sighting faster than 3 u/s.
   A crossing ride's order carries `goal { galaxy, target }`, the point chosen in the other galaxy;
   its `target` is the point in this frame the pair rides for, on the straight line the crossing
   carries to the goal.
@@ -194,9 +199,10 @@ savedAt }`.
   galaxy ends every order but a ride (`order_cancelled`); into the gap and back, a move carries on.
   A crossing ride (`ride` with `galaxy`) is refused if the point can't be reached within the
   cone, if holding the gap all the way would take more charge than the Mothership has (by the
-  player's weighing), or if a rim sounding within 10° of the way out says the pair would meet the
-  rim slower than 5 above the speed that leaves there. With no sounding that way, the order's words
-  say the rim is unsounded.
+  player's weighing: the steady hold, the half circle at the top speed, and 1.5% for each rim), or
+  if a rim sounding within 10° of the way out says the pair would meet the rim slower than 5 above
+  the speed that leaves there. Accepted, its words say about how much charge it takes, and, with no
+  sounding near the way out, that none is (naming the nearest sounding's angle off, if any).
 - **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
   0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
   idle ship overpowered for 1 s says so once (`cant_hold`), and again only after 30 s calm. Neither
