@@ -105,7 +105,10 @@ npm run build
   mostly from being misled and then finding out. Notes quote your own data, never thresholds.
 - **Saves are snapshots:** the World window's browser save and the autosave (every minute) are the
   world whole at a moment plus the orders since, kept by the game's worker in the browser's
-  IndexedDB, so a long game loads at once. A fingerprint chain runs through the orders: a save
+  IndexedDB, so a long game loads at once. Opening the game picks up the autosave, so a reload or a
+  crash loses nothing; opened in a second tab while another plays it, the game offers to watch that
+  tab instead (or plays a separate world there, not autosaved). Agents save, load and start worlds
+  through `window.geometrica` (`save`, `load`, `slots`, `newGame`). A fingerprint chain runs through the orders: a save
   changed since it was made, or one whose past was changed, is refused. A downloaded save file is
   still `{seed, rulesVersion, commandLog, chain}`, replayed on loading. Saves from before snapshots
   stay loadable from the World window while the browser still has them.

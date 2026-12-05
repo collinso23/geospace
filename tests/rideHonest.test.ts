@@ -63,7 +63,7 @@ describe('the ride, honest about its cost (rules v53)', () => {
     expect(!short.result.ok && short.result.error).toMatch(/Anomaly α would fade before the pair comes to rest: the ride would take about \d+% of its life, and it has \d+% left/);
     // One it lets go lasts: here with a fifth of its life to spare or so.
     const enough = crossing({ life: 0.8 });
-    expect(enough.result).toEqual({ ok: true });
+    expect(enough.result).toMatchObject({ ok: true });
     expect(enough.left).toBeGreaterThan(0.05);
     // A short ride inside the galaxy takes far less.
     const local = crossing({ life: 0.5, local: true, target: [2500, -300, 400] });

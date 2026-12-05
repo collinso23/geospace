@@ -69,12 +69,13 @@ export class GameHost {
   handle(msg: ClientMessage): void {
     switch (msg.kind) {
       case 'hello':
+        if (msg.resume && this.store) return void this.helloResume();
         this.welcome();
         this.resync();
         return;
       case 'command': {
         const r = this.universe.submit(msg.command);
-        this.send({ kind: 'commandResult', requestId: msg.requestId, ok: r.ok, error: r.ok ? undefined : r.error });
+        this.send({ kind: 'commandResult', requestId: msg.requestId, ok: r.ok, error: r.ok ? undefined : r.error, ...(r.ok && r.note ? { note: r.note } : {}) });
         // Logbook orders apply at once (even paused): show their effect straight away.
         if (r.ok && (msg.command.type === 'link' || msg.command.type === 'unlink')) {
           for (const m of this.universe.drainOutbox()) this.send(m);
@@ -156,6 +157,28 @@ export class GameHost {
     } catch (e) {
       this.send({ kind: 'slotSaved', slot, ok: false, error: (e as Error).message });
     }
+  }
+
+  /**
+   * Opening the game (the step 10 playtest): the autosave if there is one from these rules, else the
+   * new world it already has, saying why if there was an autosave it couldn't pick up.
+   */
+  private async helloResume(): Promise<void> {
+    let why: string | null = null;
+    try {
+      const save = await this.store!.get('auto');
+      if (save) {
+        this.universe = loadSnapshotSave(save);
+        this.snap = { of: this.universe, snapshot: save.snapshot };
+        this.acc = 0;
+        this.speed = Math.min(this.speed, this.maxSpeed());
+      }
+    } catch (e) {
+      why = `A new world has started: the autosave couldn't be picked up. ${(e as Error).message}.`;
+    }
+    this.welcome();
+    this.resync();
+    if (why) this.send({ kind: 'commandResult', ok: false, error: why });
   }
 
   /** A snapshot save picked up from its slot: the world it holds, at once. */

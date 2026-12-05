@@ -90,7 +90,7 @@ function ride(u: Universe, most: number, each?: (t: number) => void): number {
 describe('crossing to another galaxy', () => {
   it('a pair crosses and comes to rest in galaxy two, its docked fleet with it, and the books close', () => {
     const u = pair({ docked: 7, others: true });
-    expect(order(u, { type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: true });
+    expect(order(u, { type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true });
     expect(rideSaid(u)).toMatch(/to the point chosen in two, across the gap\. Holding the gap across takes about \d+% of its charge\. No rim sounding is near where the pair goes out: if it meets the rim too slowly, it turns back/);
     const seen = new Set<string>();
     const ticks = ride(u, 12000, () => {
@@ -140,7 +140,7 @@ describe('crossing to another galaxy', () => {
     near.player.rimSoundings.push(sounding);
     back.player.rimSoundings.push(sounding);
     expect(near.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: false, error: expect.stringMatching(/meet the rim, where it was sounded that way, at about \d+ units\/s, short of the 45 it needs to get out: start the ride farther back/) });
-    expect(order(back, { type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: true });
+    expect(order(back, { type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true });
     expect(rideSaid(back)).toMatch(/By the rim sounded that way, the pair meets it at about \d+ units\/s, enough to get out\./);
   });
 

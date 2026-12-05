@@ -5,7 +5,7 @@ import { installAgentApi } from './agentApi';
 import { CameraRecorder } from './debug/cameraRecorder';
 import { Controls } from './input/controls';
 import { WorkerTransport, type Transport } from './net';
-import { WatchTransport, broadcastPlay } from './watch';
+import { WatchTransport, anotherTabPlaying, broadcastPlay } from './watch';
 import { Labels } from './render/labels';
 import { GameView } from './render/scene';
 import { ClientStore } from './store';
@@ -32,7 +32,7 @@ const view = new GameView(canvas);
 const send = (m: ClientMessage) => transport.send(m);
 const recorder = new CameraRecorder();
 
-function issue(command: Command): Promise<{ ok: boolean; error?: string }> {
+function issue(command: Command): Promise<{ ok: boolean; error?: string; note?: string }> {
   if (watcher) {
     const error = 'Watching: orders belong to the tab being watched.';
     hud?.toast(error, 'error');
@@ -89,7 +89,7 @@ if (!watcher)
     const r = view.rig;
     const t = r.desiredTarget;
     return { galaxy: store.galaxyInView, target: [t.x, t.y, t.z], distance: r.desiredDistance, yaw: r.desiredYaw, pitch: r.desiredPitch, selection: [...controls.selection], anomaly: controls.selectedAnomaly };
-  });
+  }, !LAB);
 let followedSelection = '';
 /** A watching tab following: the player's galaxy, camera and selection, eased. */
 function followPlayer(): void {
@@ -199,7 +199,16 @@ store.on((e) => {
 transport.onMessage((m) => store.apply(m));
 // A watched force-lab world: its border, as the lab draws it (the lab's panel isn't loaded here).
 if (watcher) transport.onMessage((m) => m.kind === 'labState' && view.setEdge(m.state.edge));
-send({ kind: 'hello' });
+// Opening the game picks up its autosave (the step 10 playtest: a reload or a crash loses nothing),
+// unless the dev server's resume holds a newer world, or another tab plays the game already: then a
+// new world here, and the choice of watching that tab instead.
+if (LAB || WATCH || resume) send({ kind: 'hello' });
+else
+  void anotherTabPlaying().then((elsewhere) => {
+    if (!elsewhere) return send({ kind: 'hello', resume: true });
+    send({ kind: 'hello' });
+    hud.openElsewhere(() => (location.search = '?watch'));
+  });
 // Loaded only in the lab: a built game doesn't contain it.
 if (LAB) void import('./lab/lab').then((m) => m.startLab({ send, onMessage: (cb) => transport.onMessage(cb), store, view, hud, controls, setSpeed }));
 if (resume) {

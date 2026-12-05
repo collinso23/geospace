@@ -773,7 +773,11 @@ export type SaveSlot = 'browser' | 'auto';
 // ---------------------------------------------------------------- messages
 
 export type ClientMessage =
-  | { kind: 'hello' }
+  /**
+   * `resume`: pick up the autosave, if there is one from these rules, else a new world (and why, if
+   * there was one): opening the game after a reload or a crash loses nothing (the step 10 playtest).
+   */
+  | { kind: 'hello'; resume?: boolean }
   | { kind: 'command'; requestId?: number; command: Command }
   | { kind: 'setSpeed'; speed: number }
   | { kind: 'requestSave' }
@@ -807,7 +811,8 @@ export type ServerMessage =
   | { kind: 'rimSounding'; rimSounding: RimSounding }
   | { kind: 'discovery'; discovery: Discovery }
   | { kind: 'fieldNote'; note: FieldNote }
-  | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string }
+  /** `note`: accepted, what the order says beyond its chronicle line's start (a crossing ride: its charge, the rim). */
+  | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string; note?: string }
   | { kind: 'save'; save: SaveFile }
   /** A snapshot save made (or not, saying why); an autosave with no order given yet is skipped. */
   | { kind: 'slotSaved'; slot: SaveSlot; ok: boolean; tick?: number; skipped?: boolean; error?: string }

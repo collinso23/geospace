@@ -1707,6 +1707,22 @@ with the lab's own tools on the first galaxy; `cross` replays the playtest's cro
   when it lies within twice its ± of zero.
 - **Not changed:** finding 3 (left behind is fine); 6 (left beside the tabled 1.5% item).
 
+**Built after the run, Part 2 (no rules change):**
+- **The autosave on opening (7):** the game opens with `hello { resume }`, picking up the autosave if
+  there is one from these rules (from older rules, a new world, saying why). The dev server's resume
+  across code reloads still comes first. Opened in a second tab while another tab plays the game
+  (asked over the watch channel), it offers to watch that tab instead, or plays a separate world there
+  that isn't autosaved, so neither overwrites the other's autosave.
+- **Agents manage their own world (8):** `window.geometrica` has `save`, `load`, `slots` and `newGame`
+  (the World window's snapshot saves; the save file, which holds the seed, stays out of it), and an
+  accepted crossing ride's result carries its whole plan (`note`).
+- **Small (10):** a watch tab opened before any game says it is waiting; a rim sounding heading out
+  shows no stopping point until it has felt the rim; 0.32 for a riding partner's clock is the rule's
+  own figure for seven at work (a quarter is the floor), so no change.
+- **The zoomed-out click (10) was real, not the script's:** a click took any ship within 16 pixels
+  before any sighting, so far out, a sighting with a ship at work beside it couldn't be clicked.
+  Now whichever is nearest the click wins (checked in the lab: 11 pixels apart, each picks itself).
+
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one

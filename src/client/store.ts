@@ -110,9 +110,9 @@ export class ClientStore {
   }
 
   /** Register a pending command; resolved when its commandResult arrives. */
-  track(): { requestId: number; result: Promise<{ ok: boolean; error?: string }> } {
+  track(): { requestId: number; result: Promise<{ ok: boolean; error?: string; note?: string }> } {
     const requestId = ++this.requestCounter;
-    const result = new Promise<{ ok: boolean; error?: string }>((resolve) => this.requests.set(requestId, resolve));
+    const result = new Promise<{ ok: boolean; error?: string; note?: string }>((resolve) => this.requests.set(requestId, resolve));
     return { requestId, result };
   }
 
@@ -163,7 +163,7 @@ export class ClientStore {
         return;
       case 'commandResult': {
         if (m.requestId !== undefined) {
-          this.requests.get(m.requestId)?.({ ok: m.ok, error: m.error });
+          this.requests.get(m.requestId)?.({ ok: m.ok, error: m.error, ...(m.note ? { note: m.note } : {}) });
           this.requests.delete(m.requestId);
         }
         if (!m.ok && m.error) this.fire({ type: 'error', message: m.error });

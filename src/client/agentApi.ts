@@ -1,9 +1,9 @@
-import { frameOf, type ClientMessage, type Command } from '../shared/protocol';
+import { frameOf, type ClientMessage, type Command, type SaveSlot } from '../shared/protocol';
 import { matchDiscovery, type FacetFilter } from '../shared/facets';
 import { UNIT_STATS } from '../sim/units';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
-import type { ClientStore } from './store';
+import type { ClientStore, StoreEvent } from './store';
 
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
 // same masked view — an agent can't learn anything a human player couldn't.
@@ -246,7 +246,16 @@ Act (all orders are high-level and take game time):
   order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again
   Refused when a confirmation already settles it: two sightings confirmed as the same thing
   stay together, and sightings confirmed as different things can't share an entry.
-  → each returns Promise<{ok, error?}>
+  → each returns Promise<{ok, error?, note?}>; note: what an accepted order says beyond its
+    chronicle line's start (a crossing ride: its charge and the rim, at once)
+
+Saves (the World window's own: the whole world at a moment, kept by the game's server and never
+sent to you; opening the game picks up its autosave, taken every minute, if there is one):
+  save(slot?)    → Promise<{ok, tick?, skipped?, error?}>   slot 'browser' (default) or 'auto' (the
+                   autosave, skipped before any order); a force-lab world is never saved
+  load(slot?)    → Promise<{ok, tick?, error?}>   that save's world, at once
+  slots()        → Promise<{browser?, auto?}>     each save's tick and time (savedAt)
+  newGame()      → Promise<{ok, tick}>            a fresh world
 
 Time:
   setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
@@ -295,12 +304,25 @@ target them. Signals give a bearing from the Witness Frame, not a distance.`;
 export interface AgentDeps {
   store: ClientStore;
   send(m: ClientMessage): void;
-  issue(cmd: Command): Promise<{ ok: boolean; error?: string }>;
+  issue(cmd: Command): Promise<{ ok: boolean; error?: string; note?: string }>;
   plate(anomalyId: string): string | null;
 }
 
 export function installAgentApi(deps: AgentDeps): void {
   const { store } = deps;
+  /** The first store event `pick` settles on, within `ms` (else "no answer"): a reply to a message just sent. */
+  const when = <T>(pick: (e: StoreEvent, done: (v: T) => void) => unknown, ms = 10_000): Promise<T> =>
+    new Promise((resolve) => {
+      let off = () => {};
+      const timer = setTimeout(() => (off(), resolve({ ok: false, error: 'no answer from the game' } as T)), ms);
+      off = store.on((e) =>
+        pick(e, (v) => {
+          clearTimeout(timer);
+          off();
+          resolve(v);
+        }),
+      );
+    });
   const api = {
     version: 'prototype-2',
     help: () => HELP,
@@ -376,6 +398,30 @@ export function installAgentApi(deps: AgentDeps): void {
       }));
     },
     order: (cmd: Command) => deps.issue(cmd),
+    /** A snapshot save into a slot (the step 10 playtest's finding 8: an agent manages its own world). */
+    save: (slot: SaveSlot = 'browser') => {
+      const r = when<{ ok: boolean; tick?: number; skipped?: boolean; error?: string }>((e, done) => e.type === 'slotSaved' && e.slot === slot && done({ ok: e.ok, ...(e.tick !== undefined ? { tick: e.tick } : {}), ...(e.skipped ? { skipped: true } : {}), ...(e.error ? { error: e.error } : {}) }));
+      deps.send({ kind: 'saveSlot', slot });
+      return r;
+    },
+    /** That save's world, at once. */
+    load: (slot: SaveSlot = 'browser') => {
+      const r = when<{ ok: boolean; tick?: number; error?: string }>((e, done) => (e.type === 'resync' ? done({ ok: true, tick: store.latest?.tick ?? 0 }) : e.type === 'error' && done({ ok: false, error: e.message })));
+      deps.send({ kind: 'loadSlot', slot });
+      return r;
+    },
+    /** Each save's tick and time. */
+    slots: () => {
+      const r = when<typeof store.slots>((e, done) => e.type === 'slots' && done(store.slots));
+      deps.send({ kind: 'listSlots' });
+      return r;
+    },
+    /** A fresh world. */
+    newGame: () => {
+      const r = when<{ ok: boolean; tick?: number; error?: string }>((e, done) => e.type === 'resync' && done({ ok: true, tick: store.latest?.tick ?? 0 }));
+      deps.send({ kind: 'newGame' });
+      return r;
+    },
     setSpeed: (speed: number) => deps.send({ kind: 'setSpeed', speed }),
     wait(ticks: number, timeoutMs = 120_000): Promise<number> {
       const goal = (store.latest?.tick ?? 0) + ticks;

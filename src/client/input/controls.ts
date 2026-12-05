@@ -483,7 +483,8 @@ export class Controls {
         bestD = d;
       }
     }
-    if (best) return best;
+    // Whichever is nearest the click: a ship doesn't win over a sighting just for being a ship (the
+    // step 10 playtest: zoomed far out, a click on a sighting picked the Gravimeter at work beside it).
     for (const a of f.anomalies) {
       if (goneFromSpace(a)) continue; // gone from space
       const s = this.view.toScreen(a.pos);

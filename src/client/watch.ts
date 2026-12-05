@@ -29,19 +29,24 @@ export interface Pose {
 
 type WatchMessage =
   | { kind: 'here'; watcher: string; caughtUp: boolean }
+  /** A tab opening the game asks whether another tab plays it already (the step 10 playtest), and one that does says so. */
+  | { kind: 'playing?'; from: string; tab: string }
+  | { kind: 'playing'; from: string; to: string }
   | { kind: 'server'; from: string; m: ServerMessage }
   | { kind: 'catchUp'; from: string; to: string; welcome: ServerMessage; resync: ServerMessage }
   | { kind: 'pose'; from: string; pose: Pose }
   | { kind: 'bye'; from: string };
 
 const someId = () => Math.random().toString(36).slice(2, 10);
+/** This tab: its own channels hear each other, so it mustn't answer its own question. */
+const TAB = someId();
 
 /**
  * The playing side: while a watcher is about, every message its world sends is passed on, with the
  * camera and selection ten times a second; a watcher not yet caught up gets the welcome and the
  * state so far, built from this tab's store.
  */
-export function broadcastPlay(store: ClientStore, transport: Transport, pose: () => Pose | null): () => void {
+export function broadcastPlay(store: ClientStore, transport: Transport, pose: () => Pose | null, game = false, tab = TAB): () => void {
   if (typeof BroadcastChannel === 'undefined') return () => {};
   const channel = new BroadcastChannel(CHANNEL);
   const me = someId();
@@ -49,6 +54,8 @@ export function broadcastPlay(store: ClientStore, transport: Transport, pose: ()
   const watched = () => performance.now() - heard < HEARD_MS;
   channel.onmessage = (e: MessageEvent<WatchMessage>) => {
     const w = e.data;
+    // A game tab (not the lab) says it plays the game to another tab opening it.
+    if (w.kind === 'playing?') return void (game && w.tab !== tab && channel.postMessage({ kind: 'playing', from: me, to: w.from } satisfies WatchMessage));
     if (w.kind !== 'here') return;
     heard = performance.now();
     if (w.caughtUp) return;
@@ -72,6 +79,28 @@ export function broadcastPlay(store: ClientStore, transport: Transport, pose: ()
   };
   globalThis.addEventListener?.('pagehide', bye);
   return bye;
+}
+
+/**
+ * Whether another tab of this browser plays the game already (the step 10 playtest): two tabs would
+ * each run a world of their own and overwrite each other's autosave. Asked once, answered within `ms`.
+ */
+export function anotherTabPlaying(ms = 300, tab = TAB): Promise<boolean> {
+  if (typeof BroadcastChannel === 'undefined') return Promise.resolve(false);
+  const channel = new BroadcastChannel(CHANNEL);
+  const me = someId();
+  return new Promise((resolve) => {
+    const done = (yes: boolean) => {
+      clearTimeout(timer);
+      channel.close();
+      resolve(yes);
+    };
+    const timer = setTimeout(() => done(false), ms);
+    channel.onmessage = (e: MessageEvent<WatchMessage>) => {
+      if (e.data.kind === 'playing' && e.data.to === me) done(true);
+    };
+    channel.postMessage({ kind: 'playing?', from: me, tab } satisfies WatchMessage);
+  });
 }
 
 /** The welcome and the state so far, as this tab's store holds them (null before the world has spoken). */

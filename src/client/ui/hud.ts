@@ -253,6 +253,7 @@ const WINDOWS: [id: string, title: string, width: number][] = [
   ['help', 'How to play', 600],
   ['world', 'World', 560],
   ['plate', 'Plate', 540],
+  ['elsewhere', 'Open in another tab', 480],
 ];
 
 /**
@@ -284,6 +285,8 @@ export class Hud {
   private pendingSave: 'download' | null = null;
   /** The autosave failed once: said once, not every minute. */
   private autosaveFailed = false;
+  /** A second world in this tab while another tab plays the game: not autosaved, so it overwrites nothing. */
+  private noAutosave = false;
   private openPlateId: string | null = null;
   private plateKey = '';
   /** The force lab's Show hidden truth (dev only): each sighting's truth, 'pending' while it is worked out. */
@@ -337,6 +340,8 @@ export class Hud {
         !w.watching() ? 'Waiting for a game to watch: open the game in another tab of this browser' : w.following() ? 'Following their camera and selection: click for a camera of your own' : 'Your own camera: click to follow theirs again',
       );
       this.watchBadge.onclick = () => w.setFollowing(!w.following());
+      // Its words before any world has shown (the HUD updates them with each frame after that).
+      this.watchBadge.textContent = 'Watching · waiting for a game';
     }
     top.append(this.sector, ...(this.watchBadge ? [this.watchBadge] : []), this.clock, speeds, actions);
     this.toasts = h('div', 'toasts');
@@ -391,7 +396,7 @@ export class Hud {
       if (e.type === 'discovery') this.toast(`${e.discovery.designation} classified — ${e.discovery.name}`, 'discovery');
     });
     // The autosave, a snapshot the server keeps (build order step 10c, Part 6), every minute.
-    if (!deps.lab) setInterval(() => deps.send({ kind: 'saveSlot', slot: 'auto' }), 60_000);
+    if (!deps.lab) setInterval(() => !this.noAutosave && deps.send({ kind: 'saveSlot', slot: 'auto' }), 60_000);
   }
 
   // ---------------------------------------------------------------- per frame
@@ -1092,6 +1097,30 @@ export class Hud {
 
   private closeWindow(id: string): void {
     this.panels.get(id)?.close();
+  }
+
+  /**
+   * The game is open in another tab of this browser already (the step 10 playtest): watch it here, or
+   * play a world of its own here that isn't autosaved, so neither tab overwrites the other's autosave.
+   */
+  openElsewhere(watch: () => void): void {
+    const box = h('div', 'elsewhere');
+    box.append(
+      h('p', '', 'This game is open in another tab of this browser already. Two tabs would each run a world of their own, and each would overwrite the other’s autosave.'),
+      h('p', 'muted', 'Watch it here, live and read-only (its camera, or one of your own), or play a separate world here, which isn’t autosaved.'),
+    );
+    const row = h('div', 'row');
+    const watchBtn = button('action', 'Watch it here', 'Show the other tab’s game here, live and read-only');
+    watchBtn.onclick = watch;
+    const here = button('action', 'Play a separate world here', 'A new world of its own in this tab, not autosaved, so the other tab’s autosave stays as it is');
+    here.onclick = () => {
+      this.noAutosave = true;
+      this.closeWindow('elsewhere');
+      this.toast('A separate world here, not autosaved while the game is open in another tab.');
+    };
+    row.append(watchBtn, here);
+    box.append(row);
+    this.openWindow('elsewhere', box);
   }
 
   /** Esc: close the Panels menu, else the window in front. True if something closed. */

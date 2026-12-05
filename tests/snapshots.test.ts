@@ -71,7 +71,7 @@ describe('snapshots', () => {
     const an = u.galaxies[0].world.anomaly('an')!;
     an.life = an.lifeMax = Infinity;
     an.evidence = { ...an.evidence, mass: { value: an.mass, sigma: 5, orbits: 0, observationId: 'o', confidence: 1, grade: 'good', reasons: [] } };
-    expect(u.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: true });
+    expect(u.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true });
     // Read back before the order has applied: its plan waits with it.
     const pending = thawUniverse(freezeUniverse(u));
     while (!u.galaxy('g1')!.gap!.unit('ms-1')) u.step();

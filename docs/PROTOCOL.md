@@ -7,8 +7,8 @@ AI agents, and later remote clients.
 
 | Message | Effect |
 |---|---|
-| `hello` | `welcome` + `resync` (full player-visible state) |
-| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` |
+| `hello` `{ resume? }` | `welcome` + `resync` (full player-visible state); with `resume`, of the autosave if there is one from these rules (else a new world, and a `commandResult` saying why if there was one): the game opens this way |
+| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` (`note`: an accepted crossing ride's whole plan, its charge and the rim) |
 | `setSpeed` `{ speed }` | 0 (pause), 0.5, 1, 2, 4 (max 8); solo worlds only |
 | `requestSave` | `save` — a save file: `{ format, rulesVersion, sectorId, seed, tick, commandLog, chain }` |
 | `load` `{ save }` | rebuilds the world from a save file by replay (refused if its `chain` doesn't match), then `resync` |

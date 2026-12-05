@@ -195,7 +195,7 @@ export class Universe {
     return this.home;
   }
 
-  submit(cmd: Command): { ok: true } | { ok: false; error: string } {
+  submit(cmd: Command): { ok: true; note?: string } | { ok: false; error: string } {
     const w = this.worldOf(cmd);
     this.catchUp(w);
     // A ride to a point in another galaxy is a crossing: the universe plans it (the world checks the rest).
@@ -205,7 +205,9 @@ export class Universe {
       if (fine) {
         const plan = this.planCrossing(w, m, an, cmd.galaxy, cmd.target);
         if (typeof plan === 'string') return { ok: false, error: plan };
-        return w.submit(cmd, plan);
+        const r = w.submit(cmd, plan);
+        // Its words as the chronicle will give them, at once: an agent needn't wait for a tick (the step 10 playtest).
+        return r.ok ? { ok: true, note: `${m.name}: to ride ${an.designation} to the point chosen${plan.words}` } : r;
       }
     }
     return w.submit(cmd);

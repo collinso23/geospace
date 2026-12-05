@@ -48,7 +48,8 @@ function orderView(u: Unit, tick: number): OrderView | null {
       ...(o.goal ? { goal: { galaxy: o.goal.galaxy, target: r3(o.goal.target) } } : {}),
     };
   if (o.type === 'soundRim')
-    return { type: 'soundRim', phase: o.phase, target: r3(o.station), restAt: r3(o.station), progress: o.phase === 'measuring' ? 0.5 : 0 };
+    // Heading out, it rests nowhere yet (the step 10 playtest: a point a million out read as where it would stop).
+    return { type: 'soundRim', phase: o.phase, ...(o.contact !== undefined ? { target: r3(o.station), restAt: r3(o.station) } : {}), progress: o.phase === 'measuring' ? 0.5 : 0 };
   if (o.type === 'stabilize' && o.tow)
     return { type: 'tow', phase: o.phase, anomalyId: o.anomalyId, target: r3(o.tow.target), restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place }, ...(o.tow.orbit ? { orbitOf: o.tow.orbit } : {}) };
   if (o.type === 'stabilize')
