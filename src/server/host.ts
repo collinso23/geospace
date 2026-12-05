@@ -124,6 +124,11 @@ export class GameHost {
               this.universe = Universe.single(w);
               this.acc = 0;
             },
+            universe: () => this.universe,
+            setUniverse: (u) => {
+              this.universe = u;
+              this.acc = 0;
+            },
             send: this.send,
             restart: () => {
               this.welcome();

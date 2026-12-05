@@ -1600,6 +1600,85 @@ Played by Claude through the agent API, watched by the operator in a watch tab (
   agent help, the docs, the lab); the in-game words (the field guide, the companion, the Ships page)
   still say "rarely", to revisit when it is tuned down.
 
+**The run (rules v52, one world of 50 game minutes, then the lab).** Played through
+`window.geometrica`, with the HUD's own controls for the camera, selection, the Ride (I, J, a click
+in Galaxy 02), Undock all and the World window.
+
+**Worked:**
+- **The crossing, end to end:** a sighting below zero found and weighed (Anomaly ξ, −111, 64% of its
+  life left), the ride aimed in Galaxy 02, the climb out (50 → 37.5 u/s), the flip mid-gap at about
+  79 u/s, the climb in (39 → 45), rest, Undock all; about 13 game minutes from the ride's start. The
+  chronicle, the Fleet panel's trip lines and the galaxy tabs said each stage in words.
+- **Galaxy 02:** every instrument worked there (Anomaly π confirmed); designations run on across galaxies.
+- **Saves:** a 50-minute world with ships in both galaxies saved and loaded back exactly (every
+  position, state, discovery and the logbook) in about 1 s; the autosave too.
+- **The path ahead** names the sightings it leaves out; **a ride inside a galaxy** came to rest near
+  its point; **the runaway pair** happened in the game (ζ beside heavy ε), ending when ζ faded.
+- **The lab:** the ride and Stop (P), the rim (escape, thin places, every weight and sign alike), the
+  tow, the refill, a runaway pair leaving its galaxy. **The watch tab** followed both modes.
+
+**Findings (not yet decided):**
+1. **Sightings are found late.** The Witness Frame hears to 950, but sightings appear out to 1,400
+   and drift in at 0.5 to 1 u/s: from the middle it can't hear about two thirds of the volume where
+   they appear, so most are found near the end of their lives (four were "fading" one tick after
+   resolving), and long spells pass with no bearing at all. A patrol 800 out helped.
+2. **The ride doesn't check its partner's life:** a crossing ride was accepted with a partner a third
+   of the way from fading, far short of the trip. ξ, with 64% left, arrived with 7%.
+3. **The ride leaves ships behind:** it set off while a ship ordered to dock was still on its way, and
+   docking is refused once riding; the Anchor stayed in Sector 01 with no warning.
+4. **The cone's refusal can't happen for a crossing ride:** any point inside Galaxy 02 lies within
+   about 6° of the line to it.
+5. **The crossing came to rest about 1,100 past its point** (37,096 to go, at rest 38,174 on). Cause
+   not found: the countdown counts Galaxy 02's rim at the usual depth.
+6. **A fall-alone weighing's ± is 3 to 4 times too tight:** Anomaly α's true weight 64.73, weighed
+   65.7 ± 0.33 and 62.3 ± 0.67 (both marked weak, with reasons). Related to the tabled "fall alone
+   reading 1.5% heavy".
+7. A weak weighing near zero (2 ± 2) doesn't say whether its sign is sure.
+8. "Other masses pulled there too" doesn't say they were the player's own ships.
+9. A rim sounding counts only within 10° of the way out; the order says only "not sounded that way"
+   (the one sounded was 14° off).
+10. The tow into orbit accepts a sighting weighed below zero, which can't orbit.
+11. Opening or reloading the page starts a fresh world; the autosave comes back only from the World
+    window, and an order in the fresh world lets the next autosave overwrite the old one (not new
+    in 10c).
+12. `window.geometrica` has no save, load or new game: an agent can't manage its own world.
+13. Small: a watch tab opened before any game tab has a blank badge; a rim sounding's order reports
+    a stopping point a million units out (a placeholder); riding with six docked ships slows the
+    partner's clock to 0.32, not a quarter (the Anchor took it there); far zoomed out, a click on a
+    sighting didn't pick it (unconfirmed: it may have been the synthetic click).
+
+**The operator's answers (2026-12-04):** 1 noted; 2 fix; 3 fine as it is (everything aboard before
+the run starts, or left behind), open to change; 5 look into it; 6 explained (a weighing's ± too
+tight makes two weighings of one object look different; both are marked weak, so left beside the
+tabled 1.5% item); 7 fix: the autosave loads when the page opens, so a crash loses nothing; 8 add
+it; 9 make any false statement true; 10 look into them (the zoomed-out click: probably the
+synthetic click). Two added from the run: the ride's charge estimate came out too low (said 24%,
+used about 35%), and every new game is the same world (the sector's fixed seed; not yet decided).
+
+**The lab gets a second galaxy (agreed 2026-12-04, the operator: "could we add the second galaxy to
+the lab to make replaying the crossing quicker?", then "Yes, lab first"):** this undoes 10c's "the
+force lab stays one galaxy". A scenario's `second` makes a two-galaxy universe the lab runs whole,
+with the lab's own tools on the first galaxy; `cross` replays the playtest's crossing and
+`cross-out` a ride out of the cone, both tests (`lab/README.md` › *The scenarios*).
+
+**Looked into with `cross` (findings A and 5, and one more):**
+- **Where the charge goes:** the steady hold is what the estimate counts, exactly; the rest comes in
+  spikes: the climbs through the two rims (about 3% of the charge), the flip and the lean after it
+  (about 5.5%) and small corrections (about 2.5%). In `cross`: said 24%, spent 36%.
+- **Why it overshoots:** after the flip, the lean back toward the line (its gains suit short rides:
+  any sideways error over about 40 units maxes it out) stays at half the pull, swinging side to side,
+  all through the fast slowing in the gap; braking along the way is then about 0.87 of the pull the
+  countdown counts on. `cross` ends about 630 past its point, `cross-out` about 700.
+- **Heavy partners part:** as the ride turns its aim, the Mothership's place swings round the
+  sighting at up to 0.1 radian a second; held to the sighting's own motion, it chases the swing at
+  its 6 u/s approach. At a light partner's gap (60) that costs spikes; at a heavy one's (90 to 120)
+  it falls behind and the pair parts within a minute or two (from about −370 down, inside the
+  galaxy). Measured: limiting the swing to 3 u/s at any gap stops the parting, and spends less (31%
+  in `cross`); a heavy pair then rides smoothly, though from inside the galaxy it reaches the rim
+  short of the escape speed and turns back, as the order warns. Gentler lean gains help some
+  crossings and hurt others: the steering back toward the line wants rethinking for long rides.
+- A ride inside a galaxy to a point past its rim says nothing about the rim (a crossing ride does).
+
 ## Open — must be decided together
 
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one

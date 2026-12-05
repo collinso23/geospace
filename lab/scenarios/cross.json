@@ -1,0 +1,32 @@
+{
+  "name": "cross",
+  "note": "A crossing to a second galaxy (build order step 10c; the step 10 playtest's crossing, replayed). Two galaxies with the game's rim (it begins 3,500 out, escape speed 40), the second 30,000 beyond the first's rim along +x. A light 24-cell that weighs below zero (about −110) sits off the middle; the Gravimeter weighs it while four ships dock in the Mothership, 600 out. The Mothership is ordered to ride it to a point 300 across and 500 up from the second galaxy's middle, and two more ships dock after the order (as in the playtest). It flies round, rides out through the rim (the climb out costs speed), flips halfway across the gap near 0.8 of light speed, slows, climbs in through the second galaxy's rim (which gives the speed back) and comes to rest, its fleet with it, in about 14 minutes: about 630 past the point (the playtest's finding 5: slowing, its lean back toward the line takes some of the braking the countdown counts on). Let go, the sighting falls after the Mothership as it backs away: a weight below zero chases what it pushes.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 3500,
+  "anomalies": [
+    { "id": "an", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 30, "pos": [300, -300, 400], "negative": true }
+  ],
+  "units": [
+    { "id": "ms-1", "kind": "mothership", "pos": [-300, -300, 400] },
+    { "id": "gm-1", "kind": "gravimeter", "pos": [300, -300, 480] },
+    { "id": "wf-1", "kind": "witness_frame", "pos": [-330, -280, 400] },
+    { "id": "ps-1", "kind": "parallax_scout", "pos": [-330, -320, 400] },
+    { "id": "ps-2", "kind": "parallax_scout", "pos": [-330, -300, 420] },
+    { "id": "fp-1", "kind": "flow_probe", "pos": [-330, -300, 380] },
+    { "id": "tnd-1", "kind": "tender", "pos": [-270, -300, 430] }
+  ],
+  "second": { "toward": [1, 0, 0], "anomalies": [] },
+  "commands": [
+    { "tick": 1, "command": { "type": "weigh", "unitId": "gm-1", "anomalyId": "an" } },
+    { "tick": 1, "command": { "type": "dock", "unitIds": ["wf-1", "ps-1", "ps-2", "fp-1"], "mothershipId": "ms-1" } },
+    { "tick": 160, "command": { "type": "ride", "unitId": "ms-1", "anomalyId": "an", "target": [300, 0, 500], "galaxy": "lab-cross-2" } },
+    { "tick": 161, "command": { "type": "dock", "unitIds": ["gm-1", "tnd-1"], "mothershipId": "ms-1" } }
+  ],
+  "ticks": 8600,
+  "expect": [
+    { "type": "endsIn", "body": "ms-1", "galaxy": "second" },
+    { "type": "endsIn", "body": "an", "galaxy": "second" },
+    { "type": "endsNear", "body": "an", "at": [300, 0, 500], "within": 700 },
+    { "type": "under", "body": "an", "share": 0.85, "reaches": 0.75 }
+  ]
+}

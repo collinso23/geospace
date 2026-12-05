@@ -10,7 +10,8 @@ import { rateProblem } from './labRates';
 import { ruleProblem } from './ruleFamilies';
 import { labTruth } from './labTruth';
 import { lifeOf, nullLifeOf, settingsProblem } from './labSpawn';
-import { lawsOf, lightProblem, scenarioFromWorld, scenarioLaws, scenarioSector, shipDef, sightingDef, tooFast } from './scenario';
+import { lawsOf, lightProblem, scenarioFromUniverse, scenarioFromWorld, scenarioLaws, scenarioSector, scenarioUniverse, shipDef, sightingDef, tooFast } from './scenario';
+import { Universe } from './universe';
 import { UNIT_STATS } from './units';
 import { LAB_LIGHT_CAP, World } from './world';
 import { sin, cos, hypot, powInt } from './math/strict';
@@ -23,8 +24,12 @@ function feedTruth(n: number, feed: FeedSettings | null): { companions: number; 
 
 /** What the lab needs from the host it runs in. */
 export interface LabHost {
+  /** The first galaxy: the lab's tools act on it. */
   world(): World;
   setWorld(w: World): void;
+  /** The whole lab world: one galaxy, or two (a scenario with `second`). Absent (a test's host): its one world. */
+  universe?(): Universe;
+  setUniverse?(u: Universe): void;
   send(m: ServerMessage): void;
   /** Tell the client a new world began (welcome and resync). */
   restart(): void;
@@ -38,12 +43,20 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       const fast = lightProblem(op.scenario);
       if (fast) return host.send({ kind: 'commandResult', ok: false, error: `scenario: ${fast}` });
       try {
-        const w = new World(scenarioSector(op.scenario));
         // A world picked up again resumes at its own tick; a scenario from its start runs one tick to
         // place and find everything.
-        if (op.scenario.tick !== undefined) w.labFindAll();
-        else w.step();
-        host.setWorld(w);
+        if (op.scenario.second) {
+          if (!host.setUniverse) throw new Error('this host runs one galaxy');
+          const u = scenarioUniverse(op.scenario);
+          if (op.scenario.tick !== undefined) for (const g of u.galaxies) g.world.labFindAll();
+          else u.step();
+          host.setUniverse(u);
+        } else {
+          const w = new World(scenarioSector(op.scenario));
+          if (op.scenario.tick !== undefined) w.labFindAll();
+          else w.step();
+          host.setWorld(w);
+        }
         host.restart();
       } catch (e) {
         host.send({ kind: 'commandResult', ok: false, error: `scenario: ${(e as Error).message}` });
@@ -67,9 +80,9 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       return;
     }
     case 'step': {
-      const w = host.world();
-      for (let i = 0; i < (op.ticks ?? 1); i++) w.step();
-      for (const m of w.drainOutbox()) host.send(m);
+      const u = host.universe?.() ?? Universe.single(host.world());
+      for (let i = 0; i < (op.ticks ?? 1); i++) u.step();
+      for (const m of u.drainOutbox()) host.send(m);
       host.snapshot();
       return;
     }
@@ -113,7 +126,7 @@ export function runLabOp(op: LabOp, host: LabHost): void {
       return;
     }
     case 'scenario':
-      host.send({ kind: 'labScenario', purpose: op.purpose, scenario: scenarioFromWorld(host.world()) });
+      host.send({ kind: 'labScenario', purpose: op.purpose, scenario: host.universe ? scenarioFromUniverse(host.universe()) : scenarioFromWorld(host.world()) });
       return;
   }
 }

@@ -1125,7 +1125,8 @@ export class World {
   // ------------------------------------------------------------------ the tick
 
   step(): void {
-    for (const s of this.sector.script ?? []) if (s.tick === this.tick) this.submit(s.command);
+    // A lone galaxy gives its own scenario's orders; in a universe of more than one the universe does (it plans crossings).
+    if (!this.crossing) for (const s of this.sector.script ?? []) if (s.tick === this.tick) this.submit(s.command);
     for (const c of this.pending) this.apply(c);
     this.pending = [];
     this.plans.clear();

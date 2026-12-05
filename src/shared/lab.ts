@@ -193,6 +193,13 @@ export interface Scenario {
     negative?: true;
   }[];
   units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
+  /**
+   * A second galaxy (lab only, 2026-12-04): a copy of this one (its laws, size and rim, so it needs
+   * a finite `edge`), with bodies of its own, `UNIVERSE.gap` beyond this one's rim toward `toward`
+   * (default +x). Ships and a riding pair cross to it as in the game; its id is `lab-<name>-2`, for a
+   * ride's `galaxy`. Both galaxies always run; the lab's own tools act on the first.
+   */
+  second?: { toward?: Vec3; anomalies?: Scenario['anomalies']; units?: Scenario['units'] };
   /** Orders given by themselves at set ticks, in the lab and in the test. */
   commands?: { tick: number; command: Command }[];
   /** How long the test runs, in ticks. */
@@ -249,7 +256,11 @@ export type Expectation =
    */
   | { type: 'conserved'; within: number; energyOnly?: true }
   /** On every tick, two bodies are within a share `within` of their starting distance apart. */
-  | { type: 'gap'; a: string; b: string; within: number };
+  | { type: 'gap'; a: string; b: string; within: number }
+  /** A body ends in this galaxy (a scenario with `second`): the first, the second, or the gap beyond the first. */
+  | { type: 'endsIn'; body: string; galaxy: 'first' | 'second' | 'gap' }
+  /** A body ends within `within` of `at`, in the frame of the galaxy it ends in. */
+  | { type: 'endsNear'; body: string; at: Vec3; within: number };
 
 /** Which sightings a lab world's snapshots carry (build order step 9): Realspace's, as the game shows it; Nullspace's; or both. */
 export type LayerView = 'real' | 'null' | 'both';

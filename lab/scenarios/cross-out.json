@@ -1,0 +1,31 @@
+{
+  "name": "cross-out",
+  "note": "A ride out of the galaxy away from the second one (outside the 30° cone round the line to it). As in cross, but to a point 20,000 out on the far side, well past the rim at 3,500: the pair is still speeding up when it meets the rim, climbs out through it (the climb costs speed; unsounded, the countdown leaves it out) and comes to rest in the gap beyond, about 700 past the point (as in cross). Outside the cone nothing reaches the second galaxy; from the gap a body comes back only through the rim it left by. Aimed only just past the rim, the pair would already be slowing when it met it, too slow to get out, and be turned back.",
+  "laws": { "G": 1, "massScale": 0.15, "c": 100 },
+  "edge": 3500,
+  "anomalies": [
+    { "id": "an", "generator": "mirrorShape", "params": { "mirrors": 4, "m1": 4, "m2": 3, "m3": 3, "off": 1, "omega1": 0.27, "omega2": 0.19 }, "radius": 30, "pos": [300, -300, 400], "negative": true }
+  ],
+  "units": [
+    { "id": "ms-1", "kind": "mothership", "pos": [-300, -300, 400] },
+    { "id": "gm-1", "kind": "gravimeter", "pos": [300, -300, 480] },
+    { "id": "wf-1", "kind": "witness_frame", "pos": [-330, -280, 400] },
+    { "id": "ps-1", "kind": "parallax_scout", "pos": [-330, -320, 400] },
+    { "id": "ps-2", "kind": "parallax_scout", "pos": [-330, -300, 420] },
+    { "id": "fp-1", "kind": "flow_probe", "pos": [-330, -300, 380] },
+    { "id": "tnd-1", "kind": "tender", "pos": [-270, -300, 430] }
+  ],
+  "second": { "toward": [1, 0, 0], "anomalies": [] },
+  "commands": [
+    { "tick": 1, "command": { "type": "weigh", "unitId": "gm-1", "anomalyId": "an" } },
+    { "tick": 1, "command": { "type": "dock", "unitIds": ["wf-1", "ps-1", "ps-2", "fp-1"], "mothershipId": "ms-1" } },
+    { "tick": 160, "command": { "type": "ride", "unitId": "ms-1", "anomalyId": "an", "target": [-20000, -300, 400] } },
+    { "tick": 161, "command": { "type": "dock", "unitIds": ["gm-1", "tnd-1"], "mothershipId": "ms-1" } }
+  ],
+  "ticks": 6100,
+  "expect": [
+    { "type": "endsIn", "body": "ms-1", "galaxy": "gap" },
+    { "type": "endsIn", "body": "an", "galaxy": "gap" },
+    { "type": "endsNear", "body": "an", "at": [-20000, -300, 400], "within": 800 }
+  ]
+}

@@ -407,6 +407,12 @@ hidden: `design/done/GAME_01_NULLSPACE_GAME_PLAN.md`), and rare negative weight 
 
 ## Known limits
 
+- **With a second galaxy, the lab's tools act on the first.** Adding, removing and changing bodies,
+  the Selected and Bodies panels, the gravity view, free-fall paths and the hidden truth are all the
+  first galaxy's, and its drawings show only while it is in view; the second is there to cross into
+  and look at (its tab, or J). Save as and Undo keep both galaxies as they stand, but not what is in
+  the gaps between them.
+
 - **Tides can be switched off in a scenario** (`"tides": false`), to check the stepping alone, as
   `falls-from-above` and `dense-pass` do: with tides on, a falling body loses its swing to heat and
   never climbs all the way back. The game always has them. A heated body's pace is saved with it, so
@@ -547,6 +553,8 @@ its parts, their size and the dimension it fills. See *Rule maps* below.
 | `tow` | The Anchor's tow (build order step 10b): a light 24-cell at rest is towed 600 units along. Its gravity is all it pulls with, about 0.1 units/s² at its closest whatever the sighting weighs: it hovers ahead to speed it up to 6 units/s, swings round behind to brake, brings it to rest in a little over 3 minutes and holds its place with about two fifths of its charge left. | the two sightings close by 590+; the towed one ends under 0.3 units/s; the Anchor still holding |
 | `rim-sounding` | The Gravimeter's rim sounding (step 10b): the rim begins 500 out, with the game's escape speed and its three thin places. Two Gravimeters sound it two ways: out until each feels the rim, to rest 20 inside, then a throw outward at 20 units/s, engines off, climbing 3 to 4.5 units in. Each reads where the rim begins and the speed that would just leave there, ± 0.05; under 39 is a thin place. The Unseen tab lists them; rings on the map mark them. | runs clean |
 | `ride` | The Mothership's ride (steps 10b and 10c): a Gravimeter weighs a light 24-cell that weighs below zero while the Mothership waits 600 out, then the Mothership flies round to its far side and the two speed up together at about 0.51 units/s² (its own weight at the gap), its engines holding the gap on a little charge, toward a point 20,000 off. Past its top speed of 12 within half a minute; the partner's clock runs at 0.85 (riding counts as work). | the sighting passes a quarter of light speed, under 0.6 of it |
+| `cross` | A crossing to a second galaxy (step 10c; the step 10 playtest's crossing, replayed). The scenario has two galaxies (`second`), the second 30,000 beyond the first's rim along +x, both with the game's rim. The Gravimeter weighs a light 24-cell below zero (about −110) while four ships dock; the Mothership is ordered to ride it to a point in the second galaxy, and two more ships dock after the order. It rides out through the rim, flips halfway across the gap near 0.8 of light speed, climbs in through the second galaxy's rim and comes to rest in about 14 minutes (under half a minute at 32×), about 630 past its point (the playtest's finding 5). Put Galaxy 2 in view with its tab, or J. | it and the Mothership end in the second galaxy, within 700 of the point; it passes 0.75 of light speed, under 0.85 |
+| `cross-out` | The same pair ridden away from the second galaxy, outside the cone round the line to it, to a point 20,000 out: still speeding up at the rim, it climbs out and comes to rest in the gap beyond, about 700 past its point. Aimed only just past the rim, it would already be slowing there, too slow to get out, and turn back. | both end in the gap beyond the first galaxy, within 800 of the point |
 | `ride-flip` | The same, to a point 2,000 out: it flips by itself when its countdown reaches nothing (a half circle at 5 units/s, mirrored about the side), then the pair slows, leaning back to the line; slow enough, the Mothership lets go and backs away 400. The sighting comes to rest about 1,990 out and 390 to the side the flip went round (a short ride can take back only part of the half circle's throw), nearly still. | the sighting ends under 0.4 units/s; it passed 0.15 of light speed, under 0.4 |
 
 ## Scenarios are tests
@@ -560,7 +568,9 @@ deterministic and finite, and meet each of its `expect` entries.
   `staysOnLine`, `returns`, `orbitPlane`, step 10a's `leaves` (a body leaves the galaxy, by a time
   if given), and step 9's `conserved`, the sightings' momentum and
   energy kept within a share of how much changes hands, and `gap`, two bodies kept within a share of
-  their starting distance). `clockRate` knows a mass in the other layer: there it expects
+  their starting distance; for a scenario with a second galaxy, `endsIn`, the galaxy a body ends in
+  (`first`, `second` or `gap`, the gap beyond the first), and `endsNear`, within a distance of a
+  point in the frame of the galaxy it ends in). `clockRate` knows a mass in the other layer: there it expects
   √(1 − cross·2GM/(rc²)), a fast clock at the default push.
 - **To give orders during a run,** add `commands` with the tick each is given at. See
   `probe-holds.json`.
@@ -586,6 +596,11 @@ deterministic and finite, and meet each of its `expect` entries.
 - **The world:** `radius` is the ball the spawner and Scatter fill (default 1,400); `edge` is
   where the rim begins (default 2.5 × `radius`); `rim` (`escape`, `width`, `thin`) shapes it
   (absent: the game's).
+- **A second galaxy** (2026-12-04): `second` holds its `anomalies` and `units` (ids of their own)
+  and `toward`, the direction it lies in (default +x). It is a copy of the first (its laws, size and
+  rim, so the scenario needs a finite `edge`), 30,000 beyond the first's rim, with no spawner; its id
+  is `lab-<name>-2`, which a crossing ride names as its `galaxy`. Both galaxies always run, and ships
+  and a riding pair cross as in the game. See `cross.json`.
 - **Light speed:** `"c": null` means none of its effects (Newton's motion); the game's is 100.
 - **Between the layers:** `laws.cross` is the push between layers, from −1 (absent: a push as
   strong as the pull) through 0 to +1.

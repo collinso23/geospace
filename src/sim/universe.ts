@@ -34,7 +34,7 @@ type Shift = Vec3;
 
 /** The gap beyond a galaxy's rim (build order step 10c): in its frame, with its laws, no rim and nothing in it. */
 function gapSector(s: SectorDef): SectorDef {
-  return { id: `${s.id}:gap`, name: `the gap beyond ${s.name}`, seed: `${s.seed}:gap`, radius: s.radius, edge: Infinity, units: [], anomalies: [], landmarks: [], frameOf: s.id, ...(s.laws ? { laws: s.laws } : {}), ...(s.tides === false ? { tides: false as const } : {}) };
+  return { id: `${s.id}:gap`, name: `the gap beyond ${s.name}`, seed: `${s.seed}:gap`, radius: s.radius, edge: Infinity, units: [], anomalies: [], landmarks: [], frameOf: s.id, ...(s.laws ? { laws: s.laws } : {}), ...(s.tides === false ? { tides: false as const } : {}), ...(s.startTick !== undefined ? { startTick: s.startTick } : {}) };
 }
 
 /** Names in a line: "A", "A and B", "A, B and C". */
@@ -177,6 +177,8 @@ export class Universe {
 
   /** A tick's motion: every world that is awake, in a fixed order (step(); apart for tests). */
   advance(): void {
+    // A two-galaxy lab world's orders at set ticks (its first galaxy's script), given as the world gives a lone galaxy's.
+    if (this.galaxies.length > 1) for (const s of this.home.sector.script ?? []) if (s.tick === this.home.tick) this.submit(s.command);
     for (const w of this.worlds()) {
       if (!this.awake(w)) continue;
       this.catchUp(w);

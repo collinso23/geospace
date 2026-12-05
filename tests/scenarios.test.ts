@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import type { Expectation, Scenario } from '../src/shared/lab';
 import { cross3, dist3, dot3, len3, scale3, sub3 } from '../src/sim/math/vec';
 import { layerFactor } from '../src/sim/physics';
-import { lightProblem, scenarioSector } from '../src/sim/scenario';
+import { lightProblem, scenarioSector, scenarioUniverse } from '../src/sim/scenario';
+import type { Universe } from '../src/sim/universe';
 import { worldTotals, type Totals } from '../src/sim/totals';
 import { World } from '../src/sim/world';
 import type { Vec3 } from '../src/shared/protocol';
@@ -26,20 +27,23 @@ interface Trace {
   totals: Totals[];
 }
 
-function run(s: Scenario): { world: World; start: World; trace: Trace } {
-  const world = new World(scenarioSector(s));
+function run(s: Scenario): { world: World; start: World; trace: Trace; universe: Universe } {
+  // A scenario with a second galaxy runs as the lab runs it, a universe; a lone galaxy as its world.
+  const universe = scenarioUniverse(s);
+  const world = universe.home;
   const start = new World(scenarioSector(s));
   const trace: Trace = { pos: new Map(), vel: new Map(), life: new Map(), totals: [] };
   const book = (s.expect ?? []).some((e) => e.type === 'conserved');
   const note = () => {
     if (book) trace.totals.push(worldTotals(world));
-    for (const a of world.anomalies) {
+    // Each body where it is now (in a galaxy's frame, or its gap's): a crossing body's trace jumps frames.
+    for (const a of universe.worlds().flatMap((w) => w.anomalies)) {
       if (!trace.pos.has(a.def.id)) trace.pos.set(a.def.id, []), trace.vel.set(a.def.id, []), trace.life.set(a.def.id, []);
       trace.pos.get(a.def.id)!.push([...a.pos] as Vec3);
       trace.vel.get(a.def.id)!.push([...a.vel] as Vec3);
       trace.life.get(a.def.id)!.push(a.life);
     }
-    for (const u of world.units) {
+    for (const u of universe.worlds().flatMap((w) => w.units)) {
       if (!trace.pos.has(u.id)) trace.pos.set(u.id, []), trace.vel.set(u.id, []);
       trace.pos.get(u.id)!.push([...u.pos] as Vec3);
       trace.vel.get(u.id)!.push([...u.vel] as Vec3);
@@ -47,12 +51,13 @@ function run(s: Scenario): { world: World; start: World; trace: Trace } {
   };
   note();
   for (let t = 0; t < (s.ticks ?? 300); t++) {
-    world.step();
+    if (s.second) universe.step();
+    else world.step();
     note();
   }
   // The scenario's own orders were given, and accepted.
-  expect(world.commandLog.length).toBe((s.commands ?? []).filter((c) => c.tick < (s.ticks ?? 300)).length);
-  return { world, start, trace };
+  expect(universe.player.commandLog.length).toBe((s.commands ?? []).filter((c) => c.tick < (s.ticks ?? 300)).length);
+  return { world, start, trace, universe };
 }
 
 const G = (w: World) => w.laws.G;
@@ -149,6 +154,17 @@ function check(e: Expectation, s: Scenario, r: ReturnType<typeof run>): void {
       const a = v[0], b = v.at(-1)!;
       const deg = (Math.acos(Math.max(-1, Math.min(1, dot3(a, b) / (len3(a) * len3(b))))) * 180) / Math.PI;
       expect(deg).toBeGreaterThanOrEqual(e.atLeast);
+      return;
+    }
+    case 'endsIn': {
+      const u = r.universe;
+      const at = u.worlds().find((w) => w.unit(e.body) || (w.anomaly(e.body) && !w.anomaly(e.body)!.faded));
+      const want = e.galaxy === 'first' ? u.galaxies[0].world : e.galaxy === 'second' ? u.galaxies[1]?.world : u.galaxies[0].gap;
+      expect(at?.sector.id, `${e.body} ends in the ${e.galaxy} galaxy`).toBe(want?.sector.id);
+      return;
+    }
+    case 'endsNear': {
+      expect(dist3(trace.pos.get(e.body)!.at(-1)!, e.at), `${e.body} ends near [${e.at}]`).toBeLessThanOrEqual(e.within);
       return;
     }
     case 'near': {
@@ -255,11 +271,13 @@ describe('force lab scenarios', () => {
       const r = run(s);
       it('is deterministic and finite', () => {
         const again = run(s);
-        for (const a of r.world.anomalies) {
-          expect(a.pos.every(Number.isFinite)).toBe(true);
-          expect(again.world.anomaly(a.def.id)!.pos).toEqual(a.pos);
+        for (const [w, i] of r.universe.worlds().map((x, k) => [x, k] as const)) {
+          for (const a of w.anomalies) {
+            expect(a.pos.every(Number.isFinite)).toBe(true);
+            expect(again.universe.worlds()[i].anomaly(a.def.id)!.pos).toEqual(a.pos);
+          }
+          for (const u of w.units) expect(u.pos.every(Number.isFinite)).toBe(true);
         }
-        for (const u of r.world.units) expect(u.pos.every(Number.isFinite)).toBe(true);
       });
       for (const [i, e] of (s.expect ?? []).entries()) it(`expectation ${i + 1}: ${e.type}`, () => check(e, s, r));
     });

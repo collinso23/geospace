@@ -5,7 +5,8 @@ import { RIM, type Laws } from './physics';
 import type { Vec3 } from '../shared/protocol';
 import { TICK_DT } from '../shared/version';
 import { round } from './math/vec';
-import { EDGE_FACTOR, type SectorDef, type World } from './world';
+import { EDGE_FACTOR, World, type SectorDef } from './world';
+import { Universe } from './universe';
 import { lifeOf, nullLifeOf } from './labSpawn';
 import { hypot } from './math/strict';
 
@@ -19,7 +20,7 @@ export function tooFast(id: string, vel: Vec3 | undefined, c: number | null): st
 
 /** A scenario that starts a body at or above its own light speed: why, or null. */
 export function lightProblem(s: Scenario): string | null {
-  for (const b of [...s.anomalies, ...s.units]) {
+  for (const b of [...s.anomalies, ...s.units, ...(s.second?.anomalies ?? []), ...(s.second?.units ?? [])]) {
     const problem = tooFast(b.id, b.vel, s.laws.c);
     if (problem) return problem;
   }
@@ -112,10 +113,50 @@ export function scenarioFromWorld(w: World): Scenario {
   };
 }
 
+/**
+ * A two-galaxy lab world as it stands, as a scenario (Undo, Save as): both galaxies, each as
+ * scenarioFromWorld picks it up, but nothing in the gaps between them (lab only, 2026-12-04).
+ */
+export function scenarioFromUniverse(u: Universe): Scenario {
+  const s = scenarioFromWorld(u.home);
+  const g = u.galaxies[1];
+  if (!g) return s;
+  const two = scenarioFromWorld(g.world);
+  const far = hypot(g.at[0], g.at[1], g.at[2]);
+  return { ...s, second: { toward: g.at.map((x) => round(x / far, 6)) as Vec3, anomalies: two.anomalies, units: two.units } };
+}
+
 /** Whether a world's rim differs from the game's: only then does Save as write it. */
 function rimChanged(w: World): boolean {
   const s = w.rimSettings;
   return s.escape !== RIM.escape || s.width !== RIM.width || !s.thin;
+}
+
+/**
+ * A scenario's second galaxy as a sector (lab only, 2026-12-04): the first's laws, size and rim, its
+ * own bodies, no spawner and no orders of its own (the first's go through the universe).
+ */
+export function secondSector(s: Scenario): SectorDef | null {
+  if (!s.second) return null;
+  const { spawning: _a, spawn: _b, spawnedSoFar: _c, spawnDrawn: _d, nullSpawnedSoFar: _e, nullSpawnDrawn: _f, spawnDue: _g, nullSpawnDue: _h, commands: _i, ...rest } = s;
+  const one = scenarioSector({ ...rest, anomalies: s.second.anomalies ?? [], units: s.second.units ?? [] });
+  // Its tab shows the name's first part: "Galaxy 2" beside the first's "Force lab".
+  return { ...one, id: `lab-${s.name}-2`, name: `Galaxy 2 · force lab · ${s.name}` };
+}
+
+/**
+ * The universe a scenario runs in: one galaxy, or with `second` two (lab only, 2026-12-04), the
+ * second UNIVERSE.gap beyond the first's rim toward `second.toward`, both always running.
+ */
+export function scenarioUniverse(s: Scenario): Universe {
+  const two = secondSector(s);
+  if (!two) return Universe.single(new World(scenarioSector(s)));
+  const one = scenarioSector(s);
+  if (!Number.isFinite(one.edge)) throw new Error('a second galaxy needs a rim: give the scenario a finite edge');
+  const ids = new Set([...s.anomalies, ...s.units].map((b) => b.id));
+  const clash = [...(s.second!.anomalies ?? []), ...(s.second!.units ?? [])].find((b) => ids.has(b.id));
+  if (clash) throw new Error(`${clash.id} is in both galaxies: give the second galaxy's bodies ids of their own`);
+  return Universe.of([one, two], one.seed, { sleep: false, toward: s.second!.toward ?? [1, 0, 0] });
 }
 
 /** A scenario as a sector: hand-placed, every sighting found from the start (unless it finds as the game does), its own laws. */

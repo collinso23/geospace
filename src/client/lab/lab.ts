@@ -221,12 +221,14 @@ export function startLab(deps: LabDeps): void {
   layerPick.append(new Option('Realspace (as the game shows it)', 'real'), new Option('Nullspace', 'null'), new Option('both', 'both'));
   layerPick.value = 'both';
   row(rowName('Layers', layerPick.dataset.tip ?? ''), layerPick);
+  /** Whether the first galaxy is in view: the lab's drawings are in its frame (a scenario with a second galaxy). */
+  const home = () => store.galaxyInView === store.sectorId;
   /** Nullspace's sphere: while Nullspace is in view, in a world that has a Nullspace sighting (or in the Nullspace view). */
   const showSphere = () => {
     const shown = layerPick.value as LayerView;
     const any = (latest?.bodies ?? []).some((b) => b.layer === 'null');
     // At Nullspace's own spawn zone once its spawner has one (build order step 9), else the sector's.
-    nullSphere.set(shown === 'null' || (shown === 'both' && any), latest?.spawn?.nullspace?.radius ?? latest?.spawn?.radius ?? current?.radius ?? 1400);
+    nullSphere.set(home() && (shown === 'null' || (shown === 'both' && any)), latest?.spawn?.nullspace?.radius ?? latest?.spawn?.radius ?? current?.radius ?? 1400);
   };
   layerPick.onchange = () => {
     lab({ type: 'layerView', show: layerPick.value as LayerView });
@@ -654,8 +656,8 @@ export function startLab(deps: LabDeps): void {
     }
     askSome();
     bodies.update(m.state);
-    field.setField(m.state.field, sameOn.checked);
-    field.setPaths(m.state.paths);
+    field.setField(home() ? m.state.field : undefined, sameOn.checked);
+    field.setPaths(home() ? m.state.paths : undefined);
     const shown = m.state.field?.spheres ?? [];
     const sphere = shown.find((s) => s.id === selected()) ?? shown[0];
     const most = Math.max(0, ...shown.map((s) => s.strongest));
