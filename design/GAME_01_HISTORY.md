@@ -690,3 +690,19 @@ opening, agent saves, small fixes). No plan: the record is the brainstorm's *Ste
 - **Small:** a click picks whichever ship or sighting is nearest (far out, ships always won); a watch
   tab with nothing to watch says so; a rim sounding heading out shows no stopping point yet.
 - 848 tests.
+
+## 2026-12-07: step 11's small pieces
+
+Rules v54. Not yet committed. Plan: [done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md).
+Before them, step 11's design round (brainstorm › *Building and the economy, step 11*, points 1 to
+27) and its outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md)).
+
+- **A system takes one place (v54):** the spawner counts places, a sighting no one holds in orbit
+  with whatever it holds, in both layers. In worlds left alone, arrivals went from 33 to 36 an hour,
+  and at most 8 or 9 sightings are alive where there were 5.
+- **Seeds:** each new game gets a fresh seed that the server picks and never sends. A custom seed
+  typed in the World window (or `newGame(seed)`) gives the same world every time, shown and kept
+  through saves. A new game sends the welcome again, since galaxy 02's place comes from the seed.
+- **Ships still on their way to dock say so when a ride is ordered,** in the order's note and the
+  chronicle (the operator's change from a line at setting off).
+- 859 tests.

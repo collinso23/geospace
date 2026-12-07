@@ -112,7 +112,8 @@ fields of pull shown. Then:
       **fed by what it holds** (the refill, rules v43): on, each companion in a true orbit
       multiplies a clock's drain by **×** (0.5), and with **back up with** (3) or more it runs back
       up, **in (s)** (180) from empty to full; settings saved before it have it off. A lab world
-      without settings of its own feeds as the game does.
+      without settings of its own feeds as the game does. Since step 11 (rules v54) **fewest** and
+      **most** count places: a sighting and all it holds in a true orbit take one, in either layer.
       **What appears** (each entry on or off, its weight and size, and under **Numbers…** its
       numbers as a value or a range on its family's grid, a triad flow's by its reaches, and its
       own check; size variation; the opening; **Add entry** for any rule family, and **Remove**

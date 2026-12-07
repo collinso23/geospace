@@ -13,6 +13,7 @@ import type { Vec3 } from '../src/shared/protocol';
 import { scenarioSector } from '../src/sim/scenario';
 import { RIDE, UNIT_STATS, engines } from '../src/sim/units';
 import { buildSnapshot } from '../src/sim/visibility';
+import { Universe } from '../src/sim/universe';
 import { World } from '../src/sim/world';
 
 const laws = { G: 1, massScale: 0.15, c: 100 };
@@ -214,5 +215,54 @@ describe('the Mothership’s ride', () => {
     });
     expect(ride(w).phase).toBe('riding');
     expect(closest).toBeGreaterThan(w.anomaly('an')!.def.radius + UNIT_STATS.mothership.radius);
+  });
+});
+
+describe('ships still on their way to dock when a ride is ordered (step 11, the small pieces)', () => {
+  /** The Mothership, a Flow Probe beside it docked, and a Witness Frame far off ordered to dock. */
+  function docking(): World {
+    const w = world(tess, {
+      units: [
+        { id: 'ms-1', kind: 'mothership', pos: [-150, 0, 40] },
+        { id: 'fp-1', kind: 'flow_probe', pos: [-150, 0, 140] },
+        { id: 'wf-1', kind: 'witness_frame', pos: [-1500, 0, 40] },
+      ],
+    });
+    expect(w.submit({ type: 'dock', unitIds: ['fp-1'], mothershipId: 'ms-1' }).ok).toBe(true);
+    until(w, 3000, () => !!w.unit('fp-1')!.dockedIn);
+    expect(w.unit('fp-1')!.dockedIn).toBe('ms-1');
+    return w;
+  }
+  const said = (w: World) => w.events.filter((e) => e.text.includes('not yet aboard'));
+
+  it('say so: in the order’s note at once, and in the chronicle as the order is carried out', () => {
+    const w = docking();
+    expect(w.submit({ type: 'dock', unitIds: ['wf-1'], mothershipId: 'ms-1' }).ok).toBe(true);
+    w.step();
+    const words = `${w.unit('wf-1')!.name}: still on its way to dock in ${w.unit('ms-1')!.name}, not yet aboard.`;
+    expect(Universe.single(w).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [5000, 0, 0] })).toEqual({ ok: true, note: words });
+    expect(said(w)).toHaveLength(0);
+    w.step();
+    expect(said(w).map((e) => [e.type, e.text, e.refs.unitIds])).toEqual([['ride', words, ['wf-1']]]);
+    // What happens is unchanged: the ride goes on, and the Witness Frame keeps its order.
+    expect(ride(w).phase).toBe('travel');
+    expect(w.unit('wf-1')!.order?.type).toBe('dock');
+  });
+
+  it('a dock order given in the same tick as the ride counts: both are carried out on the next', () => {
+    const w = docking();
+    const u = Universe.single(w);
+    expect(u.submit({ type: 'dock', unitIds: ['wf-1'], mothershipId: 'ms-1' }).ok).toBe(true);
+    const words = `${w.unit('wf-1')!.name}: still on its way to dock in ${w.unit('ms-1')!.name}, not yet aboard.`;
+    expect(u.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [5000, 0, 0] })).toEqual({ ok: true, note: words });
+    w.step();
+    expect(said(w).map((e) => e.text)).toEqual([words]);
+  });
+
+  it('say nothing when every ship is aboard or none was ordered to dock', () => {
+    const w = docking();
+    expect(Universe.single(w).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [5000, 0, 0] })).toEqual({ ok: true });
+    w.step();
+    expect(said(w)).toHaveLength(0);
   });
 });

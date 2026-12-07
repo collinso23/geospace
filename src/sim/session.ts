@@ -9,6 +9,8 @@ export interface SessionScript {
   /** Which sector to play; defaults to the live sector. Scripted tests use 'fixture-01'. */
   sectorId?: string;
   seed?: string;
+  /** The player chose the seed (step 11): the universe is marked custom. */
+  customSeed?: boolean;
   untilTick: number;
   commands: { tick: number; command: Command }[];
 }
@@ -26,14 +28,15 @@ export interface SessionResult {
  * The universe a sector starts (build order step 10c): Sector 01 with the second galaxy, which
  * sleeps until one of the player's units is in it; any other sector (a fixture, the force lab) alone.
  */
-export function universeFor(sector: SectorDef, seed: string = sector.seed): Universe {
-  return sector.id === SECTOR_01.id ? Universe.of([SECTOR_01, GALAXY_02], seed) : Universe.of([sector], seed, { sleep: false });
+export function universeFor(sector: SectorDef, seed: string = sector.seed, opts: { customSeed?: boolean } = {}): Universe {
+  const customSeed = opts.customSeed === true;
+  return sector.id === SECTOR_01.id ? Universe.of([SECTOR_01, GALAXY_02], seed, { customSeed }) : Universe.of([sector], seed, { sleep: false, customSeed });
 }
 
 /** Run a scripted session headless: commands are submitted at their ticks, exactly as a live client would. */
 export function runSession(script: SessionScript, sector?: SectorDef, snapshotEvery = 0): SessionResult {
   const s = sector ?? sectorById(script.sectorId ?? 'sector-01');
-  const universe = universeFor(s, script.seed ?? s.seed);
+  const universe = universeFor(s, script.seed ?? s.seed, { customSeed: script.customSeed === true });
   const commands = [...script.commands].sort((a, b) => a.tick - b.tick);
   const outbound: ServerMessage[] = [];
   const rejected: SessionResult['rejected'] = [];
@@ -59,7 +62,7 @@ export function replayUniverse(save: SaveFile): Universe {
   if (save.rulesVersion !== RULES_VERSION)
     throw new Error(`That world was played under rules v${save.rulesVersion}; this build plays v${RULES_VERSION}, so it can't be replayed`);
   const sector = sectorById(save.sectorId);
-  const { universe } = runSession({ seed: save.seed, untilTick: save.tick, commands: save.commandLog }, sector);
+  const { universe } = runSession({ seed: save.seed, ...(save.customSeed ? { customSeed: true } : {}), untilTick: save.tick, commands: save.commandLog }, sector);
   universe.drainOutbox();
   // The fingerprint chain (build order step 10c, Part 6): a replay whose past was changed is refused.
   const broken = brokenLink(save.chain, universe.chain);

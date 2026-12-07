@@ -88,15 +88,19 @@ plan before it is built.
   A playtest after it: played by Claude on 2026-12-04, watched by the operator, and its fixes built
   (rules v52 and v53; see *Step 10 playtest*). Step 10 closed 2026-12-05. Discussed on 2026-11-25,
   before any plan: see *Two galaxies and one crossing, step 10*.
-- **11. Building and the economy** (decision 30; a design round first): energy as a resource (fuel,
-  the Tender as the fleet's battery, slingshots as the real harvest); the Mothership builds units;
-  structures, the first the signal tower; upgrades that extend reach.
+- **11. Building and the economy** (decision 30; its design round ran 2026-12-06 to 07:
+  *Building and the economy, step 11*): energy as a resource (fuel, the Tender as the fleet's
+  battery, slingshots as the real harvest); the Mothership builds units; upgrades that extend reach.
+  The signal tower moved to step 12 (2026-12-07). Its parts (2026-12-07): energy first, then the
+  miner and what carries and stores it, then a framework for new builds (the buoy first), then a
+  session on upgrades. Its outline: [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md).
 - **12. Multiplayer elements** (in place of the shared world): the ledger (append-only, first
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
   co-op galaxies on a server, with damage and limits on player-built mass, and waits retuned for
   shared time.
-- **13. The wider universe** (after playtests): the galaxy map with lines to the galaxies in reach;
+- **13. The wider universe** (after playtests): the galaxy map with lines to the galaxies in reach,
+  aiming rides, and the telescope that fills it in (2026-12-07);
   many galaxies from the seed, wilder the farther from home; inside a big galaxy, only if needed,
   chunks, regions like biomes, tree gravity and detail by distance.
 - **14. Technology to discover** (tabled): warp routes after a first crossing, wormholes; growth,
@@ -1725,16 +1729,198 @@ with the lab's own tools on the first galaxy; `cross` replays the playtest's cro
   before any sighting, so far out, a sighting with a ship at work beside it couldn't be clicked.
   Now whichever is nearest the click wins (checked in the lab: 11 pixels apart, each picks itself).
 
+**Answered (the operator, 2026-12-06), the questions the playtest left open:**
+1. **Each new game gets a fresh seed** (today every new world is the same one, the sector's fixed
+   seed). **Built 2026-12-07:** a hidden fresh seed, or a custom one the player types, shown and
+   stated as such (*Building and the economy, step 11*, points 22 and 25).
+2. **A ride that sets off with a ship still on its way to dock says who isn't aboard.** **Changed
+   2026-12-07:** said when the ride is ordered, by each ship still on its way, in the order's note
+   and the chronicle. Built that day.
+3. **Sightings below zero stay at 25% of arrivals for now.**
+4. **The lab session on negative weight is concluded,** with no comments: the runaway pair across the
+   layers stays (*Open*).
+
+## Building and the economy, step 11 (design round, from 2026-12-06)
+
+Claude opened the round on 2026-12-06 with ten points. The operator answered on 2026-12-07 and added
+their own ideas for units and structures.
+
+**Agreed (2026-12-07):**
+1. **The economy buys reach,** never a reading (the charter's point 5). The smallest version first,
+   in parts.
+2. **The Mothership builds today's ships** (decision 26): one at a time, in its hold. It can't ride
+   while building, and the new ship comes out docked. A fleet limit (about 16) keeps the simulation
+   cheap, and research raises it. This answers playtest finding 1: a second Witness Frame can patrol
+   farther out.
+3. **Research buys upgrades that extend reach,** by kind of ship, a few levels each: the Witness
+   Frame's hearing, the Anchor's and the Tender's charge, the Tender's beam range, and the
+   Mothership's maximum weight. The maximum is the speed upgrade, since a heavier balanced pair
+   speeds up faster; this answers the question waiting from *Agreed after 10b*, point 8. Nothing
+   that tightens a reading's ± goes in the first part.
+4. **What built things are made of: not modelled, for now** (option a). A build costs research and
+   time, and the weight it adds is counted in the energy book as a known amount. A world rule,
+   flagged. **Changed the same day:** option (d), from the start (point 20).
+5. **Energy gets its own part, after building,** built in a more dedicated way once building has
+   been tried in play. **Changed the same day:** energy comes first (point 17).
+6. **The signal tower moves to step 12:** its job is between players. The operator's telescope is
+   point 12.
+7. **A system takes one of a sector's five places, not one per sighting.** This answers the other
+   waiting question. The refill already finds each core and its companions, wild systems included.
+   Five places stay; if keeping systems makes new arrivals too scarce, raise the number then. A
+   rules change. **Built 2026-12-07** (rules v54).
+8. **Ballast:** the Mothership builds ballast into its hold and clears it, up to its maximum. It is
+   cargo, not a unit, and comes in the same part as the maximum.
+9. **Agents:** research, builds and upgrades are orders, in `window.geometrica` too. Each part gets
+   its own plan.
+
+**Agreed in the operator's second reply (2026-12-07):**
+
+10. **Energy comes in three forms, by family:**
+    - spin from shapes and clouds: steady, nearly all of it usable;
+    - rhythm from tori and the loop: steady pulses, most of it usable;
+    - heat from chaos: gusty, and only part of it usable;
+    - nothing from weight below zero, which would be energy from nothing.
+
+    An anomaly's weight is the energy of its own motion, so draining it makes it lighter. Since
+    weight stretches its life, it fades sooner too. The miner works up close: nothing real draws
+    energy out of a body from a distance (*Energy as a resource*, leaning 2).
+11. **The forms are shown openly,** since different uses need different amounts of each: short of
+    heat, a player hunts chaos; short of spin, rigid shapes. How to keep that from giving away a
+    family is under *Open* below.
+12. **The galaxy map and the telescope wait for step 13.** The operator wants rid of aiming a ride by
+    switching to the other galaxy and clicking its middle. Claude's sketch:
+    - the map, a window already planned for step 13, would aim rides and show what is known of each
+      galaxy, with how sure;
+    - the telescope, a structure, would fill it in by real astronomy: distance by parallax, the
+      rim's strength from how fast the galaxy's edge turns, and how lively it is from its
+      brightness. All of it is old light, with ±, and never what is inside (decision 18).
+13. **The listening buoy (the operator's probe) is a structure.** It is built, then flown one way to
+    its place, where it hears arrivals. It touches nothing, and feels only the gravity everything
+    feels. Its upgrade paths make it better at hearing certain things, and a gravity-wave ear is one
+    of them (heavy pairs heard from far off; mind pillar 5).
+14. **The transporter folds into the Tender** (the charter's point 2). The Tender's overhaul fetches
+    energy from miners and carries it to stores and ships. A planned upgrade: its storage.
+15. **The launcher** (a structure; Claude's idea, which the operator likes) is a mass driver that
+    throws anomalies, structures or units. Several in a line could throw a ship out of the galaxy
+    without towing a sighting.
+16. **Quiet places, and a foundation on them** (Claude's quiet places, the operator's foundation).
+    The quiet places are the two points beside a heavy pair where anything stays put, as Jupiter's
+    Trojans do. A foundation is a structure built there that holds units, structures or anomalies
+    without weight. Its planned upgrade paths include holding anomalies better.
+17. **The order of the parts (the operator):**
+    - 11a: energy, the currency, first (the lab can grant a set amount for testing);
+    - 11b: the miner, and what gathers, carries and stores each form;
+    - 11c: a framework that new units and structures plug into, with the buoy and its upgrades as
+      its first use;
+    - 11d: a session to plan and test a range of other upgrades.
+
+**Answered in the operator's third reply (2026-12-07):**
+
+18. **The flags:**
+    - **A, approved as a world rule: the yard.** It turns stored energy into a built thing's weight,
+      exactly by E = mc². Matter from light is real (the Breit–Wheeler process, seen at Brookhaven
+      in 2021), but only one particle pair at a time. No law is broken, and the books balance. It
+      goes into `CLAUDE.md` beside the rim when the yard is built.
+    - **B, declined as a flag.** In Claude's reading, research is how the game works, not a claim
+      about physics. What it does is point 21.
+    - **D, approved as a game rule: the three forms are kept apart,** each with its uses, and
+      converted between at a loss. Spin and rhythm swap cheaply, anything becomes heat easily, and
+      heat becomes the others worst.
+    - **E, agreed: only a confirmed sighting can be mined.**
+    - **C** (anomalies gripped up close): the operator asked whether physics alone could do it.
+      Dropped: gravity does it (point 23).
+19. **Uses by form, a first guess to tune later:**
+    - spin for bursts: the launcher, the ride;
+    - rhythm for steady running: charges, the beam, the buoy;
+    - heat for building.
+
+    The Mothership's reactor makes heat.
+20. **What built things are made of: option (d), from the start.** Option (a) is dropped. A build
+    costs energy equal to its weight × c², which is 10,000 per unit of weight. Mining takes weight
+    out of a sighting with its energy, and building puts it into the ship.
+
+    | Build | Energy |
+    |---|---|
+    | Gravimeter | 10,000 |
+    | Parallax Scout | 12,000 |
+    | Flow Probe | 15,000 |
+    | Witness Frame | 60,000 |
+    | Tender | 80,000 |
+    | Anchor | 2.5 million |
+    | Ballast | 10,000 per unit of weight |
+21. **Research points:** each newly confirmed sighting grants research points, which are spent at a
+    structure to research upgrades. Energy pays to build them.
+22. **The pieces go where Claude put them:**
+    - first, each on its own: a system as one place, the fresh seed, and the line saying who isn't
+      aboard;
+    - 11a, energy: the three forms, the Mothership's store and reactor, converting, charges drawn
+      from stores, the HUD and agents, and a set amount the lab grants;
+    - 11b: the miner, the Tender's overhaul, storage;
+    - 11c: the framework; building today's ships, the fleet limit, ballast and the maximum; then the
+      buoy;
+    - 11d: upgrades by ship kind, the buoy's paths, the launcher, the foundation.
+
+    **A new game takes a fresh seed, or one the player types,** to explore set conditions.
+
+**Answered in the operator's fourth reply (2026-12-07), closing the round:**
+
+23. **Flag C is dropped: gravity does all three jobs.**
+    - **Holding:** the foundation holds by gravity. At a quiet point, gravity alone holds anything;
+      elsewhere, a heavy body tows by its pull, as the Anchor does (the gravity tractor, Lu and
+      Love, *Nature* 2005).
+    - **Throwing:** launchers throw only built things, which carry a fitting for it. Anomalies move
+      by gravity: the Anchor, or the ride.
+    - **Mining:** the miner drains by tides, with a resonator tuned to the anomaly's rhythm and a
+      generator in place of friction (the Moon slowing Earth's spin, Jupiter's tides heating Io).
+      This is why it works up close (tides weaken with the cube of distance), why it needs the
+      lock (it has to be tuned), and why chaos gives only part (its wobble is noisy).
+
+    The game works out the exchange with a formula, as it does tidal heat (`tidalHeat`); the
+    amounts are to be measured in the lab. For spin, a second real route is Zel'dovich's
+    superradiance: waves bounced off a spinning body come back stronger (shown with sound in 2020).
+24. **The research structure passes the charter.**
+    - Nothing else researches.
+    - It keeps the Mothership free to ride.
+    - It costs energy to build and run, and drifts unless held.
+    - It never reads anything.
+
+    Research points count from 11a, and the structure comes in 11c with the buoy.
+25. **Seeds:**
+    - a fresh seed stays hidden (pillar 5: with the seed and the code, anyone could work out every
+      hidden fact);
+    - a custom seed, typed by the player, is shown, and its world is stated to be a custom-seed
+      world (this matters once discoveries are shared, in step 12);
+    - agents get the same option.
+
+**Agreed for 11a (the operator, 2026-12-07, on Claude's recommendations):**
+
+26. **Engines stay free through step 11;** the fuel budget stays tabled. Energy is spent on the
+    charges (the Anchor's hold, the Tender's beam, the ride), and on builds from 11c. The launcher
+    still pays: ships can't reach the rim's escape speed on their own engines, so a line of
+    launchers is how they leave without towing a sighting.
+27. **Until the Tender's overhaul (11b), charges refill from the Mothership's store only while
+    docked,** so 11a's currency is spent from the start. Refills out in the field come with the
+    Tender in 11b.
+
+**Decided while building the small pieces (2026-12-07;
+[done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md)):**
+- **A system breaking up may take more than five places for a while,** and no arrival comes then.
+  Arrivals a system catches in orbit join it and make room; one knocked loose takes a place again.
+- **Measured** (four worlds of four hours, no player): arrivals 33 an hour before, 36 after; on
+  average 4.4 sightings alive before, 4.9 after; at most 5 before, 8 or 9 after. With the rule, a
+  wild system was about 34 to 49% of the time, one holding two or more 10 to 21%.
+- **Nullspace counts its systems the same way.** In the game it keeps one place, so nothing changes
+  there; the lab's tests now check that no arrival comes while its places are full.
+- **A dock order given in the same tick as a ride counts** in the ride's note, since both are
+  carried out on the next tick (found in the browser check).
+- **The save file's seed:** the World window and *Download save file*'s tooltip say the file holds
+  the world's seed, so whoever opens it can work out what is hidden.
+
 ## Open — must be decided together
 
-- **Left open by the step 10 playtest (2026-12-04; see *Step 10 playtest*):**
-  - Every new game is the same world (the sector's fixed seed): should each get a fresh seed?
-  - A ride sets off with a ship still on its way to dock, leaving it behind with no warning
-    (finding 3: fine as it is, the operator open to change): should the order say who isn't aboard?
-  - Sightings below zero are 25% of arrivals for now: when to bring them back down, and then the
-    in-game words that still say "rarely" (the field guide, the companion, the Ships page).
-  - Noted, nothing decided: sightings are found late (finding 1), since the Witness Frame hears to
-    950 and they appear out to 1,400; a patrol farther out helped.
+- **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›
+  *Answered*). Sightings found late (finding 1: the Witness Frame hears to 950, and they appear out
+  to 1,400) are taken up by step 11's round (*Building and the economy, step 11*).
 - **Step 10's thresholds (2026-11-25):** 10a's are measured and decided (*Two galaxies and one
   crossing, step 10* › *Decided after measuring*); what refills a sighting was settled on 2026-11-27
   (*What refills a sighting*). 10c's are decided too (*Decided for 10c after
@@ -1745,7 +1931,8 @@ with the lab's own tools on the first galaxy; `cross` replays the playtest's cro
   so across the layers they make an exact runaway pair; in one world of 16 measured hours one formed,
   reached 43 u/s in 6 minutes and left the galaxy through the rim, both of it. Decision 1 above said
   nothing leaves by accident. Real physics, and rare; whether to keep it, or keep a negative arrival
-  from being an object whose Nullspace copy is alive, is for that session.
+  from being an object whose Nullspace copy is alive, is for that session. **Settled 2026-12-06:** the
+  operator concluded the session with no comments, so it stays as it is.
 - **A light partner is nearly a passenger (found 2026-12-02, building 10b Part 4):** settled the
   same day; see *Two galaxies and one crossing, step 10* › *Agreed after 10b*. Details of the
   finding: [GAME_01_SHIPS_PLAN.md](done/GAME_01_SHIPS_PLAN.md) › Part 4.

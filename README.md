@@ -31,7 +31,8 @@ npm run build
 ## What's in it
 
 - **A seeded 3D sector.** Fourteen hidden objects in a 1,400-unit ball, plus distant landmarks for
-  orientation. Sightings come and go: three to five at a time, each lasting about eight minutes
+  orientation. Sightings come and go: three to five places taken at a time (a sighting and all it
+  holds in a true orbit take one place, so a system leaves room for arrivals), each lasting about eight minutes
   unwatched (the heavy ones up to about half as long again) and drifting slowly; ships at work on
   one slow its clock, and so does each sighting it holds in a true orbit (with three, its clock runs
   back up), and when it runs out it
@@ -108,9 +109,12 @@ npm run build
   IndexedDB, so a long game loads at once. Opening the game picks up the autosave, so a reload or a
   crash loses nothing; opened in a second tab while another plays it, the game offers to watch that
   tab instead (or plays a separate world there, not autosaved). Agents save, load and start worlds
-  through `window.geometrica` (`save`, `load`, `slots`, `newGame`). A fingerprint chain runs through the orders: a save
+  through `window.geometrica` (`save`, `load`, `slots`, `newGame`). **Seeds** (step 11): each new game
+  gets a fresh seed, kept hidden, so each world is new; or type a seed beside *New game* (`newGame(seed)`
+  for agents) for that seed's world, the same every time, shown as a custom seed. A fingerprint chain runs through the orders: a save
   changed since it was made, or one whose past was changed, is refused. A downloaded save file is
-  still `{seed, rulesVersion, commandLog, chain}`, replayed on loading. Saves from before snapshots
+  still `{seed, rulesVersion, commandLog, chain}`, replayed on loading; it holds the world's seed, so
+  whoever opens it can work out what is hidden. Saves from before snapshots
   stay loadable from the World window while the browser still has them.
 - **Watching:** another tab of the same browser at the same address with `?watch` shows the game
   live and read-only, following that tab's camera and selection; its badge in the top bar switches

@@ -761,6 +761,8 @@ export interface SaveFile {
   rulesVersion: number;
   sectorId: string;
   seed: string;
+  /** The player chose the seed (step 11): the world replayed is marked custom too. */
+  customSeed?: true;
   tick: number;
   commandLog: { tick: number; command: Command }[];
   chain?: ChainLink[];
@@ -786,7 +788,11 @@ export type ClientMessage =
   | { kind: 'saveSlot'; slot: SaveSlot }
   | { kind: 'loadSlot'; slot: SaveSlot }
   | { kind: 'listSlots' }
-  | { kind: 'newGame' }
+  /**
+   * A new world (step 11): with `seed` (at most 64 characters), that seed's world, marked custom and
+   * stated as such; without, a fresh seed the server picks and never sends (pillar 5).
+   */
+  | { kind: 'newGame'; seed?: string }
   /** Dev only: the force lab. */
   | { kind: 'lab'; op: LabOp };
 
@@ -802,6 +808,8 @@ export type ServerMessage =
       fieldGuide: FieldGuideLayout;
       /** Every galaxy, the first the one the player starts in (build order step 10c). */
       galaxies?: GalaxyInfo[];
+      /** The world's seed, only when the player chose it (step 11): a fresh seed is never sent. */
+      customSeed?: string;
     }
   | { kind: 'snapshot'; snapshot: Snapshot }
   | { kind: 'event'; event: GameEvent }

@@ -2,6 +2,7 @@ import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Obs
 import { LAB_SPEEDS } from '../../shared/lab';
 import { SPEEDS, goneFromSpace } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
+import { MAX_SEED_LENGTH } from '../../shared/seeds';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 import { SURVEY } from '../../sim/instruments/survey';
 import { ANCHOR, GRAVIMETER, TENDER, UNIT_STATS } from '../../sim/units';
@@ -1316,10 +1317,12 @@ export class Hud {
     const saved = store.slots.browser;
     const auto = store.slots.auto;
     const when = (s: { tick: number; savedAt?: string }) => `tick ${s.tick}${s.savedAt ? ' · ' + new Date(s.savedAt).toLocaleString() : ''}`;
+    const customSeed = store.welcomed?.customSeed;
     box.append(
+      h('p', 'muted', customSeed !== undefined ? `Custom seed: ${customSeed} (a world you chose)` : 'A fresh seed, kept hidden.'),
       h('p', 'muted', saved ? `Browser save: ${when(saved)}` : 'No browser save yet.'),
       h('p', 'muted', auto ? `Autosave (every minute): ${when(auto)}` : 'No autosave yet.'),
-      h('p', 'muted', 'A save is the whole world at a moment, kept in this browser: loading one picks it up at once. A save file is the seed and every order you gave: loading one replays them exactly, which takes longer the longer the game.'),
+      h('p', 'muted', 'A save is the whole world at a moment, kept in this browser: loading one picks it up at once. A save file is the seed and every order you gave: loading one replays them exactly, which takes longer the longer the game. The file holds this world\u2019s seed, so whoever opens it can work out what is hidden.'),
     );
     const row = h('div', 'buttons');
     const mk = (label: string, tipText: string, fn: () => void, primary = false) => {
@@ -1348,7 +1351,7 @@ export class Hud {
         this.closeWindow('world');
       });
     }
-    mk('Download save file', 'Save this world to a file', () => {
+    mk('Download save file', 'Save this world to a file. It holds the world\u2019s seed, so whoever opens it can work out what is hidden', () => {
       this.pendingSave = 'download';
       send({ kind: 'requestSave' });
     });
@@ -1367,9 +1370,16 @@ export class Hud {
       }
     };
     mk('Load save file', 'Load a world from a save file', () => file.click());
+    // A seed for the new world (step 11): blank, a fresh one, kept hidden; typed, that world, shown.
+    const seedField = h('input', 'seed-field');
+    seedField.type = 'text';
+    seedField.placeholder = 'Seed (optional)';
+    seedField.maxLength = MAX_SEED_LENGTH;
+    seedField.spellcheck = false;
+    tip(seedField, 'A seed for the new game. Left blank, a fresh seed, kept hidden. Typed, that seed\u2019s world, the same every time, shown as a custom seed');
     // In-app confirmation: native confirm() dialogs are suppressed in some embedded browsers.
     let armed = false;
-    mk('New game', 'Start a fresh world · click twice to confirm', () => {
+    mk('New game', 'Start a fresh world, or the world of the seed typed beside it · click twice to confirm', () => {
       const b = [...row.querySelectorAll('button')].find((x) => x.dataset.role === 'new')!;
       if (!armed) {
         armed = true;
@@ -1382,10 +1392,12 @@ export class Hud {
         }, 4000);
         return;
       }
-      send({ kind: 'newGame' });
+      const seed = seedField.value.trim();
+      send({ kind: 'newGame', ...(seed ? { seed } : {}) });
       this.closeWindow('world');
     });
     (row.lastElementChild as HTMLElement).dataset.role = 'new';
+    row.append(seedField);
     box.append(row, file);
     this.openWindow('world', box);
   }

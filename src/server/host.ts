@@ -1,6 +1,7 @@
 import { SECTOR_01 } from '../content/sector01';
 import { LAB_SPEEDS } from '../shared/lab';
 import type { ClientMessage, SaveSlot, SectorLayout, ServerMessage } from '../shared/protocol';
+import { MAX_SEED_LENGTH } from '../shared/seeds';
 import { PROTOCOL_VERSION, RULES_VERSION, TICK_HZ } from '../shared/version';
 import { FIELD_GUIDE_LAYOUT } from '../sim/fieldGuide';
 import { runLabOp } from '../sim/labView';
@@ -37,8 +38,13 @@ export class GameHost {
     sector: SectorDef = SECTOR_01,
     /** Where snapshot saves are kept (build order step 10c, Part 6); none: they can't be made. */
     private readonly store: SaveStore | null = null,
+    /**
+     * A fresh seed for a new world nobody chose a seed for (step 11): the worker's is random, and it
+     * never leaves the server (pillar 5). The default, the sector's own, keeps tests and scripts fixed.
+     */
+    private readonly freshSeed: (sector: SectorDef) => string = (s) => s.seed,
   ) {
-    this.universe = universeFor(sector);
+    this.universe = universeFor(sector, freshSeed(sector));
   }
 
   /** The galaxy the player starts in (its layout is the one sent). */
@@ -63,6 +69,8 @@ export class GameHost {
       fieldGuide: FIELD_GUIDE_LAYOUT,
       // Every galaxy and where it lies (build order step 10c): public, as the landmarks are.
       galaxies: this.universe.galaxies.map((g) => ({ id: g.world.sector.id, name: g.world.sector.name, at: [...g.at], layout: layoutOf(g.world) })),
+      // Only a seed the player chose (step 11); a fresh one is never sent.
+      ...(this.universe.customSeed ? { customSeed: this.universe.seed } : {}),
     });
   }
 
@@ -110,12 +118,18 @@ export class GameHost {
           this.send({ kind: 'commandResult', ok: false, error: (e as Error).message });
         }
         return;
-      case 'newGame':
-        this.universe = universeFor(this.sector);
+      case 'newGame': {
+        // A seed the player typed, or a fresh one (step 11). The galaxies' places come from the seed,
+        // so the welcome goes again before the resync.
+        const typed = typeof msg.seed === 'string' ? msg.seed.trim() : '';
+        if (typed.length > MAX_SEED_LENGTH) return this.send({ kind: 'commandResult', ok: false, error: `A seed is at most ${MAX_SEED_LENGTH} characters.` });
+        this.universe = typed ? universeFor(this.sector, typed, { customSeed: true }) : universeFor(this.sector, this.freshSeed(this.sector));
         this.acc = 0;
         this.speed = Math.min(this.speed, this.maxSpeed());
+        this.welcome();
         this.resync();
         return;
+      }
       case 'lab':
         // The force lab exists only on the dev server: a built game drops all of it.
         if (import.meta.env.DEV)

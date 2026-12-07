@@ -22,8 +22,8 @@ export interface SpawnLimit {
 
 export const SPAWN_LIMITS = {
   startAlive: { min: 0, max: 20, step: 1, label: 'alive at the start', what: 'How many of the spawner’s own sightings appear at once when it is switched on, or the settings applied', draw: [0, 8] },
-  minAlive: { min: 0, max: 20, step: 1, label: 'fewest alive', what: 'Fewer of its own alive than this, and the next comes soon (20 s after the last)', draw: [0, 8] },
-  maxAlive: { min: 1, max: 20, step: 1, label: 'most alive', what: 'Never more of its own alive at once (hand-placed ones don’t count)', draw: [1, 12] },
+  minAlive: { min: 0, max: 20, step: 1, label: 'fewest alive', what: 'Fewer of its own alive than this, and the next comes soon (20 s after the last); a system held in orbit counts once', draw: [0, 8] },
+  maxAlive: { min: 1, max: 20, step: 1, label: 'most alive', what: 'Never more of its own alive at once (hand-placed ones don’t count; a system held in orbit counts once)', draw: [1, 12] },
   spawnEvery: { min: 5, max: 1800, step: 1, label: 'gap', what: 'Seconds between new sightings, on average', draw: [10, 300] },
   gapSpread: { min: 0, max: 0.9, step: 0.05, label: 'spread', what: 'How much each gap varies either way (0.25: ±25%)', draw: [0, 0.5] },
   radius: { min: 100, max: 20000, step: 10, label: 'spawn zone', what: 'New sightings appear within this distance of the centre (never past the edge)', draw: [300, 3000] },

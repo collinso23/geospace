@@ -8,14 +8,14 @@ AI agents, and later remote clients.
 | Message | Effect |
 |---|---|
 | `hello` `{ resume? }` | `welcome` + `resync` (full player-visible state); with `resume`, of the autosave if there is one from these rules (else a new world, and a `commandResult` saying why if there was one): the game opens this way |
-| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` (`note`: an accepted crossing ride's whole plan, its charge and the rim) |
+| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` (`note`: an accepted crossing ride's whole plan, its charge and the rim; and any ride's ships still on their way to dock in its Mothership, not yet aboard, which the chronicle also says as the order is carried out) |
 | `setSpeed` `{ speed }` | 0 (pause), 0.5, 1, 2, 4 (max 8); solo worlds only |
-| `requestSave` | `save` — a save file: `{ format, rulesVersion, sectorId, seed, tick, commandLog, chain }` |
+| `requestSave` | `save` — a save file: `{ format, rulesVersion, sectorId, seed, customSeed?, tick, commandLog, chain }`. It holds the seed, so whoever opens it can work out what is hidden: the one way a fresh seed reaches the page |
 | `load` `{ save }` | rebuilds the world from a save file by replay (refused if its `chain` doesn't match), then `resync` |
 | `saveSlot` `{ slot }` | a snapshot save the server keeps (`'browser'` or `'auto'`); answered with `slotSaved` |
 | `loadSlot` `{ slot }` | the world from that snapshot save, at once: `welcome` + `resync`, or a `commandResult` saying why not |
 | `listSlots` | `slots`: the tick and time of each snapshot save kept |
-| `newGame` | fresh world, then `resync` |
+| `newGame` `{ seed? }` | a new world, then `welcome` + `resync` (the galaxies' places come from the seed). With `seed` (trimmed; at most 64 characters, else a `commandResult` refusing it), that seed's world, the same every time, marked custom: `welcome.customSeed` states it, and saves of both kinds keep the mark. Without, a fresh seed the server picks and never sends (step 11) |
 
 ## Commands (high-level orders; all take game time)
 

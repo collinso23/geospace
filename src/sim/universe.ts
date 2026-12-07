@@ -67,8 +67,11 @@ export class Universe {
     readonly galaxies: Galaxy[],
     readonly player: PlayerRecord,
     readonly seed: string,
-    /** Whether a galaxy with none of the player's units sleeps (point 12: built to change). */
-    readonly settings: { sleep: boolean },
+    /**
+     * Whether a galaxy with none of the player's units sleeps (point 12: built to change), and whether
+     * the player chose the seed (step 11: a custom seed, shown and stated as such; absent, not).
+     */
+    readonly settings: { sleep: boolean; customSeed?: true },
   ) {
     this.tick = galaxies[0].world.tick;
     this.wire();
@@ -107,7 +110,7 @@ export class Universe {
    * each other one its own seed and a place the seed gives (or `toward`, for tests), UNIVERSE.gap
    * beyond the first's rim. With more than one, each has its gap.
    */
-  static of(sectors: SectorDef[], seed: string, opts: { sleep?: boolean; toward?: Vec3 } = {}): Universe {
+  static of(sectors: SectorDef[], seed: string, opts: { sleep?: boolean; toward?: Vec3; customSeed?: boolean } = {}): Universe {
     const player = new PlayerRecord();
     const rng = forkRng(seed, 'galaxies');
     const worlds = sectors.map((s, i) => new World(s, i === 0 ? seed : `${seed}/${s.id}`, player));
@@ -120,12 +123,17 @@ export class Universe {
       const far = worlds[0].edge + UNIVERSE.gap + world.edge;
       return { world, at: scale3(dir, far), ...gap };
     });
-    return new Universe(galaxies, player, seed, { sleep: opts.sleep ?? true });
+    return new Universe(galaxies, player, seed, { sleep: opts.sleep ?? true, ...(opts.customSeed ? { customSeed: true as const } : {}) });
   }
 
   /** One world as a universe of one galaxy (the force lab, the test fixtures): it never sleeps, and nothing crosses. */
   static single(world: World): Universe {
     return new Universe([{ world, at: [0, 0, 0] }], world.player, world.seed, { sleep: false });
+  }
+
+  /** The player chose this universe's seed (step 11): it is shown, and the world is marked custom. */
+  get customSeed(): boolean {
+    return this.settings.customSeed === true;
   }
 
   /** The galaxy the player starts in. */
@@ -207,10 +215,14 @@ export class Universe {
         if (typeof plan === 'string') return { ok: false, error: plan };
         const r = w.submit(cmd, plan);
         // Its words as the chronicle will give them, at once: an agent needn't wait for a tick (the step 10 playtest).
-        return r.ok ? { ok: true, note: `${m.name}: to ride ${an.designation} to the point chosen${plan.words}` } : r;
+        const coming = r.ok ? w.notAboard(cmd.unitId) : null;
+        return r.ok ? { ok: true, note: `${m.name}: to ride ${an.designation} to the point chosen${plan.words}${coming ? ' ' + coming : ''}` } : r;
       }
     }
-    return w.submit(cmd);
+    const r = w.submit(cmd);
+    // A ride with ships still on their way to dock says so at once (step 11), as the chronicle will.
+    const coming = r.ok && cmd.type === 'ride' ? w.notAboard(cmd.unitId) : null;
+    return coming ? { ok: true, note: coming } : r;
   }
 
   /** What is to be sent to the player: one outbox for every galaxy. */
@@ -224,6 +236,7 @@ export class Universe {
       rulesVersion: RULES_VERSION,
       sectorId: this.home.sector.id,
       seed: this.seed,
+      ...(this.customSeed ? { customSeed: true as const } : {}),
       tick: this.tick,
       commandLog: this.player.commandLog.map((c) => ({ tick: c.tick, command: c.command })),
       chain: this.chain.map((l) => ({ ...l })),

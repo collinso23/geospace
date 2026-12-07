@@ -41,19 +41,30 @@ const start = (w: World, s: SpawnSettings | null) => {
 const inNull = (w: World) => w.anomalies.filter((a) => a.def.layer === 'null');
 const inReal = (w: World) => w.anomalies.filter((a) => a.def.layer !== 'null');
 const alive = (list: World['anomalies']) => list.filter((a) => !a.faded);
+/** Places taken (step 11, rules v54): the living less every companion held in a true orbit, so a system counts once. */
+const places = (list: World['anomalies']) => alive(list).reduce((n, a) => n - (a.companions ?? 0), alive(list).length);
+/** Runs `ticks`, counting Nullspace arrivals that came while its places were already at `most` (none should). */
+const arrivalsWhileFull = (w: World, ticks: number, most: number) => {
+  let full = 0, before = w.nullSpawnedSoFar;
+  run(w, ticks, () => {
+    const came = w.nullSpawnedSoFar - before;
+    if (came > 0 && places(inNull(w)) - came >= most) full++;
+    before = w.nullSpawnedSoFar;
+  });
+  return full;
+};
 const NULL_ON: NullspaceSpawn = { on: true, minAlive: 1, maxAlive: 2, spawnEvery: 20, radius: 900 };
 /** Nothing to keep apart from and long lives: arrivals come by the schedule alone. */
 const loose = (s: SpawnSettings) => Object.assign(s, { separation: 0, clearOfShips: 0, lifetime: 7200, minAlive: 0, maxAlive: 20, startAlive: 3, spawnEvery: 20 });
 
 describe('Nullspace’s spawner', () => {
-  it('with its group on, its sightings arrive by its own settings: all in Nullspace, named null-…, within its zone, never more than its most', () => {
+  it('with its group on, its sightings arrive by its own settings: all in Nullspace, named null-…, within its zone, never more places than its most', () => {
     const w = empty();
     start(w, settings(NULL_ON));
-    let most = 0;
-    run(w, 3000, () => (most = Math.max(most, alive(inNull(w)).length)));
+    // A system counts once, and one that breaks up may take more places for a while: no arrival comes then.
+    expect(arrivalsWhileFull(w, 3000, NULL_ON.maxAlive)).toBe(0);
     const made = inNull(w);
     expect(made.length).toBeGreaterThanOrEqual(2);
-    expect(most).toBe(2);
     for (const a of made) {
       expect(a.spawned).toBe(true);
       expect(a.def.id).toMatch(/^null-[0-9a-f]{4}$/);
@@ -106,9 +117,9 @@ describe('Nullspace’s spawner', () => {
     expect(alive(inReal(v)).length).toBe(1);
     expect(alive(inNull(v)).length).toBe(2);
     v.labRemove(alive(inReal(v)).map((a) => a.def.id));
-    run(v, 400);
+    // Two kept 0 apart may fall into orbit, a system taking one place: Nullspace gains one only then.
+    expect(arrivalsWhileFull(v, 400, 2)).toBe(0);
     expect(alive(inReal(v)).length).toBe(1);
-    expect(alive(inNull(v)).length).toBe(2);
   });
 
   it('is paused by a push of 0 between the layers (Laws › Nullspace unticked) while Realspace’s runs on, and goes on with a push again', () => {

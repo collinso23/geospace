@@ -5,42 +5,36 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 11, building and the economy, starting with a design round, no
-code. Questions already waiting for that round: whether a permanent system the player builds takes
-one of a sector's five places, and the Mothership's maximum weight raised by research (brainstorm ›
-*Agreed after 10b*, point 8).
+**The one next priority:** step 11a, energy, the currency: its plan, drafted from step 11's outline
+([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11a*).
 
-**Where we are:** step 10 is done. Claude played its playtest on 2026-12-04 (the operator watched in a
-watch tab), and what it found is built (rules v52 and v53: more sightings below zero for now, an
-honest ride, truer words, the autosave on opening, saves for agents, the lab's second galaxy).
-Steps 1 to 10 and the refill are built and closed. Nothing is pushed.
+**Where we are:** step 11's design round closed on 2026-12-07 (brainstorm › *Building and the
+economy, step 11*), and its outline is approved. Its small pieces are built (rules v54): a system
+takes one place, hidden and custom seeds, and ships still on their way to dock say so when a ride is
+ordered. Steps 1 to 10 and the refill are built and closed. Nothing is pushed.
 
-**Waiting on you:**
-- Three questions left open by the playtest (brainstorm › *Open*): whether each new game gets a
-  fresh seed; whether a ride setting off with a ship still on its way to dock says who isn't aboard;
-  when to bring sightings below zero back down from 25% of arrivals.
-- Your lab session on negative weight (point 16); one thing to look at there, a runaway pair that
-  left the galaxy (brainstorm › *Open*). The lab can now hold two galaxies (`cross`, `cross-out`).
-- Archiving the 10b Part 0 session (the permission check refused it from here).
+**Waiting on you:** committing the small pieces (one commit: the three parts share files), and the
+go-ahead to draft 11a's plan.
 
-**After that, in order** (details in the brainstorm's *Build order*):
-- 11. Building and the economy (above).
+**After that, in order** (details in step 11's outline and the brainstorm's *Build order*):
+- 11. Building and the economy: 11a energy; 11b the miner and the Tender's overhaul; 11c the
+  framework, the yard, research and the buoy; 11d play it and plan the upgrades; step 11's playtest.
 - 12. Multiplayer elements.
-- 13. The wider universe.
+- 13. The wider universe (the galaxy map and the telescope).
 - 14. Technology to discover (tabled).
 
-**Tabled or parked:** the End-of-Part-2 and Honest-AI playtests; calm triad flows; energy as a
-resource (after the build order); engines with a fuel budget; a pull weighed by its fall alone
-reading 1.5% heavy, with a ± 3 to 4 times too tight; AI players, hand-off and co-op; what a galaxy's
+**Tabled or parked:** the End-of-Part-2 and Honest-AI playtests; calm triad flows; engines with a fuel
+budget; a pull weighed by its fall alone reading 1.5% heavy, with a ± 3 to 4 times too tight; AI
+players, hand-off and co-op; what a galaxy's
 conditions decide (brainstorm › *Open*); the dev server's resume across code reloads still replays
 the whole world (a snapshot every 2 s would be too often). See the brainstorm's *Tabled* and each
 topic's own section.
 
-**Live plans:** [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its
+**Live plans:** [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md) (step 11's outline, approved
+2026-12-07); [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its
 steps 11 and 12 predate the reshape). Finished plans are in `done/`, listed in
-[GAME_01_HISTORY.md](GAME_01_HISTORY.md); step 10c's is
-[done/GAME_01_SECOND_GALAXY_PLAN.md](done/GAME_01_SECOND_GALAXY_PLAN.md). The playtest had no plan:
-its record is the brainstorm's *Step 10 playtest*.
+[GAME_01_HISTORY.md](GAME_01_HISTORY.md); the small pieces' is
+[done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far. A crossing that comes in through a thin place in the far rim stops short of its point (that

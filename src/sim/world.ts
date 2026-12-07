@@ -1005,6 +1005,9 @@ export class World {
         const dir = norm3(sub3(target, an.pos), [1, 0, 0]);
         m.order = { type: 'ride', anomalyId: an.def.id, target: [...target] as Vec3, dir, station: add3(an.pos, scale3(dir, this.rideGap(m, an))), phase: 'travel', off: 0, ...(plan ? { goal: { galaxy: plan.goal.galaxy, target: [...plan.goal.target] as Vec3 } } : {}) };
         this.emit('order_issued', `${m.name}: to ride ${an.designation} to the point chosen${plan?.words ?? '.'}`, { unitIds: [m.id], anomalyId: an.def.id });
+        // Ships still on their way to dock say so (step 11): the ride doesn't wait for them.
+        const coming = this.onTheirWay(m);
+        if (coming.length) this.emit('ride', notAboardWords(m, coming), { unitIds: coming.map((u) => u.id), anomalyId: an.def.id });
         return;
       }
       case 'stopRide': {
@@ -1220,8 +1223,10 @@ export class World {
     }
     // A moment the field guide reads (as the light moments do).
     if (this.fedMoments.length > fedBefore) this.checkLogbook();
-    this.spawnDue(this.real, this.sector.life);
-    this.spawnDue(this.nullSpawner, this.nullLife());
+    // A system takes one place (step 11, rules v54): what a core holds in orbit counts with it.
+    const companions = held ? new Set([...held.values()].flat()) : undefined;
+    this.spawnDue(this.real, this.sector.life, companions);
+    this.spawnDue(this.nullSpawner, this.nullLife(), companions);
   }
 
   /**
@@ -2002,6 +2007,27 @@ export class World {
     return relativeClock(pos, vel, bodies, this.laws, { exclude: excludeId, radius, layer }, this.rim());
   }
 
+  /**
+   * Ships ordered to dock in Mothership `m` that aren't aboard yet. `queued`: and those named in a dock
+   * order given this tick, which is carried out on the next (as a ride given just after it is).
+   */
+  private onTheirWay(m: Unit, queued = false): Unit[] {
+    const ids = new Set(this.units.filter((u) => u.order?.type === 'dock' && u.order.mothershipId === m.id).map((u) => u.id));
+    if (queued) for (const c of this.pending) if (c.type === 'dock' && c.mothershipId === m.id) for (const id of c.unitIds) ids.add(id);
+    return this.units.filter((u) => ids.has(u.id) && !u.dockedIn);
+  }
+
+  /**
+   * What ships still on their way to dock in a Mothership say when it is ordered to ride (step 11, the
+   * small pieces), at once, in the order's note: they aren't aboard, and the ride won't wait. Dock
+   * orders given this tick count. Null when none is on its way.
+   */
+  notAboard(mothershipId: string): string | null {
+    const m = this.unit(mothershipId);
+    const coming = m ? this.onTheirWay(m, true) : [];
+    return m && coming.length ? notAboardWords(m, coming) : null;
+  }
+
   /** Its clock ran out: gone from space. Work on it stops; the logbook keeps what was learned. */
   private fade(an: AnomalyRuntime): void {
     an.faded = true;
@@ -2019,13 +2045,15 @@ export class World {
   }
 
   /**
-   * A spawner's next sighting when one is due: on the schedule, sooner if too few are alive, never
-   * too many. Each spawner counts only its own layer's sightings.
+   * A spawner's next sighting when one is due: on the schedule, sooner if too few places are taken,
+   * never too many. Each spawner counts only its own layer's sightings, and counts places: a
+   * sighting no one holds in orbit, with whatever it holds (step 11, rules v54), so a system takes
+   * one place. `companions`: the ids held in a true orbit now (the refill's; absent, none are).
    */
-  private spawnDue(sp: Spawner, life: SectorLife | null | undefined): void {
+  private spawnDue(sp: Spawner, life: SectorLife | null | undefined, companions?: ReadonlySet<string>): void {
     if (!life) return;
     // A lab world counts only the spawner's own: it adds the game's traffic to a hand-built scene.
-    const alive = this.anomalies.filter((a) => !a.faded && (!this.sector.lab || a.spawned) && a.def.layer === sp.layer).length;
+    const alive = this.anomalies.filter((a) => !a.faded && (!this.sector.lab || a.spawned) && a.def.layer === sp.layer && !companions?.has(a.def.id)).length;
     if (alive >= life.maxAlive) return;
     const short = alive < life.minAlive && this.tick - sp.lastTick >= SHORT_GAP_SECONDS * TICK_HZ;
     if (this.tick < sp.nextTick && !short) return;
@@ -3566,6 +3594,11 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
   let way = sub3(scale3(vel, -1), scale3(from, -dot3(vel, from)));
   if (len3(way) < 1e-9) way = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
   return norm3(cross3(from, way));
+}
+
+/** Ships still on their way to dock in `m`, as they say it when it is ordered to ride (step 11). */
+function notAboardWords(m: Unit, coming: Unit[]): string {
+  return `${names(coming)}: still on ${coming.length > 1 ? 'their' : 'its'} way to dock in ${m.name}, not yet aboard.`;
 }
 
 function names(units: Unit[]): string {

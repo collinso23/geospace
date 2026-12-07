@@ -13,12 +13,12 @@ import type { ServerMessage, Snapshot, Vec3 } from '../src/shared/protocol';
 import { circularOrbit } from '../src/sim/labOrbit';
 import { drawGroup, gameSpawnSettings, lifeOf, settingsProblem } from '../src/sim/labSpawn';
 import { applyEdit } from '../src/sim/labView';
-import { FEED, lifeByWeight } from '../src/sim/lifecycle';
+import { FEED, lifeByWeight, type SectorLife } from '../src/sim/lifecycle';
 import { companionsOf, type CentreBody } from '../src/sim/orbits';
 import { forkRng } from '../src/sim/rng';
 import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
 import { buildSnapshot } from '../src/sim/visibility';
-import { World } from '../src/sim/world';
+import { World, type SectorDef } from '../src/sim/world';
 
 const run = (w: World, ticks: number, each?: () => void) => {
   for (let i = 0; i < ticks; i++) {
@@ -168,6 +168,90 @@ describe('a sighting fed by what it holds', () => {
     run(a, 400);
     run(b, 400);
     expect(state(b)).toEqual(state(a));
+  });
+});
+
+// ---------------------------------------------------------------- a system takes one place
+
+/**
+ * A game world (not the lab's) with a hand-placed ring of 5 holding `k` light companions on round
+ * orbits, none fading, and a spawner of its own: Realspace's, or Nullspace's with the system there.
+ * `feed` off: no refill rule, so nothing is found held and every sighting counts.
+ */
+function spawningSystem(k: number, opts: { feed?: boolean; layer?: 'null' } = {}): World {
+  const layer = opts.layer ? { layer: opts.layer } : {};
+  const anomalies: SectorDef['anomalies'] = [{ id: 'core', ...ring, pos: [0, 0, 0], life: 1e6, ...layer } as SectorDef['anomalies'][number]];
+  for (let i = 0; i < k; i++) anomalies.push({ id: `c${i}`, ...LIGHT[i], pos: OUT[i], life: Infinity, ...layer } as SectorDef['anomalies'][number]);
+  const spawner: SectorLife = { recipe: SECTOR_01.life!.recipe, lifetime: 5000, startAlive: 0, minAlive: 5, maxAlive: 5, spawnEvery: 10, arrival: [2, 4], clearOfShips: 500, separation: 300, ...(opts.feed === false ? {} : { feed: FEED }) };
+  const quiet: SectorLife = { ...spawner, minAlive: 0, maxAlive: 1, spawnEvery: 1e6 };
+  const w = new World({
+    id: 'system-test', name: 'System test', seed: 'system-test', radius: 1400, units: [], anomalies, landmarks: [],
+    laws: { G: 1, massScale: 0.15, c: 100 },
+    life: opts.layer ? quiet : spawner,
+    ...(opts.layer ? { nullLife: { ...spawner, minAlive: 3, maxAlive: 3 } } : {}),
+  });
+  const core = w.anomaly('core')!;
+  for (let i = 0; i < k; i++) {
+    const c = w.anomaly(`c${i}`)!;
+    const v = circularOrbit({ pos: c.pos, vel: c.vel, mass: c.mass, radius: c.def.radius }, { pos: core.pos, vel: core.vel, mass: core.mass, radius: core.def.radius }, 1, i % 2 ? 'upright' : 'flat');
+    if (typeof v === 'string') throw new Error(v);
+    c.vel = v;
+  }
+  return w;
+}
+const living = (w: World, layer?: 'null') => w.anomalies.filter((a) => !a.faded && a.def.layer === layer);
+/** Places taken: the living less every companion held in a true orbit (each has one centre). */
+const places = (w: World, layer?: 'null') => living(w, layer).reduce((n, a) => n - (a.companions ?? 0), living(w, layer).length);
+
+/**
+ * Runs `ticks`, watching one layer: the most alive at once, the most places taken, and whether any
+ * arrival came while the places were full (the count the spawner made is this tick's, before it).
+ */
+function watchPlaces(w: World, ticks: number, layer?: 'null') {
+  let most = 0, mostPlaces = 0, whileFull = 0, arrivals = 0;
+  const spawned = () => w.log.filter((e) => e.type === 'spawned').length;
+  let before = spawned();
+  run(w, ticks, () => {
+    const now = spawned();
+    if (now > before) {
+      arrivals += now - before;
+      if (places(w, layer) - (now - before) >= 5) whileFull++;
+    }
+    before = now;
+    most = Math.max(most, living(w, layer).length);
+    mostPlaces = Math.max(mostPlaces, places(w, layer));
+  });
+  return { most, mostPlaces, whileFull, arrivals };
+}
+
+describe('a system takes one place (step 11, rules v54)', () => {
+  it('a core and what it holds count once: arrivals come while fewer than five places are taken, past five sightings', () => {
+    const w = spawningSystem(3);
+    w.step();
+    expect(w.anomaly('core')!.companions).toBe(3);
+    expect(places(w)).toBe(1);
+    const seen = watchPlaces(w, 1500);
+    // Four arrivals fill the five places beside the system; any it catches in orbit join it, and one
+    // knocked loose takes a place again (more than five, with no arrival while they are).
+    expect(seen.arrivals).toBeGreaterThanOrEqual(4);
+    expect(seen.most).toBeGreaterThanOrEqual(8);
+    expect(seen.whileFull).toBe(0);
+  });
+
+  it('with nothing found held, every sighting counts: five at most', () => {
+    const seen = watchPlaces(spawningSystem(3, { feed: false }), 1500);
+    expect(seen.most).toBe(5);
+    expect(seen.arrivals).toBe(1);
+  });
+
+  it('Nullspace counts its own systems the same way', () => {
+    const held = spawningSystem(2, { layer: 'null' });
+    held.step();
+    expect(held.anomaly('core')!.companions).toBe(2);
+    const seen = watchPlaces(held, 1500, 'null');
+    expect(seen.most).toBeGreaterThanOrEqual(5);
+    expect(seen.whileFull).toBe(0);
+    expect(watchPlaces(spawningSystem(2, { layer: 'null', feed: false }), 1500, 'null').most).toBe(3);
   });
 });
 

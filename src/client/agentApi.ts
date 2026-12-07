@@ -247,7 +247,8 @@ Act (all orders are high-level and take game time):
   Refused when a confirmation already settles it: two sightings confirmed as the same thing
   stay together, and sightings confirmed as different things can't share an entry.
   → each returns Promise<{ok, error?, note?}>; note: what an accepted order says beyond its
-    chronicle line's start (a crossing ride: its charge and the rim, at once)
+    chronicle line's start (a crossing ride: its charge and the rim, at once; any ride: ships still
+    on their way to dock in its Mothership, not yet aboard, since the ride won't wait for them)
 
 Saves (the World window's own: the whole world at a moment, kept by the game's server and never
 sent to you; opening the game picks up its autosave, taken every minute, if there is one):
@@ -255,7 +256,9 @@ sent to you; opening the game picks up its autosave, taken every minute, if ther
                    autosave, skipped before any order); a force-lab world is never saved
   load(slot?)    → Promise<{ok, tick?, error?}>   that save's world, at once
   slots()        → Promise<{browser?, auto?}>     each save's tick and time (savedAt)
-  newGame()      → Promise<{ok, tick}>            a fresh world
+  newGame(seed?) → Promise<{ok, tick, error?}>    a new world: with a seed (at most 64 characters),
+                   that seed's world, the same every time, marked custom (getView().customSeed);
+                   without, a fresh seed, kept hidden
 
 Time:
   setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
@@ -383,6 +386,8 @@ export function installAgentApi(deps: AgentDeps): void {
         // The force lab's edge only: the game never sends where its rim is (build order step 10a).
         edge: store.layout?.edge ?? null,
         lightSpeed: store.layout?.lightSpeed ?? null,
+        // The seed, only when the player chose it (step 11).
+        ...(store.welcomed?.customSeed !== undefined ? { customSeed: store.welcomed.customSeed } : {}),
       };
     },
     /** Every galaxy: where it lies (public), and which of your ships are in it or in the gap beyond it. */
@@ -416,10 +421,10 @@ export function installAgentApi(deps: AgentDeps): void {
       deps.send({ kind: 'listSlots' });
       return r;
     },
-    /** A fresh world. */
-    newGame: () => {
-      const r = when<{ ok: boolean; tick?: number; error?: string }>((e, done) => e.type === 'resync' && done({ ok: true, tick: store.latest?.tick ?? 0 }));
-      deps.send({ kind: 'newGame' });
+    /** A new world: a seed's (custom, shown), or a fresh hidden one (step 11). */
+    newGame: (seed?: string) => {
+      const r = when<{ ok: boolean; tick?: number; error?: string }>((e, done) => (e.type === 'resync' ? done({ ok: true, tick: store.latest?.tick ?? 0 }) : e.type === 'error' && done({ ok: false, error: e.message })));
+      deps.send({ kind: 'newGame', ...(typeof seed === 'string' && seed.trim() ? { seed } : {}) });
       return r;
     },
     setSpeed: (speed: number) => deps.send({ kind: 'setSpeed', speed }),

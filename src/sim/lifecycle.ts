@@ -21,7 +21,11 @@ export interface SectorLife {
   lifetime: number;
   /** Sightings alive when the world begins. */
   startAlive: number;
-  /** Fewer than this alive and the next one comes soon; never more than `maxAlive`. */
+  /**
+   * Fewer places than this taken and the next one comes soon; never more than `maxAlive`. A place is a
+   * live sighting no one holds in a true orbit, with whatever it holds: a system takes one (step 11,
+   * rules v54).
+   */
   minAlive: number;
   maxAlive: number;
   /** Seconds between new sightings, on average. */
