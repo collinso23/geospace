@@ -194,8 +194,8 @@ world has one (from the welcome the store keeps); the help says both.
 
 ## Progress
 
-- **2026-12-07:** all three parts built and checked the day the plan was approved; not yet
-  committed. 859 tests pass, and the golden guard is ok (v54's entry `0df555b7`).
+- **2026-12-07:** all three parts built and checked the day the plan was approved; committed
+  together as c3a2b80. 859 tests pass, and the golden guard is ok (v54's entry `0df555b7`).
   - **Part 1 measured** (four worlds of four hours, no player): arrivals 33 an hour before, 36
     after; on average 4.4 sightings alive before, 4.9 after; at most 5 before, 8 or 9 after. A
     system breaking up may take more than five places for a while, with no arrival then, so the

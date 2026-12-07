@@ -7,6 +7,15 @@ import type { LabOp, LabState, LabTruth, Scenario } from './lab';
 export type Vec3 = [number, number, number];
 
 export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership';
+
+/**
+ * The three forms energy comes in (build order step 11a): spin (from shapes and clouds), rhythm (from
+ * tori and the loop) and heat (from chaos, and the Mothership's reactor).
+ */
+export type EnergyForm = 'spin' | 'rhythm' | 'heat';
+export const ENERGY_FORMS: readonly EnergyForm[] = ['spin', 'rhythm', 'heat'];
+/** Energy in each form: a Mothership's store, in units of energy (at light speed 100, 10,000 weigh one unit). */
+export type Stores = Record<EnergyForm, number>;
 export type InstrumentKind = 'spatial_analyzer' | 'projection' | 'dynamics_probe' | 'gravimeter';
 
 // ---------------------------------------------------------------- commands (high-level orders)
@@ -90,6 +99,12 @@ export type Command =
   | { type: 'ride'; unitId: string; anomalyId: string; target: Vec3; galaxy?: string }
   /** Stop a ride now: the Mothership flips at once, and the pair slows to rest wherever that takes it. */
   | { type: 'stopRide'; unitId: string }
+  /**
+   * Convert energy in a Mothership's store from one form to another (build order step 11a), at once
+   * and at a loss: spin and rhythm swap keeping 90%, either becomes heat whole, heat becomes either
+   * keeping 40%. What is lost is radiated away as waste heat; what comes out stops at the store's limit.
+   */
+  | { type: 'convert'; unitId: string; from: EnergyForm; to: EnergyForm; amount: number }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -207,8 +222,14 @@ export interface UnitView {
   vel: Vec3;
   forward: Vec3;
   order: OrderView | null;
-  /** The Anchor's charge, 0..1: it drains while holding a sighting and refills otherwise. */
+  /**
+   * The Anchor's, the Tender's or the Mothership's charge, 0..1. With an economy (build order step
+   * 11a) the Anchor's and the Tender's refill only docked, from the Mothership's rhythm, and the
+   * Mothership's from its spin; without, each refills on its own.
+   */
   charge?: number;
+  /** A Mothership's store (build order step 11a): the energy in each form, the player's own. */
+  stores?: Stores;
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
   /** Extra acceleration its engines can give from a Tender's beamed power, units/s² (absent: none). */
@@ -409,6 +430,8 @@ export interface Snapshot {
   logbook: LogbookView;
   /** Fixes on something unseen, from the player's own soundings (build order step 9b). */
   unseen: UnseenView[];
+  /** The economy (build order step 11a), present when the world has one: research points so far. */
+  economy?: { research: number };
 }
 
 // ---------------------------------------------------------------- observations (produced by instruments, never by players)
@@ -614,6 +637,8 @@ export interface Discovery {
   firstOfKind?: boolean;
   /** Where it was when the verdict was reached. */
   foundAt: Vec3;
+  /** Research points this confirmation earned, and why (build order step 11a; only with an economy). */
+  research?: { points: number; why: string };
   /** Set when a confirmation overturned an earlier provisional reading. */
   revisedFrom?: string;
   /** The tick of a change one of your ships saw after it was confirmed: it is kept, dated, never cleared ("it has changed since"). */
@@ -724,6 +749,10 @@ export type GameEventType =
   | 'unseen'
   /** The Mothership's ride (build order step 10b): the pair moving off, the flip done, letting go, out of charge. */
   | 'ride'
+  /** A confirmation earned research points (build order step 11a): how many, and why. */
+  | 'research'
+  /** Energy converted in a Mothership's store (build order step 11a). */
+  | 'converted'
   /** Ships (and a ridden partner) crossed a galaxy's rim (build order step 10c): out into the gap, back, or in to another galaxy. */
   | 'crossing';
 

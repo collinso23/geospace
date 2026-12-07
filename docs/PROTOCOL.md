@@ -32,6 +32,7 @@ AI agents, and later remote clients.
 { type: 'undock', unitIds }                            // docked ships come out beside it
 { type: 'ride', unitId, anomalyId, target, galaxy? }   // mothership: ride a sighting weighed below zero to target (in galaxy, if another: a crossing): the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
 { type: 'stopRide', unitId }                           // mothership, riding: flip at once, and the pair slows to rest wherever that takes it
+{ type: 'convert', unitId, from, to, amount }           // mothership, with an economy (step 11a): energy from one form to another, at once, at a loss
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
@@ -66,6 +67,21 @@ galaxy as it stands; a snapshot is sealed with the fingerprint of everything bef
 hash. A snapshot changed since it was made, or a past changed under its links (in a snapshot save's
 orders since, or in a save file's command log), is refused, from the first link that no longer
 matches. A save file (`requestSave`) is still the seed and every order, now with its chain.
+
+**Energy** (build order step 11a; `src/sim/economy.ts`). A world whose sector has `economy` (a new
+game does; the fixtures and the lab's scenarios don't, unless set) gives each Mothership a store:
+`UnitView.stores` `{ spin, rhythm, heat }` (`EnergyForm`), the player's own. The limits are 1,000,000 /
+1,000,000 / 3,000,000, a new game starts with 400,000 / 400,000 / 500,000, and the reactor makes 50
+heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of weight) and counts in
+the Mothership's weight. The fleet's charges are drawn from it: the Anchor's (a full charge 60,000
+rhythm) and the Tender's (30,000 rhythm) refill only while docked in a Mothership, its own ride
+charge (300,000 spin) while it isn't riding; an empty store refills nothing. Without an economy
+charges refill on their own, as before. `convert` keeps `ENERGY.keep[from][to]` (spin ↔ rhythm
+0.9, either → heat 1, heat → either 0.4), the rest radiated away; what comes out stops at the
+store's limit; its `commandResult.note` and a `converted` event say what it gave. **Research
+points:** a confirmation earns them once (`Discovery.research` `{ points, why }`: the first of a kind
+100, later ones 20, plus 10 for each dimension past three; none while provisional), with a `research`
+event; `Snapshot.economy` `{ research }` is the total, present only with an economy.
 
 ## Server → client
 

@@ -111,6 +111,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     forward: r3(u.forward),
     order: orderView(u, world.tick),
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
+    // A Mothership's store (build order step 11a): the player's own.
+    ...(u.stores ? { stores: { spin: round(u.stores.spin, 0), rhythm: round(u.stores.rhythm, 0), heat: round(u.stores.heat, 0) } } : {}),
     strain: round(u.strain ?? 0, 3),
     ...(u.boost ? { boost: round(u.boost, 3) } : {}),
     // Its own clock, when 1% off or more: slow deep in a pull or moving fast, fast where something pushes it away.
@@ -202,6 +204,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     signals,
     logbook: logbookView(world, (id) => shown((world.anomaly(id) ?? world.player.find(id))!)),
     unseen: structuredCloneJson(world.unseen),
+    ...(world.player.economy ? { economy: { research: world.player.research } } : {}),
   };
 }
 

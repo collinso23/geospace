@@ -77,6 +77,13 @@ fields of pull shown. Then:
     layer) through 0 (nothing) to +1 (a pull, as within a layer). Unticking the box sets the push
     to 0 and pauses Nullspace's spawner; every body stays, and the slider keeps its value, so you
     can tick it again and compare. See *Nullspace and negative weight* below.
+- **Stores** (build order step 11a; folded at first): the Mothership's store (**Spin**, **Rhythm**,
+  **Heat**) and the research points. **Set store** sets the first Mothership's store, within its
+  limits, and turns the economy on for the world: its charges are then drawn from the store, as in
+  a new game (the Anchor's and the Tender's only while docked). **Game's start** fills in a new
+  game's store. Undo and Save as keep both. The `game` scenario has the game's economy, so it stays
+  the same world as a new game. Also `__lab.edit({kind: 'stores', unitId, stores})` and
+  `{kind: 'research', points}`.
 - **Add:**
   - **Place…:** any object the sector draws (at the middle of its ranges), any rule family (see *Rule families*), or any ship. Aim where it goes as you aim a 3D move (M): the
     disc follows the cursor at the height the camera looks at. For height, hold Shift and move the
@@ -620,7 +627,9 @@ deterministic and finite, and meet each of its `expect` entries.
 `window.__lab` has:
 - `tour()` and `stop()`;
 - `load(name)`, which returns a promise that settles once the world is loaded;
-- `select(id)` and `frame()`.
+- `select(id)` and `frame()`;
+- `edit(e)`: any lab edit, as the panel makes it (Undo keeps the world before it), for example
+  `{kind: 'stores', unitId, stores}` or `{kind: 'research', points}` (build order step 11a).
 
 ## Sweeps: many combinations at once
 

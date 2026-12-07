@@ -1,6 +1,8 @@
 import { SECTOR_01 } from '../content/sector01';
 import type { FeedSettings, GravitySpheres, LabBody, LabEdit, LabOp, LabState } from '../shared/lab';
 import type { ServerMessage, Vec3 } from '../shared/protocol';
+import { ENERGY_FORMS } from '../shared/protocol';
+import { ENERGY } from './economy';
 import { accelAt, clockRate, rimAccel, stepFree, type Body, type Laws } from './physics';
 import { add3, len3, sub3 } from './math/vec';
 import { layerTotals, type LayerTotals } from './totals';
@@ -286,6 +288,19 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       w.labSetSpawnSettings(e.settings, e.settings ? lifeOf(e.settings) : SECTOR_01.life!, e.settings ? nullLifeOf(e.settings) : (SECTOR_01.nullLife ?? null));
       return null;
     }
+    case 'stores': {
+      // A Mothership's store (build order step 11a): set as given, within its limits, and the economy on.
+      const m = w.unit(e.unitId);
+      if (!m || m.kind !== 'mothership') return `${e.unitId} is not a Mothership here`;
+      for (const f of ENERGY_FORMS) if (!(Number.isFinite(e.stores?.[f]) && e.stores[f] >= 0)) return `${f} needs an amount of 0 or more`;
+      m.stores = { spin: Math.min(e.stores.spin, ENERGY.capacity.spin), rhythm: Math.min(e.stores.rhythm, ENERGY.capacity.rhythm), heat: Math.min(e.stores.heat, ENERGY.capacity.heat) };
+      w.player.economy = true;
+      return null;
+    }
+    case 'research':
+      if (!(Number.isFinite(e.points) && e.points >= 0)) return 'research points need an amount of 0 or more';
+      w.player.research = Math.round(e.points);
+      return null;
     case 'edge':
       if (!(Number.isFinite(e.radius) && e.radius > 0)) return 'an edge needs a distance above 0';
       w.labSetEdge(e.radius);

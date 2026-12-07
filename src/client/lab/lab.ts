@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SECTOR_01_RECIPE } from '../../content/recipes';
 import { LAWS_01 } from '../../content/sector01';
+import { ENERGY } from '../../sim/economy';
 import { RIM } from '../../sim/physics';
 import { baseNumbers } from '../../sim/recipe';
 import { type LabEdit, type LabOp, type LabState, type LabTotal, type LabTruth, type LayerView, type Scenario, type ScenarioLaws } from '../../shared/lab';
@@ -168,6 +169,37 @@ export function startLab(deps: LabDeps): void {
   row(rowName('Thin places', 'Directions where the rim is shallower, so slower bodies leave there. Hidden in the game'), boxed(thinOn, 'shallower in some directions'));
   const relNote = el('div', 'lab-note', 'Light speed: nothing with weight reaches it; clocks run slow deep in a pull and moving fast; spinning shapes drag what passes. No light delay yet, so this is partial physics.');
   into.append(relNote);
+
+  // The economy (build order step 11a): set the Mothership's store and the research points, turning
+  // the economy on for this world (charges are then drawn from the store, as in the game).
+  section('stores', 'Stores', 'The Mothership’s store and the research points: set them to test the economy. Setting them turns it on for this world', true);
+  const storeIn = (form: 'spin' | 'rhythm' | 'heat') => {
+    const input = tip(el('input', 'lab-store'), `${form}, 0 to ${ENERGY.capacity[form].toLocaleString('en-US')}`);
+    input.type = 'number';
+    input.min = '0';
+    input.max = String(ENERGY.capacity[form]);
+    input.step = '10000';
+    input.value = String(ENERGY.start[form]);
+    row(rowName(form[0].toUpperCase() + form.slice(1), `The store's ${form}`), input);
+    return input;
+  };
+  const spinIn = storeIn('spin'), rhythmIn = storeIn('rhythm'), heatIn = storeIn('heat');
+  const setStores = button('Set store', 'Set the first Mothership’s store to these amounts (within its limits), turning the economy on');
+  const gameStart = button('Game’s start', 'Fill in the store a new game starts with');
+  gameStart.onclick = () => ((spinIn.value = String(ENERGY.start.spin)), (rhythmIn.value = String(ENERGY.start.rhythm)), (heatIn.value = String(ENERGY.start.heat)));
+  setStores.onclick = () => {
+    const ms = store.latest?.units.find((u) => u.kind === 'mothership');
+    if (!ms) return hud.toast('There is no Mothership in this world: add one first.', 'error');
+    edit({ kind: 'stores', unitId: ms.id, stores: { spin: Number(spinIn.value), rhythm: Number(rhythmIn.value), heat: Number(heatIn.value) } });
+  };
+  row(setStores, gameStart);
+  const pointsIn = tip(el('input', 'lab-store'), 'Research points so far');
+  pointsIn.type = 'number';
+  pointsIn.min = '0';
+  pointsIn.value = '0';
+  const setPoints = button('Set points', 'Set the research points so far');
+  setPoints.onclick = () => edit({ kind: 'research', points: Number(pointsIn.value) });
+  row(rowName('Research', 'Research points so far'), pointsIn, setPoints);
 
   const addSec = section('add', 'Add', 'Put new bodies into the world: by hand, at random, or as the game spawns them');
   const addPick = tip(el('select'), 'Any object the sector draws (at the middle of its ranges), any rule family (a rule whose numbers decide the shape), or any ship');
@@ -569,7 +601,8 @@ export function startLab(deps: LabDeps): void {
   };
   tourBtn.onclick = () => (tourBtn.textContent === 'Stop tour' ? stopTour() : void runTour());
   // For driving the lab from the console (or an agent): tour, stop, load a scenario, select a body.
-  (window as unknown as { __lab: unknown }).__lab = { tour: () => void runTour(), stop: stopTour, load: fetchAndLoad, select, frame };
+  // `edit`: any lab edit, as the panel makes it (Undo keeps the world before it), e.g. a Mothership's store (build order step 11a).
+  (window as unknown as { __lab: unknown }).__lab = { tour: () => void runTour(), stop: stopTour, load: fetchAndLoad, select, frame, edit: (e: LabEdit) => edit(e) };
 
   // ---- Show hidden truth: asked once per sighting per lab world, kept until a new world loads
   const truths = new Map<string, LabTruth | null>();

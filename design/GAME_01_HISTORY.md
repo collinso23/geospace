@@ -693,7 +693,7 @@ opening, agent saves, small fixes). No plan: the record is the brainstorm's *Ste
 
 ## 2026-12-07: step 11's small pieces
 
-Rules v54. Not yet committed. Plan: [done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md).
+Rules v54. Commit: c3a2b80 (with step 11's design round and outline). Plan: [done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md).
 Before them, step 11's design round (brainstorm › *Building and the economy, step 11*, points 1 to
 27) and its outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md)).
 
@@ -706,3 +706,21 @@ Before them, step 11's design round (brainstorm › *Building and the economy, s
 - **Ships still on their way to dock say so when a ride is ordered,** in the order's note and the
   chronicle (the operator's change from a line at setting off).
 - 859 tests.
+
+## 2026-12-07: step 11a, energy, the currency
+
+Rules v55. Not yet committed. Plan: [done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md).
+
+- **The store:** a Mothership keeps energy in three forms, spin, rhythm and heat
+  (`src/sim/economy.ts`), up to 1,000,000 / 1,000,000 / 3,000,000; a new game starts with 400,000 /
+  400,000 / 500,000, and its reactor makes 50 heat a second. Stored energy weighs E/c².
+- **Charges from the store:** the Anchor's and the Tender's refill only while docked, from rhythm;
+  the Mothership's ride charge from spin while it isn't riding. Worlds without an economy refill on
+  their own, as before.
+- **Converting** (a new command, `convert`): at once, at a loss (spin ↔ rhythm 90%, either → heat
+  whole, heat → either 40%).
+- **Research points:** a confirmation earns them once (100 for the first of a kind, 20 after, 10 for
+  each dimension past three), with a chronicle line.
+- **Seen alike:** the Economy panel (energy, convert, research), `getView()` (`stores`,
+  `research`), the agent help; the lab's *Stores* section and `window.__lab.edit`.
+- 874 tests.

@@ -155,6 +155,16 @@ weighing.
   rim crosses it with its partner and docked fleet, and one aimed within 30° of the second galaxy
   (30,000 beyond the rim, about 12 minutes) arrives there: press Ride, put the other galaxy in view
   (J) and click where to go there.
+- **Energy** (build order step 11a): the Mothership's store holds energy in three forms, spin,
+  rhythm and heat (the Economy panel; `getView()` for agents). A new game starts with 400,000 /
+  400,000 / 500,000; its reactor makes 50 heat a second. The fleet's charges are drawn from it: the
+  Anchor's and the Tender's refill only while docked, from rhythm, and the Mothership's ride charge
+  from spin while it isn't riding. Converting changes one form into another at once, at a loss
+  (spin and rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping
+  40%). Stored energy weighs E/c², so it counts in the Mothership's pull. A confirmed sighting earns
+  research points (100 for the first of a kind, 20 after, and 10 for each dimension past three),
+  to be spent on upgrades later in step 11. The lab's worlds have no economy unless set (its
+  *Stores* section).
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.

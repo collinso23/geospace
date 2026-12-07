@@ -16,6 +16,7 @@ import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
+import { EconomyPanel } from './economy';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
@@ -209,7 +210,7 @@ export interface HudDeps {
   store: ClientStore;
   controls: Controls;
   send(m: ClientMessage): void;
-  issue(cmd: Command): Promise<{ ok: boolean; error?: string }>;
+  issue(cmd: Command): Promise<{ ok: boolean; error?: string; note?: string }>;
   setSpeed(speed: number): void;
   /** Say a line in the Lens. */
   say?(text: string): void;
@@ -265,6 +266,8 @@ export class Hud {
   readonly panels: PanelManager;
   /** Lens's panel; the companion fills its body. */
   readonly lens: Panel;
+  /** The Economy panel (build order step 11a): the store, converting, research. */
+  private readonly economy: EconomyPanel;
   private readonly clock: HTMLElement;
   private readonly sector: HTMLElement;
   /** Watching: the badge saying what is watched and whose camera. */
@@ -371,6 +374,12 @@ export class Hud {
       id: 'hint', title: 'Hint', kind: 'panel', className: 'hint', bare: true,
       defaults: (vp) => ({ x: (vp.w - Math.min(520, vp.w * 0.5)) / 2, y: vp.h - 14, w: Math.min(520, vp.w * 0.5), h: 0 }),
     });
+    // The economy (build order step 11a): above the chronicle, on the left.
+    const economyPanel = this.panels.register({
+      id: 'economy', title: 'Economy', kind: 'panel', className: 'economy',
+      defaults: (vp) => ({ x: edge, y: Math.max(belowBar, vp.h - edge - 200 - 12 - 250), w: Math.min(260, vp.w * 0.32), h: 0 }),
+    });
+    this.economy = new EconomyPanel(economyPanel, { issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
     for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
     this.anomalyState = h('span', 'state');
     this.anomalyClock = tip(h('span', 'clockbar'), () => {
@@ -425,6 +434,7 @@ export class Hud {
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
     this.renderSwitcher();
     this.renderFleet(this.fleetList(), store.latest?.anomalies ?? frame.anomalies);
+    this.economy.update(store.latest ?? null, store.discoveries.values(), store.layout?.lightSpeed);
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     if (store.events.length !== this.lastEventCount) this.renderFeed();
@@ -542,7 +552,7 @@ export class Hud {
           bar.classList.add('charge');
           tip(bar, () => {
             const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
-            return `Charge ${pct(now)} · drains as ships draw its power, refills while nothing draws`;
+            return `Charge ${pct(now)} · drains as ships draw its power, ${this.refillWords(u.id, 'refills while nothing draws')}`;
           });
           const modes = h('div', 'tender-beam');
           const mode = (m: 'off' | 'wide' | 'narrow', label: string, what: string) => {
@@ -560,7 +570,7 @@ export class Hud {
             };
             modes.append(b);
           };
-          mode('off', 'Off', 'Beam off: the charge refills.');
+          mode('off', 'Off', 'Beam off: nothing draws on its charge (with an economy it refills only docked in the Mothership).');
           mode('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`);
           mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away, and it keeps with that ship: select the ship first, or press Narrow and right-click it.`);
           c.append(modes);
@@ -570,7 +580,7 @@ export class Hud {
           bar.classList.add('charge');
           tip(bar, () => {
             const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
-            return `Charge ${pct(now)} · drains while holding a sighting, refills otherwise`;
+            return `Charge ${pct(now)} · drains while holding a sighting, ${this.refillWords(u.id, 'refills otherwise')}`;
           });
           // Its two holds, switchable while it is with a sighting.
           const toggles = h('div', 'anchor-holds');
@@ -627,6 +637,13 @@ export class Hud {
           };
           rideRow.append(ride, stop);
           c.append(row, rideRow);
+          // Its charge (the bar), and with an economy where it refills from (build order step 11a).
+          const bar = c.querySelector('.bar') as HTMLElement;
+          bar.classList.add('charge');
+          tip(bar, () => {
+            const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
+            return `Charge ${pct(now)} · spent holding a ride's gap, ${this.refillWords(u.id, 'refills while not riding')}`;
+          });
         }
         if (u.kind === 'gravimeter') {
           // Sensing the pull where it is (build order step 9b).
@@ -968,7 +985,7 @@ export class Hud {
       const p = shipsFor('anchor', a.pos, units.filter((u) => u.kind !== 'anchor' || sel.has(u.id) || ready(u)), sel);
       if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Anchor with charge')}` };
       const low = p.ids.map((id) => units.find((u) => u.id === id)!).filter((u) => !ready(u));
-      if (low.length) return { cmds: [], tip: `${what}\n${low.map((u) => u.name).join(' and ')} needs more charge; it refills while not holding` };
+      if (low.length) return { cmds: [], tip: `${what}\n${low.map((u) => u.name).join(' and ')} needs more charge; ${this.deps.store.latest?.economy ? 'it refills docked in the Mothership, from its rhythm' : 'it refills while not holding'}` };
       const charge = p.ids.map((id) => pct(units.find((u) => u.id === id)!.charge ?? 0)).join(', ');
       return { cmds: p.ids.map((unitId): Command => ({ type: 'stabilize', unitId, anomalyId })), tip: `${what}\n${who(p)} · charge ${charge}` };
     }
@@ -1070,6 +1087,21 @@ export class Hud {
     if (a.clock) lines.push(clockWords(a.clock, a.fading));
     lines.push(keymap.fill(controls.selection.size > 0 ? '{Mouse:order}: send the selected ships' : '{Mouse:select}: open it in the Anomaly panel'));
     return { id: a.id, text: lines.join('\n') };
+  }
+
+  /**
+   * Where a ship's charge refills from (build order step 11a): with an economy, the Mothership's
+   * store (the Anchor's and the Tender's rhythm only while docked, the Mothership's own spin), saying
+   * when that store is empty; without, `otherwise`.
+   */
+  private refillWords(id: string, otherwise: string): string {
+    const s = this.deps.store.latest;
+    const u = s?.units.find((x) => x.id === id);
+    if (!s?.economy || !u) return otherwise;
+    if (u.kind === 'mothership') return (u.stores?.spin ?? 0) > 0 ? 'refills from its store’s spin while not riding' : 'its store’s spin is empty: it can’t refill';
+    const home = s.units.find((x) => x.id === u.dockedIn);
+    if (!home) return 'refills only docked in the Mothership, from its rhythm';
+    return (home.stores?.rhythm ?? 0) > 0 ? `refilling, docked in ${home.name}, from its rhythm` : `docked, but ${home.name}'s rhythm is empty: it can't refill`;
   }
 
   toast(message: string, kind: 'error' | 'info' | 'discovery' = 'info'): void {

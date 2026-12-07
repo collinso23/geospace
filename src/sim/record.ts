@@ -32,6 +32,13 @@ export class PlayerRecord {
   foundCount = 0;
   /** Every kind confirmed so far: the next confirmation of one is not the first. */
   readonly firstKinds = new Set<string>();
+  /**
+   * The economy is on (build order step 11a): the fleet's charges are drawn from a Mothership's store,
+   * and confirmations earn research points. On once any galaxy of the player's has one.
+   */
+  economy = false;
+  /** Research points so far (build order step 11a). */
+  research = 0;
   reportedContradictions = new Set<string>();
   /**
    * A sighting by its id in any galaxy (a universe sets it; a lone world has only its own): the

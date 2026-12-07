@@ -1,4 +1,5 @@
 import type { UnitKind, Vec3 } from '../shared/protocol';
+import { ENERGY } from '../sim/economy';
 import { FEED, type SectorLife } from '../sim/lifecycle';
 import type { Laws } from '../sim/physics';
 import { generateSector } from '../sim/sectorGen';
@@ -92,6 +93,8 @@ export const SECTOR_01: SectorDef = {
     life: LIFE_01,
   }),
   nullLife: NULL_LIFE_01,
+  // The economy (build order step 11a): the Mothership starts with ENERGY.start in its store.
+  economy: { start: ENERGY.start },
 };
 
 /**

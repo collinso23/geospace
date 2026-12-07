@@ -1,6 +1,7 @@
 import { LAWS_01 } from '../../content/sector01';
 import type { UnitKind } from '../../shared/protocol';
 import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
+import { ENERGY, fmtEnergy } from '../../sim/economy';
 import { ANCHOR, GRAVIMETER, MOTHERSHIP, TENDER, TOW, UNIT_STATS } from '../../sim/units';
 
 /**
@@ -84,6 +85,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull, then circles it far out, where its pull keeps turning and mostly cancels.',
     facts: facts('anchor', [
       `A full charge holds a clock about ${Math.round(ANCHOR.drainSeconds / 60)} minutes, or about ${Math.round(ANCHOR.placeSeconds / 60)} minute of full thrust holding place; it refills in about ${Math.round(ANCHOR.rechargeSeconds / 60)} minutes`,
+      `With an economy (a new game): a full charge is ${fmtEnergy(ENERGY.charge.anchor!.full)} rhythm, refilled only while docked in the Mothership, from its store`,
     ]),
     how: [
       'Stabilize sends it beside a sighting holding both.',
@@ -106,6 +108,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     facts: facts('tender', [
       `Wide: shared among every ship within ${TENDER.wideRange} of it · Narrow: all to one ship up to ${TENDER.narrowRange} away`,
       `A full charge gives about ${Math.round(TENDER.drainSeconds)} s at full output; it refills while nothing draws`,
+      `With an economy (a new game): a full charge is ${fmtEnergy(ENERGY.charge.tender!.full)} rhythm, refilled only while docked in the Mothership, from its store`,
     ]),
     how: [
       'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first, or press Narrow and right-click that ship. On Narrow, right-click another ship to switch.',
@@ -145,8 +148,9 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     role: 'Home',
     purpose: 'The fleet’s home. Ships dock in it and ride as part of its weight; built heavy, it is the one ship that can pair with a sighting that weighs below zero.',
     facts: facts('mothership', [
-      `Built heavy: ${UNIT_STATS.mothership.mass}, more with ships docked in it`,
+      `Built heavy: ${UNIT_STATS.mothership.mass}, more with ships docked in it, and with the energy in its store (10,000 weigh one unit)`,
       `A full charge gives ${MOTHERSHIP.rideSeconds / 60} minutes of full thrust holding a ride’s gap; it refills in about ${MOTHERSHIP.rechargeSeconds / 60} minutes`,
+      `Its store (a new game): spin, rhythm and heat, up to ${fmtEnergy(ENERGY.capacity.spin)}, ${fmtEnergy(ENERGY.capacity.rhythm)} and ${fmtEnergy(ENERGY.capacity.heat)}; its reactor makes ${ENERGY.reactor} heat a second. Its ride charge is ${fmtEnergy(ENERGY.charge.mothership!.full)} spin, refilled from the store`,
     ]),
     how: [
       'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',

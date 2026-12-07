@@ -260,6 +260,22 @@ sent to you; opening the game picks up its autosave, taken every minute, if ther
                    that seed's world, the same every time, marked custom (getView().customSeed);
                    without, a fresh seed, kept hidden
 
+Energy (build order step 11a; a new game has an economy, the lab's worlds only if set):
+  The Mothership's store holds energy in three forms (getView: its unit's stores {spin, rhythm,
+  heat}): spin up to 1,000,000, rhythm up to 1,000,000, heat up to 3,000,000; a new game starts with
+  400,000 / 400,000 / 500,000. Its reactor makes 50 heat a second. Stored energy weighs E/c² (10,000
+  a unit of weight), so it counts in the Mothership's pull and its ride. The fleet's charges are
+  drawn from it: the Anchor's (60,000 rhythm a full charge) and the Tender's (30,000 rhythm) refill
+  only while docked in the Mothership, the Mothership's ride charge (300,000 spin) while it isn't
+  riding; an empty store refills nothing.
+  order({type:'convert', unitId, from, to, amount})   from one form to another, at once, at a loss:
+                   spin ↔ rhythm keeps 90%, either → heat keeps all, heat → either keeps 40%; the
+                   rest is radiated away; what comes out stops at the store's limit; the result's
+                   note says what it gave
+  Research points (getView().research): a confirmed sighting earns them once, the first of its kind
+  100, each later one 20, and 10 for each dimension past three (its discovery's research says how
+  many and why); a provisional verdict earns none. Nothing spends them yet.
+
 Time:
   setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
 
@@ -347,6 +363,7 @@ export function installAgentApi(deps: AgentDeps): void {
           return {
             id: u.id, kind: u.kind, name: u.name, galaxy: u.galaxy, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
+            ...(u.stores ? { stores: u.stores } : {}),
             ...(u.boost ? { boost: u.boost } : {}),
             ...(u.beam ? { beam: u.beam } : {}),
             ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
@@ -386,6 +403,8 @@ export function installAgentApi(deps: AgentDeps): void {
         // The force lab's edge only: the game never sends where its rim is (build order step 10a).
         edge: store.layout?.edge ?? null,
         lightSpeed: store.layout?.lightSpeed ?? null,
+        // The economy (build order step 11a): research points so far, when the world has one.
+        ...(s.economy ? { research: s.economy.research } : {}),
         // The seed, only when the player chose it (step 11).
         ...(store.welcomed?.customSeed !== undefined ? { customSeed: store.welcomed.customSeed } : {}),
       };

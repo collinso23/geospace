@@ -130,6 +130,19 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar { height: 2px; background: rgba(255, 255, 255, 0.06); margin-top: 4px; }
 .bar i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.15s linear; }
 .bar.charge i { background: var(--gold); }
+/* The Economy panel (build order step 11a). */
+.economy .econ-row { display: grid; grid-template-columns: 4.5em 1fr; align-items: baseline; column-gap: 6px; margin: 4px 0; }
+.economy .econ-row .bar { grid-column: 1 / -1; margin-top: 2px; height: 4px; }
+.economy .econ-name { color: var(--text, #cfd8e3); }
+.economy .econ-amount { text-align: right; font-variant-numeric: tabular-nums; }
+.economy .bar.econ-spin i { background: #7fc8ff; }
+.economy .bar.econ-rhythm i { background: #a68cff; }
+.economy .bar.econ-heat i { background: #ef8a5a; }
+.economy .econ-note { margin: 4px 0; font-size: 0.92em; }
+.economy .econ-convert { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.economy .econ-input { width: 7em; }
+.economy .econ-total { margin: 4px 0; font-variant-numeric: tabular-nums; }
+.economy .econ-earned { white-space: pre-line; font-size: 0.92em; opacity: 0.85; }
 /* Drop-down menus and text fields: black text on a light field, everywhere in the HUD. */
 #hud select, #hud option, #hud input[type='text'] { color: #111; background: #e9edf5; border: 1px solid var(--panel-edge); border-radius: 3px; font: inherit; }
 .gpanel.lab .gp-body { font-size: 12px; gap: 6px; }
@@ -145,6 +158,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .lab-row .v { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
 .lab-row select, .lab-row input[type='text'] { flex: 1; min-width: 0; }
 .lab-row input[type='number'] { width: 64px; }
+/* The lab's Stores section (build order step 11a): amounts up to 3,000,000. */
+.lab-row input[type='number'].lab-store { width: 9em; }
 .lab-spawn-numbers { display: grid; gap: 4px; margin: 0 0 4px 18px; padding-left: 8px; border-left: 2px solid var(--panel-edge); }
 .lab-bodies .bodies-wrap { max-height: 60vh; overflow-y: auto; }
 .lab-bodies table.bodies { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }

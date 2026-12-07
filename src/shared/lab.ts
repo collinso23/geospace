@@ -1,5 +1,5 @@
 import type { RecipeEntry } from '../sim/recipe';
-import type { Command, Discovery, Evidence, Observation, UnitKind, Vec3, ViewAngles } from './protocol';
+import type { Command, Discovery, Evidence, Observation, Stores, UnitKind, Vec3, ViewAngles } from './protocol';
 
 // The force lab's messages and files. Dev only: the game never sends these, and the host only
 // answers them on the dev server. A lab world shows the hidden truth (masses, pulls), so it is
@@ -192,7 +192,12 @@ export interface Scenario {
     /** It weighs minus what its motion gives (AnomalyDef.negative). */
     negative?: true;
   }[];
-  units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3 }[];
+  /** Ships; a Mothership's `stores` is its store (build order step 11a). */
+  units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3; stores?: Stores }[];
+  /** The economy on (build order step 11a): charges are drawn from a Mothership's store. */
+  economy?: true;
+  /** Research points so far (build order step 11a). */
+  research?: number;
   /**
    * A second galaxy (lab only, 2026-12-04): a copy of this one (its laws, size and rim, so it needs
    * a finite `edge`), with bodies of its own, `UNIVERSE.gap` beyond this one's rim toward `toward`
@@ -328,6 +333,10 @@ export type LabEdit =
   | { kind: 'spawning'; on: boolean }
   /** The lab's own spawn settings, or null for the game's: with spawning on, they take over at once. */
   | { kind: 'spawnSettings'; settings: SpawnSettings | null }
+  /** Set a Mothership's store (build order step 11a), turning the economy on for this world. */
+  | { kind: 'stores'; unitId: string; stores: Stores }
+  /** Set the research points so far (build order step 11a). */
+  | { kind: 'research'; points: number }
   /** Move the rim's edge, from the centre (bodies already past its shell stay there). */
   | { kind: 'edge'; radius: number }
   /** The rim's escape speed, thickness, or thin places on or off (build order step 10a). */

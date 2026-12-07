@@ -23,6 +23,7 @@ import type {
   Vec3,
   ViewAngles,
 } from '../shared/protocol';
+import type { Stores } from '../shared/protocol';
 import { fmtMass, fmtPull } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
@@ -59,6 +60,7 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { ENERGY, convertResult, convertWords, isEnergyForm, researchFor, storeWeight } from './economy';
 import { sin, cos, atan2, acos, hypot, sq, powInt, log } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -106,7 +108,8 @@ export interface SectorDef {
   rim?: Partial<RimSettings>;
   /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
   tides?: false;
-  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3 }[];
+  /** Its ships; a Mothership may bring its own store (`stores`, build order step 11a: a world picked up again). */
+  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3; stores?: Stores }[];
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
   landmarks: Landmark[];
@@ -147,6 +150,14 @@ export interface SectorDef {
   nullSpawnDue?: SpawnDue;
   /** The force lab: orders given by themselves at set ticks (a scenario's script). */
   script?: { tick: number; command: Command }[];
+  /**
+   * The economy (build order step 11a): each Mothership starts with `start` in its store (unless it
+   * brings its own), the fleet's charges are drawn from it, and confirmations earn research points.
+   * Absent: charges refill on their own, as before (the fixtures, the lab's scenarios).
+   */
+  economy?: { start: Stores };
+  /** A force-lab world picked up again: the research points so far. */
+  research?: number;
 }
 
 export interface AnomalyRuntime {
@@ -427,6 +438,9 @@ export class World {
     this.edge = sector.edge ?? EDGE_FACTOR * sector.radius;
     this.rimSettings = { escape: RIM.escape, width: RIM.width, thin: true, ...sector.rim };
     this.units = sector.units.map((u) => this.makeUnit(u));
+    // The economy (build order step 11a): on for the player once any galaxy of theirs has one.
+    if (sector.economy) this.player.economy = true;
+    if (sector.research !== undefined) this.player.research = sector.research;
     this.anomalies = sector.anomalies.map((def) => {
       const an = this.runtime(def, def.life ?? Infinity, [...(def.vel ?? [0, 0, 0])] as Vec3);
       if (def.lifeMax !== undefined) an.lifeMax = def.lifeMax;
@@ -570,6 +584,8 @@ export class World {
       forward: [0, 0, 1] as Vec3,
       order: null,
       ...(u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? { charge: 1 } : {}),
+      // A Mothership's store (build order step 11a): its own if it brings one, else the sector's start.
+      ...(u.stores ? { stores: { ...u.stores } } : u.kind === 'mothership' && this.sector.economy ? { stores: { ...this.sector.economy.start } } : {}),
     };
   }
 
@@ -761,6 +777,18 @@ export class World {
           const share = (x: number) => `${Math.min(100, Math.round((x / an.lifeMax) * 100))}%`;
           if (an.life < takes) return `${an.designation} would fade before the pair comes to rest: the ride would take about ${share(takes)} of its life, and it has ${share(an.life)} left`;
         }
+        return null;
+      }
+      case 'convert': {
+        // Energy from one form to another, at a loss (build order step 11a).
+        const err = needUnit(cmd.unitId, 'mothership');
+        if (err) return err;
+        const m = this.unit(cmd.unitId)!;
+        if (!this.player.economy || !m.stores) return 'there is no store to convert in: this world has no economy';
+        if (!isEnergyForm(cmd.from) || !isEnergyForm(cmd.to)) return 'forms are spin, rhythm or heat';
+        if (cmd.from === cmd.to) return 'convert from one form to another';
+        if (!(typeof cmd.amount === 'number' && Number.isFinite(cmd.amount) && cmd.amount > 0)) return 'an amount above 0';
+        if (cmd.amount > m.stores[cmd.from]) return `${m.name}'s store holds only ${Math.floor(m.stores[cmd.from])} ${cmd.from}`;
         return null;
       }
       case 'stopRide': {
@@ -1015,6 +1043,15 @@ export class World {
         this.startFlip(m, m.order as RideOrder, true);
         return;
       }
+      case 'convert': {
+        // At once: what is lost is radiated away, and the store's weight drops with it (build order step 11a).
+        const m = this.unit(cmd.unitId)!, s = m.stores!;
+        const r = convertResult(s, cmd.from, cmd.to, Math.min(cmd.amount, s[cmd.from]));
+        s[cmd.from] -= r.taken;
+        s[cmd.to] += r.added;
+        this.emit('converted', convertWords(m.name, cmd.from, cmd.to, r), { unitIds: [m.id] });
+        return;
+      }
       case 'undock': {
         // Out beside the Mothership, each clear of its hull and of where the others rest, at its pace.
         const units = cmd.unitIds.map((id) => this.unit(id)!);
@@ -1158,6 +1195,7 @@ export class World {
     this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
+    this.economyTick();
     this.noteLight();
     this.noteEdge();
     this.detect();
@@ -1948,13 +1986,49 @@ export class World {
       }
       t.beamDrawing = Math.min(1, drawn / TENDER.thrust);
       if (t.beamDrawing > 0) t.charge = Math.max(0, (t.charge ?? 0) - (t.beamDrawing * dt) / TENDER.drainSeconds);
-      else t.charge = Math.min(1, (t.charge ?? 0) + dt / TENDER.rechargeSeconds);
+      // With an economy (build order step 11a) it refills only docked, from the store (economyTick).
+      else if (!this.player.economy) t.charge = Math.min(1, (t.charge ?? 0) + dt / TENDER.rechargeSeconds);
       if (t.beam && t.charge === 0) {
         t.beam = undefined;
         if (t.order?.type === 'follow' && t.order.byBeam) t.order = null;
         this.emit('order_cancelled', `${t.name}: charge spent; beam off.`, { unitIds: [t.id] });
       }
     }
+  }
+
+  /**
+   * The economy, each tick (build order step 11a): every Mothership's reactor makes heat, up to its
+   * store's limit; its ride charge refills from spin while it isn't riding; the Anchors and Tenders
+   * docked in it refill from rhythm, each in its own recharge time, as far as the store holds out.
+   */
+  private economyTick(): void {
+    if (!this.player.economy) return;
+    const dt = TICK_DT;
+    for (const m of this.units) {
+      if (m.kind !== 'mothership' || !m.stores) continue;
+      const s = m.stores;
+      s.heat = Math.min(ENERGY.capacity.heat, s.heat + ENERGY.reactor * dt);
+      if (!(m.order?.type === 'ride' && RIDING.has(m.order.phase))) this.refillFrom(m, s, MOTHERSHIP.rechargeSeconds, dt);
+      for (const d of this.units) if (d.dockedIn === m.id && (d.kind === 'anchor' || d.kind === 'tender')) this.refillFrom(d, s, d.kind === 'anchor' ? ANCHOR.rechargeSeconds : TENDER.rechargeSeconds, dt);
+    }
+  }
+
+  /** A ship's charge refilled from a store: full in `seconds`, as far as the store holds out (build order step 11a). */
+  private refillFrom(u: Unit, s: Stores, seconds: number, dt: number): void {
+    const c = ENERGY.charge[u.kind];
+    const now = u.charge ?? 0;
+    if (!c || now >= 1) return;
+    const take = Math.min((1 - now) * c.full, (c.full * dt) / seconds, s[c.form]);
+    if (!(take > 0)) return;
+    s[c.form] -= take;
+    u.charge = Math.min(1, now + take / c.full);
+  }
+
+  /** What converting would give, said as the chronicle says it (build order step 11a): for the order's note, at once. */
+  convertNote(cmd: Extract<Command, { type: 'convert' }>): string | null {
+    const m = this.unit(cmd.unitId);
+    if (!m?.stores) return null;
+    return convertWords(m.name, cmd.from, cmd.to, convertResult(m.stores, cmd.from, cmd.to, cmd.amount));
   }
 
   /** Live sightings as bodies, each in its layer (copies: moving one doesn't move the sighting). Ships are always in Realspace. */
@@ -1973,10 +2047,14 @@ export class World {
     return an.def.radius + RIDE.standoff + UNIT_STATS[m.kind].radius;
   }
 
-  /** What a ship weighs: its own, and a Mothership's with every ship docked in it (build order step 10b). */
+  /**
+   * What a ship weighs: its own, and a Mothership's with every ship docked in it (build order step
+   * 10b) and the energy in its store, which weighs E/c² as any energy does (step 11a).
+   */
   massOf(u: Unit): number {
     let m = UNIT_STATS[u.kind].mass;
     if (u.kind === 'mothership') for (const d of this.units) if (d.dockedIn === u.id) m += UNIT_STATS[d.kind].mass;
+    if (u.stores) m += storeWeight(u.stores, this.laws.c);
     return m;
   }
 
@@ -2234,10 +2312,11 @@ export class World {
     // The ship's own clock: its work takes longer deep in a well, or moving fast.
     const tick = this.properRate(u.pos, u.vel, bodies, u.id, radius);
     u.clock = tick;
-    // The Anchor's charge refills whenever it isn't holding something.
-    if (u.kind === 'anchor' && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
-    // The Mothership's whenever it isn't holding a ride's gap (build order step 10b).
-    if (u.kind === 'mothership' && !(o?.type === 'ride' && (o.phase === 'riding' || o.phase === 'flipping' || o.phase === 'slowing'))) u.charge = Math.min(1, (u.charge ?? 0) + dt / MOTHERSHIP.rechargeSeconds);
+    // The Anchor's charge refills whenever it isn't holding something; with an economy (build order
+    // step 11a), only docked, from the store (economyTick).
+    if (u.kind === 'anchor' && !this.player.economy && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
+    // The Mothership's whenever it isn't holding a ride's gap (build order step 10b); with an economy, from its spin.
+    if (u.kind === 'mothership' && !this.player.economy && !(o?.type === 'ride' && (o.phase === 'riding' || o.phase === 'flipping' || o.phase === 'slowing'))) u.charge = Math.min(1, (u.charge ?? 0) + dt / MOTHERSHIP.rechargeSeconds);
     if (!o) {
       // Nothing to do: it holds where it is, as far as its engines can.
       this.fly(u, g, (h, gNow) => brake(u, h, gNow, c));
@@ -3083,6 +3162,12 @@ export class World {
       discovery.firstOfKind = !this.player.firstKinds.has(discovery.kind);
       this.player.firstKinds.add(discovery.kind);
     }
+    // Research points (build order step 11a): once, when it is first confirmed, from its own facts.
+    const earned = this.player.economy && r.tier === 'confirmed' ? researchFor(discovery) : null;
+    if (earned) {
+      discovery.research = earned;
+      this.player.research += earned.points;
+    }
     an.discovery = discovery;
     const i = this.discoveries.findIndex((d) => d.id === discovery.id);
     if (i >= 0) this.discoveries[i] = discovery;
@@ -3094,6 +3179,7 @@ export class World {
         ? `${an.designation} confirmed: ${r.title}.` + (revisedFrom ? ` The earlier reading — ${revisedFrom} — was wrong.` : '')
         : `${an.designation}, provisionally: ${r.plainName}. Some evidence could still mislead.`;
     this.emit('classified', text, { anomalyId: an.def.id, discoveryId: discovery.id });
+    if (earned) this.emit('research', `+${earned.points} research: ${earned.why}.`, { anomalyId: an.def.id, discoveryId: discovery.id });
     if (r.tier === 'confirmed') this.fileConfirmed(an);
   }
 

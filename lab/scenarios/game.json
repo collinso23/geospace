@@ -1,6 +1,6 @@
 {
   "name": "game",
-  "note": "The game's own start, with the lab's tools. Sector 01's laws (light speed 100), size and edge; its fleet where the game puts it; sightings coming and going by the game's values, Nullspace's rare hidden ones included; nothing placed. Sightings are found as in the game: by a ship within its range, after a faint signal, and a Nullspace sighting never. The seed is the game's, so the same sightings arrive at the same places and times as in a new game. The Bodies panel still lists every body, hidden ones included, for when you want to peek; the views draw only what the ships have found, as the game does. Save as keeps the way of finding, but not what was found.",
+  "note": "The game's own start, with the lab's tools. Sector 01's laws (light speed 100), size and edge; its fleet where the game puts it; sightings coming and going by the game's values, Nullspace's rare hidden ones included; nothing placed. Sightings are found as in the game: by a ship within its range, after a faint signal, and a Nullspace sighting never. The seed is the game's, so the same sightings arrive at the same places and times as in a new game. The Bodies panel still lists every body, hidden ones included, for when you want to peek; the views draw only what the ships have found, as the game does. Save as keeps the way of finding, but not what was found. The economy is the game's too (build order step 11a): the Mothership starts with the game's store, and the fleet's charges are drawn from it.",
   "seed": "geometrica-p2",
   "laws": {
     "G": 1,
@@ -10,6 +10,7 @@
   "radius": 1400,
   "edge": 3500,
   "finding": "game",
+  "economy": true,
   "spawning": true,
   "anomalies": [],
   "units": [
@@ -91,7 +92,12 @@
         0,
         -12,
         150
-      ]
+      ],
+      "stores": {
+        "spin": 400000,
+        "rhythm": 400000,
+        "heat": 500000
+      }
     }
   ],
   "ticks": 600

@@ -61,7 +61,7 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
 
 /** A scenario's ship as the sector places it (named after its class unless it has a name). */
 export function shipDef(u: Scenario['units'][number]): SectorDef['units'][number] {
-  return { id: u.id, kind: u.kind, name: u.name ?? UNIT_NAMES[u.kind] ?? u.kind, pos: u.pos, ...(u.vel ? { vel: u.vel } : {}) };
+  return { id: u.id, kind: u.kind, name: u.name ?? UNIT_NAMES[u.kind] ?? u.kind, pos: u.pos, ...(u.vel ? { vel: u.vel } : {}), ...(u.stores ? { stores: { ...u.stores } } : {}) };
 }
 
 /**
@@ -109,7 +109,10 @@ export function scenarioFromWorld(w: World): Scenario {
         ...(an.def.layer ? { layer: an.def.layer } : {}),
         ...(an.def.negative ? { negative: true as const } : {}),
       })),
-    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3 })),
+    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, ...(u.stores ? { stores: { ...u.stores } } : {}) })),
+    // The economy (build order step 11a): kept through Undo and Save as.
+    ...(w.player.economy ? { economy: true as const } : {}),
+    ...(w.player.research ? { research: w.player.research } : {}),
   };
 }
 
@@ -175,6 +178,9 @@ export function scenarioSector(s: Scenario): SectorDef {
     laws: lawsOf(s.laws),
     revealAll: s.finding !== 'game',
     lab: true,
+    // The economy (build order step 11a): ships bring their own stores; a Mothership without one starts empty.
+    ...(s.economy ? { economy: { start: { spin: 0, rhythm: 0, heat: 0 } } } : {}),
+    ...(s.research !== undefined ? { research: s.research } : {}),
     ...(s.tick !== undefined ? { startTick: s.tick } : {}),
     // Sightings come and go by the lab's own settings, or the sector's (src/content/sector01.ts).
     ...(s.spawning ? { life: s.spawn ? lifeOf(s.spawn) : SECTOR_01.life } : {}),

@@ -1916,6 +1916,16 @@ their own ideas for units and structures.
 - **The save file's seed:** the World window and *Download save file*'s tooltip say the file holds
   the world's seed, so whoever opens it can work out what is hidden.
 
+**Decided while building 11a (2026-12-07; [done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md)):**
+- **The economy is the player's,** not a galaxy's: on once any galaxy of theirs has one (a new game
+  does), so a Mothership crossing to Galaxy 02 keeps drawing the fleet's charges from its store.
+- **Research points come only with an economy,** so the fixtures and the lab's own worlds keep their
+  records as they were.
+- **A world with no light speed** (the lab's Newtonian scenarios) has a weightless store.
+- **The lab's `game` scenario carries the game's store,** so it stays the same world as a new game.
+- **A refused `convert` is said once,** by the client's store, as every refusal is; an accepted one
+  says what it gave, in its note and the chronicle.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

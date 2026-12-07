@@ -219,7 +219,10 @@ export class Universe {
         return r.ok ? { ok: true, note: `${m.name}: to ride ${an.designation} to the point chosen${plan.words}${coming ? ' ' + coming : ''}` } : r;
       }
     }
+    // Converting says at once what it gives (build order step 11a), as the chronicle will.
+    const note = cmd.type === 'convert' ? w.convertNote(cmd) : null;
     const r = w.submit(cmd);
+    if (r.ok && note) return { ok: true, note };
     // A ride with ships still on their way to dock says so at once (step 11), as the chronicle will.
     const coming = r.ok && cmd.type === 'ride' ? w.notAboard(cmd.unitId) : null;
     return coming ? { ok: true, note: coming } : r;
