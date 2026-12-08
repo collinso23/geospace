@@ -709,7 +709,7 @@ Before them, step 11's design round (brainstorm › *Building and the economy, s
 
 ## 2026-12-07: step 11a, energy, the currency
 
-Rules v55. Not yet committed. Plan: [done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md).
+Rules v55. Commit: 3a1f2b1. Plan: [done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md).
 
 - **The store:** a Mothership keeps energy in three forms, spin, rhythm and heat
   (`src/sim/economy.ts`), up to 1,000,000 / 1,000,000 / 3,000,000; a new game starts with 400,000 /
@@ -724,3 +724,20 @@ Rules v55. Not yet committed. Plan: [done/GAME_01_ENERGY_PLAN.md](done/GAME_01_E
 - **Seen alike:** the Economy panel (energy, convert, research), `getView()` (`stores`,
   `research`), the agent help; the lab's *Stores* section and `window.__lab.edit`.
 - 874 tests.
+
+## 2026-12-07: step 11b, the miner and the Tender's overhaul
+
+Rules v56. Not yet committed. Plan: [done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md).
+
+- **The miner** (a new unit, in the starting fleet): drains a confirmed sighting's motion by tides
+  into its store (`src/sim/mining.ts`), spin from shapes and clouds, rhythm from tori and the loop,
+  heat from chaos. It works up close, circling the sighting so its pull doesn't tow it away. The
+  sighting slows and weighs ΔE/c² less (tidal heat in reverse), the change noted, the books kept.
+- **The Tender's overhaul:** it carries a store; `transfer` takes a miner's store, unloads into a
+  Mothership, or tops up an Anchor's or a Tender's charge; out in the field it refills its own charge
+  from the rhythm it carries. Docked, miners and Tenders unload.
+- **11a re-tuned:** spin and rhythm in hundreds and thousands, heat in millions (Part 0's
+  measurements); conversions take time.
+- **Seen alike:** the miner's model, icon, card and Ships page, the Tender's *Transfer*, the Economy
+  panel's conversion and carried lines, `getView()` and the agent help; the lab's `mining` scenario.
+- 886 tests.

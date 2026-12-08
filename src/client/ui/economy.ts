@@ -1,6 +1,6 @@
 import type { Command, Discovery, EnergyForm, Snapshot, UnitView } from '../../shared/protocol';
 import { ENERGY_FORMS } from '../../shared/protocol';
-import { ENERGY, convertResult, fmtEnergy, storeWeight } from '../../sim/economy';
+import { ENERGY, convertResult, fmtDuration, fmtEnergy, storeTotal, storeWeight } from '../../sim/economy';
 import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
 
@@ -23,6 +23,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
 }
 const setText = (e: HTMLElement, text: string) => void (e.textContent !== text && (e.textContent = text));
 
+/** What a ship carries, in words: each form it holds any of (build order step 11b). */
+export function carriedWords(s: Partial<Record<EnergyForm, number>>): string {
+  const parts = ENERGY_FORMS.filter((f) => (s[f] ?? 0) >= 0.5).map((f) => `${fmtEnergy(s[f]!)} ${f}`);
+  return parts.length ? parts.join(', ') : 'nothing';
+}
+
 export interface EconomyDeps {
   issue(cmd: Command): Promise<{ ok: boolean; error?: string; note?: string }>;
   toast(message: string, kind?: 'error' | 'info'): void;
@@ -33,6 +39,8 @@ export class EconomyPanel {
   private readonly sections: HTMLElement[] = [];
   private readonly bars = new Map<EnergyForm, { fill: HTMLElement; amount: HTMLElement }>();
   private readonly reactor: HTMLElement;
+  private readonly converting: HTMLElement;
+  private readonly carried: HTMLElement;
   private readonly preview: HTMLElement;
   private readonly from: HTMLSelectElement;
   private readonly to: HTMLSelectElement;
@@ -63,9 +71,11 @@ export class EconomyPanel {
       this.bars.set(f, { fill, amount });
     }
     this.reactor = tip(el('p', 'muted econ-note'), 'The reactor runs all the time, docked or riding, until the heat store is full. What the store weighs counts in the Mothership’s pull and its ride');
-    energy.body.append(this.reactor);
+    this.converting = tip(el('p', 'muted econ-note'), 'Its converter, at work: no conversion is instant. It takes in at most 500 heat, or 20 spin or rhythm, a second');
+    this.carried = tip(el('p', 'muted econ-note'), 'What the miners and Tenders carry: a miner unloads when it docks, a Tender when it docks or transfers into the Mothership');
+    energy.body.append(this.reactor, this.converting, this.carried);
 
-    const convert = panel.section('convert', 'Convert', { tip: 'Turn one form into another, at once and at a loss: spin and rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping 40%. The rest is radiated away' });
+    const convert = panel.section('convert', 'Convert', { tip: 'Turn one form into another, over time and at a loss: spin and rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping 40%. The converter takes in at most 500 heat, or 20 spin or rhythm, a second. The rest is radiated away' });
     const pick = (value: EnergyForm, what: string) => {
       const s = tip(el('select', 'econ-select'), what);
       for (const f of ENERGY_FORMS) s.append(new Option(NAME[f], f));
@@ -77,9 +87,9 @@ export class EconomyPanel {
     this.amount = tip(el('input', 'econ-input'), 'How much to convert, in units of energy');
     this.amount.type = 'number';
     this.amount.min = '0';
-    this.amount.step = '1000';
-    this.amount.value = '100000';
-    const go = button('action', 'Convert', 'Convert that much now: what is lost is radiated away as waste heat');
+    this.amount.step = '100';
+    this.amount.value = '10000';
+    const go = button('action', 'Convert', 'Start converting that much: it takes time, and what is lost is radiated away as waste heat. A new conversion replaces one under way');
     go.onclick = () => void this.convert();
     const line = el('div', 'econ-convert');
     line.append(this.from, el('span', 'muted', '→'), this.to, this.amount, go);
@@ -113,6 +123,12 @@ export class EconomyPanel {
     }
     const weighs = st && lightSpeed ? storeWeight(st, lightSpeed) : 0;
     setText(this.reactor, st ? `Reactor: +${ENERGY.reactor} heat a second · the store weighs ${weighs.toFixed(1)}` : 'No Mothership with a store.');
+    const cv = this.mothership?.converting;
+    this.converting.hidden = !cv;
+    if (cv) setText(this.converting, `Converting ${cv.from} → ${cv.to}: ${fmtEnergy(cv.left)} still to go in, about ${fmtDuration(cv.left / ENERGY.convertRate[cv.from])}`);
+    const carriers = s.units.filter((u) => (u.kind === 'miner' || u.kind === 'tender') && u.stores && storeTotal(u.stores) >= 0.5);
+    this.carried.hidden = !carriers.length;
+    if (carriers.length) setText(this.carried, `Carried: ${carriers.map((u) => `${u.name} ${carriedWords(u.stores!)}`).join(' · ')}`);
     this.showPreview();
     setText(this.total, `${s.economy!.research} points`);
     this.setResearchSummary(String(s.economy!.research));
@@ -133,7 +149,7 @@ export class EconomyPanel {
     if (!(n > 0)) return setText(this.preview, 'Give an amount above 0.');
     const r = convertResult(st, from, to, Math.min(n, st[from]));
     const short = n > st[from] ? ` The store holds only ${fmtEnergy(st[from])} ${from}.` : '';
-    setText(this.preview, `Keeps ${Math.round(ENERGY.keep[from][to] * 100)}%: ${fmtEnergy(r.taken)} ${from} → ${fmtEnergy(r.added)} ${to}${r.capped ? ` (the ${to} store fills)` : ''}.${short}`);
+    setText(this.preview, `Keeps ${Math.round(ENERGY.keep[from][to] * 100)}%: ${fmtEnergy(r.taken)} ${from} → ${fmtEnergy(r.added)} ${to}${r.capped ? ` (the ${to} store fills)` : ''}, about ${fmtDuration(r.taken / ENERGY.convertRate[from])}.${short}`);
   }
 
   private async convert(): Promise<void> {

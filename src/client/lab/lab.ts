@@ -178,7 +178,7 @@ export function startLab(deps: LabDeps): void {
     input.type = 'number';
     input.min = '0';
     input.max = String(ENERGY.capacity[form]);
-    input.step = '10000';
+    input.step = form === 'heat' ? '10000' : '100';
     input.value = String(ENERGY.start[form]);
     row(rowName(form[0].toUpperCase() + form.slice(1), `The store's ${form}`), input);
     return input;

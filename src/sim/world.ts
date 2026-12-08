@@ -23,7 +23,9 @@ import type {
   Vec3,
   ViewAngles,
 } from '../shared/protocol';
-import type { Stores } from '../shared/protocol';
+import type { EnergyForm, Stores } from '../shared/protocol';
+import { ENERGY_FORMS } from '../shared/protocol';
+import { MINING, drawPower, formOf, motionRate, workingRange } from './mining';
 import { fmtMass, fmtPull } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
@@ -60,19 +62,20 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
-import { ENERGY, convertResult, convertWords, isEnergyForm, researchFor, storeWeight } from './economy';
-import { sin, cos, atan2, acos, hypot, sq, powInt, log } from './math/strict';
+import { ENERGY, convertStartWords, convertWords, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
+import { sin, cos, atan2, acos, hypot, sq, pow, powInt, log } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
-type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' | 'dock' | 'ride' }>;
+type AtSighting = Exclude<Order, { type: 'move' | 'follow' | 'sense' | 'soundRim' | 'dock' | 'ride' | 'transfer' }>;
+type MineOrder = Extract<Order, { type: 'mine' }>;
 type RideOrder = Extract<Order, { type: 'ride' }>;
 type RimOrder = Extract<Order, { type: 'soundRim' }>;
 type SenseOrder = Extract<Order, { type: 'sense' }>;
 /** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
 const sightingOf = (o: Order | null): string | undefined => (o && 'anomalyId' in o ? o.anomalyId : undefined);
 /** What else an order names: the ship it follows, the Mothership it docks in, its parallax partner. */
-const shipOf = (o: Order | null): string | undefined => (!o ? undefined : o.type === 'follow' ? o.targetId : o.type === 'dock' ? o.mothershipId : o.type === 'pair' ? o.partnerId : undefined);
+const shipOf = (o: Order | null): string | undefined => (!o ? undefined : o.type === 'follow' || o.type === 'transfer' ? o.targetId : o.type === 'dock' ? o.mothershipId : o.type === 'pair' ? o.partnerId : undefined);
 
 /**
  * A crossing ride's plan (build order step 10c), worked out by the universe: the point in this
@@ -175,6 +178,8 @@ export interface AnomalyRuntime {
   mass: number;
   /** Hidden: its weight by the weight law alone: mass scale × size³ × the long-run average energy of its motion (weight.ts, physics.ts anomalyMass). */
   restMass: number;
+  /** What miners have drawn from its motion and not yet taken out of it (build order step 11b; drainSightings). */
+  drainPending?: number;
   /** Hidden: the long-run average energy of its motion, at its own pace (weight.ts meanEnergy). */
   meanEnergy: number;
   /** Hidden: how fast its own motion runs against its rule's (1 unless tides have heated it). */
@@ -584,8 +589,15 @@ export class World {
       forward: [0, 0, 1] as Vec3,
       order: null,
       ...(u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? { charge: 1 } : {}),
-      // A Mothership's store (build order step 11a): its own if it brings one, else the sector's start.
-      ...(u.stores ? { stores: { ...u.stores } } : u.kind === 'mothership' && this.sector.economy ? { stores: { ...this.sector.economy.start } } : {}),
+      // A store (build order steps 11a and 11b): its own if it brings one, else a Mothership the
+      // sector's start, a miner or a Tender an empty one.
+      ...(u.stores
+        ? { stores: { ...u.stores } }
+        : u.kind === 'mothership' && this.sector.economy
+          ? { stores: { ...this.sector.economy.start } }
+          : (u.kind === 'miner' || u.kind === 'tender') && this.sector.economy
+            ? { stores: noStores() }
+            : {}),
     };
   }
 
@@ -777,6 +789,29 @@ export class World {
           const share = (x: number) => `${Math.min(100, Math.round((x / an.lifeMax) * 100))}%`;
           if (an.life < takes) return `${an.designation} would fade before the pair comes to rest: the ride would take about ${share(takes)} of its life, and it has ${share(an.life)} left`;
         }
+        return null;
+      }
+      case 'mine': {
+        // A confirmed sighting only (step 11's point E): the miner must be tuned to its motion (build order step 11b).
+        const err = needUnit(cmd.unitId, 'miner') ?? needLive(cmd.anomalyId);
+        if (err) return err;
+        const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
+        if (!this.player.economy) return 'there is nowhere to keep what it draws: this world has no economy';
+        if (an.discovery?.tier !== 'confirmed') return `confirm ${an.designation} first: a miner has to be tuned to its motion, and only a confirmed sighting's motion is known`;
+        if ((an.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): its motion gives nothing to draw`;
+        if (!formOf(an.def.generator)) return `${an.designation}'s motion can't be drawn on`;
+        if (u.stores && storeTotal(u.stores) >= ENERGY.carry.miner) return `${u.name}'s store is full: unload it first (dock it, or send a Tender)`;
+        return null;
+      }
+      case 'transfer': {
+        // The Tender carries energy (build order step 11b).
+        const err = needUnit(cmd.unitId, 'tender');
+        if (err) return err;
+        const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId);
+        if (!this.player.economy) return 'there is nothing to transfer: this world has no economy';
+        if (!to || to.id === t.id) return 'a transfer needs another ship (targetId)';
+        if (to.dockedIn) return `${to.name} is docked: undock it first`;
+        if (to.kind !== 'miner' && to.kind !== 'mothership' && to.kind !== 'anchor' && to.kind !== 'tender') return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
         return null;
       }
       case 'convert': {
@@ -1044,12 +1079,33 @@ export class World {
         return;
       }
       case 'convert': {
-        // At once: what is lost is radiated away, and the store's weight drops with it (build order step 11a).
-        const m = this.unit(cmd.unitId)!, s = m.stores!;
-        const r = convertResult(s, cmd.from, cmd.to, Math.min(cmd.amount, s[cmd.from]));
-        s[cmd.from] -= r.taken;
-        s[cmd.to] += r.added;
-        this.emit('converted', convertWords(m.name, cmd.from, cmd.to, r), { unitIds: [m.id] });
+        // Over time, in its converter (economyTick): no conversion is instant (the operator, 2026-12-07).
+        const m = this.unit(cmd.unitId)!;
+        if (m.converting) this.endConversion(m, 'replaced by a new one');
+        m.converting = { from: cmd.from, to: cmd.to, left: cmd.amount, taken: 0, added: 0 };
+        this.emit('converted', convertStartWords(m.name, cmd.from, cmd.to, cmd.amount), { unitIds: [m.id] });
+        return;
+      }
+      case 'mine': {
+        const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
+        this.cancel(u);
+        u.stores ??= noStores();
+        // As close as its engines hold against the sighting's pull: it feels the pull, as any ship does.
+        const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
+        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, engines(u), this.laws.G));
+        const form = formOf(an.def.generator)!;
+        u.order = { type: 'mine', anomalyId: an.def.id, station: add3(an.pos, offset), offset, axis: circleAxis(dir, an.vel), phase: 'travel', ticks: 0, form, gathered: 0 };
+        this.emit('order_issued', `${u.name}: to mine ${an.designation} for its ${form}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
+      case 'transfer': {
+        const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId)!;
+        this.cancel(t);
+        t.stores ??= noStores();
+        if (to.kind === 'miner') to.stores ??= noStores();
+        t.order = { type: 'transfer', targetId: to.id, station: [...t.pos] as Vec3, phase: 'travel', moved: noStores() };
+        const what = to.kind === 'miner' ? `take ${to.name}'s store` : to.kind === 'mothership' ? `unload into ${to.name}` : `top up ${to.name}'s charge`;
+        this.emit('order_issued', `${t.name}: to ${what}.`, { unitIds: [t.id, to.id] });
         return;
       }
       case 'undock': {
@@ -1196,6 +1252,7 @@ export class World {
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
     this.economyTick();
+    this.drainSightings();
     this.noteLight();
     this.noteEdge();
     this.detect();
@@ -1615,7 +1672,7 @@ export class World {
     const out: Unit[] = [];
     for (const u of this.units) {
       const o = u.order;
-      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.type === 'dock' || o.type === 'ride' || o.anomalyId !== an.def.id) continue;
+      if (!o || o.type === 'move' || o.type === 'follow' || o.type === 'sense' || o.type === 'soundRim' || o.type === 'dock' || o.type === 'ride' || o.type === 'transfer' || o.anomalyId !== an.def.id) continue;
       if (o.type === 'weigh' && touches.includes('mass') && o.phase !== 'travel') {
         o.phase = 'travel';
         o.ticks = 0;
@@ -2008,8 +2065,182 @@ export class World {
       if (m.kind !== 'mothership' || !m.stores) continue;
       const s = m.stores;
       s.heat = Math.min(ENERGY.capacity.heat, s.heat + ENERGY.reactor * dt);
+      // Its converter, over time (no conversion is instant: the operator, 2026-12-07).
+      if (m.converting) this.convertStep(m, s, dt);
       if (!(m.order?.type === 'ride' && RIDING.has(m.order.phase))) this.refillFrom(m, s, MOTHERSHIP.rechargeSeconds, dt);
-      for (const d of this.units) if (d.dockedIn === m.id && (d.kind === 'anchor' || d.kind === 'tender')) this.refillFrom(d, s, d.kind === 'anchor' ? ANCHOR.rechargeSeconds : TENDER.rechargeSeconds, dt);
+      for (const d of this.units) {
+        if (d.dockedIn !== m.id) continue;
+        if (d.kind === 'anchor' || d.kind === 'tender') this.refillFrom(d, s, d.kind === 'anchor' ? ANCHOR.rechargeSeconds : TENDER.rechargeSeconds, dt);
+        // A docked miner or Tender unloads what it carries (build order step 11b).
+        if (d.stores && (d.kind === 'miner' || d.kind === 'tender')) this.unload(d.stores, s, ENERGY.transferRate * dt);
+      }
+    }
+    // A Tender out in the field refills its own charge from the rhythm it carries, while nothing draws on it (build order step 11b).
+    for (const t of this.units) if (t.kind === 'tender' && !t.dockedIn && t.stores && !(t.beamDrawing ?? 0)) this.refillFrom(t, t.stores, TENDER.rechargeSeconds, dt);
+  }
+
+  /** What a ship carries into a Mothership's store, up to its limits and `budget` in all. */
+  private unload(from: Stores, into: Stores, budget: number): void {
+    let left = budget;
+    for (const f of ENERGY_FORMS) {
+      const a = Math.min(from[f], ENERGY.capacity[f] - into[f], left);
+      if (!(a > 0)) continue;
+      from[f] -= a;
+      into[f] += a;
+      left -= a;
+    }
+  }
+
+  /** A tick of a Mothership's converter: in at its rate for the form, out at the loss table's share, until done, out of what it converts, or the store it fills is full. */
+  private convertStep(m: Unit, s: Stores, dt: number): void {
+    const cv = m.converting!;
+    // Nowhere to put it: it stops before taking any more in.
+    if (ENERGY.capacity[cv.to] - s[cv.to] <= 1e-9) return this.endConversion(m, `the ${cv.to} store is full`);
+    const take = Math.min(ENERGY.convertRate[cv.from] * dt, cv.left, s[cv.from]);
+    const out = take * ENERGY.keep[cv.from][cv.to];
+    const add = Math.min(out, Math.max(0, ENERGY.capacity[cv.to] - s[cv.to]));
+    s[cv.from] -= take;
+    s[cv.to] += add;
+    cv.left -= take;
+    cv.taken += take;
+    cv.added += add;
+    if (add < out) return this.endConversion(m, `the ${cv.to} store is full`);
+    if (cv.left <= 1e-9) return this.endConversion(m, '');
+    if (s[cv.from] <= 1e-9) this.endConversion(m, `its ${cv.from} ran out`);
+  }
+
+  /** A conversion done, or stopped (`why`): said in the chronicle. */
+  private endConversion(m: Unit, why: string): void {
+    const cv = m.converting;
+    if (!cv) return;
+    delete m.converting;
+    const said = convertWords(m.name, cv.from, cv.to, { taken: cv.taken, added: cv.added, lost: cv.taken - cv.added, capped: false });
+    this.emit('converted', why ? `${said.slice(0, -1)} (${why}).` : said, { unitIds: [m.id] });
+  }
+
+  /**
+   * Energy moving between a Tender and another ship (build order step 11b), up to `budget` this tick:
+   * a miner's store into the Tender's (up to what it carries), the Tender's into a Mothership's (up
+   * to its limits), or the Tender's rhythm into an Anchor's or a Tender's charge. What moved goes into
+   * `moved`; the amount is returned (0: nothing left to move).
+   */
+  private exchange(t: Unit, to: Unit, moved: Stores, budget: number): number {
+    const s = (t.stores ??= noStores());
+    let left = budget;
+    const take = (from: Stores, into: Stores, f: EnergyForm, room: number) => {
+      const a = Math.min(from[f], room, left);
+      if (!(a > 1e-6)) return;
+      from[f] -= a;
+      into[f] += a;
+      moved[f] += a;
+      left -= a;
+    };
+    if (to.kind === 'miner') for (const f of ENERGY_FORMS) take((to.stores ??= noStores()), s, f, ENERGY.carry.tender - storeTotal(s));
+    else if (to.kind === 'mothership') for (const f of ENERGY_FORMS) take(s, (to.stores ??= noStores()), f, ENERGY.capacity[f] - (to.stores?.[f] ?? 0));
+    else {
+      const c = ENERGY.charge[to.kind];
+      const a = c ? Math.min((1 - (to.charge ?? 0)) * c.full, s[c.form], left) : 0;
+      if (c && a > 1e-6) {
+        s[c.form] -= a;
+        to.charge = Math.min(1, (to.charge ?? 0) + a / c.full);
+        moved[c.form] += a;
+        left -= a;
+      }
+    }
+    return budget - left;
+  }
+
+  /**
+   * The miner at work (build order step 11b): tuning to the sighting's motion, then drawing it each
+   * tick into its store, in the sighting's form, until its store is full, its draw is too slow to be
+   * worth it, or there is nothing to draw (a weight below zero). What it draws waits on the sighting
+   * as `drainPending` until drainSightings takes it out of its motion.
+   */
+  private mineStep(u: Unit, an: AnomalyRuntime, o: MineOrder, tick: number): void {
+    // It circles as it works: its pull turns, so the sighting only wobbles about where it was.
+    o.offset = rotateAbout(o.offset, o.axis, this.mineSpin(an, o) * TICK_DT);
+    if (o.phase === 'tuning') {
+      o.ticks += tick;
+      if (o.ticks >= Math.round(MINING.tuneSeconds * TICK_HZ)) {
+        o.phase = 'working';
+        this.emit('mining', `${u.name} is tuned to ${an.designation}'s motion: drawing its ${o.form}.`, { unitIds: [u.id], anomalyId: an.def.id });
+      }
+      return;
+    }
+    const stop = (why: string) => {
+      u.order = null;
+      this.emit('order_completed', `${u.name} stops mining ${an.designation}: ${why}. It gathered ${fmtEnergy(o.gathered)} ${o.form}.`, { unitIds: [u.id], anomalyId: an.def.id });
+    };
+    if (!(an.mass > 0)) return stop('it weighs below zero, so its motion gives nothing to draw');
+    const s = (u.stores ??= noStores());
+    const room = ENERGY.carry.miner - storeTotal(s);
+    if (room <= 0) return stop('its store is full');
+    const E = internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
+    const left = Math.max(0, E - (an.drainPending ?? 0));
+    const omega = E > 0 ? motionRate(an.meanEnergy, an.pace) * Math.sqrt(left / E) : 0;
+    const drawn = Math.min(left, drawPower({ G: this.laws.G, R: an.def.radius, omega, r: dist3(u.pos, an.pos), E: left }) * TICK_DT * tick);
+    const into = Math.min(drawn * MINING.share[o.form], room);
+    s[o.form] += into;
+    o.gathered += into;
+    o.rate = into / TICK_DT;
+    an.drainPending = (an.drainPending ?? 0) + drawn;
+    if (into < MINING.least * TICK_DT) stop(`its motion has slowed too far to be worth drawing on (${o.rate.toFixed(2)} a second)`);
+  }
+
+  /**
+   * How fast a miner circles the sighting it mines, radians a second: at the speed of a circular
+   * orbit at its range (gravity then holds it on its circle, and its engines barely work), never
+   * faster than most of its top speed.
+   */
+  private mineSpin(an: AnomalyRuntime, o: MineOrder): number {
+    const r = Math.max(1, len3(o.offset));
+    const v = Math.min(Math.sqrt((this.laws.G * Math.abs(an.mass)) / r), 0.8 * UNIT_STATS.miner.maxSpeed);
+    return v / r;
+  }
+
+  /**
+   * What miners have drawn comes out of each sighting's motion (build order step 11b): in steps of
+   * MINING.step of its motion's energy while a miner is drawing, or at once when none is. Its pace
+   * falls by √(1 − ΔE/E) and its weight by ΔE/c² (the reverse of tidal heat), its clock shortens by
+   * the life-by-weight rule, the books record what left, and a change past TIDES.notice is noted, so
+   * readings taken after are marked. The pace is recorded, so a world picked up again replays it.
+   */
+  private drainSightings(): void {
+    for (const an of this.anomalies) {
+      const pending = an.drainPending ?? 0;
+      if (!(pending > 0)) continue;
+      if (an.faded) {
+        an.drainPending = 0;
+        continue;
+      }
+      const E = internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
+      const miner = this.units.find((u) => u.order?.type === 'mine' && u.order.anomalyId === an.def.id && u.order.phase === 'working');
+      if (miner && pending < MINING.step * E) continue;
+      an.drainPending = 0;
+      if (!(E > 0)) continue;
+      const dE = Math.min(pending, E);
+      this.book(an, new Set(), 1);
+      const before = an.mass;
+      an.pace *= Math.sqrt(Math.max(0, 1 - dE / E));
+      const step = Math.round((an.def.phase ?? 0) * 10) + this.tick - an.born + 1;
+      an.def = { ...an.def, paces: [...(an.def.paces ?? []), { step, pace: an.pace }] };
+      an.mass = heatedMass(an.restMass, an.def.size ?? an.def.radius, an.meanEnergy, an.pace, this.laws.c);
+      this.book(an, new Set(), -1);
+      // Lighter, it lasts less long (the life-by-weight rule).
+      const lw = this.sector.life?.lifeWeight ?? 0;
+      if (lw && before > 0 && an.mass > 0 && Number.isFinite(an.life)) {
+        const f = pow(an.mass / before, lw);
+        an.life *= f;
+        an.lifeMax *= f;
+      }
+      this.log.push({ tick: this.tick, type: 'drained', data: { anomaly: an.def.id, energy: round(dE, 3), pace: round(an.pace, 6) } });
+      const weighs = Math.abs(an.mass / an.notedMass - 1) >= TIDES.notice.weight;
+      const by = an.pace / an.notedPace;
+      if (!weighs && Math.abs(by - 1) < TIDES.notice.pace) continue;
+      an.notedPace = an.pace;
+      if (weighs) an.notedMass = an.mass;
+      const who = miner ?? this.units.find((u) => u.kind === 'miner');
+      this.noteChange(an, weighs ? ['mass'] : [], `its motion slowed ×${by.toFixed(2)} as ${who?.name ?? 'a miner'} drew on it${weighs ? ', and it weighs less' : ''}`);
     }
   }
 
@@ -2024,11 +2255,11 @@ export class World {
     u.charge = Math.min(1, now + take / c.full);
   }
 
-  /** What converting would give, said as the chronicle says it (build order step 11a): for the order's note, at once. */
+  /** What a conversion says as it starts, as the chronicle will (build order step 11a): for the order's note, at once. */
   convertNote(cmd: Extract<Command, { type: 'convert' }>): string | null {
     const m = this.unit(cmd.unitId);
     if (!m?.stores) return null;
-    return convertWords(m.name, cmd.from, cmd.to, convertResult(m.stores, cmd.from, cmd.to, cmd.amount));
+    return convertStartWords(m.name, cmd.from, cmd.to, cmd.amount);
   }
 
   /** Live sightings as bodies, each in its layer (copies: moving one doesn't move the sighting). Ships are always in Realspace. */
@@ -2367,13 +2598,35 @@ export class World {
       if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't keep up with ${lead.name}: something drags it back harder than its engines can push.`);
       return;
     }
+    if (o.type === 'transfer') {
+      // Alongside the other ship, at its pace; there, energy moves (build order step 11b).
+      const to = this.unit(o.targetId);
+      if (!to || to.dockedIn) {
+        u.order = null;
+        if (to) this.emit('order_cancelled', `${u.name} stops: ${to.name} docked.`, { unitIds: [u.id] });
+        return;
+      }
+      const reach = UNIT_STATS[to.kind].radius + UNIT_STATS[u.kind].radius;
+      o.station = add3(to.pos, scale3(norm3(sub3(u.pos, to.pos), [1, 0, 0]), reach + 4));
+      const thereStation = there(o.station);
+      this.fly(u, g, (h, gNow) => steer(u, o.station, h, to.vel, gNow, thereStation, c));
+      if (dist3(u.pos, to.pos) <= reach + 8 && len3(sub3(u.vel, to.vel)) < DOCK.speed) {
+        o.phase = 'transferring';
+        // Done once next to nothing moves: a miner still at work keeps a trickle coming.
+        if (this.exchange(u, to, o.moved, ENERGY.transferRate * dt * tick) < 0.5) {
+          u.order = null;
+          this.emit('order_completed', transferDone(u, to, o.moved), { unitIds: [u.id, to.id] });
+        }
+      } else if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${to.name}: something drags it back harder than its engines can push.`);
+      return;
+    }
     if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station), pullHere);
     if (o.type === 'ride') return this.rideStep(u, o, g, there, pullHere);
     if (o.type === 'soundRim') return this.rimStep(u, o, g, there(o.station), pullHere);
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
-    // The station moves with the sighting; the ship matches its pace.
-    const stationVel = an.vel;
+    // The station moves with the sighting; the ship matches its pace (a miner on station circling it too).
+    const stationVel = o.type === 'mine' && o.phase !== 'travel' ? add3(an.vel, scale3(cross3(o.axis, o.offset), this.mineSpin(an, o))) : an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     // Weighing: engines off, it falls and orbits free.
     if (o.type === 'weigh' && (o.phase === 'falling' || o.phase === 'orbiting')) {
@@ -2394,7 +2647,10 @@ export class World {
         o.pushedTicks = 0;
         if (o.type === 'pair') o.phase = 'positioning';
         else if (o.type === 'stabilize') o.phase = o.time || o.place ? 'holding' : 'following';
-        else if (o.type === 'weigh') {
+        else if (o.type === 'mine') {
+          o.phase = 'tuning';
+          o.ticks = 0;
+        } else if (o.type === 'weigh') {
           // Matched to the sighting's motion, it cuts its engines.
           u.vel = [...an.vel] as Vec3;
           o.phase = 'falling';
@@ -2421,6 +2677,7 @@ export class World {
     // On station: keep it, as the sighting moves. Pulled harder than its engines can give, it slides off.
     this.fly(u, g, (h, gNow) => steer(u, o.station, h, stationVel, gNow, gNow, c));
     if (dist3(u.pos, o.station) > OFF_STATION) o.pushedTicks = (o.pushedTicks ?? 0) + 1;
+    if (o.type === 'mine') return this.mineStep(u, an, o, tick);
     if (o.type === 'stabilize') {
       if (o.phase === 'following') return;
       // Holding its clock costs a steady drain; holding its place costs the thrust spent hovering.
@@ -3680,6 +3937,16 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
   let way = sub3(scale3(vel, -1), scale3(from, -dot3(vel, from)));
   if (len3(way) < 1e-9) way = cross3(from, Math.abs(from[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
   return norm3(cross3(from, way));
+}
+
+/** What a Tender's finished transfer says (build order step 11b). */
+function transferDone(t: Unit, to: Unit, moved: Stores): string {
+  const parts = ENERGY_FORMS.filter((f) => moved[f] >= 0.5).map((f) => `${fmtEnergy(moved[f])} ${f}`);
+  if (!parts.length) return `${t.name}: nothing to transfer with ${to.name}.`;
+  const what = parts.join(' and ');
+  if (to.kind === 'miner') return `${t.name} took ${what} from ${to.name}.`;
+  if (to.kind === 'mothership') return `${t.name} unloaded ${what} into ${to.name}.`;
+  return `${t.name} topped up ${to.name}'s charge with ${what} (${Math.round((to.charge ?? 0) * 100)}%).`;
 }
 
 /** Ships still on their way to dock in `m`, as they say it when it is ordered to ride (step 11). */

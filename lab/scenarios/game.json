@@ -85,6 +85,16 @@
       ]
     },
     {
+      "id": "mn-1",
+      "kind": "miner",
+      "name": "Miner",
+      "pos": [
+        -18,
+        -6,
+        -30
+      ]
+    },
+    {
       "id": "ms-1",
       "kind": "mothership",
       "name": "Mothership",
@@ -94,8 +104,8 @@
         150
       ],
       "stores": {
-        "spin": 400000,
-        "rhythm": 400000,
+        "spin": 4000,
+        "rhythm": 4000,
         "heat": 500000
       }
     }

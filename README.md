@@ -155,20 +155,30 @@ weighing.
   rim crosses it with its partner and docked fleet, and one aimed within 30° of the second galaxy
   (30,000 beyond the rim, about 12 minutes) arrives there: press Ride, put the other galaxy in view
   (J) and click where to go there.
-- **Energy** (build order step 11a): the Mothership's store holds energy in three forms, spin,
-  rhythm and heat (the Economy panel; `getView()` for agents). A new game starts with 400,000 /
-  400,000 / 500,000; its reactor makes 50 heat a second. The fleet's charges are drawn from it: the
-  Anchor's and the Tender's refill only while docked, from rhythm, and the Mothership's ride charge
-  from spin while it isn't riding. Converting changes one form into another at once, at a loss
-  (spin and rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping
-  40%). Stored energy weighs E/c², so it counts in the Mothership's pull. A confirmed sighting earns
-  research points (100 for the first of a kind, 20 after, and 10 for each dimension past three),
-  to be spent on upgrades later in step 11. The lab's worlds have no economy unless set (its
-  *Stores* section).
+- **Energy** (build order steps 11a and 11b): the Mothership's store holds energy in three forms,
+  spin, rhythm and heat (the Economy panel; `getView()` for agents). Spin and rhythm pay for the
+  fleet's charges and are counted in hundreds and thousands; heat pays for building and is counted
+  in millions. A new game starts with 4,000 / 4,000 / 500,000; its reactor makes 50 heat a second.
+  The Anchor's charge (600 rhythm) and the Tender's (300 rhythm) refill docked, and the Mothership's
+  ride charge (3,000 spin) while it isn't riding. Converting changes one form into another over
+  time, at a loss: its converter takes in at most 500 heat, or 20 spin or rhythm, a second; spin and
+  rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping 40%. Stored
+  energy weighs E/c², so it counts in the Mothership's pull. A confirmed sighting earns research
+  points (100 for the first of a kind, 20 after, and 10 for each dimension past three), to be spent
+  on upgrades later in step 11. The lab's worlds have no economy unless set (its *Stores* section).
+- **Miner** (build order step 11b): drains a sighting you have confirmed by tides into its store
+  (right-click the sighting, or Mine on its card): spin from shapes and clouds, rhythm from tori and
+  the loop, heat from chaos. It works up close, circling the sighting so its own pull doesn't tow it
+  away, tunes to the motion, then draws: a light sighting gives a few spin a second, falling as its
+  motion slows; a chaotic one about 2,000 heat a second. The sighting slows, weighs a little less
+  and lasts a little less, and readings after the change are marked. Docked, it unloads.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.
-- **Tender:** beams power, so ships' ion drives push harder (wide or narrow).
+- **Tender:** beams power, so ships' ion drives push harder (wide or narrow). It carries energy
+  (build order step 11b): Transfer on its card (C) takes a miner's store, unloads into the Mothership,
+  or tops up an Anchor's or a Tender's charge out in the field; it refills its own charge from the
+  rhythm it carries.
 - **Gravimeter:** sounds the galaxy's rim (U: out until it feels it, then a throw outward: where it
   begins that way and how deep, a thin place shallower), weighs a sighting by a short fall and one
   timed orbit (one that weighs below zero

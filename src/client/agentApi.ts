@@ -262,16 +262,29 @@ sent to you; opening the game picks up its autosave, taken every minute, if ther
 
 Energy (build order step 11a; a new game has an economy, the lab's worlds only if set):
   The Mothership's store holds energy in three forms (getView: its unit's stores {spin, rhythm,
-  heat}): spin up to 1,000,000, rhythm up to 1,000,000, heat up to 3,000,000; a new game starts with
-  400,000 / 400,000 / 500,000. Its reactor makes 50 heat a second. Stored energy weighs E/c² (10,000
-  a unit of weight), so it counts in the Mothership's pull and its ride. The fleet's charges are
-  drawn from it: the Anchor's (60,000 rhythm a full charge) and the Tender's (30,000 rhythm) refill
-  only while docked in the Mothership, the Mothership's ride charge (300,000 spin) while it isn't
-  riding; an empty store refills nothing.
-  order({type:'convert', unitId, from, to, amount})   from one form to another, at once, at a loss:
-                   spin ↔ rhythm keeps 90%, either → heat keeps all, heat → either keeps 40%; the
-                   rest is radiated away; what comes out stops at the store's limit; the result's
-                   note says what it gave
+  heat}): spin up to 20,000, rhythm up to 20,000, heat up to 3,000,000; a new game starts with
+  4,000 / 4,000 / 500,000. Its reactor makes 50 heat a second. Stored energy weighs E/c² (10,000 a
+  unit of weight), so it counts in the Mothership's pull and its ride. The fleet's charges are drawn
+  from it: the Anchor's (600 rhythm a full charge) and the Tender's (300 rhythm) refill while docked
+  in the Mothership, the Mothership's ride charge (3,000 spin) while it isn't riding; an empty store
+  refills nothing. Out in the field a Tender refills its own charge from the rhythm it carries, and
+  tops up others (transfer below).
+  order({type:'convert', unitId, from, to, amount})   from one form to another, over time, at a loss
+                   (unit.converting {from, to, left, done} while under way): it takes in at most 500
+                   heat, or 20 spin or rhythm, a second; spin ↔ rhythm keeps 90%, either → heat
+                   keeps all, heat → either keeps 40%; the rest is radiated away; it stops when the
+                   store it fills is full; a new one replaces one under way
+  order({type:'mine', unitId, anomalyId})   the miner (build order step 11b), on a sighting you
+                   have confirmed (refused otherwise, and for one you weighed below zero): to its
+                   working range (as close as its engines hold against the pull), tuning (5 s),
+                   then drawing its motion by tides into its store (unit.stores; at most 200,000 in
+                   all): spin from shapes and clouds, rhythm from tori and the loop, heat from
+                   chaos. order.mine {form, rate a second, gathered}. The sighting slows, weighs a
+                   little less and lasts a little less; readings after a noted change are marked.
+                   It stops when its store is full or the draw is too slow; docked, it unloads
+  order({type:'transfer', unitId, targetId})   the Tender: alongside a miner it takes its store,
+                   alongside the Mothership it unloads into it, alongside an Anchor or a Tender it
+                   tops up its charge from its rhythm; 5,000 a second; it carries up to 300,000
   Research points (getView().research): a confirmed sighting earns them once, the first of its kind
   100, each later one 20, and 10 for each dimension past three (its discovery's research says how
   many and why); a provisional verdict earns none. Nothing spends them yet.

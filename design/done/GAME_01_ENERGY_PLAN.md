@@ -199,8 +199,8 @@ weigh nothing.
 
 ## Progress
 
-- **2026-12-07:** all five parts built and checked the day the plan was approved; not yet
-  committed. 874 tests pass (15 new in `tests/economy.test.ts`), and the golden guard is ok (v55's
+- **2026-12-07:** all five parts built and checked the day the plan was approved; committed
+  together as 3a1f2b1. 874 tests pass (15 new in `tests/economy.test.ts`), and the golden guard is ok (v55's
   entry `d30faf12`: the demo's hash moved after all, since the honest log records the rules version).
   - **The settings** went in a file of their own, `src/sim/economy.ts` (`ENERGY`, `RESEARCH` and
     their helpers), not `units.ts`.

@@ -1,4 +1,4 @@
-import type { InstrumentKind, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
+import type { EnergyForm, InstrumentKind, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
 import type { SurveyState } from './instruments/survey';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 import { kickVelocity, properVelocity } from './physics';
@@ -58,6 +58,12 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
     // engines give 4 u/s² to the hull alone. Slow, and the largest hull.
     maxSpeed: 12, accel: 4, mass: 1500, detectRange: 150, faintRange: 0,
     instrument: null, instrumentRange: 0, duration: 0, radius: 20,
+  },
+  // The miner (build order step 11b): its weight is mostly its resonator, which raises the tide it
+  // draws by (sim/mining.ts); slow and short-sighted, it works up close beside a sighting.
+  miner: {
+    maxSpeed: 10, accel: 5, mass: 40, detectRange: 120, faintRange: 0,
+    instrument: null, instrumentRange: 0, duration: 0, radius: 6,
   },
 };
 
@@ -239,6 +245,19 @@ export type Order =
    * `outside`: the pull of other masses on the sighting, averaged.
    */
   | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 }; want?: Vec3; outside?: Vec3; tow?: Tow }
+  /**
+   * The miner (build order step 11b): to its working range beside a confirmed sighting (`offset`),
+   * `tuning` to its motion, then `working`: drawing it into its store in `form`. On station it circles
+   * the sighting about `axis`, so its own pull keeps turning and mostly cancels (held still beside a
+   * light sighting it would tow it away, as the Anchor's gravity tractor does). `gathered`: what
+   * reached its store on this order; `rate`: what reached it a second, last tick.
+   */
+  | { type: 'mine'; anomalyId: string; station: Vec3; offset: Vec3; axis: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; form: EnergyForm; gathered: number; rate?: number }
+  /**
+   * The Tender's transfer (build order step 11b): flying alongside `targetId`, then `transferring`:
+   * taking a miner's store, giving its own to a Mothership, or topping up a charge. `moved`: so far.
+   */
+  | { type: 'transfer'; targetId: string; station: Vec3; phase: OrderPhase; moved: Stores }
   /** The Gravimeter: to a station beside the sighting, then falling and orbiting free. */
   | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
   /** The Gravimeter sensing the pull at a point: to `station` and to rest, then drifting with its engines off (build order step 9b). */
@@ -289,8 +308,10 @@ export interface Unit {
   order: Order | null;
   /** The Anchor's, the Tender's or the Mothership's charge, 0..1 (other ships have none). */
   charge?: number;
-  /** A Mothership's store (build order step 11a): the energy in each form (sim/economy.ts). */
+  /** A store (build order steps 11a and 11b): a Mothership's, a miner's or a Tender's energy in each form (sim/economy.ts). */
   stores?: Stores;
+  /** A Mothership's conversion under way (build order step 11a): how much is still to go in, and what went in and came out so far. */
+  converting?: { from: EnergyForm; to: EnergyForm; left: number; taken: number; added: number };
   /** How much of its engines' thrust it spent last tick, 0..1 (against gravity and to steer). */
   strain?: number;
   /** On its way under an order: the nearest it has come to its goal, ticks since, and the strongest pull against it since, over its engines (STALL). */

@@ -506,6 +506,8 @@ export class Controls {
    */
   /** A Tender whose Narrow was pressed with no ship to beam to: the next ship right-clicked gets the beam. */
   beamPick: string | null = null;
+  /** A Tender waiting for the ship to transfer with (build order step 11b). */
+  transferPick: string | null = null;
 
   /** The selected Mothership, else the fleet's (build order step 10b). */
   private mothership() {
@@ -608,10 +610,34 @@ export class Controls {
   }
 
   /**
+   * The Tender's transfer (build order step 11b; its card's button or the Transfer key): with another
+   * ship selected, transfer with it; otherwise the next ship right-clicked is the one.
+   */
+  startTransfer(tenderId: string): void {
+    const tender = this.lastFrame?.units.find((u) => u.id === tenderId);
+    if (!tender) return;
+    this.beamPick = null;
+    this.transferPick = null;
+    const target = [...this.selection].find((id) => id !== tenderId);
+    if (target) {
+      this.hooks.issue({ type: 'transfer', unitId: tenderId, targetId: target });
+      return;
+    }
+    this.transferPick = tenderId;
+    this.hooks.toast(keymap.fill(`Right-click the ship ${tender.name} should transfer with ({key:clear} cancels).`));
+  }
+
+  /**
    * Right-click on a ship. A Tender waiting for a narrow target beams to it. Otherwise each
    * selected Tender on Narrow switches its beam to it, and the other selected ships follow it.
    */
   private orderAtShip(id: string): void {
+    const transfer = this.transferPick;
+    if (transfer) {
+      this.transferPick = null;
+      if (transfer !== id) this.hooks.issue({ type: 'transfer', unitId: transfer, targetId: id });
+      return;
+    }
     const waiting = this.beamPick;
     if (waiting) {
       this.beamPick = null;
@@ -635,6 +661,7 @@ export class Controls {
       if (u.kind === 'flow_probe') cmds.push({ type: 'probe', unitId: u.id, anomalyId });
       if (u.kind === 'anchor') cmds.push({ type: 'stabilize', unitId: u.id, anomalyId });
       if (u.kind === 'gravimeter') cmds.push({ type: 'weigh', unitId: u.id, anomalyId });
+      if (u.kind === 'miner') cmds.push({ type: 'mine', unitId: u.id, anomalyId });
     }
     if (at && chosen.some((u) => u.kind === 'parallax_scout')) {
       const pair = pairFor(at, units, new Set(unitIds)).ids;
@@ -946,8 +973,9 @@ export class Controls {
         this.orderAtShip(hit.id);
         return;
       }
-      // Anywhere else, a Tender waiting for a narrow target stops waiting.
+      // Anywhere else, a Tender waiting for a narrow target or a transfer stops waiting.
       this.beamPick = null;
+      this.transferPick = null;
       const c = this.selectedCenter();
       if (c) {
         const p = this.view.rayToPlane(e.clientX, e.clientY, c[1]);
@@ -1049,6 +1077,7 @@ export class Controls {
         break;
       case 'clear':
         this.beamPick = null;
+        this.transferPick = null;
         if (this.hooks.closeModal()) break;
         if (this.move) this.endMoveMode();
         else {
@@ -1113,6 +1142,12 @@ export class Controls {
         const a = this.selectedUnits().find((u) => u.kind === 'anchor');
         if (!a) this.hooks.toast('Select the Anchor first: it tows the sighting it is with.', 'error');
         else this.startTow(a.id);
+        break;
+      }
+      case 'transfer': {
+        const t = this.selectedUnits().find((u) => u.kind === 'tender');
+        if (!t) this.hooks.toast('Select the Tender first: it carries energy between ships.', 'error');
+        else this.startTransfer(t.id);
         break;
       }
       case 'pause':

@@ -6,7 +6,7 @@ import type { LabOp, LabState, LabTruth, Scenario } from './lab';
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership' | 'miner';
 
 /**
  * The three forms energy comes in (build order step 11a): spin (from shapes and clouds), rhythm (from
@@ -100,11 +100,25 @@ export type Command =
   /** Stop a ride now: the Mothership flips at once, and the pair slows to rest wherever that takes it. */
   | { type: 'stopRide'; unitId: string }
   /**
-   * Convert energy in a Mothership's store from one form to another (build order step 11a), at once
-   * and at a loss: spin and rhythm swap keeping 90%, either becomes heat whole, heat becomes either
-   * keeping 40%. What is lost is radiated away as waste heat; what comes out stops at the store's limit.
+   * Convert energy in a Mothership's store from one form to another (build order step 11a), over
+   * time and at a loss (the operator, 2026-12-07: no conversion is instant). Its converter takes in
+   * at most 500 heat, or 20 spin or rhythm, a second; spin and rhythm swap keeping 90%, either
+   * becomes heat whole, heat becomes either keeping 40%. What is lost is radiated away as waste
+   * heat; it stops when the store it fills is full. A new conversion replaces one under way.
    */
   | { type: 'convert'; unitId: string; from: EnergyForm; to: EnergyForm; amount: number }
+  /**
+   * The miner drains a confirmed sighting's motion by tides (build order step 11b): to its working
+   * range beside it (as close as its engines hold against the pull), tuning, then drawing into its
+   * store in the sighting's form (spin from shapes and clouds, rhythm from tori and the loop, heat
+   * from chaos). The sighting slows and lightens; readings after a noted change are marked.
+   */
+  | { type: 'mine'; unitId: string; anomalyId: string }
+  /**
+   * The Tender's transfer (build order step 11b): alongside another ship, it takes a miner's store,
+   * gives its own to a Mothership, or tops up an Anchor's or a Tender's charge from its rhythm.
+   */
+  | { type: 'transfer'; unitId: string; targetId: string }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -119,7 +133,7 @@ export type Command =
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting' | 'riding' | 'flipping' | 'slowing' | 'leaving';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting' | 'riding' | 'flipping' | 'slowing' | 'leaving' | 'tuning' | 'working' | 'transferring';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -150,6 +164,8 @@ export interface OrderView {
   ride?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number };
   /** A crossing ride (build order step 10c): the galaxy its target lies in, and the point in that galaxy's frame. */
   goal?: { galaxy: string; target: Vec3 };
+  /** A miner at work (build order step 11b): the form it draws, what reaches its store a second, and what it has gathered on this order. */
+  mine?: { form: EnergyForm; rate: number; gathered: number };
   /**
    * A surveying pair: the view it is on (`view` of `of`), the clearest clarity it has read
    * (null: none yet), and whether it is watching a clear path before capturing it.
@@ -228,8 +244,10 @@ export interface UnitView {
    * Mothership's from its spin; without, each refills on its own.
    */
   charge?: number;
-  /** A Mothership's store (build order step 11a): the energy in each form, the player's own. */
+  /** A store (build order steps 11a and 11b): a Mothership's, a miner's or a Tender's energy in each form, the player's own. */
   stores?: Stores;
+  /** A Mothership's conversion under way (build order step 11a): from, to, how much is still to go in, and how much went in so far. */
+  converting?: { from: EnergyForm; to: EnergyForm; left: number; done: number };
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
   /** Extra acceleration its engines can give from a Tender's beamed power, units/s² (absent: none). */
@@ -753,6 +771,8 @@ export type GameEventType =
   | 'research'
   /** Energy converted in a Mothership's store (build order step 11a). */
   | 'converted'
+  /** A miner tuned to a sighting and drawing on it (build order step 11b). */
+  | 'mining'
   /** Ships (and a ridden partner) crossed a galaxy's rim (build order step 10c): out into the gap, back, or in to another galaxy. */
   | 'crossing';
 

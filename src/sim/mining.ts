@@ -1,0 +1,67 @@
+import type { EnergyForm } from '../shared/protocol';
+import { powInt } from './math/strict';
+
+// The miner (build order step 11b; design/GAME_01_MINER_PLAN.md). It drains a confirmed sighting's
+// motion by tides, gravity alone (step 11's point 23): a sighting whose motion turns raises a tide
+// that turns with it, and a resonator in the miner, tuned to that rhythm, takes the energy, with a
+// generator in place of friction. The draw follows the tidal torque on a spinning body from a mass
+// beside it, the formula for the Moon slowing Earth's spin (Murray and Dermott, *Solar System
+// Dynamics*, ch. 4): P = (3/2)·(k₂/Q)·G·m²·R⁵·Ω/r⁶. Tides fall with the cube of distance, so it
+// works up close; as the sighting slows, Ω falls, and so does the draw. A resonator also takes at
+// most a small share of the motion's energy each turn, so a light sighting drains over minutes.
+// What it draws is the motion's energy as the sim counts it (physics.ts internalEnergy), taken from
+// the sighting's heat as tides add to it: the operator's choice after measuring (2026-12-07).
+
+/**
+ * `coupling`: k₂/Q, how strongly a sighting answers the miner's tide, one chosen constant (Part 0,
+ * 2026-12-07: a typical shape at its working range would give 1,000 a second without the cap per
+ * turn). `resonator`: the miner's weight that raises the tide. `perTurn`: the most of a sighting's
+ * motion energy it takes in one turn of that motion. `share`: what of the drawn energy reaches its
+ * store in each form (orderly motion converts cleanly, jumbled motion only in part, as any heat
+ * engine); the rest is radiated away. It works `gap` beyond its own hull and the sighting's
+ * surface, or farther out where the sighting's pull would take more than `hold` of its engines.
+ * It tunes for `tuneSeconds`, and stops when it gathers less than `least` a second. The sighting's
+ * motion is lowered in steps of `step` of its energy, recorded as tides' changes are.
+ */
+export const MINING = {
+  coupling: 439,
+  resonator: 40,
+  perTurn: 0.05,
+  share: { spin: 0.9, rhythm: 0.75, heat: 0.3 } as Record<EnergyForm, number>,
+  gap: 5,
+  hold: 0.9,
+  tuneSeconds: 5,
+  least: 0.05,
+  step: 0.01,
+} as const;
+
+/** The form a family's motion gives: spin from rigid turns (shapes, clouds), rhythm from regular ones (tori, the loop), heat from chaos. */
+export function formOf(generator: string): EnergyForm | null {
+  if (generator === 'mirrorShape' || generator === 'shrinkingMaps') return 'spin';
+  if (generator === 'phaseFlow') return 'rhythm';
+  if (generator === 'ringFlow' || generator === 'triadFlow') return 'heat';
+  return null;
+}
+
+/**
+ * How fast a sighting's motion runs, radians a second: for a rigid turn of its model's unit extent,
+ * its mean energy per unit of mass is ½Ω², so Ω = √(2·energy), times its pace (the shapes' 0.2 to
+ * 0.35 come out right).
+ */
+export const motionRate = (meanEnergy: number, pace: number): number => Math.sqrt(2 * Math.max(0, meanEnergy)) * pace;
+
+/** Where a miner works beside a sighting: outside it, and no nearer than where the sighting's pull takes `hold` of its engines. */
+export function workingRange(radius: number, mass: number, minerRadius: number, engines: number, G: number): number {
+  return Math.max(radius + minerRadius + MINING.gap, Math.sqrt((G * Math.abs(mass)) / (MINING.hold * engines)));
+}
+
+/**
+ * What a miner draws from a sighting a second: the tidal torque's power at distance `r` from a body
+ * of radius `R` whose motion runs at `omega`, capped at `perTurn` of the motion's energy `E` each turn.
+ */
+export function drawPower(p: { G: number; R: number; omega: number; r: number; E: number }): number {
+  if (!(p.omega > 0) || !(p.E > 0) || !(p.r > 0)) return 0;
+  const tidal = 1.5 * MINING.coupling * p.G * MINING.resonator * MINING.resonator * (powInt(p.R, 5) / powInt(p.r, 6)) * p.omega;
+  const perTurn = (MINING.perTurn * p.E * p.omega) / (2 * Math.PI);
+  return Math.max(0, Math.min(tidal, perTurn));
+}

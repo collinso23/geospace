@@ -32,7 +32,9 @@ AI agents, and later remote clients.
 { type: 'undock', unitIds }                            // docked ships come out beside it
 { type: 'ride', unitId, anomalyId, target, galaxy? }   // mothership: ride a sighting weighed below zero to target (in galaxy, if another: a crossing): the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
 { type: 'stopRide', unitId }                           // mothership, riding: flip at once, and the pair slows to rest wherever that takes it
-{ type: 'convert', unitId, from, to, amount }           // mothership, with an economy (step 11a): energy from one form to another, at once, at a loss
+{ type: 'convert', unitId, from, to, amount }           // mothership, with an economy (step 11a): energy from one form to another, over time, at a loss
+{ type: 'mine', unitId, anomalyId }                     // miner, with an economy (step 11b): drain a confirmed sighting's motion by tides into its store
+{ type: 'transfer', unitId, targetId }                  // tender, with an economy (step 11b): take a miner's store, unload into a Mothership, or top up a charge
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
@@ -70,15 +72,30 @@ matches. A save file (`requestSave`) is still the seed and every order, now with
 
 **Energy** (build order step 11a; `src/sim/economy.ts`). A world whose sector has `economy` (a new
 game does; the fixtures and the lab's scenarios don't, unless set) gives each Mothership a store:
-`UnitView.stores` `{ spin, rhythm, heat }` (`EnergyForm`), the player's own. The limits are 1,000,000 /
-1,000,000 / 3,000,000, a new game starts with 400,000 / 400,000 / 500,000, and the reactor makes 50
-heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of weight) and counts in
-the Mothership's weight. The fleet's charges are drawn from it: the Anchor's (a full charge 60,000
-rhythm) and the Tender's (30,000 rhythm) refill only while docked in a Mothership, its own ride
-charge (300,000 spin) while it isn't riding; an empty store refills nothing. Without an economy
-charges refill on their own, as before. `convert` keeps `ENERGY.keep[from][to]` (spin ↔ rhythm
-0.9, either → heat 1, heat → either 0.4), the rest radiated away; what comes out stops at the
-store's limit; its `commandResult.note` and a `converted` event say what it gave. **Research
+`UnitView.stores` `{ spin, rhythm, heat }` (`EnergyForm`), the player's own; a miner and a Tender carry
+one too (step 11b). The limits are 20,000 / 20,000 / 3,000,000 (re-tuned at step 11b: spin and rhythm
+pay for charges, heat for building), a new game starts with 4,000 / 4,000 / 500,000, and the
+reactor makes 50 heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of
+weight) and counts in the Mothership's weight. The fleet's charges are drawn from it: the Anchor's
+(a full charge 600 rhythm) and the Tender's (300 rhythm) refill while docked in a Mothership, its
+own ride charge (3,000 spin) while it isn't riding; an empty store refills nothing. Out in the field
+a Tender refills its own charge from the rhythm it carries. Without an economy charges refill on
+their own, as before. `convert` runs over time (`UnitView.converting` `{ from, to, left, done }`):
+the converter takes in at most 500 heat, or 20 spin or rhythm, a second, and keeps
+`ENERGY.keep[from][to]` (spin ↔ rhythm 0.9, either → heat 1, heat → either 0.4), the rest radiated
+away; it stops when the store it fills is full; a new one replaces one under way; `converted`
+events say when it starts and ends. **The miner** (`mine`, step 11b; `src/sim/mining.ts`): refused
+unless the sighting is confirmed, and for one weighed below zero. It flies to its working range (as
+close as its engines hold against the pull), circles the sighting there so its pull turns and
+mostly cancels, tunes for 5 s, then draws by the tidal torque P = (3/2)·(k₂/Q)·G·m²·R⁵·Ω/r⁶, at
+most a twentieth of the motion's energy each turn of it, into its store (at most 200,000 in all):
+spin 90% of what it draws from shapes and clouds, rhythm 75% from tori and the loop, heat 30% from
+chaos. `OrderView.mine` `{ form, rate, gathered }`. The sighting's motion slows by √(1 − ΔE/E) and it
+weighs ΔE/c² less (tidal heat in reverse), in steps of 1% of its motion's energy; a change past the
+tides' notice is noted, so readings after it are marked. It stops when its store is full or its
+draw falls under 0.05 a second; docked, it unloads at 5,000 a second. **The Tender's `transfer`**:
+alongside a miner it takes its store (it carries up to 300,000), alongside a Mothership it unloads,
+alongside an Anchor or a Tender it tops up its charge from its rhythm; 5,000 a second. **Research
 points:** a confirmation earns them once (`Discovery.research` `{ points, why }`: the first of a kind
 100, later ones 20, plus 10 for each dimension past three; none while provisional), with a `research`
 event; `Snapshot.economy` `{ research }` is the total, present only with an economy.

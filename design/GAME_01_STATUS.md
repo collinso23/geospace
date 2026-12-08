@@ -5,18 +5,18 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 11b, the miner and what gathers, carries and stores energy: its plan,
-drafted from step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11b*), with
-its tidal amounts measured first.
+**The one next priority:** step 11c, Part 1, the framework new units and structures plug into: its
+plan, drafted from step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c*).
 
 **Where we are:** step 11's design round closed on 2026-12-07 (brainstorm › *Building and the
 economy, step 11*), and its outline is approved. Its small pieces are built (rules v54): a system
 takes one place, hidden and custom seeds, and ships still on their way to dock say so when a ride is
 ordered. 11a is built (rules v55): energy in three forms in the Mothership's store, its reactor,
-converting, charges drawn from the store, and research points. Steps 1 to 10 and the refill are
-built and closed. Nothing is pushed.
+converting, charges drawn from the store, and research points. 11b is built (rules v56): the miner,
+the Tender's overhaul, and 11a re-tuned (amounts by what each form buys, no instant conversions).
+Steps 1 to 10 and the refill are built and closed. Nothing is pushed.
 
-**Waiting on you:** committing 11a (one commit), and the go-ahead to draft 11b's plan.
+**Waiting on you:** committing 11b (one commit), and the go-ahead to draft 11c's framework plan.
 
 **After that, in order** (details in step 11's outline and the brainstorm's *Build order*):
 - 11. Building and the economy: 11a energy; 11b the miner and the Tender's overhaul; 11c the
@@ -35,8 +35,8 @@ topic's own section.
 **Live plans:** [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md) (step 11's outline, approved
 2026-12-07); [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its
 steps 11 and 12 predate the reshape). Finished plans are in `done/`, listed in
-[GAME_01_HISTORY.md](GAME_01_HISTORY.md); 11a's is
-[done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md).
+[GAME_01_HISTORY.md](GAME_01_HISTORY.md); 11b's is
+[done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far. A crossing that comes in through a thin place in the far rim stops short of its point (that

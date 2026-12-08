@@ -1,4 +1,6 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
+import { ENERGY, noStores, storeTotal } from './economy';
+import { MINING } from './mining';
 import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
 import { SURVEY } from './instruments/survey';
@@ -35,6 +37,12 @@ function orderView(u: Unit, tick: number): OrderView | null {
     return { type: 'sense', phase: o.phase, restAt: r3(o.station), progress: o.phase === 'drifting' ? round(Math.min(1, o.ticks / need), 3) : 0 };
   }
   if (o.type === 'dock') return { type: 'dock', phase: o.phase, targetId: o.mothershipId, restAt: r3(o.station), progress: 0 };
+  // The miner (build order step 11b): tuning, then its store filling.
+  if (o.type === 'mine') {
+    const progress = o.phase === 'tuning' ? Math.min(1, o.ticks / (MINING.tuneSeconds * TICK_HZ)) : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / ENERGY.carry.miner) : 0;
+    return { type: 'mine', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: round(progress, 3), mine: { form: o.form, rate: round(o.rate ?? 0, 2), gathered: round(o.gathered, 0) } };
+  }
+  if (o.type === 'transfer') return { type: 'transfer', phase: o.phase, targetId: o.targetId, restAt: r3(o.station), progress: 0 };
   if (o.type === 'ride')
     return {
       type: 'ride',
@@ -113,6 +121,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
     // A Mothership's store (build order step 11a): the player's own.
     ...(u.stores ? { stores: { spin: round(u.stores.spin, 0), rhythm: round(u.stores.rhythm, 0), heat: round(u.stores.heat, 0) } } : {}),
+    ...(u.converting ? { converting: { from: u.converting.from, to: u.converting.to, left: round(u.converting.left, 0), done: round(u.converting.taken, 0) } } : {}),
     strain: round(u.strain ?? 0, 3),
     ...(u.boost ? { boost: round(u.boost, 3) } : {}),
     // Its own clock, when 1% off or more: slow deep in a pull or moving fast, fast where something pushes it away.

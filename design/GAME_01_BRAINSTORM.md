@@ -1926,6 +1926,21 @@ their own ideas for units and structures.
 - **A refused `convert` is said once,** by the client's store, as every refusal is; an accepted one
   says what it gave, in its note and the chronicle.
 
+**Decided while building 11b (2026-12-07; [done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md)):**
+- **What a miner draws: the motion energy, with the economy re-tuned** (the operator, after Part 0's
+  measurements). A shape holds about 1,000, a torus 2,000, a chaotic flow millions; so spin and
+  rhythm, which pay for charges, are counted in hundreds and thousands, and heat, which pays for
+  building, in millions. Each form is priced in what it buys (the operator asked whether heat's
+  millions matter: they don't, except in converting).
+- **No conversion is instant** (the operator): the converter takes in at most 500 heat, or 20 spin
+  or rhythm, a second, so a mountain of heat turns into spin or rhythm only so fast, and hunting
+  shapes and tori stays the quicker way to them.
+- **A resonator takes at most a twentieth of a motion's energy each turn,** so a light sighting
+  drains over minutes rather than at once.
+- **The miner circles the sighting it mines,** as the Anchor circles: held still beside it, its own
+  weight towed the sighting away.
+- **The Economy panel opens at the top, beside the Fleet panel;** below it, it covered the last cards.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

@@ -20,7 +20,7 @@ export interface ShipPage {
 }
 
 /** The order ships appear in: finding, seeing, probing, holding, powering, weighing. */
-export const SHIP_ORDER: readonly UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership'];
+export const SHIP_ORDER: readonly UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'miner', 'mothership'];
 
 function facts(kind: UnitKind, extra: string[] = []): string[] {
   const s = UNIT_STATS[kind];
@@ -85,7 +85,7 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull, then circles it far out, where its pull keeps turning and mostly cancels.',
     facts: facts('anchor', [
       `A full charge holds a clock about ${Math.round(ANCHOR.drainSeconds / 60)} minutes, or about ${Math.round(ANCHOR.placeSeconds / 60)} minute of full thrust holding place; it refills in about ${Math.round(ANCHOR.rechargeSeconds / 60)} minutes`,
-      `With an economy (a new game): a full charge is ${fmtEnergy(ENERGY.charge.anchor!.full)} rhythm, refilled only while docked in the Mothership, from its store`,
+      `With an economy (a new game): a full charge is ${fmtEnergy(ENERGY.charge.anchor!.full)} rhythm, refilled while docked in the Mothership, from its store, or topped up by a Tender out in the field`,
     ]),
     how: [
       'Stabilize sends it beside a sighting holding both.',
@@ -108,15 +108,36 @@ export const SHIP_GUIDE: Record<UnitKind, Omit<ShipPage, 'kind'>> = {
     facts: facts('tender', [
       `Wide: shared among every ship within ${TENDER.wideRange} of it · Narrow: all to one ship up to ${TENDER.narrowRange} away`,
       `A full charge gives about ${Math.round(TENDER.drainSeconds)} s at full output; it refills while nothing draws`,
-      `With an economy (a new game): a full charge is ${fmtEnergy(ENERGY.charge.tender!.full)} rhythm, refilled only while docked in the Mothership, from its store`,
+      `With an economy (a new game): a full charge is ${fmtEnergy(ENERGY.charge.tender!.full)} rhythm. It carries up to ${fmtEnergy(ENERGY.carry.tender)} in all, and refills its charge from the rhythm it carries, or docked in the Mothership`,
     ]),
     how: [
       'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first, or press Narrow and right-click that ship. On Narrow, right-click another ship to switch.',
+      `Transfer on its card, or the Transfer key (select the other ship first, or press it and right-click the ship): alongside a miner it takes the miner’s store; alongside the Mothership it unloads into its store; alongside an Anchor or another Tender it tops up its charge from its rhythm. Energy moves at ${fmtEnergy(ENERGY.transferRate)} a second.`,
       'On Narrow it follows the ship it powers, so that ship never flies out of reach. Wide is a setting, not an order: park it near the ships that need it.',
     ],
     mind: [
       'Ships draw only what their engines need beyond their own, so its charge drains only when the power is used.',
       'A light ship gains more from the same power than a heavy one.',
+    ],
+  },
+  miner: {
+    title: 'Miner',
+    role: 'Miner',
+    purpose: 'Drains a confirmed sighting’s motion by tides into its store: the energy the fleet runs on. A turning sighting raises a tide that turns with it, and the miner’s resonator, tuned to that rhythm, takes the energy, as the Moon slowly slows the Earth’s spin.',
+    facts: facts('miner', [
+      `Carries up to ${fmtEnergy(ENERGY.carry.miner)} in all; docked in the Mothership, it unloads at ${fmtEnergy(ENERGY.transferRate)} a second`,
+      'Spin from shapes and clouds, rhythm from tori and the loop, heat from chaos (only part of a chaotic motion’s energy can be kept: the rest is radiated away)',
+    ]),
+    how: [
+      'Select a sighting you have confirmed and press Mine on its card, or right-click the sighting with the miner selected.',
+      'It flies to its working range, as close as its engines can hold against the pull, tunes to the motion for a few seconds, then draws.',
+      'It stops when its store is full, or when the motion has slowed too far to be worth drawing. Dock it, or send a Tender, to unload.',
+    ],
+    mind: [
+      'Only a confirmed sighting can be mined: the resonator has to be tuned to its motion, and only a confirmed sighting’s motion is known.',
+      'Mining spends what you studied: the sighting’s motion slows, it weighs a little less and lasts a little less, and readings taken after the change are marked.',
+      'Light sightings hold little and drain over minutes; chaotic ones hold millions, but pull hard, so it works from farther off.',
+      'A sighting that weighs below zero has nothing to give: it says so, and stops.',
     ],
   },
   gravimeter: {

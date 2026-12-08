@@ -13,7 +13,7 @@ export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
   | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid' | 'nextGalaxy'
-  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'soundRim' | 'tow' | 'dock' | 'ride' | 'stopRide' | 'clear'
+  | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'soundRim' | 'tow' | 'transfer' | 'dock' | 'ride' | 'stopRide' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
@@ -53,6 +53,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'ride', group: 'Orders', label: 'Mothership: ride the selected sighting (one weighed below zero; click where to go)', defaults: ['KeyI'] },
   { id: 'stopRide', group: 'Orders', label: 'Mothership: stop the ride (it flips at once and slows to rest)', defaults: ['KeyP'] },
   { id: 'tow', group: 'Orders', label: 'Anchor: tow the sighting it is with (click where to); with another sighting selected, into orbit round it', defaults: ['KeyY'] },
+  { id: 'transfer', group: 'Orders', label: 'Tender: transfer energy with the other selected ship, or right-click the ship', defaults: ['KeyC'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({
     id: `group${i + 1}` as GroupAction,
@@ -334,12 +335,14 @@ export class Keymap {
     } catch {
       saved = {};
     }
-    for (const a of ACTIONS) {
-      // 'settings' was 'keys' before the Settings window existed.
+    // 'settings' was 'keys' before the Settings window existed.
+    const savedKeys = (a: ActionInfo): string[] | null => {
       const keys = saved[a.id] ?? (a.id === 'settings' ? saved.keys : undefined);
-      const valid = Array.isArray(keys) && keys.every((k) => typeof k === 'string');
-      this.bindings.set(a.id, padded(valid ? (keys as string[]) : a.defaults));
-    }
+      return Array.isArray(keys) && keys.every((k) => typeof k === 'string') ? (keys as string[]) : null;
+    };
+    // An action added since the player saved takes its defaults, but not a key they gave another.
+    const taken = new Set(ACTIONS.flatMap((a) => savedKeys(a) ?? []).filter(Boolean));
+    for (const a of ACTIONS) this.bindings.set(a.id, padded(savedKeys(a) ?? a.defaults.filter((k) => !taken.has(k))));
     // The player's saved modifier choices win; any role they never chose (say, one added
     // since) takes its default if that is free, otherwise whatever is left.
     const mods = (saved[MODIFIER_KEY] ?? {}) as Record<string, unknown>;

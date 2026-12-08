@@ -1,0 +1,44 @@
+{
+  "name": "mining",
+  "note": "The miner (build order step 11b). A 24-cell turns at the centre, under the sector's laws (light speed 100), and the economy is on, with the game's starting store. Its script confirms the 24-cell at once: the Witness Frame scans it, the Parallax Scouts survey it and the Flow Probe probes it, as the demo session does. Once it is confirmed, order the miner to mine it (Mine on its card, or right-click it with the miner selected): it flies to its working range, tunes to the motion, and draws its spin by tides into its store. Watch the 24-cell's turning slow, and the store fill. Then send the Tender to transfer with the miner (it takes the store), and with the Mothership (it unloads), or with the Anchor once the Anchor has spent some of its charge. The Mothership waits 1,200 out, so its weight barely pulls the 24-cell.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "edge": 20000,
+  "economy": true,
+  "anomalies": [
+    {
+      "id": "an",
+      "generator": "mirrorShape",
+      "params": {
+        "mirrors": 4,
+        "m1": 3,
+        "m2": 4,
+        "m3": 3,
+        "off": 1,
+        "omega1": 0.31,
+        "omega2": 0.17
+      },
+      "radius": 26,
+      "pos": [0, 0, 0]
+    }
+  ],
+  "units": [
+    { "id": "wf-1", "kind": "witness_frame", "pos": [-150, 0, 0] },
+    { "id": "ps-1", "kind": "parallax_scout", "name": "Parallax Scout A", "pos": [-120, 20, 40] },
+    { "id": "ps-2", "kind": "parallax_scout", "name": "Parallax Scout B", "pos": [-120, -20, 40] },
+    { "id": "fp-1", "kind": "flow_probe", "pos": [-100, 0, -40] },
+    { "id": "mn-1", "kind": "miner", "pos": [-200, 0, 60] },
+    { "id": "tnd-1", "kind": "tender", "pos": [-220, 0, -60] },
+    { "id": "anc-1", "kind": "anchor", "pos": [-600, 60, 0] },
+    { "id": "ms-1", "kind": "mothership", "pos": [-1200, 0, 0], "stores": { "spin": 4000, "rhythm": 4000, "heat": 500000 } }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an" } },
+    { "tick": 1, "command": { "type": "projectionScan", "unitIds": ["ps-1", "ps-2"], "anomalyId": "an" } },
+    { "tick": 1, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an" } }
+  ],
+  "ticks": 900
+}

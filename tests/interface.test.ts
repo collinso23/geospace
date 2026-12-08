@@ -159,6 +159,19 @@ describe('mouse and keys', () => {
     }
   });
 
+  it('Transfer has a key, C; a key added since the player saved leaves alone one they gave another action', () => {
+    expect(new Keymap().label('transfer')).toBe('C');
+    const s = memory();
+    s.setItem('geometrica.keys', JSON.stringify({ stop: ['KeyC', ''] }));
+    vi.stubGlobal('localStorage', s);
+    try {
+      const k = new Keymap();
+      expect([k.action('KeyC'), k.label('transfer'), k.label('tow')]).toEqual(['stop', 'unbound', 'Y']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('every button the interface makes has a tooltip, and no native titles double them', () => {
     const files = ['src/client/ui', 'src/client/ui/framework'].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`));
     expect(files.length).toBeGreaterThan(5);
@@ -185,7 +198,7 @@ describe('mouse and keys', () => {
   });
 
   it('every kind of ship has a page in the logbook, with its own numbers', () => {
-    const kinds: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership'];
+    const kinds: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership', 'miner'];
     const pages = shipPages();
     expect(pages.map((p) => p.kind).sort()).toEqual([...kinds].sort());
     for (const p of pages) {

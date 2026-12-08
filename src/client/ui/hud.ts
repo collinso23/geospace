@@ -16,7 +16,8 @@ import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
-import { EconomyPanel } from './economy';
+import { EconomyPanel, carriedWords } from './economy';
+import { ENERGY, fmtEnergy } from '../../sim/economy';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
@@ -39,6 +40,7 @@ const ROLE: Record<UnitKind, string> = {
   tender: 'Power tender',
   gravimeter: 'Weighing',
   mothership: 'Home',
+  miner: 'Miner',
 };
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Surveying', probe: 'Probing' };
@@ -140,6 +142,14 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     const when = r.flipIn === undefined ? `${Math.round(r.toGo)} to go` : `flips in ${Math.max(0, Math.round(r.flipIn))}`;
     return `${doing} ${des(o.anomalyId)}${across} · ${r.speed.toFixed(1)} u/s · ${when}`;
   }
+  // The miner and the Tender's transfer (build order step 11b).
+  if (o.type === 'mine') {
+    if (o.phase === 'travel') return `On its way to mine ${des(o.anomalyId)}`;
+    if (o.phase === 'tuning') return `Tuning to ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
+    const m = o.mine;
+    return m ? `Mining ${des(o.anomalyId)} · ${m.rate.toFixed(m.rate < 10 ? 1 : 0)} ${m.form} a second` : `Mining ${des(o.anomalyId)}`;
+  }
+  if (o.type === 'transfer') return o.phase === 'transferring' ? `Transferring with ${ship(o.targetId)}` : `On its way to ${ship(o.targetId)}`;
   if (o.type === 'move') return 'Moving';
   if (o.type === 'follow') return `Following ${ship(o.targetId)}`;
   if (o.type === 'soundRim') return o.phase === 'measuring' ? 'Sounding the rim · climbing' : 'Sounding the rim · out to it';
@@ -374,10 +384,11 @@ export class Hud {
       id: 'hint', title: 'Hint', kind: 'panel', className: 'hint', bare: true,
       defaults: (vp) => ({ x: (vp.w - Math.min(520, vp.w * 0.5)) / 2, y: vp.h - 14, w: Math.min(520, vp.w * 0.5), h: 0 }),
     });
-    // The economy (build order step 11a): above the chronicle, on the left.
+    // The economy (build order step 11a): at the top, beside the Fleet panel, clear of its cards
+    // however many ships there are (step 11b: below it, it covered the last of them).
     const economyPanel = this.panels.register({
       id: 'economy', title: 'Economy', kind: 'panel', className: 'economy',
-      defaults: (vp) => ({ x: edge, y: Math.max(belowBar, vp.h - edge - 200 - 12 - 250), w: Math.min(260, vp.w * 0.32), h: 0 }),
+      defaults: (vp) => ({ x: edge + Math.min(236, vp.w * 0.3) + 8, y: belowBar, w: Math.min(260, vp.w * 0.3), h: 0 }),
     });
     this.economy = new EconomyPanel(economyPanel, { issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
     for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
@@ -552,7 +563,9 @@ export class Hud {
           bar.classList.add('charge');
           tip(bar, () => {
             const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
-            return `Charge ${pct(now)} · drains as ships draw its power, ${this.refillWords(u.id, 'refills while nothing draws')}`;
+            const s = this.deps.store.latest?.units.find((x) => x.id === u.id)?.stores;
+            const carries = s ? ` · carries ${carriedWords(s)}` : '';
+            return `Charge ${pct(now)} · drains as ships draw its power, ${this.refillWords(u.id, 'refills while nothing draws')}${carries}`;
           });
           const modes = h('div', 'tender-beam');
           const mode = (m: 'off' | 'wide' | 'narrow', label: string, what: string) => {
@@ -570,9 +583,16 @@ export class Hud {
             };
             modes.append(b);
           };
-          mode('off', 'Off', 'Beam off: nothing draws on its charge (with an economy it refills only docked in the Mothership).');
+          mode('off', 'Off', 'Beam off: nothing draws on its charge (with an economy it refills from the rhythm it carries, or docked).');
           mode('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`);
           mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away, and it keeps with that ship: select the ship first, or press Narrow and right-click it.`);
+          // Carrying energy (build order step 11b): take a miner's store, unload into a Mothership, or top up a charge.
+          const transfer = button('hold', 'Transfer', 'Fly alongside another ship and move energy ({key:transfer}): take a miner’s store, unload into the Mothership, or top up an Anchor’s or a Tender’s charge from its rhythm. Select that ship first, or press Transfer and right-click it');
+          transfer.onclick = (e) => {
+            e.stopPropagation();
+            controls.startTransfer(u.id);
+          };
+          modes.append(transfer);
           c.append(modes);
         }
         if (u.kind === 'anchor') {
@@ -644,6 +664,24 @@ export class Hud {
             const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
             return `Charge ${pct(now)} · spent holding a ride's gap, ${this.refillWords(u.id, 'refills while not riding')}`;
           });
+        }
+        if (u.kind === 'miner') {
+          // The miner (build order step 11b): its bar is its order's progress, its store in the tip.
+          const bar = c.querySelector('.bar') as HTMLElement;
+          tip(bar, () => {
+            const s = this.deps.store.latest?.units.find((x) => x.id === u.id)?.stores;
+            return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(ENERGY.carry.miner)} at most · dock it, or send a Tender, to unload`;
+          });
+          const row = h('div', 'miner-mine');
+          const mine = button('hold', 'Mine', 'Mine the selected sighting (or right-click a sighting with the miner selected): one you have confirmed. It works up close and drains its motion by tides into its store: spin from shapes and clouds, rhythm from tori and the loop, heat from chaos. The sighting slows, and lasts a little less');
+          mine.onclick = (e) => {
+            e.stopPropagation();
+            const an = controls.selectedAnomaly;
+            if (!an) return this.toast('Select a confirmed sighting first.', 'error');
+            void this.deps.issue({ type: 'mine', unitId: u.id, anomalyId: an });
+          };
+          row.append(mine);
+          c.append(row);
         }
         if (u.kind === 'gravimeter') {
           // Sensing the pull where it is (build order step 9b).
@@ -1100,7 +1138,9 @@ export class Hud {
     if (!s?.economy || !u) return otherwise;
     if (u.kind === 'mothership') return (u.stores?.spin ?? 0) > 0 ? 'refills from its store’s spin while not riding' : 'its store’s spin is empty: it can’t refill';
     const home = s.units.find((x) => x.id === u.dockedIn);
-    if (!home) return 'refills only docked in the Mothership, from its rhythm';
+    // Out in the field (build order step 11b): a Tender refills from the rhythm it carries; an Anchor is topped up by a Tender.
+    if (!home && u.kind === 'tender') return (u.stores?.rhythm ?? 0) > 0 ? 'refills from the rhythm it carries, while nothing draws' : 'refills docked in the Mothership, or from rhythm it carries (none now)';
+    if (!home) return 'refills docked in the Mothership, or topped up by a Tender';
     return (home.stores?.rhythm ?? 0) > 0 ? `refilling, docked in ${home.name}, from its rhythm` : `docked, but ${home.name}'s rhythm is empty: it can't refill`;
   }
 
@@ -1488,6 +1528,7 @@ export class Hud {
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
         <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
+        <tr><td>Tender · Transfer (${k('transfer')})</td><td>flies alongside another ship and moves energy: it takes a miner's store, unloads into the Mothership, or tops up an Anchor's or a Tender's charge from the rhythm it carries. Select that ship as well first, or press Transfer and right-click it</td></tr>
         <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
         <tr><td>Gravimeter · Rim (${k('soundRim')})</td><td>click the way out to sound: it flies out until it feels the galaxy's rim, then throws itself outward and measures how far it climbs. The logbook's Unseen tab and a ring on the map show where the rim begins that way and how deep it is; a shallow reading is a thin place</td></tr>
         <tr><td>Gravimeter · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>

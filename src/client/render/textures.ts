@@ -69,6 +69,15 @@ export function iconTexture(kind: IconKind): THREE.Texture {
         g.arc(c, c, 8, 0, Math.PI * 2);
         g.stroke();
         break;
+      case 'miner':
+        // A ring round a filled heart: the resonator (build order step 11b).
+        g.beginPath();
+        g.arc(c, c, 20, 0, Math.PI * 2);
+        g.stroke();
+        g.beginPath();
+        g.arc(c, c, 7, 0, Math.PI * 2);
+        g.fill();
+        break;
       case 'gravimeter':
         g.beginPath();
         g.arc(c, c, 20, 0, Math.PI * 2);

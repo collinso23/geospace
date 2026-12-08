@@ -85,6 +85,15 @@ function buildHull(kind: UnitKind): Hull {
       g.add(cone(1.5, 2.4, 6, DARK, -3.4, false));
       return { mesh: g, engine: new THREE.Vector3(0, 0, -4.6 * k), radius: UNIT_STATS.anchor.radius };
     }
+    case 'miner': {
+      // A squat body hung with a heavy ring: the resonator that raises its tide (build order step 11b).
+      g.add(new THREE.Mesh(new THREE.DodecahedronGeometry(2.2, 0), HULL));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.8, 6, 12), ACCENT);
+      g.add(ring);
+      g.add(cone(0.6, 2.4, 6, LENS, 3));
+      g.add(cone(1.3, 2, 6, DARK, -2.8, false));
+      return { mesh: g, engine: new THREE.Vector3(0, 0, -4), radius: UNIT_STATS.miner.radius };
+    }
     case 'gravimeter': {
       // A slim body ringed by a fine circle: it falls and orbits, listening.
       g.add(new THREE.Mesh(new THREE.OctahedronGeometry(1.8, 0), HULL));

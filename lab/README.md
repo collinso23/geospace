@@ -77,6 +77,10 @@ fields of pull shown. Then:
     layer) through 0 (nothing) to +1 (a pull, as within a layer). Unticking the box sets the push
     to 0 and pauses Nullspace's spawner; every body stays, and the slider keeps its value, so you
     can tick it again and compare. See *Nullspace and negative weight* below.
+- **The `mining` scenario** (build order step 11b): a 24-cell, confirmed by its own script about 26 s
+  in, with the economy on, a miner, a Tender, an Anchor and the Mothership (1,200 out). Mine it, watch
+  its turning slow and the miner's store fill, then send the Tender to fetch from the miner, unload
+  into the Mothership, or top up the Anchor.
 - **Stores** (build order step 11a; folded at first): the Mothership's store (**Spin**, **Rhythm**,
   **Heat**) and the research points. **Set store** sets the first Mothership's store, within its
   limits, and turns the economy on for the world: its charges are then drawn from the store, as in
