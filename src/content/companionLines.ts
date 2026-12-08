@@ -11,8 +11,9 @@ export const LINES = {
     '{Mouse:orbit} or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
     'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. {Mouse:select} to commit. {Mouse:order} is a quick move at the same height; hold {pmod:movePreview} to see where you would go, drag with the {button:heightMove} to choose the height, and click it to send them.',
   ],
-  firstSignal:
-    'The Witness Frame feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.',
+  // Whichever ship heard it: the Witness Frame, or a listening buoy (build order step 11c, Part 4).
+  firstSignal: (who: string) =>
+    `${who} feels a distortion it cannot resolve. The dashed ray is a bearing, not a position — fly along it until something resolves.`,
   detected: (designation: string) =>
     `${designation} resolved. Perception proposes; it does not decide. Three kinds of evidence settle what a thing is: how many directions it spans, the shape of its shadow, and how it moves.`,
   detectedTip:

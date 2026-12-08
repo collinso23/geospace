@@ -6,7 +6,7 @@ import type { LabOp, LabState, LabTruth, Scenario } from './lab';
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership' | 'miner' | 'research_station';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership' | 'miner' | 'research_station' | 'listening_buoy';
 
 /**
  * The three forms energy comes in (build order step 11a): spin (from shapes and clouds), rhythm (from

@@ -5,9 +5,10 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 11c, Part 4, the listening buoy: the second structure, which hears
-arrivals far out. Its plan is drafted from step 11's outline
-([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c*).
+**The one next priority:** step 11d, a session, not a build: play what 11a to 11c built (Claude
+through the agent API, the operator watching), measure what things cost and how fast energy comes
+in, then plan the upgrades as later parts (step 11's outline, *11d*:
+[GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md)).
 
 **Where we are:** step 11's design round closed on 2026-12-07 (brainstorm › *Building and the
 economy, step 11*), and its outline is approved. Its small pieces are built (rules v54): a system
@@ -19,10 +20,11 @@ the Tender's overhaul, and 11a re-tuned (amounts by what each form buys, no inst
 its file in `src/client/kinds/`), and structures are a category. 11c Part 2 is built (rules v57): the
 yard builds ships and ballast from heat, with a fleet limit of 16 and a hold maximum of 3,000. 11c
 Part 3 is built (rules v58): the Research Station (the first structure) turns points, rhythm and time
-into upgrades, and a Tender loads from the store. Steps 1 to 10 and the refill are built and closed.
-Nothing is pushed.
+into upgrades, and a Tender loads from the store. 11c Part 4 is built (rules v59): the listening
+buoy, the second structure, hears arrivals by bearing; 11c is complete. Steps 1 to 10 and the refill
+are built and closed. Nothing is pushed.
 
-**Waiting on you:** committing 11c Part 3, and the go-ahead to draft the buoy's plan.
+**Waiting on you:** committing 11c Part 4, and the go-ahead for 11d's session.
 
 **After that, in order** (details in step 11's outline and the brainstorm's *Build order*):
 - 11. Building and the economy: 11a energy; 11b the miner and the Tender's overhaul; 11c the
@@ -42,7 +44,7 @@ topic's own section.
 2026-12-07); [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its
 steps 11 and 12 predate the reshape). Finished plans are in `done/`, listed in
 [GAME_01_HISTORY.md](GAME_01_HISTORY.md); the latest is
-[done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md).
+[done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far. A crossing that comes in through a thin place in the far rim stops short of its point (that

@@ -71,6 +71,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gpanel.collapsed .gp-body, .gpanel.collapsed .gp-grip { display: none; }
 /* Sections that fold (Panel.section): a gold header, ▾ open or ▸ folded with a one-line summary. */
 .gp-section, .gp-section-body { display: grid; gap: 6px; min-width: 0; }
+.gp-section[hidden] { display: none; }
 .gp-section-head { display: flex; align-items: baseline; gap: 6px; width: 100%; min-width: 0; padding: 6px 0 2px; background: none; border: 0; border-top: 1px solid rgba(143, 168, 214, 0.12); color: var(--gold); font-size: 11px; letter-spacing: 0.08em; text-align: left; cursor: pointer; }
 .gp-section-head:hover { color: #f0d08a; }
 .gp-section-mark { flex: 0 0 10px; }

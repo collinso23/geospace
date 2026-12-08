@@ -77,6 +77,9 @@ fields of pull shown. Then:
     layer) through 0 (nothing) to +1 (a pull, as within a layer). Unticking the box sets the push
     to 0 and pauses Nullspace's spawner; every body stays, and the slider keeps its value, so you
     can tick it again and compare. See *Nullspace and negative weight* below.
+- **The `buoy` scenario** (build order step 11c, Part 4): sightings found as the game finds them, a
+  listening buoy in place far out from the Witness Frame, and a 24-cell coasting in past the buoy. The
+  buoy hears it by bearing within a few seconds; nothing is resolved until a ship goes and looks.
 - **The `research` scenario** (build order step 11c, Part 3): a Research Station already in place 400
   out from the Mothership, a Tender, the economy on and 1,000 research points. Research an upgrade from
   the Economy panel, then load the Tender and send it to top the station's charge up.

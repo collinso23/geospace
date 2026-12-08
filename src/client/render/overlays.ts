@@ -98,8 +98,8 @@ export class MapOverlay {
     this.boundary.visible = this.radius !== null && edgeBrightness > 0;
     (this.boundary.material as THREE.LineBasicMaterial).opacity = Math.min(1, EDGE_OPACITY * edgeBrightness) * blend;
     if (this.radius !== null) this.boundary.scale.setScalar(this.radius);
-    // The reach of the first ship that hears faint bearings (the Witness Frame).
-    const witness = units.find((u) => UNIT_STATS[u.kind].faintRange > 0);
+    // The reach of the first ship that hears faint bearings and resolves too (the Witness Frame, not a buoy).
+    const witness = units.find((u) => UNIT_STATS[u.kind].faintRange > 0 && UNIT_STATS[u.kind].detectRange > 0);
     this.detection.visible = !!witness;
     if (witness) {
       this.detection.position.set(...witness.ipos);

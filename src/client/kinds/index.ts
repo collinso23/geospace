@@ -9,6 +9,7 @@ import { gravimeter } from './gravimeter';
 import { miner } from './miner';
 import { mothership } from './mothership';
 import { researchStation } from './researchStation';
+import { listeningBuoy } from './listeningBuoy';
 
 /**
  * Every kind's client side (build order step 11c, Part 1; design/GAME_01_FRAMEWORK_PLAN.md), keyed by
@@ -24,4 +25,5 @@ export const KIND_CLIENT: Record<UnitKind, KindClient> = {
   miner: miner,
   mothership: mothership,
   research_station: researchStation,
+  listening_buoy: listeningBuoy,
 };

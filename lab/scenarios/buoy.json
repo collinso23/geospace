@@ -1,0 +1,26 @@
+{
+  "name": "buoy",
+  "note": "The listening buoy (build order step 11c, Part 4). Sightings are found as the game finds them. A buoy is in place 1,100 out from the Witness Frame, toward where a 24-cell coasts in. Within a few seconds the buoy hears it: a bearing line on the map and a line in the chronicle, never a distance. The Witness Frame, 1,700 away, hears nothing yet, and nothing is resolved: the buoy resolves and scans nothing. Send the Witness Frame along the buoy's bearing to find what it heard. With its engines off, the buoy drifts slowly toward the 24-cell as it passes.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "edge": 20000,
+  "finding": "game",
+  "anomalies": [
+    {
+      "id": "an",
+      "generator": "mirrorShape",
+      "params": { "mirrors": 4, "m1": 3, "m2": 4, "m3": 3, "off": 1, "omega1": 0.31, "omega2": 0.17 },
+      "radius": 26,
+      "pos": [1500, 0, 200],
+      "vel": [-6, 0, -1.5]
+    }
+  ],
+  "units": [
+    { "id": "wf-1", "kind": "witness_frame", "pos": [-200, 0, 0] },
+    { "id": "lb-1", "kind": "listening_buoy", "name": "Listening Buoy 1", "pos": [900, 0, 0], "placed": true }
+  ],
+  "ticks": 600
+}

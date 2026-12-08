@@ -1983,6 +1983,17 @@ their own ideas for units and structures.
 - **An upgrade can wait on a kind confirmed first,** and until then it is missing from the view and
   refused in an unknown one's words (pillar 5). The first two need none.
 
+**Decided while building 11c Part 4, the listening buoy (2026-12-07; [done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md)):**
+- **It lasts forever** (the operator, on Claude's recommendation). A passive listener on a
+  radioisotope source needs no charge; its costs are its build (20,000 heat), a fleet slot, and drift
+  that slowly carries it off its post.
+- **It hears to 475,** half the Witness Frame's, and resolves nothing: a kind with no detection range
+  resolves nothing and sees no change. It passes the charter in the plan, its first point the closest
+  to the line.
+- **Tabled for 11d or later** (the operator's other direction): a remote powering system, so the
+  things that really draw power (research, the Tender's beam, the Anchor's hold) can be charged
+  without Tender trips.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

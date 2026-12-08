@@ -305,6 +305,10 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
   order({type:'transfer', unitId, targetId, load:{form, amount}})   a Tender alongside the
                    Mothership takes that much from its store (build order step 11c, Part 3), to
                    carry to a Research Station or an Anchor and top up its charge
+  The Listening Buoy (listening_buoy, a structure; build order step 11c, Part 4): the yard builds it
+  (20,000 heat, 30 s); undock it and move it once to its post, where it listens forever with its
+  engines off, drifting under gravity. It hears a sighting within 475 of its surface by bearing
+  (signals from it, and a signal_detected event in its name), resolves nothing and scans nothing.
   The Research Station (research_station, a structure; build order step 11c, Part 3): the yard
   builds it (300,000 heat, 60 s); undock it and move it once, and there it is in place (unit.placed),
   engines off for good, drifting under gravity. It has a charge of 4,000 rhythm.

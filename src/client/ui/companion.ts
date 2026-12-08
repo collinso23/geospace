@@ -81,7 +81,10 @@ export class Companion {
       }
       case 'event': {
         const ev = e.event;
-        if (ev.type === 'signal_detected') this.say(LINES.firstSignal, [], 'event:signal_detected');
+        if (ev.type === 'signal_detected') {
+          const who = this.store.latest?.units.find((u) => u.id === ev.refs.unitIds?.[0])?.name ?? 'One of your ships';
+          this.say(LINES.firstSignal(who), [], 'event:signal_detected');
+        }
         if (ev.type === 'anomaly_detected' && ev.refs.anomalyId) {
           const des = ev.text.split(': ').pop()?.replace(/\.$/, '') ?? 'A contact';
           this.say(LINES.detected(des), [], 'detected:' + ev.refs.anomalyId);

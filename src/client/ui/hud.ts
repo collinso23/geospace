@@ -120,7 +120,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
-  if (!o) return u.researching ? researchStatus(u.researching) : u.placed ? 'In place · drifting, engines off' : u.yard ? yardStatus(u.yard) : 'Holding';
+  if (!o) return u.researching ? researchStatus(u.researching) : u.placed ? (UNIT_STATS[u.kind].faintRange > 0 ? 'In place · listening, engines off' : 'In place · drifting, engines off') : u.yard ? yardStatus(u.yard) : 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'ride') {
     if (o.phase === 'travel') return `On its way to ride ${des(o.anomalyId)}`;

@@ -778,7 +778,7 @@ Rules v57. Commit: 7080fa0. Plan: [done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_
 
 ## 2026-12-07: step 11c, Part 3, research and the first structure
 
-Rules v58. Not yet committed. Plan: [done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md).
+Rules v58. Commit: 629ddf3. Plan: [done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md).
 
 - **The Research Station** (`research_station`), the first structure: built by the yard, undocked and
   flown once to its place, then in place with its engines off for good. It has a 4,000-rhythm charge.
@@ -791,3 +791,17 @@ Rules v58. Not yet committed. Plan: [done/GAME_01_RESEARCH_PLAN.md](done/GAME_01
   the station's model, icon, card and Ships page; the agent help, `getView().upgrades`; the lab's
   `research` scenario.
 - 918 tests.
+
+## 2026-12-07: step 11c, Part 4, the listening buoy (11c complete)
+
+Rules v59. Not yet committed. Plan: [done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md).
+
+- **The listening buoy** (`listening_buoy`), the second structure: built by the yard for 20,000 heat,
+  posted once, then listening forever with its engines off. It hears arrivals within 475 by bearing,
+  as the Witness Frame does, resolves nothing and slows no clock. A kind with no detection range now
+  resolves nothing.
+- **Seen alike:** its model, icon, card ("In place · listening") and Ships page; the agent help; the
+  lab's `buoy` scenario.
+- **Fixed in passing:** the Lens's first-signal line names the ship that heard; a hidden panel section
+  hides (the Economy panel showed its sections with no economy).
+- 925 tests.

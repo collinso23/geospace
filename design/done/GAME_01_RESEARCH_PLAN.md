@@ -190,7 +190,7 @@ Confirmations have earned research points since 11a, with nothing to spend them 
 
 ## Progress
 
-- **2026-12-07, built** (rules v58), the day the plan was approved; not yet committed. 918 tests pass
+- **2026-12-07, built** (rules v58), the day the plan was approved; committed as 629ddf3. 918 tests pass
   (10 new in `tests/research.test.ts`, and the `research` lab scenario as a test), and the golden guard
   is ok (v58's entry `a8fc6c23`).
   - **Built as planned**, with no surprises in the tests. The station's engines (5) fly it away from

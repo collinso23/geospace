@@ -126,6 +126,11 @@ once, with a `research` event. `Snapshot.economy.upgrades` lists the available o
 24, 28) and the Mothership's maximum (3,400, 3,800), each level 100, 200 or 400 points, 1,000, 2,000 or 4,000
 rhythm, 1, 2 or 4 minutes. `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
 Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
+**The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds for 20,000 heat. Its
+faint range is 475 and its detection range 0: it hears a sighting within 475 of its surface as the Witness Frame
+does (a `signal_detected` event in its name, and `Signal`s from it in the snapshot), but a kind with no
+detection range resolves nothing and sees no change, even with a sighting over it. It takes no orders of its own
+and has no charge; in place it listens forever, drifting under gravity, and slows no clock (only work does).
 
 ## Server → client
 

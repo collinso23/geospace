@@ -1755,7 +1755,8 @@ export class World {
     return this.units.some(
       (u) =>
         !u.dockedIn &&
-        (sightingOf(u.order) === an.def.id || dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange),
+        // A kind with no detection range (the listening buoy) sees no change (build order step 11c, Part 4).
+        (sightingOf(u.order) === an.def.id || (UNIT_STATS[u.kind].detectRange > 0 && dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange)),
     );
   }
 
@@ -3785,7 +3786,9 @@ export class World {
       for (const u of this.units) {
         if (u.dockedIn) continue; // docked, it sees nothing
         const surface = dist3(u.pos, an.pos) - an.def.radius;
-        if (surface <= UNIT_STATS[u.kind].detectRange) {
+        // A kind with no detection range (the listening buoy, build order step 11c, Part 4) resolves
+        // nothing, even with a sighting right over it: it only hears.
+        if (UNIT_STATS[u.kind].detectRange > 0 && surface <= UNIT_STATS[u.kind].detectRange) {
           this.found(an, u);
           break;
         }

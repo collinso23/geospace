@@ -19,9 +19,9 @@ const err = (r: { ok: boolean; error?: string }) => (r.ok ? null : r.error);
 
 describe('the kinds', () => {
   it('hold what the old tables held: names, roles, the Ships page order, charges and stores', () => {
-    expect(KIND_LIST).toEqual(['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'miner', 'mothership', 'research_station']);
-    expect(KIND_LIST.map((k) => KINDS[k].name)).toEqual(['Witness Frame', 'Parallax Scout', 'Flow Probe', 'Anchor', 'Tender', 'Gravimeter', 'Miner', 'Mothership', 'Research Station']);
-    expect(KIND_LIST.map((k) => KINDS[k].role)).toEqual(['Spatial Analyzer', 'Parallax projection', 'Dynamics probe', 'Stabilizer', 'Power tender', 'Weighing', 'Miner', 'Home', 'Research']);
+    expect(KIND_LIST).toEqual(['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'miner', 'mothership', 'research_station', 'listening_buoy']);
+    expect(KIND_LIST.map((k) => KINDS[k].name)).toEqual(['Witness Frame', 'Parallax Scout', 'Flow Probe', 'Anchor', 'Tender', 'Gravimeter', 'Miner', 'Mothership', 'Research Station', 'Listening Buoy']);
+    expect(KIND_LIST.map((k) => KINDS[k].role)).toEqual(['Spatial Analyzer', 'Parallax projection', 'Dynamics probe', 'Stabilizer', 'Power tender', 'Weighing', 'Miner', 'Home', 'Research', 'Listening']);
     expect(KIND_LIST.filter((k) => KINDS[k].charge).map((k) => [k, KINDS[k].charge])).toEqual([
       ['anchor', { form: 'rhythm', full: 600, seconds: 240 }],
       ['tender', { form: 'rhythm', full: 300, seconds: 240 }],
@@ -31,7 +31,7 @@ describe('the kinds', () => {
     expect(KIND_LIST.filter((k) => KINDS[k].carry).map((k) => [k, KINDS[k].carry])).toEqual([['tender', 300_000], ['miner', 200_000]]);
     expect(KIND_LIST.filter((k) => KINDS[k].home)).toEqual(['mothership']);
     // The first structure (build order step 11c, Part 3).
-    expect(KIND_LIST.filter((k) => KINDS[k].category === 'structure')).toEqual(['research_station']);
+    expect(KIND_LIST.filter((k) => KINDS[k].category === 'structure')).toEqual(['research_station', 'listening_buoy']);
     for (const k of KIND_LIST) expect(UNIT_STATS[k]).toBe(KINDS[k].stats);
   });
 

@@ -192,6 +192,22 @@ export const KINDS: Record<UnitKind, KindDef> = {
     charge: { form: 'rhythm', full: 4_000, seconds: 240 },
     buildable: true,
   },
+  // The second structure (build order step 11c, Part 4): a cheap picket that hears arrivals by bearing,
+  // as the Witness Frame does at half its range, and resolves nothing (detection 0). A radioisotope
+  // source keeps it listening, so it has no charge (the operator, 2026-12-07). Its engines (8) fly it
+  // away from a Mothership at its 3,800 maximum, whose pull at its docking reach is 6.1.
+  listening_buoy: {
+    name: 'Listening Buoy',
+    tag: 'lb',
+    role: 'Listening',
+    category: 'structure',
+    stats: {
+      maxSpeed: 20, accel: 8, mass: 2, detectRange: 0, faintRange: 475,
+      instrument: null, instrumentRange: 0, duration: 0, radius: 3,
+    },
+    orders: [],
+    buildable: true,
+  },
 };
 
 /** Every kind, in the table's order. */

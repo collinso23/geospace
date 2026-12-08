@@ -208,6 +208,6 @@ describe('ballast', () => {
 
 describe('the kinds it builds', () => {
   it('every kind but the home, each tagged', () => {
-    expect(Object.values(KINDS).map((k) => k.tag)).toEqual(['wf', 'ps', 'fp', 'anc', 'tnd', 'gm', 'mn', 'ms', 'rs']);
+    expect(Object.values(KINDS).map((k) => k.tag)).toEqual(['wf', 'ps', 'fp', 'anc', 'tnd', 'gm', 'mn', 'ms', 'rs', 'lb']);
   });
 });
