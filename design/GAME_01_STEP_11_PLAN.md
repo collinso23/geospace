@@ -3,7 +3,7 @@
 > **Status (2026-12-07): approved by the operator the day it was drafted; this is the only copy.**
 > It is the map for step 11: each part below gets its own small plan, written from this outline in
 > plan mode, approved, and copied into `design/`. Progress notes for every part are in *Progress*,
-> at the end. Next: 11c's first plan, the framework.
+> at the end. Next: 11c Part 2's plan, the yard.
 > Background: the brainstorm's *Building and the economy, step 11* (points 1 to 27, agreed
 > 2026-12-06 to 07), *Energy as a resource* (leanings, 2026-11-13), and the charter in `CLAUDE.md`.
 
@@ -254,8 +254,8 @@ must not move.
 - **First unlocks:** the fleet limit and the Mothership's maximum. The rest come from 11d.
 - **Pillar 5:** the list of upgrades never names kinds not yet found.
 
-**11c, Part 4: the listening buoy.** `GAME_01_BUOY_PLAN.md`. A rules bump; the framework's first new
-structure.
+**11c, Part 4: the listening buoy.** `GAME_01_BUOY_PLAN.md`. A rules bump; the framework's second new
+structure, after the research structure (Part 3).
 - Built, then flown one way to its place; after that, engines off for good.
 - Hears arrivals: bearings only, about half the Witness Frame's faint range (950).
 - No analyzer, and it doesn't slow a sighting's clock. Gravity is the only thing that moves it.
@@ -322,7 +322,9 @@ The `close-step` skill for the whole step, then a playtest of step 11, as after 
   ([done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md)).
 - **2026-12-07:** 11a, energy, built (rules v55), commit 3a1f2b1; its plan is in `done/`
   ([done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md)).
-- **2026-12-07:** 11b, the miner and the Tender's overhaul, built (rules v56), not yet committed; its
+- **2026-12-07:** 11b, the miner and the Tender's overhaul, built (rules v56), commit 0f98c7a; its
   plan is in `done/` ([done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md)). 11a was re-tuned
-  with it (amounts by what each form buys; no instant conversions). Next: 11c's first plan, the
-  framework.
+  with it (amounts by what each form buys; no instant conversions).
+- **2026-12-07:** 11c Part 1, the framework, built with no rules bump, not yet committed; its plan is
+  in `done/` ([done/GAME_01_FRAMEWORK_PLAN.md](done/GAME_01_FRAMEWORK_PLAN.md)). Next: 11c Part 2's
+  plan, the yard.

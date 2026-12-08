@@ -4,6 +4,7 @@ import { START_FLEET } from '../src/content/sector01';
 import { ANCHOR_FACTOR, type SectorLife } from '../src/sim/lifecycle';
 import { add3 } from '../src/sim/math/vec';
 import { ANCHOR } from '../src/sim/units';
+import { KINDS } from '../src/sim/kinds';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World, type SectorDef } from '../src/sim/world';
 
@@ -59,7 +60,7 @@ describe('the Anchor', () => {
     expect(a.rate).toBe(1);
     const empty = anchor.charge!;
     run(w, 100);
-    expect(anchor.charge! - empty).toBeCloseTo(100 * 0.1 / ANCHOR.rechargeSeconds, 6);
+    expect(anchor.charge! - empty).toBeCloseTo(100 * 0.1 / KINDS.anchor.charge!.seconds, 6);
     anchor.charge = ANCHOR.minCharge / 2;
     const r = w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: a.def.id });
     expect(r.ok).toBe(false);
@@ -71,7 +72,7 @@ describe('the Anchor', () => {
     expect(a.rate).toBe(1);
     anchor.charge = 0.5;
     run(w, 100);
-    expect(anchor.charge).toBeCloseTo(0.5 + (100 * 0.1) / ANCHOR.rechargeSeconds, 6);
+    expect(anchor.charge).toBeCloseTo(0.5 + (100 * 0.1) / KINDS.anchor.charge!.seconds, 6);
     expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: true, place: false }).ok).toBe(true);
     w.step();
     w.step();

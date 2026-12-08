@@ -177,6 +177,16 @@ savedAt }`.
   `orbitOf` when into orbit. Into orbit needs the core weighed above zero, and is refused nearer
   than where the core's pull, by that weighing, passes 0.45 of the tractor's strongest; the
   orbit's speed comes from the weighing too, so nothing reads a hidden weight.
+- **Kinds, and structures** (build order step 11c, Part 1): each kind of ship is one definition in
+  `src/sim/kinds.ts`: its stats, the orders it takes, and whether it is a unit or a structure. An
+  order a kind doesn't take is refused ("Tender cannot do that (needs a gravimeter)"). A
+  **structure** is flown one way: until it is in place it takes only `undock`, `move` and `stop`;
+  at the end of its `move` it is in place (`UnitView.placed: true`, and an `order_completed` event
+  says so). From then on its engines are off for good, it drifts under gravity unless something
+  holds it, and it takes only its own orders. It never takes `follow` or `dock`. Refusals: "… is in
+  place: a structure's engines are off for good", "… is a structure: it doesn't follow or dock". A
+  scenario's unit may start `placed: true`. None of today's kinds is a structure; the research
+  structure (step 11c, Part 3) is the first.
 - **The Mothership** (build order steps 10b and 10c): built heavy (1,500, and each docked ship's
   weight; its engines push the hull alone at 4 u/s², so a fuller hold speeds up more slowly), it
   pulls as every ship does.

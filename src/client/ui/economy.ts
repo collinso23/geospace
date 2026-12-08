@@ -3,6 +3,7 @@ import { ENERGY_FORMS } from '../../shared/protocol';
 import { ENERGY, convertResult, fmtDuration, fmtEnergy, storeTotal, storeWeight } from '../../sim/economy';
 import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
+import { KINDS } from '../../sim/kinds';
 
 // The Economy panel (build order step 11a): the Mothership's store in its three forms, the reactor,
 // converting between forms, and the research points confirmations have earned. The same numbers an
@@ -112,7 +113,7 @@ export class EconomyPanel {
     this.none.hidden = on;
     for (const sec of this.sections) sec.hidden = !on;
     if (!on || !s) return;
-    this.mothership = s.units.find((u) => u.kind === 'mothership' && u.stores) ?? null;
+    this.mothership = s.units.find((u) => KINDS[u.kind].home && u.stores) ?? null;
     const st = this.mothership?.stores;
     for (const f of ENERGY_FORMS) {
       const b = this.bars.get(f)!;
@@ -126,7 +127,7 @@ export class EconomyPanel {
     const cv = this.mothership?.converting;
     this.converting.hidden = !cv;
     if (cv) setText(this.converting, `Converting ${cv.from} → ${cv.to}: ${fmtEnergy(cv.left)} still to go in, about ${fmtDuration(cv.left / ENERGY.convertRate[cv.from])}`);
-    const carriers = s.units.filter((u) => (u.kind === 'miner' || u.kind === 'tender') && u.stores && storeTotal(u.stores) >= 0.5);
+    const carriers = s.units.filter((u) => KINDS[u.kind].carry && u.stores && storeTotal(u.stores) >= 0.5);
     this.carried.hidden = !carriers.length;
     if (carriers.length) setText(this.carried, `Carried: ${carriers.map((u) => `${u.name} ${carriedWords(u.stores!)}`).join(' · ')}`);
     this.showPreview();

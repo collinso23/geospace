@@ -1,6 +1,8 @@
 import { frameOf, type ClientMessage, type Command, type SaveSlot } from '../shared/protocol';
 import { matchDiscovery, type FacetFilter } from '../shared/facets';
 import { UNIT_STATS } from '../sim/units';
+import { KINDS, KIND_LIST } from '../sim/kinds';
+import { KIND_CLIENT } from './kinds';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
 import type { ClientStore, StoreEvent } from './store';
@@ -294,12 +296,7 @@ Time:
 
 Ships (ranges are surface distances to an anomaly; units also report these in getView). ships()
 returns the logbook's Ships page: what each kind is for, its numbers, how to use it, what to mind.
-  witness_frame   cruise 14 · engines 6 · detects at 400 · faint bearings to 950 · scans
-  parallax_scout  cruise 26 · engines 14 · detects at 160 · two hold a view (baseline 70)
-  flow_probe      cruise 18 · engines 9 · detects at 120 · probes from 15, 20 s
-  anchor          cruise 16 · engines 7 · mass 250 · holds a sighting's clock and/or place
-  tender          cruise 16 · engines 7 · beams power: wide (50) or narrow (250)
-  gravimeter      cruise 20 · engines 10 · weighs: a short fall, then one timed orbit
+${shipTable()}
 Instrument orders fly the ship(s) into range automatically.
 
 Evidence and verdicts: every evidence slot has grade 'good' or 'weak' plus plain reasons.
@@ -332,6 +329,11 @@ disagree inside an entry are flagged: that link is wrong.
 
 Hints: anomalies must be resolved (within some ship's detect range) before instruments can
 target them. Signals give a bearing from the Witness Frame, not a distance.`;
+
+/** The help's ship table, a line a kind, from each kind's own definition (build order step 11c, Part 1). */
+function shipTable(): string {
+  return KIND_LIST.map((k) => `  ${k.padEnd(16)}${KINDS[k].category === 'structure' ? 'structure · ' : ''}cruise ${UNIT_STATS[k].maxSpeed} · engines ${UNIT_STATS[k].accel} · ${KIND_CLIENT[k].brief}`).join('\n');
+}
 
 export interface AgentDeps {
   store: ClientStore;

@@ -9,6 +9,7 @@ import { EDGE_FACTOR, World, type SectorDef } from './world';
 import { Universe } from './universe';
 import { lifeOf, nullLifeOf } from './labSpawn';
 import { hypot } from './math/strict';
+import { KINDS, isUnitKind } from './kinds';
 
 export const lawsOf = (l: ScenarioLaws): Laws => ({ G: l.G, massScale: l.massScale, c: l.c ?? Infinity, ...(l.cross !== undefined ? { cross: l.cross } : {}) });
 
@@ -28,16 +29,6 @@ export function lightProblem(s: Scenario): string | null {
 }
 export const scenarioLaws = (l: Laws): ScenarioLaws => ({ G: l.G, massScale: l.massScale, c: Number.isFinite(l.c) ? l.c : null, ...(l.cross !== undefined ? { cross: l.cross } : {}) });
 
-const UNIT_NAMES: Record<string, string> = {
-  witness_frame: 'Witness Frame',
-  parallax_scout: 'Parallax Scout',
-  flow_probe: 'Flow Probe',
-  anchor: 'Anchor',
-  tender: 'Tender',
-  gravimeter: 'Gravimeter',
-  mothership: 'Mothership',
-  miner: 'Miner',
-};
 
 /** A scenario's sighting as the world defines it. */
 export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
@@ -62,7 +53,7 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
 
 /** A scenario's ship as the sector places it (named after its class unless it has a name). */
 export function shipDef(u: Scenario['units'][number]): SectorDef['units'][number] {
-  return { id: u.id, kind: u.kind, name: u.name ?? UNIT_NAMES[u.kind] ?? u.kind, pos: u.pos, ...(u.vel ? { vel: u.vel } : {}), ...(u.stores ? { stores: { ...u.stores } } : {}) };
+  return { id: u.id, kind: u.kind, name: u.name ?? (isUnitKind(u.kind) ? KINDS[u.kind].name : u.kind), pos: u.pos, ...(u.vel ? { vel: u.vel } : {}), ...(u.stores ? { stores: { ...u.stores } } : {}), ...(u.placed ? { placed: true } : {}) };
 }
 
 /**
@@ -110,7 +101,7 @@ export function scenarioFromWorld(w: World): Scenario {
         ...(an.def.layer ? { layer: an.def.layer } : {}),
         ...(an.def.negative ? { negative: true as const } : {}),
       })),
-    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, ...(u.stores ? { stores: { ...u.stores } } : {}) })),
+    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, ...(u.stores ? { stores: { ...u.stores } } : {}), ...(u.placed ? { placed: true } : {}) })),
     // The economy (build order step 11a): kept through Undo and Save as.
     ...(w.player.economy ? { economy: true as const } : {}),
     ...(w.player.research ? { research: w.player.research } : {}),

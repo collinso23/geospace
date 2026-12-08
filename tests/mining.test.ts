@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SECTOR_01 } from '../src/content/sector01';
 import type { Scenario } from '../src/shared/lab';
-import { ENERGY, noStores } from '../src/sim/economy';
+import { noStores } from '../src/sim/economy';
+import { KINDS } from '../src/sim/kinds';
 import { MINING, drawPower, formOf } from '../src/sim/mining';
 import { internalEnergy } from '../src/sim/physics';
 import { applyEdit } from '../src/sim/labView';
@@ -103,7 +104,7 @@ describe('mining a sighting', () => {
 
   it('stops when its store is full, and says what it gathered', () => {
     const w = confirmed();
-    w.unit('mn-1')!.stores = { spin: 0, rhythm: 0, heat: ENERGY.carry.miner - 20 };
+    w.unit('mn-1')!.stores = { spin: 0, rhythm: 0, heat: KINDS.miner.carry! - 20 };
     w.submit({ type: 'mine', unitId: 'mn-1', anomalyId: 'an' });
     run(w, 1200);
     expect(w.unit('mn-1')!.order).toBeNull();

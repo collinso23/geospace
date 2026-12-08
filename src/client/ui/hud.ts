@@ -1,11 +1,14 @@
-import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitKind, UnitView } from '../../shared/protocol';
+import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitView } from '../../shared/protocol';
 import { LAB_SPEEDS } from '../../shared/lab';
 import { SPEEDS, goneFromSpace } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { MAX_SEED_LENGTH } from '../../shared/seeds';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 import { SURVEY } from '../../sim/instruments/survey';
-import { ANCHOR, GRAVIMETER, TENDER, UNIT_STATS } from '../../sim/units';
+import { ANCHOR, GRAVIMETER, UNIT_STATS } from '../../sim/units';
+import { KINDS } from '../../sim/kinds';
+import { KIND_CLIENT } from '../kinds';
+import type { CardContext } from '../kinds/parts';
 import { fmtMass } from '../../shared/format';
 import type { LabTruth } from '../../shared/lab';
 import type { Controls } from '../input/controls';
@@ -16,8 +19,7 @@ import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
-import { EconomyPanel, carriedWords } from './economy';
-import { ENERGY, fmtEnergy } from '../../sim/economy';
+import { EconomyPanel } from './economy';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
@@ -31,17 +33,6 @@ import type { PathAhead } from '../../sim/pathAhead';
  */
 const SAVE_KEY = 'geometrica.p1.save';
 const AUTOSAVE_KEY = 'geometrica.p1.autosave';
-
-const ROLE: Record<UnitKind, string> = {
-  witness_frame: 'Spatial Analyzer',
-  parallax_scout: 'Parallax projection',
-  flow_probe: 'Dynamics probe',
-  anchor: 'Stabilizer',
-  tender: 'Power tender',
-  gravimeter: 'Weighing',
-  mothership: 'Home',
-  miner: 'Miner',
-};
 
 const VERB: Record<string, string> = { scan: 'Scanning', projectionScan: 'Surveying', probe: 'Probing' };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -129,7 +120,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
-  if (!o) return 'Holding';
+  if (!o) return u.placed ? 'In place · drifting, engines off' : 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'ride') {
     if (o.phase === 'travel') return `On its way to ride ${des(o.anomalyId)}`;
@@ -528,7 +519,7 @@ export class Hud {
       const o = u.order;
       const showBar = o?.phase === 'measuring' || o?.phase === 'calibrating' || o?.phase === 'drifting';
       // The Anchor's bar is its charge.
-      return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
+      return { u, status: withClock(unitStatus(u, anomalies, units), u, this.deps.store.layout?.lightSpeed), progress: KINDS[u.kind].charge ? (u.charge ?? 0) : showBar ? o!.progress : 0 };
     });
     const body = this.fleet.body;
     // Rebuilt when the fleet changes (a lab world can swap ships for others), not just its size, or a
@@ -558,149 +549,8 @@ export class Hud {
           const more = boost > 0 ? ` · a Tender's beam adds ${boost.toFixed(1)} units/s² to its ${UNIT_STATS[u.kind].accel}` : '';
           return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}${more}`;
         });
-        if (u.kind === 'tender') {
-          const bar = c.querySelector('.bar') as HTMLElement;
-          bar.classList.add('charge');
-          tip(bar, () => {
-            const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
-            const s = this.deps.store.latest?.units.find((x) => x.id === u.id)?.stores;
-            const carries = s ? ` · carries ${carriedWords(s)}` : '';
-            return `Charge ${pct(now)} · drains as ships draw its power, ${this.refillWords(u.id, 'refills while nothing draws')}${carries}`;
-          });
-          const modes = h('div', 'tender-beam');
-          const mode = (m: 'off' | 'wide' | 'narrow', label: string, what: string) => {
-            const b = button('hold', label, what);
-            b.dataset.mode = m;
-            b.onclick = (e) => {
-              e.stopPropagation();
-              const target = [...controls.selection].find((id) => id !== u.id);
-              controls.awaitBeamTarget(null);
-              if (m === 'narrow' && !target) {
-                controls.awaitBeamTarget(u.id);
-                return this.toast(`Right-click the ship ${u.name} should beam to (Esc cancels).`);
-              }
-              void this.deps.issue({ type: 'beam', unitId: u.id, mode: m, ...(m === 'narrow' ? { targetId: target } : {}) });
-            };
-            modes.append(b);
-          };
-          mode('off', 'Off', 'Beam off: nothing draws on its charge (with an economy it refills from the rhythm it carries, or docked).');
-          mode('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`);
-          mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away, and it keeps with that ship: select the ship first, or press Narrow and right-click it.`);
-          // Carrying energy (build order step 11b): take a miner's store, unload into a Mothership, or top up a charge.
-          const transfer = button('hold', 'Transfer', 'Fly alongside another ship and move energy ({key:transfer}): take a miner’s store, unload into the Mothership, or top up an Anchor’s or a Tender’s charge from its rhythm. Select that ship first, or press Transfer and right-click it');
-          transfer.onclick = (e) => {
-            e.stopPropagation();
-            controls.startTransfer(u.id);
-          };
-          modes.append(transfer);
-          c.append(modes);
-        }
-        if (u.kind === 'anchor') {
-          const bar = c.querySelector('.bar') as HTMLElement;
-          bar.classList.add('charge');
-          tip(bar, () => {
-            const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
-            return `Charge ${pct(now)} · drains while holding a sighting, ${this.refillWords(u.id, 'refills otherwise')}`;
-          });
-          // Its two holds, switchable while it is with a sighting.
-          const toggles = h('div', 'anchor-holds');
-          const hold = (key: 'time' | 'place', label: string, what: string) => {
-            const b = button('hold', label, what);
-            b.dataset.hold = key;
-            b.onclick = (e) => {
-              e.stopPropagation();
-              const o = this.deps.store.latest?.units.find((x) => x.id === u.id)?.order;
-              if ((o?.type !== 'stabilize' && o?.type !== 'tow') || !o.holds) return;
-              const next = { ...o.holds, [key]: !o.holds[key] };
-              void this.deps.issue({ type: 'setAnchor', unitId: u.id, ...next });
-            };
-            toggles.append(b);
-          };
-          hold('time', 'Time', 'Hold its clock: it runs slower while held (×0.4). Drains the charge steadily.');
-          hold('place', 'Place', 'Hold it in place: the Anchor hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.');
-          // The tow (build order step 10b): aim where to take the sighting it is with.
-          const tow = button('hold', 'Tow', 'Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.');
-          tow.onclick = (e) => {
-            e.stopPropagation();
-            controls.startTow(u.id);
-          };
-          toggles.append(tow);
-          c.append(toggles);
-        }
-        if (u.kind === 'mothership') {
-          // Docking (build order step 10b): the fleet's home.
-          const row = h('div', 'mothership-dock');
-          const dock = button('hold', 'Dock', 'Dock the selected ships ({key:dock}): each flies to it and docks. Docked, a ship does nothing and rides as part of its weight');
-          dock.onclick = (e) => {
-            e.stopPropagation();
-            controls.dockSelected(u.id);
-          };
-          const out = button('hold', 'Undock all', 'Every ship docked in it comes out beside it, moving with it');
-          out.onclick = (e) => {
-            e.stopPropagation();
-            const ids = (this.deps.store.latest?.units ?? []).filter((x) => x.dockedIn === u.id).map((x) => x.id);
-            if (!ids.length) return this.toast('Nothing is docked in it.', 'error');
-            void this.deps.issue({ type: 'undock', unitIds: ids });
-          };
-          row.append(dock, out);
-          // The ride (build order step 10b).
-          const rideRow = h('div', 'mothership-ride');
-          const ride = button('hold', 'Ride', 'Ride the selected sighting ({key:ride}), one you have weighed below zero: click where to go. It parks beyond it, the two speed up together that way, it flips by itself and comes to rest there. Its engines hold the gap, spending charge (the bar); every ship docked in it helps keep its partner alive');
-          ride.onclick = (e) => {
-            e.stopPropagation();
-            controls.startRide(u.id);
-          };
-          const stop = button('hold', 'Stop', 'Stop the ride ({key:stopRide}): it flips at once, and the pair slows to rest wherever that takes it, then it lets go and backs away');
-          stop.onclick = (e) => {
-            e.stopPropagation();
-            void this.deps.issue({ type: 'stopRide', unitId: u.id });
-          };
-          rideRow.append(ride, stop);
-          c.append(row, rideRow);
-          // Its charge (the bar), and with an economy where it refills from (build order step 11a).
-          const bar = c.querySelector('.bar') as HTMLElement;
-          bar.classList.add('charge');
-          tip(bar, () => {
-            const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.charge ?? 0;
-            return `Charge ${pct(now)} · spent holding a ride's gap, ${this.refillWords(u.id, 'refills while not riding')}`;
-          });
-        }
-        if (u.kind === 'miner') {
-          // The miner (build order step 11b): its bar is its order's progress, its store in the tip.
-          const bar = c.querySelector('.bar') as HTMLElement;
-          tip(bar, () => {
-            const s = this.deps.store.latest?.units.find((x) => x.id === u.id)?.stores;
-            return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(ENERGY.carry.miner)} at most · dock it, or send a Tender, to unload`;
-          });
-          const row = h('div', 'miner-mine');
-          const mine = button('hold', 'Mine', 'Mine the selected sighting (or right-click a sighting with the miner selected): one you have confirmed. It works up close and drains its motion by tides into its store: spin from shapes and clouds, rhythm from tori and the loop, heat from chaos. The sighting slows, and lasts a little less');
-          mine.onclick = (e) => {
-            e.stopPropagation();
-            const an = controls.selectedAnomaly;
-            if (!an) return this.toast('Select a confirmed sighting first.', 'error');
-            void this.deps.issue({ type: 'mine', unitId: u.id, anomalyId: an });
-          };
-          row.append(mine);
-          c.append(row);
-        }
-        if (u.kind === 'gravimeter') {
-          // Sensing the pull where it is (build order step 9b).
-          const row = h('div', 'gravimeter-sense');
-          const b = button('hold', 'Sense', `Sense the pull here ({key:sense}): engines off for a ${GRAVIMETER.sense.seconds} s drift. Whatever the known masses don't account for shows as an arrow where it drifted. Weigh the sightings nearby first, or their pull is in it too.`);
-          b.onclick = (e) => {
-            e.stopPropagation();
-            void this.deps.issue({ type: 'sense', unitId: u.id });
-          };
-          row.append(b);
-          // The rim sounding (build order step 10b): aim the way out to sound.
-          const rim = button('hold', 'Rim', `Sound the galaxy's rim ({key:soundRim}): click the way to go, out from the centre through there. It flies out until it feels the rim, then throws itself outward at ${GRAVIMETER.rim.share < 1 ? 'its top speed' : 'speed'} and measures how far it climbs: where the rim begins that way, and how deep it is there. A shallow place is a thin place.`);
-          rim.onclick = (e) => {
-            e.stopPropagation();
-            controls.startRimSounding(u.id);
-          };
-          row.append(rim);
-          c.append(row);
-        }
+        // Its own controls (build order step 11c, Part 1: its file in src/client/kinds/).
+        KIND_CLIENT[u.kind].card?.(c, u, this.cardContext(u.id));
         c.onclick = (e) => {
           // A group badge on the card takes this ship out of that group.
           const badge = (e.target as HTMLElement).closest<HTMLElement>('.groups .key');
@@ -733,21 +583,12 @@ export class Hud {
         badges.dataset.g = groups;
         badges.innerHTML = groups ? groups.split(' ').map((n) => `<span class="key" data-n="${n}" data-tip="Remove from group ${n}">${n}</span>`).join('') : '';
       }
-      c.querySelector('.role')!.textContent = ROLE[u.kind];
+      c.querySelector('.role')!.textContent = KINDS[u.kind].role;
       c.classList.toggle('docked', !!u.dockedIn);
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
-      const beam = c.querySelector('.tender-beam') as HTMLElement | null;
-      // Narrow lights while it waits for the ship to beam to.
-      const mode = controls.beamPick === u.id ? 'narrow' : (u.beam?.mode ?? 'off');
-      if (beam) for (const b of beam.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', mode === b.dataset.mode);
-      // An Anchor's holds show while it is with a sighting.
-      const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
-      if (holds) {
-        const h0 = u.order?.type === 'stabilize' || u.order?.type === 'tow' ? u.order.holds : undefined;
-        holds.hidden = !h0;
-        for (const b of holds.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', !!h0?.[b.dataset.hold as 'time' | 'place']);
-      }
+      // Its own controls lit (its file in src/client/kinds/).
+      KIND_CLIENT[u.kind].light?.(c, u, controls);
       // The engines' strain shows only while they work against something.
       const strain = c.querySelector('.strain') as HTMLElement;
       strain.hidden = u.strain < 0.05;
@@ -1110,7 +951,7 @@ export class Hud {
       const u = f.units.find((v) => v.id === hit.id);
       if (!u) return null;
       const groups = controls.groups.groupsOf(u.id);
-      const lines = [`${u.name} · ${ROLE[u.kind]}`, unitStatus(u, f.anomalies, f.units)];
+      const lines = [`${u.name} · ${KINDS[u.kind].role}`, unitStatus(u, f.anomalies, f.units)];
       if (u.charge !== undefined) lines.push(`charge ${pct(u.charge)}`);
       if (u.strain >= 0.05) lines.push(`engines ${pct(u.strain)}${u.strain >= 0.99 ? ' (full thrust)' : ''}`);
       if (groups.length) lines.push(`group ${groups.join(', ')}`);
@@ -1128,20 +969,35 @@ export class Hud {
   }
 
   /**
-   * Where a ship's charge refills from (build order step 11a): with an economy, the Mothership's
-   * store (the Anchor's and the Tender's rhythm only while docked, the Mothership's own spin), saying
-   * when that store is empty; without, `otherwise`.
+   * Where a ship's charge refills from (build order step 11a): with an economy, the home's store (a
+   * docked ship's from the form its charge takes, the home's own while not riding), or out in the field
+   * what it carries (build order step 11b), saying when that is empty; without, `otherwise`.
    */
   private refillWords(id: string, otherwise: string): string {
     const s = this.deps.store.latest;
     const u = s?.units.find((x) => x.id === id);
-    if (!s?.economy || !u) return otherwise;
-    if (u.kind === 'mothership') return (u.stores?.spin ?? 0) > 0 ? 'refills from its store’s spin while not riding' : 'its store’s spin is empty: it can’t refill';
+    const k = u ? KINDS[u.kind] : undefined;
+    if (!s?.economy || !u || !k?.charge) return otherwise;
+    const form = k.charge.form;
+    if (k.home) return (u.stores?.[form] ?? 0) > 0 ? `refills from its store’s ${form} while not riding` : `its store’s ${form} is empty: it can’t refill`;
     const home = s.units.find((x) => x.id === u.dockedIn);
-    // Out in the field (build order step 11b): a Tender refills from the rhythm it carries; an Anchor is topped up by a Tender.
-    if (!home && u.kind === 'tender') return (u.stores?.rhythm ?? 0) > 0 ? 'refills from the rhythm it carries, while nothing draws' : 'refills docked in the Mothership, or from rhythm it carries (none now)';
+    // Out in the field (build order step 11b): a ship that carries a store refills from it; the others are topped up by a Tender.
+    if (!home && k.carry) return (u.stores?.[form] ?? 0) > 0 ? `refills from the ${form} it carries, while nothing draws` : `refills docked in the Mothership, or from ${form} it carries (none now)`;
     if (!home) return 'refills docked in the Mothership, or topped up by a Tender';
-    return (home.stores?.rhythm ?? 0) > 0 ? `refilling, docked in ${home.name}, from its rhythm` : `docked, but ${home.name}'s rhythm is empty: it can't refill`;
+    return (home.stores?.[form] ?? 0) > 0 ? `refilling, docked in ${home.name}, from its ${form}` : `docked, but ${home.name}'s ${form} is empty: it can't refill`;
+  }
+
+  /** What a kind's card controls work with (build order step 11c, Part 1), for this ship. */
+  private cardContext(id: string): CardContext {
+    const { controls, store } = this.deps;
+    return {
+      controls,
+      issue: (cmd) => void this.deps.issue(cmd),
+      toast: (m, kind) => this.toast(m, kind),
+      latest: () => store.latest?.units.find((x) => x.id === id),
+      units: () => store.latest?.units ?? [],
+      refillWords: (otherwise) => this.refillWords(id, otherwise),
+    };
   }
 
   toast(message: string, kind: 'error' | 'info' | 'discovery' = 'info'): void {

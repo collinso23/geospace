@@ -24,7 +24,7 @@ session starts from a status that is right, and reads no more at its start than 
    update its *Build order*.
 5. **Docs kept in step.** Check each against the change: `README.md`, `docs/PROTOCOL.md`,
    `docs/INSTRUMENTS.md`, `lab/README.md`, the logbook's Ships page
-   (`src/client/ui/shipGuide.ts`).
+   (each kind's file in `src/client/kinds/`).
 6. **Rules version.** If sim outcomes changed: `RULES_VERSION` is bumped and `tests/golden.json`
    has the new entry (see `CLAUDE.md` › *Rules*).
 7. **Links and the cap.** From the repo root, run

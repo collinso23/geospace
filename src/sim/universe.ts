@@ -6,6 +6,7 @@ import { PlayerRecord } from './record';
 import { rimDepth } from './physics';
 import { forkRng, hashString } from './rng';
 import { RIDE, RIDING, type Order, type Unit } from './units';
+import { takes } from './kinds';
 import { World, type AnomalyRuntime, type RidePlan, type SectorDef } from './world';
 import { UNIVERSE } from './crossingRules';
 
@@ -209,7 +210,7 @@ export class Universe {
     // A ride to a point in another galaxy is a crossing: the universe plans it (the world checks the rest).
     if (cmd.type === 'ride' && cmd.galaxy !== undefined && cmd.galaxy !== w.frameId) {
       const m = w.unit(cmd.unitId), an = w.anomaly(cmd.anomalyId);
-      const fine = m?.kind === 'mothership' && !m.dockedIn && an?.detected && !an.faded && an.def.layer !== 'null' && Array.isArray(cmd.target) && cmd.target.length === 3 && cmd.target.every((x) => Number.isFinite(x));
+      const fine = !!m && takes(m, 'ride') && !m.dockedIn && an?.detected && !an.faded && an.def.layer !== 'null' && Array.isArray(cmd.target) && cmd.target.length === 3 && cmd.target.every((x) => Number.isFinite(x));
       if (fine) {
         const plan = this.planCrossing(w, m, an, cmd.galaxy, cmd.target);
         if (typeof plan === 'string') return { ok: false, error: plan };

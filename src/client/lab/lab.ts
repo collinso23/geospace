@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SECTOR_01_RECIPE } from '../../content/recipes';
 import { LAWS_01 } from '../../content/sector01';
 import { ENERGY } from '../../sim/economy';
+import { KINDS, KIND_LIST } from '../../sim/kinds';
 import { RIM } from '../../sim/physics';
 import { baseNumbers } from '../../sim/recipe';
 import { type LabEdit, type LabOp, type LabState, type LabTotal, type LabTruth, type LayerView, type Scenario, type ScenarioLaws } from '../../shared/lab';
@@ -41,7 +42,8 @@ export interface LabDeps {
 const API = '/__lab/scenarios';
 /** How many edits Undo can step back through. */
 const HISTORY = 20;
-const SHIPS: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership'];
+/** Every kind, for the add list (build order step 11c, Part 1). */
+const SHIPS: readonly UnitKind[] = KIND_LIST;
 const fmt = (x: number, d = 2) => (Math.abs(x) >= 1000 ? x.toExponential(2) : x.toFixed(d));
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
 
@@ -188,7 +190,7 @@ export function startLab(deps: LabDeps): void {
   const gameStart = button('Game’s start', 'Fill in the store a new game starts with');
   gameStart.onclick = () => ((spinIn.value = String(ENERGY.start.spin)), (rhythmIn.value = String(ENERGY.start.rhythm)), (heatIn.value = String(ENERGY.start.heat)));
   setStores.onclick = () => {
-    const ms = store.latest?.units.find((u) => u.kind === 'mothership');
+    const ms = store.latest?.units.find((u) => KINDS[u.kind].home);
     if (!ms) return hud.toast('There is no Mothership in this world: add one first.', 'error');
     edit({ kind: 'stores', unitId: ms.id, stores: { spin: Number(spinIn.value), rhythm: Number(rhythmIn.value), heat: Number(heatIn.value) } });
   };

@@ -1,4 +1,4 @@
-import type { Discovery, EnergyForm, Stores, UnitKind } from '../shared/protocol';
+import type { Discovery, EnergyForm, Stores } from '../shared/protocol';
 import { ENERGY_FORMS } from '../shared/protocol';
 
 // Energy, the currency (build order step 11a; design/GAME_01_ENERGY_PLAN.md). It comes in three forms:
@@ -11,12 +11,11 @@ import { ENERGY_FORMS } from '../shared/protocol';
 
 /**
  * A Mothership's store holds at most `capacity` of each form, and a new game starts with `start`.
- * Its reactor makes `reactor` heat a second. A full charge holds `charge[kind].full` of its form: the
- * Anchor's and the Tender's rhythm, the Mothership's ride spin. Converting keeps `keep[from][to]` of
- * what goes in; the rest is radiated away as waste heat. Its converter takes in at most
- * `convertRate[from]` a second: no conversion is instant (the operator, 2026-12-07), and a mountain of
- * heat turns into spin or rhythm only so fast. A miner carries at most `carry.miner` in all, a Tender
- * `carry.tender`; energy moves between ships at `transferRate` a second.
+ * Its reactor makes `reactor` heat a second. Converting keeps `keep[from][to]` of what goes in; the
+ * rest is radiated away as waste heat. Its converter takes in at most `convertRate[from]` a second: no
+ * conversion is instant (the operator, 2026-12-07), and a mountain of heat turns into spin or rhythm
+ * only so fast. Energy moves between ships at `transferRate` a second. What a kind's charge holds and
+ * what it carries are its own (sim/kinds.ts: `charge`, `carry`).
  *
  * Re-tuned for step 11b (Part 0, measured 2026-12-07): a light sighting's motion holds only about
  * 1,000 (a shape) to 2,000 (a torus), a chaotic flow's millions, so spin and rhythm, which pay for
@@ -27,18 +26,14 @@ export const ENERGY: {
   capacity: Stores;
   start: Stores;
   reactor: number;
-  charge: Partial<Record<UnitKind, { form: EnergyForm; full: number }>>;
   keep: Record<EnergyForm, Record<EnergyForm, number>>;
   convertRate: Record<EnergyForm, number>;
-  carry: { miner: number; tender: number };
   transferRate: number;
 } = {
   capacity: { spin: 20_000, rhythm: 20_000, heat: 3_000_000 },
   start: { spin: 4_000, rhythm: 4_000, heat: 500_000 },
   reactor: 50,
-  charge: { anchor: { form: 'rhythm', full: 600 }, tender: { form: 'rhythm', full: 300 }, mothership: { form: 'spin', full: 3_000 } },
   convertRate: { spin: 20, rhythm: 20, heat: 500 },
-  carry: { miner: 200_000, tender: 300_000 },
   transferRate: 5_000,
   keep: {
     spin: { spin: 1, rhythm: 0.9, heat: 1 },

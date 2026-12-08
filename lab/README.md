@@ -89,7 +89,7 @@ fields of pull shown. Then:
   the same world as a new game. Also `__lab.edit({kind: 'stores', unitId, stores})` and
   `{kind: 'research', points}`.
 - **Add:**
-  - **Place…:** any object the sector draws (at the middle of its ranges), any rule family (see *Rule families*), or any ship. Aim where it goes as you aim a 3D move (M): the
+  - **Place…:** any object the sector draws (at the middle of its ranges), any rule family (see *Rule families*), or any ship (every kind, the Miner too: the list comes from the kinds' own definitions, build order step 11c). Aim where it goes as you aim a 3D move (M): the
     disc follows the cursor at the height the camera looks at. For height, hold Shift and move the
     mouse (no button), or turn the wheel, which raises or lowers the spot in place. Z matches the
     selected anomaly's height. A left click drops it at rest (a left press and drag aims as you

@@ -53,8 +53,9 @@ On Windows:
   commands and runs the tick; `physics.ts` is Newtonian gravity with relativistic motion (light
   speed 100: nothing reaches it, clocks slow deep in a pull), tides and the galaxy's rim, in two
   layers, Realspace and the hidden Nullspace, which push each other where bodies in one layer pull
-  (`layerFactor`; in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `units.ts`
-  holds ship stats, orders and steering; `visibility.ts` is the masking layer. `universe.ts` holds the
+  (`layerFactor`; in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `kinds.ts`
+  holds each kind of ship and structure, one definition each (its stats, the orders it takes, unit or
+  structure; step 11c); `units.ts` holds orders and steering; `visibility.ts` is the masking layer. `universe.ts` holds the
   galaxies (each a `World`) on one clock, the gap beyond each rim and crossing (step 10c);
   `snapshot.ts` and `saves.ts` write the universe whole and read it back exactly, with the
   fingerprint chain; `pathAhead.ts` works out the path ahead from the player's own view (the client
@@ -64,7 +65,8 @@ On Windows:
   hidden fact.
 - `src/shared/protocol.ts`: **the only contract** between any client (the HUD or an agent) and
   the sim. `version.ts` holds `RULES_VERSION`.
-- `src/client/`: rendering (three.js), input, the HUD, `agentApi.ts` (`window.geometrica`).
+- `src/client/`: rendering (three.js), input, the HUD, `agentApi.ts` (`window.geometrica`);
+  `kinds/`, each kind's own file (its Ships page, hull, map icon and card controls).
 - `src/content/`: the sector, the catalog of objects, the companion's lines.
 - `src/client/lab/`, `src/sim/labView.ts`, `src/sim/scenario.ts`: the force lab, dev only
   (`?lab` on the dev server, `window.__lab`). Keep it out of the build (behind
@@ -114,6 +116,16 @@ On Windows:
   in `world.ts`; an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
   the ship status and help table in `hud.ts`; input in `controls.ts`; the agent help in
   `agentApi.ts`; `docs/PROTOCOL.md`; README; tests.
+- **A new kind** of ship or structure touches:
+  - its name in `UnitKind` (`protocol.ts`);
+  - its entry in `KINDS` (`src/sim/kinds.ts`);
+  - its file in `src/client/kinds/`, listed in that folder's `index.ts` (its Ships page, hull,
+    icon and card);
+  - its own behaviour;
+  - README, `docs/PROTOCOL.md` and tests.
+
+  Each of its orders also takes the new-command checklist, and a structure's own orders never fly
+  it.
 - **Interface standards:** every panel and window is registered with the panel manager
   (movable, resizable, foldable; a panel that sets its own body's `display` does it only under
   `:not(.collapsed)`); a panel or window with sections uses `panel.section()` (they fold, and
@@ -121,7 +133,7 @@ On Windows:
   are fixed); every control has a tooltip (`tip()` or `button(cls, text, tip)`); presentation
   values are settings (`ui/framework/settings.ts`).
 - **Docs to keep in step:** `README.md`, `docs/PROTOCOL.md`, `docs/INSTRUMENTS.md`,
-  `lab/README.md`, the logbook's Ships page (`ui/shipGuide.ts`).
+  `lab/README.md`, the logbook's Ships page (each kind's file in `client/kinds/`).
 
 ## New units and structures (the charter, agreed 2026-11-14)
 

@@ -193,7 +193,8 @@ export interface Scenario {
     negative?: true;
   }[];
   /** Ships; a Mothership's `stores` is its store (build order step 11a). */
-  units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3; stores?: Stores }[];
+  /** `placed`: a structure set down in place (build order step 11c, Part 1), engines off from the start. */
+  units: { id: string; kind: UnitKind; name?: string; pos: Vec3; vel?: Vec3; stores?: Stores; placed?: boolean }[];
   /** The economy on (build order step 11a): charges are drawn from a Mothership's store. */
   economy?: true;
   /** Research points so far (build order step 11a). */

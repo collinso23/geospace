@@ -62,6 +62,7 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { KINDS, KIND_LIST, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { sin, cos, atan2, acos, hypot, sq, pow, powInt, log } from './math/strict';
 
@@ -112,7 +113,7 @@ export interface SectorDef {
   /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
   tides?: false;
   /** Its ships; a Mothership may bring its own store (`stores`, build order step 11a: a world picked up again). */
-  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3; stores?: Stores }[];
+  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3; stores?: Stores; placed?: boolean }[];
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
   landmarks: Landmark[];
@@ -588,16 +589,18 @@ export class World {
       vel: [...(u.vel ?? [0, 0, 0])] as Vec3,
       forward: [0, 0, 1] as Vec3,
       order: null,
-      ...(u.kind === 'anchor' || u.kind === 'tender' || u.kind === 'mothership' ? { charge: 1 } : {}),
-      // A store (build order steps 11a and 11b): its own if it brings one, else a Mothership the
-      // sector's start, a miner or a Tender an empty one.
+      ...(KINDS[u.kind].charge ? { charge: 1 } : {}),
+      // A store (build order steps 11a and 11b): its own if it brings one, else the home the sector's
+      // start, a kind that carries one (a miner, a Tender) an empty one.
       ...(u.stores
         ? { stores: { ...u.stores } }
-        : u.kind === 'mothership' && this.sector.economy
+        : KINDS[u.kind].home && this.sector.economy
           ? { stores: { ...this.sector.economy.start } }
-          : (u.kind === 'miner' || u.kind === 'tender') && this.sector.economy
+          : KINDS[u.kind].carry && this.sector.economy
             ? { stores: noStores() }
             : {}),
+      // A structure set down in place by hand (build order step 11c, Part 1).
+      ...(u.placed && KINDS[u.kind].category === 'structure' ? { placed: true } : {}),
     };
   }
 
@@ -683,14 +686,28 @@ export class World {
   }
 
   private validate(cmd: Command): string | null {
-    const needUnit = (id: string, kind?: UnitKind): string | null => {
+    /** "needs a gravimeter": the kind that does it, in words. */
+    const needs = (u: Unit, kind: UnitKind | undefined) => {
+      const name = kind ? KINDS[kind].name.toLowerCase() : 'another kind of ship';
+      return `${u.name} cannot do that (needs a${/^[aeiou]/.test(name) ? 'n' : ''} ${name})`;
+    };
+    // Every order goes through its ship's kind (build order step 11c, Part 1; sim/kinds.ts).
+    const needUnit = (id: string, order?: KindOrder | UnitOrder): string | null => {
       const u = this.unit(id);
       if (!u) return `unknown unit ${id}`;
       // Docked (build order step 10b), it does nothing until it undocks.
       if (u.dockedIn && cmd.type !== 'undock') return `${u.name} is docked in ${this.unit(u.dockedIn)?.name ?? 'the Mothership'}: undock it first`;
-      if (kind && u.kind !== kind) return `${u.name} cannot do that (needs a${/^[aeiou]/.test(kind) ? 'n' : ''} ${kind.replace('_', ' ')})`;
-      return null;
+      if (!order || takes(u, order)) return null;
+      if (KINDS[u.kind].category === 'structure') {
+        if (order === 'follow' || order === 'dock') return `${u.name} is a structure: it doesn't follow or dock`;
+        if (order === 'move' || order === 'stop' || order === 'undock') return `${u.name} is in place: a structure's engines are off for good`;
+      }
+      // The home's own refusal to dock is the dock order's to say.
+      if (order === 'dock') return null;
+      return needs(u, takerOf(order as KindOrder));
     };
+    /** The ship others dock in (build order step 10b). */
+    const needHome = (id: string): string | null => needUnit(id) ?? (KINDS[this.unit(id)!.kind].home ? null : needs(this.unit(id)!, KIND_LIST.find((k) => KINDS[k].home)));
     const needAnomaly = (id: string): string | null => {
       const a = this.anomaly(id);
       // A Nullspace sighting (build order step 9) is out of reach of everything. In a game world it
@@ -710,19 +727,19 @@ export class World {
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
-        for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
+        for (const id of cmd.unitIds) if (needUnit(id, 'move')) return needUnit(id, 'move');
         return null;
       }
       case 'stop': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
-        for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
+        for (const id of cmd.unitIds) if (needUnit(id, 'stop')) return needUnit(id, 'stop');
         return null;
       }
       case 'follow': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
         if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
-        for (const id of cmd.unitIds) if (needUnit(id)) return needUnit(id);
+        for (const id of cmd.unitIds) if (needUnit(id, 'follow')) return needUnit(id, 'follow');
         const err = needUnit(cmd.targetId);
         if (err) return err;
         if (cmd.unitIds.includes(cmd.targetId)) return 'a ship cannot follow itself';
@@ -730,14 +747,14 @@ export class World {
         return loop ? `${this.unit(cmd.targetId)!.name} follows ${loop.name}: a ship can't follow its own follower` : null;
       }
       case 'scan':
-        return needUnit(cmd.unitId, 'witness_frame') ?? needLive(cmd.anomalyId);
+        return needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
       case 'probe':
-        return needUnit(cmd.unitId, 'flow_probe') ?? needLive(cmd.anomalyId);
+        return needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
       case 'weigh': {
-        return needUnit(cmd.unitId, 'gravimeter') ?? needLive(cmd.anomalyId);
+        return needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
       }
       case 'sense': {
-        const err = needUnit(cmd.unitId, 'gravimeter');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         if (cmd.target === undefined) return null;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
@@ -746,19 +763,19 @@ export class World {
       case 'dock': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
         if (new Set(cmd.unitIds).size !== cmd.unitIds.length) return 'each ship can be named only once';
-        const err = needUnit(cmd.mothershipId, 'mothership');
+        const err = needHome(cmd.mothershipId);
         if (err) return err;
         const home = this.unit(cmd.mothershipId)!;
         if (home.order?.type === 'ride' && ['riding', 'flipping', 'slowing'].includes(home.order.phase)) return `${home.name} is riding: dock before the ride or after it`;
         for (const id of cmd.unitIds) {
-          const e = needUnit(id);
+          const e = needUnit(id, 'dock');
           if (e) return e;
-          if (this.unit(id)!.kind === 'mothership') return `${this.unit(id)!.name} can't dock: it is the home the others dock in`;
+          if (KINDS[this.unit(id)!.kind].home) return `${this.unit(id)!.name} can't dock: it is the home the others dock in`;
         }
         return null;
       }
       case 'ride': {
-        const err = needUnit(cmd.unitId, 'mothership') ?? needLive(cmd.anomalyId);
+        const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         const plan = this.plans.get(cmd);
@@ -793,30 +810,30 @@ export class World {
       }
       case 'mine': {
         // A confirmed sighting only (step 11's point E): the miner must be tuned to its motion (build order step 11b).
-        const err = needUnit(cmd.unitId, 'miner') ?? needLive(cmd.anomalyId);
+        const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
         const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
         if (!this.player.economy) return 'there is nowhere to keep what it draws: this world has no economy';
         if (an.discovery?.tier !== 'confirmed') return `confirm ${an.designation} first: a miner has to be tuned to its motion, and only a confirmed sighting's motion is known`;
         if ((an.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): its motion gives nothing to draw`;
         if (!formOf(an.def.generator)) return `${an.designation}'s motion can't be drawn on`;
-        if (u.stores && storeTotal(u.stores) >= ENERGY.carry.miner) return `${u.name}'s store is full: unload it first (dock it, or send a Tender)`;
+        if (u.stores && storeTotal(u.stores) >= (KINDS[u.kind].carry ?? 0)) return `${u.name}'s store is full: unload it first (dock it, or send a Tender)`;
         return null;
       }
       case 'transfer': {
         // The Tender carries energy (build order step 11b).
-        const err = needUnit(cmd.unitId, 'tender');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId);
         if (!this.player.economy) return 'there is nothing to transfer: this world has no economy';
         if (!to || to.id === t.id) return 'a transfer needs another ship (targetId)';
         if (to.dockedIn) return `${to.name} is docked: undock it first`;
-        if (to.kind !== 'miner' && to.kind !== 'mothership' && to.kind !== 'anchor' && to.kind !== 'tender') return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
+        if (!transferWay(to)) return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
         return null;
       }
       case 'convert': {
         // Energy from one form to another, at a loss (build order step 11a).
-        const err = needUnit(cmd.unitId, 'mothership');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         const m = this.unit(cmd.unitId)!;
         if (!this.player.economy || !m.stores) return 'there is no store to convert in: this world has no economy';
@@ -827,7 +844,7 @@ export class World {
         return null;
       }
       case 'stopRide': {
-        const err = needUnit(cmd.unitId, 'mothership');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         const m = this.unit(cmd.unitId)!, o = m.order;
         if (o?.type !== 'ride') return `${m.name} isn't riding`;
@@ -838,14 +855,14 @@ export class World {
       case 'undock': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length === 0) return 'no units';
         for (const id of cmd.unitIds) {
-          const e = needUnit(id);
+          const e = needUnit(id, 'undock');
           if (e) return e;
           if (!this.unit(id)!.dockedIn) return `${this.unit(id)!.name} isn't docked`;
         }
         return null;
       }
       case 'soundRim': {
-        const err = needUnit(cmd.unitId, 'gravimeter');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         if (!this.rim()) return 'this galaxy has no rim to sound';
         if (cmd.direction === undefined) return null;
@@ -855,24 +872,24 @@ export class World {
       case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
           return 'projection needs two different parallax scouts';
-        return needUnit(cmd.unitIds[0], 'parallax_scout') ?? needUnit(cmd.unitIds[1], 'parallax_scout') ?? needLive(cmd.anomalyId);
+        return needUnit(cmd.unitIds[0], cmd.type) ?? needUnit(cmd.unitIds[1], cmd.type) ?? needLive(cmd.anomalyId);
       }
       case 'stabilize': {
-        const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
+        const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
         const u = this.unit(cmd.unitId)!;
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
         return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
       }
       case 'tow': {
-        const err = needUnit(cmd.unitId, 'anchor') ?? needLive(cmd.anomalyId);
+        const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         if ((this.unit(cmd.unitId)!.charge ?? 0) < ANCHOR.minCharge) return `${this.unit(cmd.unitId)!.name} needs more charge to tow; it refills while not holding`;
         return cmd.orbit === undefined ? null : this.orbitProblem(cmd.anomalyId, cmd.orbit, cmd.target);
       }
       case 'beam': {
-        const err = needUnit(cmd.unitId, 'tender');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         if (cmd.mode !== 'wide' && cmd.mode !== 'narrow' && cmd.mode !== 'off') return "beam mode is 'wide', 'narrow' or 'off'";
         if (cmd.mode === 'narrow') {
@@ -883,7 +900,7 @@ export class World {
         return cmd.mode !== 'off' && (u.charge ?? 0) < TENDER.minCharge ? `${u.name} needs more charge to beam; it refills while nothing draws` : null;
       }
       case 'setAnchor': {
-        const err = needUnit(cmd.unitId, 'anchor');
+        const err = needUnit(cmd.unitId, cmd.type);
         if (err) return err;
         const u = this.unit(cmd.unitId)!;
         if (u.order?.type !== 'stabilize') return `${u.name} isn't with a sighting (send it with stabilize first)`;
@@ -1102,9 +1119,10 @@ export class World {
         const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId)!;
         this.cancel(t);
         t.stores ??= noStores();
-        if (to.kind === 'miner') to.stores ??= noStores();
+        const way = transferWay(to);
+        if (way === 'take') to.stores ??= noStores();
         t.order = { type: 'transfer', targetId: to.id, station: [...t.pos] as Vec3, phase: 'travel', moved: noStores() };
-        const what = to.kind === 'miner' ? `take ${to.name}'s store` : to.kind === 'mothership' ? `unload into ${to.name}` : `top up ${to.name}'s charge`;
+        const what = way === 'take' ? `take ${to.name}'s store` : way === 'unload' ? `unload into ${to.name}` : `top up ${to.name}'s charge`;
         this.emit('order_issued', `${t.name}: to ${what}.`, { unitIds: [t.id, to.id] });
         return;
       }
@@ -1247,7 +1265,7 @@ export class World {
     this.moveSightings();
     // Every ship feels the pull of everything else, where things stood at the start of this phase.
     const bodies = [...this.sightingBodies(), ...this.unitBodies()];
-    for (const u of this.units) if (u.kind === 'mothership') u.carried = this.massOf(u) - UNIT_STATS[u.kind].mass;
+    for (const u of this.units) if (KINDS[u.kind].home) u.carried = this.massOf(u) - UNIT_STATS[u.kind].mass;
     this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
@@ -1763,6 +1781,17 @@ export class World {
    * 2^RIM.level while its step touches the rim, whose pull is steeper than a tick can follow.
    * `g`: the pull of everything else, held over the tick; the rim's is added where the ship is.
    */
+  /** Engines off: it coasts under gravity alone (the Gravimeter's drift, a structure in place). */
+  private coast(u: Unit, g: Vec3): void {
+    const c = this.laws.c;
+    this.fly(u, g, (h, gNow) => {
+      u.vel = kickVelocity(u.vel, gNow, h, c);
+      u.pos = add3(u.pos, scale3(u.vel, h));
+    });
+    u.strain = 0;
+    u.thrustUsed = 0;
+  }
+
   private fly<T>(u: Unit, g: Vec3, run: (h: number, g: Vec3) => T): T {
     const rim = this.rim();
     const n = 1 << rimLevel(u.pos, u.vel, TICK_DT, rim);
@@ -2013,7 +2042,7 @@ export class World {
   private beamPower(): void {
     for (const u of this.units) u.boost = 0;
     for (const t of this.units) {
-      if (t.kind !== 'tender' || !t.beam || (t.charge ?? 0) <= 0 || t.dockedIn) {
+      if (!takes(t, 'beam') || !t.beam || (t.charge ?? 0) <= 0 || t.dockedIn) {
         t.beamTo = [];
         continue;
       }
@@ -2033,7 +2062,7 @@ export class World {
   private drawPower(): void {
     const dt = TICK_DT;
     for (const t of this.units) {
-      if (t.kind !== 'tender') continue;
+      if (!takes(t, 'beam')) continue;
       let drawn = 0;
       for (const id of t.beamTo ?? []) {
         const u = this.unit(id)!;
@@ -2044,7 +2073,7 @@ export class World {
       t.beamDrawing = Math.min(1, drawn / TENDER.thrust);
       if (t.beamDrawing > 0) t.charge = Math.max(0, (t.charge ?? 0) - (t.beamDrawing * dt) / TENDER.drainSeconds);
       // With an economy (build order step 11a) it refills only docked, from the store (economyTick).
-      else if (!this.player.economy) t.charge = Math.min(1, (t.charge ?? 0) + dt / TENDER.rechargeSeconds);
+      else if (!this.player.economy) t.charge = Math.min(1, (t.charge ?? 0) + dt / KINDS[t.kind].charge!.seconds);
       if (t.beam && t.charge === 0) {
         t.beam = undefined;
         if (t.order?.type === 'follow' && t.order.byBeam) t.order = null;
@@ -2062,21 +2091,21 @@ export class World {
     if (!this.player.economy) return;
     const dt = TICK_DT;
     for (const m of this.units) {
-      if (m.kind !== 'mothership' || !m.stores) continue;
+      if (!KINDS[m.kind].home || !m.stores) continue;
       const s = m.stores;
       s.heat = Math.min(ENERGY.capacity.heat, s.heat + ENERGY.reactor * dt);
       // Its converter, over time (no conversion is instant: the operator, 2026-12-07).
       if (m.converting) this.convertStep(m, s, dt);
-      if (!(m.order?.type === 'ride' && RIDING.has(m.order.phase))) this.refillFrom(m, s, MOTHERSHIP.rechargeSeconds, dt);
+      if (!(m.order?.type === 'ride' && RIDING.has(m.order.phase))) this.refillFrom(m, s, dt);
       for (const d of this.units) {
         if (d.dockedIn !== m.id) continue;
-        if (d.kind === 'anchor' || d.kind === 'tender') this.refillFrom(d, s, d.kind === 'anchor' ? ANCHOR.rechargeSeconds : TENDER.rechargeSeconds, dt);
-        // A docked miner or Tender unloads what it carries (build order step 11b).
-        if (d.stores && (d.kind === 'miner' || d.kind === 'tender')) this.unload(d.stores, s, ENERGY.transferRate * dt);
+        if (KINDS[d.kind].charge) this.refillFrom(d, s, dt);
+        // A docked ship that carries a store (a miner, a Tender) unloads it (build order step 11b).
+        if (d.stores && KINDS[d.kind].carry) this.unload(d.stores, s, ENERGY.transferRate * dt);
       }
     }
-    // A Tender out in the field refills its own charge from the rhythm it carries, while nothing draws on it (build order step 11b).
-    for (const t of this.units) if (t.kind === 'tender' && !t.dockedIn && t.stores && !(t.beamDrawing ?? 0)) this.refillFrom(t, t.stores, TENDER.rechargeSeconds, dt);
+    // A ship out in the field that carries a store and has a charge (the Tender) refills it from what it carries, while nothing draws on it (build order step 11b).
+    for (const t of this.units) if (KINDS[t.kind].carry && KINDS[t.kind].charge && !t.dockedIn && t.stores && !(t.beamDrawing ?? 0)) this.refillFrom(t, t.stores, dt);
   }
 
   /** What a ship carries into a Mothership's store, up to its limits and `budget` in all. */
@@ -2135,10 +2164,11 @@ export class World {
       moved[f] += a;
       left -= a;
     };
-    if (to.kind === 'miner') for (const f of ENERGY_FORMS) take((to.stores ??= noStores()), s, f, ENERGY.carry.tender - storeTotal(s));
-    else if (to.kind === 'mothership') for (const f of ENERGY_FORMS) take(s, (to.stores ??= noStores()), f, ENERGY.capacity[f] - (to.stores?.[f] ?? 0));
+    const way = transferWay(to);
+    if (way === 'take') for (const f of ENERGY_FORMS) take((to.stores ??= noStores()), s, f, (KINDS[t.kind].carry ?? 0) - storeTotal(s));
+    else if (way === 'unload') for (const f of ENERGY_FORMS) take(s, (to.stores ??= noStores()), f, ENERGY.capacity[f] - (to.stores?.[f] ?? 0));
     else {
-      const c = ENERGY.charge[to.kind];
+      const c = KINDS[to.kind].charge;
       const a = c ? Math.min((1 - (to.charge ?? 0)) * c.full, s[c.form], left) : 0;
       if (c && a > 1e-6) {
         s[c.form] -= a;
@@ -2173,7 +2203,7 @@ export class World {
     };
     if (!(an.mass > 0)) return stop('it weighs below zero, so its motion gives nothing to draw');
     const s = (u.stores ??= noStores());
-    const room = ENERGY.carry.miner - storeTotal(s);
+    const room = (KINDS[u.kind].carry ?? 0) - storeTotal(s);
     if (room <= 0) return stop('its store is full');
     const E = internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
     const left = Math.max(0, E - (an.drainPending ?? 0));
@@ -2239,17 +2269,17 @@ export class World {
       if (!weighs && Math.abs(by - 1) < TIDES.notice.pace) continue;
       an.notedPace = an.pace;
       if (weighs) an.notedMass = an.mass;
-      const who = miner ?? this.units.find((u) => u.kind === 'miner');
+      const who = miner ?? this.units.find((u) => takes(u, 'mine'));
       this.noteChange(an, weighs ? ['mass'] : [], `its motion slowed ×${by.toFixed(2)} as ${who?.name ?? 'a miner'} drew on it${weighs ? ', and it weighs less' : ''}`);
     }
   }
 
-  /** A ship's charge refilled from a store: full in `seconds`, as far as the store holds out (build order step 11a). */
-  private refillFrom(u: Unit, s: Stores, seconds: number, dt: number): void {
-    const c = ENERGY.charge[u.kind];
+  /** A ship's charge refilled from a store: full in its kind's `charge.seconds`, as far as the store holds out (build order step 11a). */
+  private refillFrom(u: Unit, s: Stores, dt: number): void {
+    const c = KINDS[u.kind].charge;
     const now = u.charge ?? 0;
     if (!c || now >= 1) return;
-    const take = Math.min((1 - now) * c.full, (c.full * dt) / seconds, s[c.form]);
+    const take = Math.min((1 - now) * c.full, (c.full * dt) / c.seconds, s[c.form]);
     if (!(take > 0)) return;
     s[c.form] -= take;
     u.charge = Math.min(1, now + take / c.full);
@@ -2284,7 +2314,7 @@ export class World {
    */
   massOf(u: Unit): number {
     let m = UNIT_STATS[u.kind].mass;
-    if (u.kind === 'mothership') for (const d of this.units) if (d.dockedIn === u.id) m += UNIT_STATS[d.kind].mass;
+    if (KINDS[u.kind].home) for (const d of this.units) if (d.dockedIn === u.id) m += UNIT_STATS[d.kind].mass;
     if (u.stores) m += storeWeight(u.stores, this.laws.c);
     return m;
   }
@@ -2545,10 +2575,15 @@ export class World {
     u.clock = tick;
     // The Anchor's charge refills whenever it isn't holding something; with an economy (build order
     // step 11a), only docked, from the store (economyTick).
-    if (u.kind === 'anchor' && !this.player.economy && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / ANCHOR.rechargeSeconds);
+    if (u.kind === 'anchor' && !this.player.economy && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / KINDS.anchor.charge!.seconds);
     // The Mothership's whenever it isn't holding a ride's gap (build order step 10b); with an economy, from its spin.
-    if (u.kind === 'mothership' && !this.player.economy && !(o?.type === 'ride' && (o.phase === 'riding' || o.phase === 'flipping' || o.phase === 'slowing'))) u.charge = Math.min(1, (u.charge ?? 0) + dt / MOTHERSHIP.rechargeSeconds);
+    if (u.kind === 'mothership' && !this.player.economy && !(o?.type === 'ride' && (o.phase === 'riding' || o.phase === 'flipping' || o.phase === 'slowing'))) u.charge = Math.min(1, (u.charge ?? 0) + dt / KINDS.mothership.charge!.seconds);
     if (!o) {
+      // A structure in place (build order step 11c, Part 1): engines off for good, it drifts under gravity.
+      if (u.placed) {
+        this.coast(u, g);
+        return;
+      }
       // Nothing to do: it holds where it is, as far as its engines can.
       this.fly(u, g, (h, gNow) => brake(u, h, gNow, c));
       this.holdCheck(u, pullHere());
@@ -2559,7 +2594,11 @@ export class World {
       const thereTarget = there(o.target);
       if (this.fly(u, g, (h, gNow) => steer(u, o.target, h, [0, 0, 0], gNow, thereTarget, c))) {
         u.order = null;
-        this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
+        // A structure flown one way (build order step 11c, Part 1): there, it is in place for good.
+        if (KINDS[u.kind].category === 'structure') {
+          u.placed = true;
+          this.emit('order_completed', `${u.name} is in place: its engines are off for good, and it drifts under gravity unless something holds it.`, { unitIds: [u.id] });
+        } else this.emit('order_completed', `${u.name} arrived.`, { unitIds: [u.id] });
       } else if (this.stalled(u, o.target, pullHere())) this.stall(u, `${u.name} can't go further: something drags it back harder than its engines can push.`);
       return;
     }
@@ -3010,12 +3049,7 @@ export class World {
     const s = o.s!;
     const c = this.laws.c;
     const known = this.knownPull(u);
-    this.fly(u, g, (h, gNow) => {
-      u.vel = kickVelocity(u.vel, gNow, h, c);
-      u.pos = add3(u.pos, scale3(u.vel, h));
-    });
-    u.strain = 0;
-    u.thrustUsed = 0;
+    this.coast(u, g);
     if (s.p2) {
       // Its fall this tick, from its last three positions; and what the known masses alone would have given.
       const fell = scale3(add3(sub3(u.pos, scale3(s.p1, 2)), s.p2), 1 / (dt * dt));
@@ -3939,13 +3973,23 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
   return norm3(cross3(from, way));
 }
 
+/**
+ * Which way a Tender's transfer goes with this ship (build order step 11b), by its kind: into the home's
+ * store, topping up a charge, or taking a store it carries; null, nothing to transfer.
+ */
+function transferWay(to: Unit): 'unload' | 'topUp' | 'take' | null {
+  const k = KINDS[to.kind];
+  return k.home ? 'unload' : k.charge ? 'topUp' : k.carry ? 'take' : null;
+}
+
 /** What a Tender's finished transfer says (build order step 11b). */
 function transferDone(t: Unit, to: Unit, moved: Stores): string {
   const parts = ENERGY_FORMS.filter((f) => moved[f] >= 0.5).map((f) => `${fmtEnergy(moved[f])} ${f}`);
   if (!parts.length) return `${t.name}: nothing to transfer with ${to.name}.`;
   const what = parts.join(' and ');
-  if (to.kind === 'miner') return `${t.name} took ${what} from ${to.name}.`;
-  if (to.kind === 'mothership') return `${t.name} unloaded ${what} into ${to.name}.`;
+  const way = transferWay(to);
+  if (way === 'take') return `${t.name} took ${what} from ${to.name}.`;
+  if (way === 'unload') return `${t.name} unloaded ${what} into ${to.name}.`;
   return `${t.name} topped up ${to.name}'s charge with ${what} (${Math.round((to.charge ?? 0) * 100)}%).`;
 }
 

@@ -1,71 +1,13 @@
-import type { EnergyForm, InstrumentKind, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
+import type { EnergyForm, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
+import { UNIT_STATS } from './kinds';
 import type { SurveyState } from './instruments/survey';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 import { kickVelocity, properVelocity } from './physics';
 
-export interface UnitStats {
-  /** Its top speed under its own power, units a second: what pilots won't exceed so they can still stop. Gravity can carry it faster, never to light speed (Laws.c). */
-  maxSpeed: number;
-  /** Thrust ÷ mass: the most its engines can change its velocity, units/s². Gravity stronger than this, it can't hold. */
-  accel: number;
-  /** What it weighs. Like any spacecraft its pull is slight, except the Anchor's: that one is built heavy. */
-  mass: number;
-  /** Surface distance at which an anomaly is resolved. */
-  detectRange: number;
-  /** Bearing-only sensing of unresolved disturbances (0 = none). */
-  faintRange: number;
-  /** What it measures (the Anchor measures nothing). */
-  instrument: InstrumentKind | null;
-  /** Surface distance within which the instrument operates. */
-  instrumentRange: number;
-  /** Seconds of game time the measurement takes. */
-  duration: number;
-  /** Hull radius: formations keep this much room round each ship, and the HUD draws it. */
-  radius: number;
-}
-
-export const UNIT_STATS: Record<UnitKind, UnitStats> = {
-  witness_frame: {
-    maxSpeed: 14, accel: 6, mass: 6, detectRange: 400, faintRange: 950,
-    instrument: 'spatial_analyzer', instrumentRange: 150, duration: 10, radius: 7,
-  },
-  parallax_scout: {
-    maxSpeed: 26, accel: 14, mass: 1.2, detectRange: 160, faintRange: 0,
-    instrument: 'projection', instrumentRange: 80, duration: 8, radius: 4,
-  },
-  flow_probe: {
-    maxSpeed: 18, accel: 9, mass: 1.5, detectRange: 120, faintRange: 0,
-    instrument: 'dynamics_probe', instrumentRange: 30, duration: 20, radius: 4.5,
-  },
-  anchor: {
-    // Heavy, and big enough that its pull at its own hull (2.5) stays well under its engines.
-    maxSpeed: 16, accel: 7, mass: 250, detectRange: 120, faintRange: 0,
-    instrument: null, instrumentRange: 0, duration: 0, radius: 10,
-  },
-  tender: {
-    maxSpeed: 16, accel: 7, mass: 8, detectRange: 120, faintRange: 0,
-    instrument: null, instrumentRange: 0, duration: 0, radius: 6,
-  },
-  gravimeter: {
-    maxSpeed: 20, accel: 10, mass: 1, detectRange: 120, faintRange: 0,
-    instrument: 'gravimeter', instrumentRange: 100, duration: 0, radius: 4,
-  },
-  mothership: {
-    // The fleet's home (build order step 10b), built heavy (the first invented premise, as the
-    // Anchor is): 1,500 (10c Part 0: from the middle of the galaxy a ride with a light partner reaches
-    // the rim at about 53 u/s, a margin over its escape speed), so its pull on a ship 50 out (0.6
-    // u/s²) stays under every engine. Its weight is its hull's plus every ship docked in it, and its
-    // engines give 4 u/s² to the hull alone. Slow, and the largest hull.
-    maxSpeed: 12, accel: 4, mass: 1500, detectRange: 150, faintRange: 0,
-    instrument: null, instrumentRange: 0, duration: 0, radius: 20,
-  },
-  // The miner (build order step 11b): its weight is mostly its resonator, which raises the tide it
-  // draws by (sim/mining.ts); slow and short-sighted, it works up close beside a sighting.
-  miner: {
-    maxSpeed: 10, accel: 5, mass: 40, detectRange: 120, faintRange: 0,
-    instrument: null, instrumentRange: 0, duration: 0, radius: 6,
-  },
-};
+// Each kind's stats live in its definition (build order step 11c, Part 1; sim/kinds.ts); most of the sim
+// reads them here.
+export { UNIT_STATS };
+export type { UnitStats } from './kinds';
 
 /** The ride's phases in which the Mothership holds its partner: the pair is one, and crosses as one (build order step 10c). */
 export const RIDING: ReadonlySet<OrderPhase> = new Set<OrderPhase>(['riding', 'flipping', 'slowing']);
@@ -75,10 +17,10 @@ export const DOCK = { reach: 4, speed: 3 } as const;
 
 /**
  * The Mothership's charge (build order step 10b): a full one gives `rideSeconds` of full thrust
- * holding a ride's gap; it refills in `rechargeSeconds` while not riding, and it won't start a ride
- * with less than `minCharge`.
+ * holding a ride's gap; it refills in its kind's `charge.seconds` (sim/kinds.ts) while not riding, and
+ * it won't start a ride with less than `minCharge`.
  */
-export const MOTHERSHIP = { rideSeconds: 300, rechargeSeconds: 240, minCharge: 0.1 } as const;
+export const MOTHERSHIP = { rideSeconds: 300, minCharge: 0.1 } as const;
 
 /**
  * The ride (build order step 10b). The Mothership's hull rides `standoff` beyond its partner's
@@ -175,15 +117,15 @@ export interface Weighing {
  * thrusters are power-limited); the Tender beams power to them. Its output, as thrust, is `thrust`
  * (mass × units/s²): 'wide' shares it equally among every ship within `wideRange`, 'narrow' gives
  * it all to one ship within `narrowRange`. A ship draws only what its engines need beyond their
- * own. A full charge gives `drainSeconds` of full output; it refills in `rechargeSeconds` while
- * nothing draws, and won't switch on with less than `minCharge`.
+ * own. A full charge gives `drainSeconds` of full output; it refills in its kind's `charge.seconds`
+ * (sim/kinds.ts) while nothing draws, and won't switch on with less than `minCharge`.
  */
-export const TENDER = { thrust: 20, wideRange: 50, narrowRange: 250, drainSeconds: 90, rechargeSeconds: 240, minCharge: 0.1 } as const;
+export const TENDER = { thrust: 20, wideRange: 50, narrowRange: 250, drainSeconds: 90, minCharge: 0.1 } as const;
 
 /**
  * The Anchor. A full charge holds a sighting's clock (time) for `drainSeconds`, and gives
- * `placeSeconds` of full thrust to hold it in place; an empty one refills in `rechargeSeconds`
- * while not holding, and it won't start with less than `minCharge`. It sits `standoff` beyond the
+ * `placeSeconds` of full thrust to hold it in place; an empty one refills in its kind's
+ * `charge.seconds` (sim/kinds.ts) while not holding, and it won't start with less than `minCharge`. It sits `standoff` beyond the
  * sighting's surface. Holding place it is a gravity tractor: its own mass (it is built heavy)
  * pulls the sighting toward wherever it hovers, between `closest` and `farthest` beyond the
  * surface, to bring the sighting to rest in about `settle` seconds. Once it is at rest the
@@ -194,7 +136,6 @@ export const TENDER = { thrust: 20, wideRange: 50, narrowRange: 250, drainSecond
 export const ANCHOR = {
   drainSeconds: 120,
   placeSeconds: 60,
-  rechargeSeconds: 240,
   minCharge: 0.1,
   standoff: 40,
   closest: 25,
@@ -300,6 +241,8 @@ export interface Unit {
   name: string;
   /** Docked in this Mothership (build order step 10b): it follows it, does nothing, and adds its weight. */
   dockedIn?: string;
+  /** A structure in place (build order step 11c, Part 1): its engines are off for good, and it drifts under gravity. */
+  placed?: boolean;
   /** A Mothership: the weight of the ships docked in it, worked out every tick (build order step 10c). */
   carried?: number;
   pos: Vec3;

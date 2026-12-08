@@ -15,6 +15,7 @@ import { lifeOf, nullLifeOf, settingsProblem } from './labSpawn';
 import { lawsOf, lightProblem, scenarioFromUniverse, scenarioFromWorld, scenarioLaws, scenarioSector, scenarioUniverse, shipDef, sightingDef, tooFast } from './scenario';
 import { Universe } from './universe';
 import { UNIT_STATS } from './units';
+import { KINDS } from './kinds';
 import { LAB_LIGHT_CAP, World } from './world';
 import { sin, cos, hypot, powInt } from './math/strict';
 
@@ -291,7 +292,7 @@ export function applyEdit(w: World, e: LabEdit): string | null {
     case 'stores': {
       // A Mothership's store (build order step 11a): set as given, within its limits, and the economy on.
       const m = w.unit(e.unitId);
-      if (!m || m.kind !== 'mothership') return `${e.unitId} is not a Mothership here`;
+      if (!m || !KINDS[m.kind].home) return `${e.unitId} is not a Mothership here`;
       for (const f of ENERGY_FORMS) if (!(Number.isFinite(e.stores?.[f]) && e.stores[f] >= 0)) return `${f} needs an amount of 0 or more`;
       m.stores = { spin: Math.min(e.stores.spin, ENERGY.capacity.spin), rhythm: Math.min(e.stores.rhythm, ENERGY.capacity.rhythm), heat: Math.min(e.stores.heat, ENERGY.capacity.heat) };
       w.player.economy = true;

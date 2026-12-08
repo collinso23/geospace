@@ -217,8 +217,9 @@ its numbers.
   - **The operator chose the motion energy, re-tuned (2026-12-07).** Re-tuning before Part 1: the
     spin and rhythm amounts (charges and stores), how heat converts, and a cap on how much a
     resonator takes each turn.
-- **2026-12-07, built** (rules v56), the day the plan was approved; not yet committed. 886 tests
-  pass (11 new in `tests/mining.test.ts`), and the golden guard is ok (v56's entry `7a691545`).
+- **2026-12-07, built** (rules v56), the day the plan was approved; committed with the Transfer key
+  as 0f98c7a. 887 tests pass (11 new in `tests/mining.test.ts`, one for the key), and the golden
+  guard is ok (v56's entry `7a691545`).
   - **11a re-tuned** as the operator chose: spin and rhythm in hundreds and thousands (store limits
     20,000; a new game 4,000 each; the Anchor's charge 600 rhythm, the Tender's 300, the ride 3,000
     spin), heat in millions. **No conversion is instant** (the operator, 2026-12-07): the converter

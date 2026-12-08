@@ -3,6 +3,7 @@ import { goneFromSpace, type AnomalyView, type Vec3 } from '../../shared/protoco
 import { UNIT_STATS } from '../../sim/units';
 import type { InterpUnit } from '../store';
 import { iconTexture, type IconKind } from './textures';
+import { KIND_CLIENT } from '../kinds';
 
 const MAX_STALKS = 64;
 /** Points along the move preview's angle arc. */
@@ -97,11 +98,12 @@ export class MapOverlay {
     this.boundary.visible = this.radius !== null && edgeBrightness > 0;
     (this.boundary.material as THREE.LineBasicMaterial).opacity = Math.min(1, EDGE_OPACITY * edgeBrightness) * blend;
     if (this.radius !== null) this.boundary.scale.setScalar(this.radius);
-    const witness = units.find((u) => u.kind === 'witness_frame');
+    // The reach of the first ship that hears faint bearings (the Witness Frame).
+    const witness = units.find((u) => UNIT_STATS[u.kind].faintRange > 0);
     this.detection.visible = !!witness;
     if (witness) {
       this.detection.position.set(...witness.ipos);
-      this.detection.scale.setScalar(UNIT_STATS.witness_frame.detectRange);
+      this.detection.scale.setScalar(UNIT_STATS[witness.kind].detectRange);
       (this.detection.material as THREE.LineBasicMaterial).opacity = 0.1 * blend;
     }
     const pos = this.stalks.geometry.attributes.position as THREE.BufferAttribute;
@@ -131,7 +133,7 @@ export class MapOverlay {
       stalk(u.ipos);
       const s = this.icon(u.id, u.kind);
       s.position.set(...u.ipos);
-      s.scale.setScalar(u.kind === 'witness_frame' ? 0.034 : 0.026);
+      s.scale.setScalar(KIND_CLIENT[u.kind].iconScale ?? 0.026);
       const m = s.material as THREE.SpriteMaterial;
       m.color.set(selection.has(u.id) ? 0xffd27a : 0xc9d6f0);
       m.opacity = blend;

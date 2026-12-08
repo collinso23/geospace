@@ -1941,6 +1941,16 @@ their own ideas for units and structures.
   weight towed the sighting away.
 - **The Economy panel opens at the top, beside the Fleet panel;** below it, it covered the last cards.
 
+**Decided while building 11c Part 1, the framework (2026-12-07; [done/GAME_01_FRAMEWORK_PLAN.md](done/GAME_01_FRAMEWORK_PLAN.md)):**
+- **A kind is one definition on each side** (the plan): its entry in `src/sim/kinds.ts`, and its own
+  file in `src/client/kinds/`. Its behaviour stays where it is.
+- **Structures are flown one way with `move`,** no new command. Once in place, a structure coasts
+  with its engines off for good and takes only its own orders. The first structure's plan may still
+  want the yard to set it down directly.
+- **A new kind's checklist goes in `CLAUDE.md`** beside the new-command one (Claude's idea; approved
+  with the plan).
+- **The research structure (Part 3) is the first structure,** not the buoy, as the outline had said.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

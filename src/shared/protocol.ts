@@ -232,6 +232,8 @@ export interface UnitView {
   galaxy?: string;
   /** Docked in this Mothership (build order step 10b): out of space, doing nothing, part of its weight. */
   dockedIn?: string;
+  /** A structure in place (build order step 11c, Part 1): its engines are off for good, and it drifts under gravity unless something holds it. */
+  placed?: true;
   /** What it measures; the Anchor measures nothing (null). */
   instrument: InstrumentKind | null;
   pos: Vec3;

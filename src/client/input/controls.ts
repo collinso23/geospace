@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { goneFromSpace, type Command, type Vec3 } from '../../shared/protocol';
 import { DEFAULT_FORMATION, formationSlots, type FormationId } from '../../sim/formation';
 import { UNIT_STATS } from '../../sim/units';
+import { KINDS, takes } from '../../sim/kinds';
+import { KIND_CLIENT } from '../kinds';
 import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
@@ -512,7 +514,7 @@ export class Controls {
   /** The selected Mothership, else the fleet's (build order step 10b). */
   private mothership() {
     const units = this.lastFrame?.units ?? [];
-    return this.selectedUnits().find((u) => u.kind === 'mothership') ?? units.find((u) => u.kind === 'mothership');
+    return this.selectedUnits().find((u) => KINDS[u.kind].home) ?? units.find((u) => KINDS[u.kind].home);
   }
 
   /** The ride (build order steps 10b and 10c): with a sighting selected, aim where the pair goes; it comes to rest at the point clicked. */
@@ -547,7 +549,8 @@ export class Controls {
   dockSelected(mothershipId?: string): void {
     // Only in the galaxy in view (build order step 10c): a Mothership elsewhere is out of reach.
     const units = (this.store.latest?.units ?? []).filter((u) => this.store.inView(u.galaxy));
-    const chosen = units.filter((u) => this.selection.has(u.id) && u.kind !== 'mothership');
+    // Every ship that docks: not the home, and not a structure (build order step 11c, Part 1).
+    const chosen = units.filter((u) => this.selection.has(u.id) && (u.dockedIn ? takes(u, 'undock') : takes(u, 'dock')));
     if (!chosen.length) {
       this.hooks.toast('Select ships to dock (on their cards, docked ones to undock).', 'error');
       return;
@@ -556,7 +559,7 @@ export class Controls {
     if (docked.length) this.hooks.issue({ type: 'undock', unitIds: docked.map((u) => u.id) });
     const free = chosen.filter((u) => !u.dockedIn);
     if (!free.length) return;
-    const homes = units.filter((u) => u.kind === 'mothership' && !u.dockedIn);
+    const homes = units.filter((u) => KINDS[u.kind].home && !u.dockedIn);
     const c = free.reduce<Vec3>((s, u) => [s[0] + u.pos[0] / free.length, s[1] + u.pos[1] / free.length, s[2] + u.pos[2] / free.length], [0, 0, 0]);
     const home = mothershipId ? homes.find((u) => u.id === mothershipId) : homes.sort((a, b) => Math.hypot(a.pos[0] - c[0], a.pos[1] - c[1], a.pos[2] - c[2]) - Math.hypot(b.pos[0] - c[0], b.pos[1] - c[1], b.pos[2] - c[2]))[0];
     if (!home) {
@@ -657,11 +660,9 @@ export class Controls {
     const chosen = units.filter((u) => unitIds.includes(u.id));
     const cmds: Command[] = [];
     for (const u of chosen) {
-      if (u.kind === 'witness_frame') cmds.push({ type: 'scan', unitId: u.id, anomalyId });
-      if (u.kind === 'flow_probe') cmds.push({ type: 'probe', unitId: u.id, anomalyId });
-      if (u.kind === 'anchor') cmds.push({ type: 'stabilize', unitId: u.id, anomalyId });
-      if (u.kind === 'gravimeter') cmds.push({ type: 'weigh', unitId: u.id, anomalyId });
-      if (u.kind === 'miner') cmds.push({ type: 'mine', unitId: u.id, anomalyId });
+      // Each kind's own (build order step 11c, Part 1: its file in src/client/kinds/).
+      const deploy = KIND_CLIENT[u.kind].deploy;
+      if (deploy) cmds.push({ type: deploy, unitId: u.id, anomalyId });
     }
     if (at && chosen.some((u) => u.kind === 'parallax_scout')) {
       const pair = pairFor(at, units, new Set(unitIds)).ids;

@@ -727,7 +727,7 @@ Rules v55. Commit: 3a1f2b1. Plan: [done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENE
 
 ## 2026-12-07: step 11b, the miner and the Tender's overhaul
 
-Rules v56. Not yet committed. Plan: [done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md).
+Rules v56. Commit: 0f98c7a. Plan: [done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md).
 
 - **The miner** (a new unit, in the starting fleet): drains a confirmed sighting's motion by tides
   into its store (`src/sim/mining.ts`), spin from shapes and clouds, rhythm from tori and the loop,
@@ -738,6 +738,23 @@ Rules v56. Not yet committed. Plan: [done/GAME_01_MINER_PLAN.md](done/GAME_01_MI
   from the rhythm it carries. Docked, miners and Tenders unload.
 - **11a re-tuned:** spin and rhythm in hundreds and thousands, heat in millions (Part 0's
   measurements); conversions take time.
-- **Seen alike:** the miner's model, icon, card and Ships page, the Tender's *Transfer*, the Economy
-  panel's conversion and carried lines, `getView()` and the agent help; the lab's `mining` scenario.
-- 886 tests.
+- **Seen alike:** the miner's model, icon, card and Ships page, the Tender's *Transfer* (its card, or
+  the C key, rebindable), the Economy panel's conversion and carried lines, `getView()` and the agent
+  help; the lab's `mining` scenario.
+- 887 tests.
+
+## 2026-12-07: step 11c, Part 1, the framework for kinds of ships and structures
+
+No rules bump (nothing changed in play). Not yet committed. Plan:
+[done/GAME_01_FRAMEWORK_PLAN.md](done/GAME_01_FRAMEWORK_PLAN.md).
+
+- **One definition a kind:** `KINDS` in `src/sim/kinds.ts` (name, role, unit or structure, stats, the
+  orders it takes, home, charge, carry, buildable, with `takes` and `buildCost`), and each kind's own
+  file in `src/client/kinds/` (its Ships page, agent-help line, hull, map icon, right-click order,
+  and card controls). The tables, switches and kind checks spread over the sim, HUD, input and
+  renderer read them instead; `UNIT_STATS`, `ENERGY.charge` and `ENERGY.carry` moved in.
+- **Structures, a category:** flown one way, then in place (`placed`) with their engines off for
+  good, coasting under gravity, taking only their own orders. No kind is one yet.
+- **Fixed in passing:** the agent help's ship table lacked the Miner and the Mothership; the lab
+  couldn't add a Miner by hand.
+- 895 tests.

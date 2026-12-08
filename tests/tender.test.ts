@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { add3 } from '../src/sim/math/vec';
 import { TENDER, UNIT_STATS } from '../src/sim/units';
+import { KINDS } from '../src/sim/kinds';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World, type SectorDef } from '../src/sim/world';
 
@@ -50,7 +51,7 @@ describe('the Tender', () => {
     const t = w.unit('tnd-1')!;
     t.charge = 0.5;
     for (let i = 0; i < 50; i++) w.step(); // the probe sits still: it draws nothing
-    expect(t.charge).toBeCloseTo(0.5 + (50 * 0.1) / TENDER.rechargeSeconds, 6);
+    expect(t.charge).toBeCloseTo(0.5 + (50 * 0.1) / KINDS.tender.charge!.seconds, 6);
     // Send the probe far off at full speed: its engines want more than their own, and draw.
     w.submit({ type: 'move', unitIds: ['fp-1'], target: add3(w.unit('fp-1')!.pos, [0, 0, 200]) });
     w.step();

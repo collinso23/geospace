@@ -1,5 +1,6 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
-import { ENERGY, noStores, storeTotal } from './economy';
+import { noStores, storeTotal } from './economy';
+import { KINDS } from './kinds';
 import { MINING } from './mining';
 import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
@@ -39,7 +40,7 @@ function orderView(u: Unit, tick: number): OrderView | null {
   if (o.type === 'dock') return { type: 'dock', phase: o.phase, targetId: o.mothershipId, restAt: r3(o.station), progress: 0 };
   // The miner (build order step 11b): tuning, then its store filling.
   if (o.type === 'mine') {
-    const progress = o.phase === 'tuning' ? Math.min(1, o.ticks / (MINING.tuneSeconds * TICK_HZ)) : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / ENERGY.carry.miner) : 0;
+    const progress = o.phase === 'tuning' ? Math.min(1, o.ticks / (MINING.tuneSeconds * TICK_HZ)) : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / (KINDS[u.kind].carry ?? 0)) : 0;
     return { type: 'mine', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: round(progress, 3), mine: { form: o.form, rate: round(o.rate ?? 0, 2), gathered: round(o.gathered, 0) } };
   }
   if (o.type === 'transfer') return { type: 'transfer', phase: o.phase, targetId: o.targetId, restAt: r3(o.station), progress: 0 };
@@ -128,6 +129,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.clock !== undefined && (u.clock <= 0.99 || u.clock >= 1.01) ? { clock: round(u.clock, 3) } : {}),
     ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
     ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
+    ...(u.placed ? { placed: true } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];
