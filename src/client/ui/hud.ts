@@ -120,7 +120,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
-  if (!o) return u.placed ? 'In place · drifting, engines off' : u.yard ? yardStatus(u.yard) : 'Holding';
+  if (!o) return u.researching ? researchStatus(u.researching) : u.placed ? 'In place · drifting, engines off' : u.yard ? yardStatus(u.yard) : 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'ride') {
     if (o.phase === 'travel') return `On its way to ride ${des(o.anomalyId)}`;
@@ -221,6 +221,11 @@ export interface HudDeps {
   pathAhead?(): PathAhead | null;
   /** Watching another tab's game (?watch): whether one is found, and whether its camera is followed. */
   watch?: { watching(): boolean; following(): boolean; setFollowing(on: boolean): void };
+}
+
+/** A Research Station at work, as its card says it (build order step 11c, Part 3). */
+function researchStatus(r: NonNullable<UnitView['researching']>): string {
+  return `Researching ${r.label} ${r.level} · ${Math.round((100 * r.done) / Math.max(r.need, 1))}%${r.waiting ? ' · waiting for rhythm' : ''}`;
 }
 
 /** A Mothership's yard at work, as its card says it (build order step 11c, Part 2). */

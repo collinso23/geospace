@@ -45,7 +45,7 @@ describe('the store and the reactor', () => {
     expect(ms(w).stores).toEqual(ENERGY.start);
     const s = buildSnapshot(w, 1);
     expect(s.units.find((u) => u.id === 'ms-1')!.stores).toEqual(ENERGY.start);
-    expect(s.economy).toEqual({ research: 0, fleetLimit: 16, maximum: 3_000 });
+    expect(s.economy).toMatchObject({ research: 0, fleetLimit: 16, maximum: 3_000 });
     // The miner and the Tender carry one too, empty at first (build order step 11b); nothing else does.
     expect(s.units.filter((u) => u.stores).map((u) => u.id).sort()).toEqual(['mn-1', 'ms-1', 'tnd-1']);
     for (const id of ['mn-1', 'tnd-1']) expect(s.units.find((u) => u.id === id)!.stores).toEqual({ spin: 0, rhythm: 0, heat: 0 });
@@ -181,7 +181,7 @@ describe('research points', () => {
     expect(world.events.filter((e) => e.type === 'research').map((e) => e.text)).toEqual([`+110 research: the first ${shape.name} confirmed (4 dimensions).`]);
     run(world, 600);
     expect(world.player.research).toBe(110);
-    expect(buildSnapshot(world, 1).economy).toEqual({ research: 110, fleetLimit: 16, maximum: 3_000 });
+    expect(buildSnapshot(world, 1).economy).toMatchObject({ research: 110, fleetLimit: 16, maximum: 3_000 });
   });
 
   it('a later one of a kind earns 20, and each dimension past three 10 more', () => {

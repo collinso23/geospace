@@ -302,9 +302,22 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    (3,000), and docking past it is refused. Ballast balances a heavy partner below
                    zero, but its engines push the whole weight
   order({type:'cancelBuild', unitId})   stops the yard: a ship half built gives its heat back
+  order({type:'transfer', unitId, targetId, load:{form, amount}})   a Tender alongside the
+                   Mothership takes that much from its store (build order step 11c, Part 3), to
+                   carry to a Research Station or an Anchor and top up its charge
+  The Research Station (research_station, a structure; build order step 11c, Part 3): the yard
+  builds it (300,000 heat, 60 s); undock it and move it once, and there it is in place (unit.placed),
+  engines off for good, drifting under gravity. It has a charge of 4,000 rhythm.
+  order({type:'research', unitId, upgrade})   a station in place researches an upgrade's next level
+                   (getView().upgrades: id, label, level of levels, now, next {points, rhythm,
+                   seconds, value}): its points paid now, its rhythm drawn from its charge over its
+                   time (unit.researching {upgrade, label, level, done, need, left, waiting}); it
+                   waits when its charge is spent. The fleet limit: 20, 24, 28; the Mothership's
+                   maximum: 3,400, 3,800. One level at a time per station
+  order({type:'cancelResearch', unitId})   stops it: the points come back, the rhythm spent doesn't
   Research points (getView().research): a confirmed sighting earns them once, the first of its kind
   100, each later one 20, and 10 for each dimension past three (its discovery's research says how
-  many and why); a provisional verdict earns none. Nothing spends them yet.
+  many and why); a provisional verdict earns none. A Research Station spends them (research above).
 
 Time:
   setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
@@ -402,6 +415,7 @@ export function installAgentApi(deps: AgentDeps): void {
             ...(u.placed ? { placed: u.placed } : {}),
             ...(u.yard ? { yard: u.yard } : {}),
             ...(u.ballast ? { ballast: u.ballast } : {}),
+            ...(u.researching ? { researching: u.researching } : {}),
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),
@@ -438,7 +452,7 @@ export function installAgentApi(deps: AgentDeps): void {
         edge: store.layout?.edge ?? null,
         lightSpeed: store.layout?.lightSpeed ?? null,
         // The economy (build order step 11a): research points so far, and the yard's limits (step 11c), when the world has one.
-        ...(s.economy ? { research: s.economy.research, fleetLimit: s.economy.fleetLimit, maximum: s.economy.maximum } : {}),
+        ...(s.economy ? { research: s.economy.research, fleetLimit: s.economy.fleetLimit, maximum: s.economy.maximum, upgrades: s.economy.upgrades } : {}),
         // The seed, only when the player chose it (step 11).
         ...(store.welcomed?.customSeed !== undefined ? { customSeed: store.welcomed.customSeed } : {}),
       };

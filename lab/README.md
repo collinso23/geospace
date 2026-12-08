@@ -77,6 +77,9 @@ fields of pull shown. Then:
     layer) through 0 (nothing) to +1 (a pull, as within a layer). Unticking the box sets the push
     to 0 and pauses Nullspace's spawner; every body stays, and the slider keeps its value, so you
     can tick it again and compare. See *Nullspace and negative weight* below.
+- **The `research` scenario** (build order step 11c, Part 3): a Research Station already in place 400
+  out from the Mothership, a Tender, the economy on and 1,000 research points. Research an upgrade from
+  the Economy panel, then load the Tender and send it to top the station's charge up.
 - **The `mining` scenario** (build order step 11b): a 24-cell, confirmed by its own script about 26 s
   in, with the economy on, a miner, a Tender, an Anchor and the Mothership (1,200 out). Mine it, watch
   its turning slow and the miner's store fill, then send the Tender to fetch from the miner, unload

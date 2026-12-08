@@ -761,7 +761,7 @@ No rules bump (nothing changed in play). Commit: dc14ab5. Plan:
 
 ## 2026-12-07: step 11c, Part 2, the yard
 
-Rules v57. Not yet committed. Plan: [done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md).
+Rules v57. Commit: 7080fa0. Plan: [done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md).
 
 - **The yard** (a world rule in `CLAUDE.md`: energy becomes weight by E = mc²; `src/sim/yard.ts`):
   `build` turns heat into a ship, its weight × c², at 5,000 heat a second and at least 30 s. The
@@ -775,3 +775,19 @@ Rules v57. Not yet committed. Plan: [done/GAME_01_YARD_PLAN.md](done/GAME_01_YAR
 - **Seen alike:** the Economy panel's *Yard* section, the Mothership's card and Ships page, the agent
   help, and `getView()` (which now passes on `converting` and `placed` too).
 - 908 tests.
+
+## 2026-12-07: step 11c, Part 3, research and the first structure
+
+Rules v58. Not yet committed. Plan: [done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md).
+
+- **The Research Station** (`research_station`), the first structure: built by the yard, undocked and
+  flown once to its place, then in place with its engines off for good. It has a 4,000-rhythm charge.
+- **Research** (`src/sim/research.ts`): `research` turns points (paid at the start), rhythm from the
+  station's charge, and time into an upgrade's next level; `cancelResearch` gives the points back. The
+  first upgrades: the fleet limit (20, 24, 28) and the Mothership's maximum (3,400, 3,800). An upgrade
+  can wait on a kind confirmed first (pillar 5).
+- **A Tender's load:** `transfer` with `load` takes energy from the Mothership's store.
+- **Seen alike:** the Economy panel's Research section (upgrades, the station's job) and its Load row;
+  the station's model, icon, card and Ships page; the agent help, `getView().upgrades`; the lab's
+  `research` scenario.
+- 918 tests.

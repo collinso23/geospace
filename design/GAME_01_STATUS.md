@@ -5,8 +5,8 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 11c, Part 3, research: the research structure, which turns research
-points and energy into upgrades. Its plan is drafted from step 11's outline
+**The one next priority:** step 11c, Part 4, the listening buoy: the second structure, which hears
+arrivals far out. Its plan is drafted from step 11's outline
 ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c*).
 
 **Where we are:** step 11's design round closed on 2026-12-07 (brainstorm › *Building and the
@@ -17,10 +17,12 @@ converting, charges drawn from the store, and research points. 11b is built (rul
 the Tender's overhaul, and 11a re-tuned (amounts by what each form buys, no instant conversions).
 11c Part 1 is built, with no rules bump: each kind of ship is one definition (`src/sim/kinds.ts` and
 its file in `src/client/kinds/`), and structures are a category. 11c Part 2 is built (rules v57): the
-yard builds ships and ballast from heat, with a fleet limit of 16 and a hold maximum of 3,000. Steps 1
-to 10 and the refill are built and closed. Nothing is pushed.
+yard builds ships and ballast from heat, with a fleet limit of 16 and a hold maximum of 3,000. 11c
+Part 3 is built (rules v58): the Research Station (the first structure) turns points, rhythm and time
+into upgrades, and a Tender loads from the store. Steps 1 to 10 and the refill are built and closed.
+Nothing is pushed.
 
-**Waiting on you:** committing 11c Part 2, and the go-ahead to draft the research plan.
+**Waiting on you:** committing 11c Part 3, and the go-ahead to draft the buoy's plan.
 
 **After that, in order** (details in step 11's outline and the brainstorm's *Build order*):
 - 11. Building and the economy: 11a energy; 11b the miner and the Tender's overhaul; 11c the
@@ -40,7 +42,7 @@ topic's own section.
 2026-12-07); [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its
 steps 11 and 12 predate the reshape). Finished plans are in `done/`, listed in
 [GAME_01_HISTORY.md](GAME_01_HISTORY.md); the latest is
-[done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md).
+[done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far. A crossing that comes in through a thin place in the far rim stops short of its point (that

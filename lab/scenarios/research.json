@@ -1,0 +1,19 @@
+{
+  "name": "research",
+  "note": "Research (build order step 11c, Part 3). A Research Station already in place 400 out from the Mothership, its engines off for good: the Mothership's weight draws it in slowly. The economy is on, with the game's starting store and 1,000 research points. Research the fleet limit or the Mothership's maximum from the Economy panel's Research section: the points are paid at once, and the station draws its rhythm as it works (watch its charge bar). Then load the Tender from the store (Load in the Energy section) and send it to Transfer with the station to top its charge up.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "edge": 20000,
+  "economy": true,
+  "research": 1000,
+  "anomalies": [],
+  "units": [
+    { "id": "ms-1", "kind": "mothership", "pos": [0, 0, 0], "stores": { "spin": 4000, "rhythm": 4000, "heat": 500000 } },
+    { "id": "rs-1", "kind": "research_station", "pos": [400, 0, 0], "placed": true },
+    { "id": "tnd-1", "kind": "tender", "pos": [-60, 0, 40] }
+  ],
+  "ticks": 300
+}

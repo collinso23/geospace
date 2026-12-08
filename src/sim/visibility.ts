@@ -2,6 +2,7 @@ import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, 
 import { noStores, storeTotal } from './economy';
 import { KINDS } from './kinds';
 import { YARD, buildSeconds } from './yard';
+import { UPGRADES, upgradeViews } from './research';
 import { MINING } from './mining';
 import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
@@ -123,6 +124,20 @@ function yardView(y: NonNullable<Unit['yard']>, c: number): NonNullable<UnitView
   };
 }
 
+/** A station's research as its card and agents read it (build order step 11c, Part 3). */
+function researchView(r: NonNullable<Unit['researching']>): NonNullable<UnitView['researching']> {
+  const up = UPGRADES[r.upgrade], lv = up.levels[r.level - 1];
+  return {
+    upgrade: r.upgrade,
+    label: up.label,
+    level: r.level,
+    done: round(r.done, 0),
+    need: r.need,
+    left: round(Math.max(0, r.need - r.done) / (lv.rhythm / lv.seconds), 0),
+    ...(r.waiting ? { waiting: true as const } : {}),
+  };
+}
+
 export function buildSnapshot(world: World, speed: number): Snapshot {
   const units: UnitView[] = world.units.map((u) => ({
     id: u.id,
@@ -147,6 +162,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     // A Mothership's yard and ballast (build order step 11c, Part 2).
     ...(u.yard ? { yard: yardView(u.yard, world.laws.c) } : {}),
     ...(u.ballast ? { ballast: round(u.ballast, 2) } : {}),
+    // A Research Station at work (build order step 11c, Part 3).
+    ...(u.researching ? { researching: researchView(u.researching) } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];
@@ -232,7 +249,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     signals,
     logbook: logbookView(world, (id) => shown((world.anomaly(id) ?? world.player.find(id))!)),
     unseen: structuredCloneJson(world.unseen),
-    ...(world.player.economy ? { economy: { research: world.player.research, fleetLimit: world.player.fleetLimit, maximum: world.player.maximum } } : {}),
+    ...(world.player.economy ? { economy: { research: world.player.research, fleetLimit: world.player.fleetLimit, maximum: world.player.maximum, upgrades: upgradeViews(world.player) } } : {}),
   };
 }
 

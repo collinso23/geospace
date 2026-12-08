@@ -1968,6 +1968,21 @@ their own ideas for units and structures.
   look at that, at how far out ships undock (a heavy Mothership's pull beats a Miner's engines at its
   hull past about 3,900), and at the flip's cost.
 
+**Decided while building 11c Part 3, research (2026-12-07; [done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md)):**
+- **The Research Station is the first structure.** It is built by the yard for 300,000 heat (weight
+  30) and has a 4,000-rhythm charge; once in place it researches with its engines off for good. It
+  passes the charter in the plan.
+- **It runs on its own rhythm charge,** topped up by a Tender (the operator). Power beamed from the
+  Mothership was ruled out: a structure kept near it falls in.
+- **A Tender loads** from the Mothership's store (the operator), so the store's rhythm reaches the
+  field: a station, or an Anchor.
+- **The first upgrades** (the operator): the fleet limit to 20, 24 and 28; the Mothership's maximum
+  to 3,400 and 3,800 (below where its pull beats a Miner's engines at its hull). Each level costs 100,
+  200 or 400 points, 1,000, 2,000 or 4,000 rhythm, and 1, 2 or 4 minutes.
+- **Points are paid at the start and come back on a cancel;** the rhythm spent stays spent.
+- **An upgrade can wait on a kind confirmed first,** and until then it is missing from the view and
+  refused in an unknown one's words (pillar 5). The first two need none.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

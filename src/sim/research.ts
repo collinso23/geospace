@@ -1,0 +1,80 @@
+import type { UpgradeView } from '../shared/protocol';
+import type { PlayerRecord } from './record';
+
+// Research (build order step 11c, Part 3; design/GAME_01_RESEARCH_PLAN.md): a Research Station turns
+// research points, rhythm and time into upgrade levels. Research is a game rule, not a claim about
+// physics (step 11's flag B); what it costs is physical: the rhythm it draws from its charge. The first
+// upgrades (the operator, 2026-12-07) raise the fleet limit and the Mothership's maximum; the rest come
+// from 11d. Each level costs points (paid when it starts), rhythm (drawn over its seconds) and time.
+
+export type UpgradeId = 'fleet' | 'maximum';
+
+export interface UpgradeLevel {
+  points: number;
+  rhythm: number;
+  seconds: number;
+  /** What the level sets (the fleet limit, the maximum). */
+  value: number;
+}
+
+export interface Upgrade {
+  label: string;
+  /** What it does, in a line. */
+  what: string;
+  levels: readonly UpgradeLevel[];
+  /** What it gives now. */
+  now(p: PlayerRecord): number;
+  /** A level reached takes effect. */
+  apply(p: PlayerRecord, value: number): void;
+  /**
+   * A kind that must have been confirmed first. An upgrade whose kind isn't found yet never appears, in
+   * the view or in a refusal (pillar 5: the list never names kinds not yet found).
+   */
+  requires?: string;
+}
+
+const COSTS = [
+  { points: 100, rhythm: 1_000, seconds: 60 },
+  { points: 200, rhythm: 2_000, seconds: 120 },
+  { points: 400, rhythm: 4_000, seconds: 240 },
+] as const;
+
+export const UPGRADES: Record<UpgradeId, Upgrade> = {
+  fleet: {
+    label: 'Fleet limit',
+    what: 'More ships and structures, in every galaxy',
+    levels: [20, 24, 28].map((value, i) => ({ ...COSTS[i], value })),
+    now: (p) => p.fleetLimit,
+    apply: (p, value) => void (p.fleetLimit = value),
+  },
+  // Two levels for now: past about 3,900 the Mothership's pull at its docking reach beats a Miner's
+  // engines (the yard's Part 0); higher levels come in 11d, with undocking looked at.
+  maximum: {
+    label: 'Mothership’s maximum',
+    what: 'A heavier hull and hold: room for more ballast and ships aboard',
+    levels: [3_400, 3_800].map((value, i) => ({ ...COSTS[i], value })),
+    now: (p) => p.maximum,
+    apply: (p, value) => void (p.maximum = value),
+  },
+};
+
+export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
+
+export const isUpgradeId = (x: unknown): x is UpgradeId => typeof x === 'string' && Object.prototype.hasOwnProperty.call(UPGRADES, x);
+
+/** Whether the player may see and research it: its kind, if it needs one, has been confirmed. */
+export function available(p: PlayerRecord, id: UpgradeId): boolean {
+  const u = UPGRADES[id];
+  return !u.requires || p.firstKinds.has(u.requires);
+}
+
+/** The level reached so far. */
+export const levelOf = (p: PlayerRecord, id: UpgradeId): number => p.upgrades[id] ?? 0;
+
+/** The upgrades the player may see, as the snapshot carries them. */
+export function upgradeViews(p: PlayerRecord): UpgradeView[] {
+  return UPGRADE_IDS.filter((id) => available(p, id)).map((id) => {
+    const u = UPGRADES[id], level = levelOf(p, id), next = u.levels[level];
+    return { id, label: u.label, what: u.what, level, levels: u.levels.length, now: u.now(p), ...(next ? { next: { ...next } } : {}) };
+  });
+}

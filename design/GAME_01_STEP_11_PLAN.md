@@ -3,7 +3,7 @@
 > **Status (2026-12-07): approved by the operator the day it was drafted; this is the only copy.**
 > It is the map for step 11: each part below gets its own small plan, written from this outline in
 > plan mode, approved, and copied into `design/`. Progress notes for every part are in *Progress*,
-> at the end. Next: 11c Part 3's plan, research.
+> at the end. Next: 11c Part 4's plan, the listening buoy.
 > Background: the brainstorm's *Building and the economy, step 11* (points 1 to 27, agreed
 > 2026-12-06 to 07), *Energy as a resource* (leanings, 2026-11-13), and the charter in `CLAUDE.md`.
 
@@ -327,6 +327,9 @@ The `close-step` skill for the whole step, then a playtest of step 11, as after 
   with it (amounts by what each form buys; no instant conversions).
 - **2026-12-07:** 11c Part 1, the framework, built with no rules bump, commit dc14ab5; its plan is
   in `done/` ([done/GAME_01_FRAMEWORK_PLAN.md](done/GAME_01_FRAMEWORK_PLAN.md)).
-- **2026-12-07:** 11c Part 2, the yard, built (rules v57), not yet committed; its plan is in `done/`
+- **2026-12-07:** 11c Part 2, the yard, built (rules v57), commit 7080fa0; its plan is in `done/`
   ([done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md)). The maximum is 3,000, after Part 0's
-  measurements. Next: 11c Part 3's plan, research.
+  measurements.
+- **2026-12-07:** 11c Part 3, research and the Research Station (the first structure), built (rules
+  v58), not yet committed; its plan is in `done/` ([done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md)).
+  A Tender now loads from the Mothership's store. Next: 11c Part 4's plan, the buoy.

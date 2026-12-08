@@ -198,7 +198,7 @@ describe('mouse and keys', () => {
   });
 
   it('every kind of ship has a page in the logbook, with its own numbers', () => {
-    const kinds: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership', 'miner'];
+    const kinds: UnitKind[] = ['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'mothership', 'miner', 'research_station'];
     const pages = shipPages();
     expect(pages.map((p) => p.kind).sort()).toEqual([...kinds].sort());
     for (const p of pages) {

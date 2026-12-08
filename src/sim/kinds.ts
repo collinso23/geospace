@@ -176,6 +176,22 @@ export const KINDS: Record<UnitKind, KindDef> = {
     charge: { form: 'spin', full: 3_000, seconds: 240 },
     buildable: false,
   },
+  // The first structure (build order step 11c, Part 3): built by the yard, flown out once, then at work
+  // where it is, engines off for good. Its engines (5) fly it away from a Mothership at its maximum of
+  // 3,800, whose pull at its docking reach is 4.2.
+  research_station: {
+    name: 'Research Station',
+    tag: 'rs',
+    role: 'Research',
+    category: 'structure',
+    stats: {
+      maxSpeed: 8, accel: 5, mass: 30, detectRange: 60, faintRange: 0,
+      instrument: null, instrumentRange: 0, duration: 0, radius: 8,
+    },
+    orders: ['research', 'cancelResearch'],
+    charge: { form: 'rhythm', full: 4_000, seconds: 240 },
+    buildable: true,
+  },
 };
 
 /** Every kind, in the table's order. */

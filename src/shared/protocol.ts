@@ -6,7 +6,7 @@ import type { LabOp, LabState, LabTruth, Scenario } from './lab';
 
 export type Vec3 = [number, number, number];
 
-export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership' | 'miner';
+export type UnitKind = 'witness_frame' | 'parallax_scout' | 'flow_probe' | 'anchor' | 'tender' | 'gravimeter' | 'mothership' | 'miner' | 'research_station';
 
 /**
  * The three forms energy comes in (build order step 11a): spin (from shapes and clouds), rhythm (from
@@ -118,7 +118,7 @@ export type Command =
    * The Tender's transfer (build order step 11b): alongside another ship, it takes a miner's store,
    * gives its own to a Mothership, or tops up an Anchor's or a Tender's charge from its rhythm.
    */
-  | { type: 'transfer'; unitId: string; targetId: string }
+  | { type: 'transfer'; unitId: string; targetId: string; load?: { form: EnergyForm; amount: number } }
   /**
    * The Mothership's yard (build order step 11c, Part 2): build a ship of this kind, for its weight × c²
    * in heat (10,000 a unit of weight), at the yard's pace; done, it is docked in the Mothership.
@@ -128,6 +128,13 @@ export type Command =
   | { type: 'ballast'; unitId: string; amount: number }
   /** Stop whatever the Mothership's yard is doing (build order step 11c, Part 2): a ship half built gives its heat back. */
   | { type: 'cancelBuild'; unitId: string }
+  /**
+   * A Research Station in place researches an upgrade's next level (build order step 11c, Part 3): its
+   * research points paid now, its rhythm drawn from the station's charge over its time.
+   */
+  | { type: 'research'; unitId: string; upgrade: string }
+  /** A station stops researching: the points come back; the rhythm spent stays spent. */
+  | { type: 'cancelResearch'; unitId: string }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -266,6 +273,11 @@ export interface UnitView {
   yard?: { job: 'ship' | 'ballast' | 'clear'; kind?: UnitKind; name?: string; done: number; need: number; left: number; waiting?: true };
   /** Ballast in a Mothership's hold (build order step 11c, Part 2): dead weight, to balance a heavy partner. */
   ballast?: number;
+  /**
+   * A Research Station at work (build order step 11c, Part 3): the upgrade and the level it is reaching,
+   * the rhythm drawn and needed, seconds left; `waiting`: its charge is spent.
+   */
+  researching?: { upgrade: string; label: string; level: number; done: number; need: number; left: number; waiting?: true };
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
   /** Extra acceleration its engines can give from a Tender's beamed power, units/s² (absent: none). */
@@ -471,7 +483,7 @@ export interface Snapshot {
    * most ships and structures the player may have, and the most a Mothership's hull and hold may weigh
    * (build order step 11c, Part 2; research raises both).
    */
-  economy?: { research: number; fleetLimit: number; maximum: number };
+  economy?: { research: number; fleetLimit: number; maximum: number; upgrades: UpgradeView[] };
 }
 
 // ---------------------------------------------------------------- observations (produced by instruments, never by players)
@@ -799,6 +811,21 @@ export type GameEventType =
   | 'yard'
   /** Ships (and a ridden partner) crossed a galaxy's rim (build order step 10c): out into the gap, back, or in to another galaxy. */
   | 'crossing';
+
+/**
+ * An upgrade the player may research (build order step 11c, Part 3): only those whose requirements are
+ * met (pillar 5). `now`: what it gives now; `next`: the next level's cost and what it sets, absent at the
+ * last level.
+ */
+export interface UpgradeView {
+  id: string;
+  label: string;
+  what: string;
+  level: number;
+  levels: number;
+  now: number;
+  next?: { points: number; rhythm: number; seconds: number; value: number };
+}
 
 export interface GameEvent {
   id: string;

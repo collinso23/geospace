@@ -19,17 +19,19 @@ const err = (r: { ok: boolean; error?: string }) => (r.ok ? null : r.error);
 
 describe('the kinds', () => {
   it('hold what the old tables held: names, roles, the Ships page order, charges and stores', () => {
-    expect(KIND_LIST).toEqual(['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'miner', 'mothership']);
-    expect(KIND_LIST.map((k) => KINDS[k].name)).toEqual(['Witness Frame', 'Parallax Scout', 'Flow Probe', 'Anchor', 'Tender', 'Gravimeter', 'Miner', 'Mothership']);
-    expect(KIND_LIST.map((k) => KINDS[k].role)).toEqual(['Spatial Analyzer', 'Parallax projection', 'Dynamics probe', 'Stabilizer', 'Power tender', 'Weighing', 'Miner', 'Home']);
+    expect(KIND_LIST).toEqual(['witness_frame', 'parallax_scout', 'flow_probe', 'anchor', 'tender', 'gravimeter', 'miner', 'mothership', 'research_station']);
+    expect(KIND_LIST.map((k) => KINDS[k].name)).toEqual(['Witness Frame', 'Parallax Scout', 'Flow Probe', 'Anchor', 'Tender', 'Gravimeter', 'Miner', 'Mothership', 'Research Station']);
+    expect(KIND_LIST.map((k) => KINDS[k].role)).toEqual(['Spatial Analyzer', 'Parallax projection', 'Dynamics probe', 'Stabilizer', 'Power tender', 'Weighing', 'Miner', 'Home', 'Research']);
     expect(KIND_LIST.filter((k) => KINDS[k].charge).map((k) => [k, KINDS[k].charge])).toEqual([
       ['anchor', { form: 'rhythm', full: 600, seconds: 240 }],
       ['tender', { form: 'rhythm', full: 300, seconds: 240 }],
       ['mothership', { form: 'spin', full: 3_000, seconds: 240 }],
+      ['research_station', { form: 'rhythm', full: 4_000, seconds: 240 }],
     ]);
     expect(KIND_LIST.filter((k) => KINDS[k].carry).map((k) => [k, KINDS[k].carry])).toEqual([['tender', 300_000], ['miner', 200_000]]);
     expect(KIND_LIST.filter((k) => KINDS[k].home)).toEqual(['mothership']);
-    expect(KIND_LIST.every((k) => KINDS[k].category === 'unit')).toBe(true);
+    // The first structure (build order step 11c, Part 3).
+    expect(KIND_LIST.filter((k) => KINDS[k].category === 'structure')).toEqual(['research_station']);
     for (const k of KIND_LIST) expect(UNIT_STATS[k]).toBe(KINDS[k].stats);
   });
 
@@ -71,6 +73,8 @@ describe('every order through its kind', () => {
       build: (id) => ({ type: 'build', unitId: id, kind: 'gravimeter' }),
       ballast: (id) => ({ type: 'ballast', unitId: id, amount: 1 }),
       cancelBuild: (id) => ({ type: 'cancelBuild', unitId: id }),
+      research: (id) => ({ type: 'research', unitId: id, upgrade: 'fleet' }),
+      cancelResearch: (id) => ({ type: 'cancelResearch', unitId: id }),
     };
     for (const u of w.units) {
       for (const [order, make] of Object.entries(orders) as [KindOrder, (id: string) => Command][]) {

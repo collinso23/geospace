@@ -1,5 +1,6 @@
 import type { EnergyForm, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
 import { UNIT_STATS } from './kinds';
+import type { UpgradeId } from './research';
 import type { SurveyState } from './instruments/survey';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 import { kickVelocity, properVelocity } from './physics';
@@ -198,7 +199,7 @@ export type Order =
    * The Tender's transfer (build order step 11b): flying alongside `targetId`, then `transferring`:
    * taking a miner's store, giving its own to a Mothership, or topping up a charge. `moved`: so far.
    */
-  | { type: 'transfer'; targetId: string; station: Vec3; phase: OrderPhase; moved: Stores }
+  | { type: 'transfer'; targetId: string; station: Vec3; phase: OrderPhase; moved: Stores; load?: { form: EnergyForm; amount: number } }
   /** The Gravimeter: to a station beside the sighting, then falling and orbiting free. */
   | { type: 'weigh'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; w?: Weighing }
   /** The Gravimeter sensing the pull at a point: to `station` and to rest, then drifting with its engines off (build order step 9b). */
@@ -267,6 +268,11 @@ export interface Unit {
     | { job: 'clear'; to: number; need: number; done: number; lost: number; waiting?: boolean };
   /** Ballast in a Mothership's hold (build order step 11c, Part 2): dead weight, to balance a heavy partner. */
   ballast?: number;
+  /**
+   * A Research Station at work (build order step 11c, Part 3): reaching `level` of `upgrade`, `need` rhythm
+   * in all, `done` drawn so far; `waiting`: its charge is spent.
+   */
+  researching?: { upgrade: UpgradeId; level: number; need: number; done: number; waiting?: boolean };
   /** How much of its engines' thrust it spent last tick, 0..1 (against gravity and to steer). */
   strain?: number;
   /** On its way under an order: the nearest it has come to its goal, ticks since, and the strongest pull against it since, over its engines (STALL). */

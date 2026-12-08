@@ -34,10 +34,12 @@ AI agents, and later remote clients.
 { type: 'stopRide', unitId }                           // mothership, riding: flip at once, and the pair slows to rest wherever that takes it
 { type: 'convert', unitId, from, to, amount }           // mothership, with an economy (step 11a): energy from one form to another, over time, at a loss
 { type: 'mine', unitId, anomalyId }                     // miner, with an economy (step 11b): drain a confirmed sighting's motion by tides into its store
-{ type: 'transfer', unitId, targetId }                  // tender, with an economy (step 11b): take a miner's store, unload into a Mothership, or top up a charge
+{ type: 'transfer', unitId, targetId, load? }           // tender, with an economy (step 11b): take a miner's store, unload into a Mothership, or top up a charge; load { form, amount } (step 11c): take from a Mothership's store
 { type: 'build', unitId, kind }                         // mothership, with an economy (step 11c): build a ship of that kind from heat, docked in it when done
 { type: 'ballast', unitId, amount }                     // mothership, with an economy (step 11c): build ballast into its hold from heat (above 0), or clear it back to heat (below 0)
 { type: 'cancelBuild', unitId }                         // mothership (step 11c): stop its yard; a ship half built gives its heat back
+{ type: 'research', unitId, upgrade }                   // research station in place, with an economy (step 11c): research an upgrade's next level
+{ type: 'cancelResearch', unitId }                      // research station (step 11c): stop; the points come back, the rhythm spent doesn't
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
@@ -112,7 +114,18 @@ weight into the hold at half a unit a second, or clears it back to heat (what th
 away). `UnitView.yard` `{ job: 'ship' | 'ballast' | 'clear', kind?, name?, done, need, left, waiting? }` (heat, and
 seconds left); `UnitView.ballast`; `yard` events. `Snapshot.economy` also carries `fleetLimit` (16: every ship and
 structure in every galaxy, counting one being built) and `maximum` (3,000: the hull and hold, meaning docked ships,
-ballast and a build under way, not the store); docking past the maximum is refused.
+ballast and a build under way, not the store); docking past the maximum is refused. **Research** (step 11c,
+Part 3; `src/sim/research.ts`): the Research Station (`research_station`, a structure, built by the yard for
+300,000 heat) researches once it is in place. `research` pays the next level's points at once and draws its
+rhythm from the station's charge (4,000 full) over its seconds; short of charge it waits, and a Tender's
+`transfer` tops it up. Refused with no economy, while it isn't in place, while it is busy or has research
+ordered this moment, at the last level, while another station researches the same upgrade, or short of points;
+an upgrade not yet available is refused in an unknown one's words (pillar 5). Done, the level takes effect at
+once, with a `research` event. `Snapshot.economy.upgrades` lists the available ones (`UpgradeView`: `id`,
+`label`, `what`, `level` of `levels`, `now`, `next { points, rhythm, seconds, value }`): the fleet limit (20,
+24, 28) and the Mothership's maximum (3,400, 3,800), each level 100, 200 or 400 points, 1,000, 2,000 or 4,000
+rhythm, 1, 2 or 4 minutes. `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
+Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
 
 ## Server → client
 

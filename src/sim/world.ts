@@ -65,6 +65,7 @@ import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, R
 import { KINDS, KIND_LIST, buildCost, isUnitKind, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { YARD, buildSeconds } from './yard';
+import { UPGRADES, UPGRADE_IDS, available, isUpgradeId, levelOf } from './research';
 import { sin, cos, atan2, acos, hypot, sq, pow, powInt, log } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -839,7 +840,11 @@ export class World {
         if (!to || to.id === t.id) return 'a transfer needs another ship (targetId)';
         if (to.dockedIn) return `${to.name} is docked: undock it first`;
         if (!transferWay(to)) return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
-        return null;
+        // A load (build order step 11c, Part 3): energy taken from a home's store.
+        if (cmd.load === undefined) return null;
+        if (!KINDS[to.kind].home || !to.stores) return `a Tender loads only from a Mothership's store, not from ${to.name}`;
+        if (!cmd.load || !isEnergyForm(cmd.load.form)) return 'forms are spin, rhythm or heat';
+        return typeof cmd.load.amount === 'number' && Number.isFinite(cmd.load.amount) && cmd.load.amount > 0 ? null : 'an amount above 0 to load';
       }
       case 'build': {
         // The yard (build order step 11c, Part 2): one of a kind it builds, at the fleet's limit or under.
@@ -875,6 +880,30 @@ export class World {
         if (err) return err;
         const m = this.unit(cmd.unitId)!;
         return m.yard ? null : `${m.name}'s yard is idle`;
+      }
+      case 'research': {
+        // A Research Station in place (build order step 11c, Part 3): one level at a time.
+        const err = needUnit(cmd.unitId, cmd.type);
+        if (err) return err;
+        const st = this.unit(cmd.unitId)!;
+        if (!this.player.economy) return 'there is nothing to research with: this world has no economy';
+        if (!st.placed) return `${st.name} isn't in place: undock it and fly it to where it will work`;
+        if (st.researching) return `${st.name} is researching ${researchWords(st.researching)}: cancel it first`;
+        if (this.pending.some((c) => c.type === 'research' && c.unitId === st.id)) return `${st.name} already has research ordered: one level at a time`;
+        // An upgrade whose kind isn't found yet is refused in an unknown one's words (pillar 5).
+        if (!isUpgradeId(cmd.upgrade) || !available(this.player, cmd.upgrade)) return `unknown upgrade (known: ${UPGRADE_IDS.filter((id) => available(this.player, id)).join(', ')})`;
+        const id = cmd.upgrade, up = UPGRADES[id], level = levelOf(this.player, id);
+        if (level >= up.levels.length) return `${up.label} is at its last level`;
+        const elsewhere = this.fleetUnits().find((u) => u.researching?.upgrade === id);
+        if (elsewhere || this.pending.some((c) => c.type === 'research' && c.upgrade === id)) return `${up.label} is already being researched${elsewhere ? ` at ${elsewhere.name}` : ''}`;
+        const next = up.levels[level];
+        return this.player.research < next.points ? `${up.label} ${level + 1} takes ${next.points} research points, and you have ${this.player.research}` : null;
+      }
+      case 'cancelResearch': {
+        const err = needUnit(cmd.unitId, cmd.type);
+        if (err) return err;
+        const st = this.unit(cmd.unitId)!;
+        return st.researching ? null : `${st.name} isn't researching anything`;
       }
       case 'convert': {
         // Energy from one form to another, at a loss (build order step 11a).
@@ -1164,6 +1193,21 @@ export class World {
       case 'cancelBuild':
         this.yardCancel(this.unit(cmd.unitId)!);
         return;
+      case 'research': {
+        // Its points paid now; its rhythm drawn as it works (economyTick).
+        const st = this.unit(cmd.unitId)!, id = cmd.upgrade as keyof typeof UPGRADES, up = UPGRADES[id], level = levelOf(this.player, id) + 1, lv = up.levels[level - 1];
+        this.player.research -= lv.points;
+        st.researching = { upgrade: id, level, need: lv.rhythm, done: 0 };
+        this.emit('research', `${st.name}: researching ${up.label} ${level} for ${lv.points} points and ${fmtEnergy(lv.rhythm)} rhythm, about ${fmtDuration(lv.seconds)}.`, { unitIds: [st.id] });
+        return;
+      }
+      case 'cancelResearch': {
+        const st = this.unit(cmd.unitId)!, r = st.researching!, up = UPGRADES[r.upgrade], lv = up.levels[r.level - 1];
+        delete st.researching;
+        this.player.research += lv.points;
+        this.emit('research', `${st.name} stops researching ${up.label} ${r.level}: its ${lv.points} points come back; the ${fmtEnergy(r.done)} rhythm spent stays spent.`, { unitIds: [st.id] });
+        return;
+      }
       case 'convert': {
         // Over time, in its converter (economyTick): no conversion is instant (the operator, 2026-12-07).
         const m = this.unit(cmd.unitId)!;
@@ -1190,8 +1234,8 @@ export class World {
         t.stores ??= noStores();
         const way = transferWay(to);
         if (way === 'take') to.stores ??= noStores();
-        t.order = { type: 'transfer', targetId: to.id, station: [...t.pos] as Vec3, phase: 'travel', moved: noStores() };
-        const what = way === 'take' ? `take ${to.name}'s store` : way === 'unload' ? `unload into ${to.name}` : `top up ${to.name}'s charge`;
+        t.order = { type: 'transfer', targetId: to.id, station: [...t.pos] as Vec3, phase: 'travel', moved: noStores(), ...(cmd.load ? { load: { form: cmd.load.form, amount: cmd.load.amount } } : {}) };
+        const what = cmd.load ? `load ${fmtEnergy(cmd.load.amount)} ${cmd.load.form} from ${to.name}` : way === 'take' ? `take ${to.name}'s store` : way === 'unload' ? `unload into ${to.name}` : `top up ${to.name}'s charge`;
         this.emit('order_issued', `${t.name}: to ${what}.`, { unitIds: [t.id, to.id] });
         return;
       }
@@ -2180,6 +2224,8 @@ export class World {
       }
     }
     this.units.push(...built);
+    // Research Stations at work (build order step 11c, Part 3).
+    for (const u of this.units) if (u.researching) this.researchStep(u, dt);
     // A ship out in the field that carries a store and has a charge (the Tender) refills it from what it carries, while nothing draws on it (build order step 11b).
     for (const t of this.units) if (KINDS[t.kind].carry && KINDS[t.kind].charge && !t.dockedIn && t.stores && !(t.beamDrawing ?? 0)) this.refillFrom(t, t.stores, dt);
   }
@@ -2330,6 +2376,28 @@ export class World {
     this.emit('yard', `${m.name}'s yard stops: it carries ${fmtWeight(m.ballast ?? 0)} of ballast now.`, { unitIds: [m.id] });
   }
 
+  /**
+   * A tick of a Research Station's work (build order step 11c, Part 3): rhythm from its charge at the
+   * level's pace, waiting while the charge is spent; the level reached takes effect at once.
+   */
+  private researchStep(u: Unit, dt: number): void {
+    const r = u.researching!, up = UPGRADES[r.upgrade], lv = up.levels[r.level - 1], c = KINDS[u.kind].charge;
+    if (!c) return;
+    const want = Math.min((lv.rhythm / lv.seconds) * dt, r.need - r.done);
+    const take = Math.min(want, (u.charge ?? 0) * c.full);
+    if (take < want - 1e-9) {
+      if (!r.waiting) this.emit('research', `${u.name} waits for rhythm: its charge is spent, with ${fmtEnergy(r.need - r.done)} still to draw. Send a Tender to top it up.`, { unitIds: [u.id] });
+      r.waiting = true;
+    } else delete r.waiting;
+    u.charge = Math.max(0, (u.charge ?? 0) - take / c.full);
+    r.done += take;
+    if (r.done < r.need - 1e-6) return;
+    delete u.researching;
+    this.player.upgrades[r.upgrade] = r.level;
+    up.apply(this.player, lv.value);
+    this.emit('research', `${u.name} finished ${up.label} ${r.level}: ${upgradeWords(r.upgrade, lv.value)}.`, { unitIds: [u.id] });
+  }
+
   /** A tick of a Mothership's converter: in at its rate for the form, out at the loss table's share, until done, out of what it converts, or the store it fills is full. */
   private convertStep(m: Unit, s: Stores, dt: number): void {
     const cv = m.converting!;
@@ -2363,7 +2431,7 @@ export class World {
    * to its limits), or the Tender's rhythm into an Anchor's or a Tender's charge. What moved goes into
    * `moved`; the amount is returned (0: nothing left to move).
    */
-  private exchange(t: Unit, to: Unit, moved: Stores, budget: number): number {
+  private exchange(t: Unit, to: Unit, moved: Stores, budget: number, load?: { form: EnergyForm; amount: number }): number {
     const s = (t.stores ??= noStores());
     let left = budget;
     const take = (from: Stores, into: Stores, f: EnergyForm, room: number) => {
@@ -2374,6 +2442,11 @@ export class World {
       moved[f] += a;
       left -= a;
     };
+    // A load (build order step 11c, Part 3): from the home's store, up to the amount and the Tender's room.
+    if (load) {
+      take((to.stores ??= noStores()), s, load.form, Math.min(load.amount - moved[load.form], (KINDS[t.kind].carry ?? 0) - storeTotal(s)));
+      return budget - left;
+    }
     const way = transferWay(to);
     if (way === 'take') for (const f of ENERGY_FORMS) take((to.stores ??= noStores()), s, f, (KINDS[t.kind].carry ?? 0) - storeTotal(s));
     else if (way === 'unload') for (const f of ENERGY_FORMS) take(s, (to.stores ??= noStores()), f, ENERGY.capacity[f] - (to.stores?.[f] ?? 0));
@@ -2865,9 +2938,9 @@ export class World {
       if (dist3(u.pos, to.pos) <= reach + 8 && len3(sub3(u.vel, to.vel)) < DOCK.speed) {
         o.phase = 'transferring';
         // Done once next to nothing moves: a miner still at work keeps a trickle coming.
-        if (this.exchange(u, to, o.moved, ENERGY.transferRate * dt * tick) < 0.5) {
+        if (this.exchange(u, to, o.moved, ENERGY.transferRate * dt * tick, o.load) < 0.5) {
           u.order = null;
-          this.emit('order_completed', transferDone(u, to, o.moved), { unitIds: [u.id, to.id] });
+          this.emit('order_completed', transferDone(u, to, o.moved, o.load), { unitIds: [u.id, to.id] });
         }
       } else if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${to.name}: something drags it back harder than its engines can push.`);
       return;
@@ -4195,6 +4268,16 @@ function transferWay(to: Unit): 'unload' | 'topUp' | 'take' | null {
   return k.home ? 'unload' : k.charge ? 'topUp' : k.carry ? 'take' : null;
 }
 
+/** What a station is researching, in words (build order step 11c, Part 3). */
+function researchWords(r: NonNullable<Unit['researching']>): string {
+  return `${UPGRADES[r.upgrade].label} ${r.level}`;
+}
+
+/** What a level reached gives, in words. */
+function upgradeWords(id: keyof typeof UPGRADES, value: number): string {
+  return id === 'fleet' ? `the fleet may have ${value} ships and structures` : `the Mothership's hull and hold may weigh ${fmtEnergy(value)}`;
+}
+
 /** What a yard is doing, in words (build order step 11c, Part 2). */
 function yardWords(y: NonNullable<Unit['yard']>): string {
   return y.job === 'ship' ? `building ${y.name}` : y.job === 'ballast' ? 'building ballast' : 'clearing ballast';
@@ -4206,10 +4289,11 @@ function fmtWeight(w: number): string {
 }
 
 /** What a Tender's finished transfer says (build order step 11b). */
-function transferDone(t: Unit, to: Unit, moved: Stores): string {
+function transferDone(t: Unit, to: Unit, moved: Stores, load?: { form: EnergyForm; amount: number }): string {
   const parts = ENERGY_FORMS.filter((f) => moved[f] >= 0.5).map((f) => `${fmtEnergy(moved[f])} ${f}`);
-  if (!parts.length) return `${t.name}: nothing to transfer with ${to.name}.`;
+  if (!parts.length) return load ? `${t.name}: nothing to load from ${to.name} (its store has no ${load.form}, or the Tender has no room).` : `${t.name}: nothing to transfer with ${to.name}.`;
   const what = parts.join(' and ');
+  if (load) return `${t.name} loaded ${what} from ${to.name}.`;
   const way = transferWay(to);
   if (way === 'take') return `${t.name} took ${what} from ${to.name}.`;
   if (way === 'unload') return `${t.name} unloaded ${what} into ${to.name}.`;

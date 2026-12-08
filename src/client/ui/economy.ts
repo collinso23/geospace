@@ -1,4 +1,4 @@
-import type { Command, Discovery, EnergyForm, Snapshot, UnitKind, UnitView } from '../../shared/protocol';
+import type { Command, Discovery, EnergyForm, Snapshot, UnitKind, UnitView, UpgradeView } from '../../shared/protocol';
 import { ENERGY_FORMS } from '../../shared/protocol';
 import { ENERGY, convertResult, fmtDuration, fmtEnergy, storeTotal, storeWeight } from '../../sim/economy';
 import type { Panel } from './framework/panels';
@@ -26,6 +26,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 }
 const setText = (e: HTMLElement, text: string) => void (e.textContent !== text && (e.textContent = text));
+
+/** An upgrade's line: its level, and what the next costs and gives (build order step 11c, Part 3). */
+function upgradeLine(u: UpgradeView): string {
+  const at = `${u.label} ${u.level} of ${u.levels}: ${fmtEnergy(u.now)}`;
+  return u.next ? `${at} → ${fmtEnergy(u.next.value)} for ${u.next.points} points, ${fmtEnergy(u.next.rhythm)} rhythm, about ${fmtDuration(u.next.seconds)}` : `${at}, its last level`;
+}
 
 /** What a ship carries, in words: each form it holds any of (build order step 11b). */
 export function carriedWords(s: Partial<Record<EnergyForm, number>>): string {
@@ -60,6 +66,14 @@ export class EconomyPanel {
   private readonly fleetLine: HTMLElement;
   private readonly holdLine: HTMLElement;
   private lightSpeed = 100;
+  private readonly loadForm: HTMLSelectElement;
+  private readonly loadAmount: HTMLInputElement;
+  private readonly upgradeList: HTMLElement;
+  private readonly upgradeRows = new Map<string, { text: HTMLElement; go: HTMLButtonElement }>();
+  private readonly study: HTMLElement;
+  private readonly studyText: HTMLElement;
+  private readonly noStation: HTMLElement;
+  private latest: Snapshot | null = null;
   private mothership: UnitView | null = null;
 
   constructor(
@@ -71,6 +85,12 @@ export class EconomyPanel {
     this.none = el('p', 'muted', 'No economy in this world: the fleet’s charges refill on their own.');
     body.append(this.none);
 
+    const pick = (value: EnergyForm, what: string) => {
+      const s = tip(el('select', 'econ-select'), what);
+      for (const f of ENERGY_FORMS) s.append(new Option(NAME[f], f));
+      s.value = value;
+      return s;
+    };
     const energy = panel.section('energy', 'Energy', { tip: 'The Mothership’s store: each form against its limit. Stored energy weighs E/c², so a full store makes the Mothership heavier' });
     for (const f of ENERGY_FORMS) {
       const row = tip(el('div', 'econ-row'), WHAT[f]);
@@ -85,15 +105,20 @@ export class EconomyPanel {
     this.reactor = tip(el('p', 'muted econ-note'), 'The reactor runs all the time, docked or riding, until the heat store is full. What the store weighs counts in the Mothership’s pull and its ride');
     this.converting = tip(el('p', 'muted econ-note'), 'Its converter, at work: no conversion is instant. It takes in at most 500 heat, or 20 spin or rhythm, a second');
     this.carried = tip(el('p', 'muted econ-note'), 'What the miners and Tenders carry: a miner unloads when it docks, a Tender when it docks or transfers into the Mothership');
-    energy.body.append(this.reactor, this.converting, this.carried);
+    // Loading a Tender from the store (build order step 11c, Part 3): to carry to a station or an Anchor in the field.
+    this.loadAmount = tip(el('input', 'econ-input'), 'How much to load, in units of energy');
+    this.loadAmount.type = 'number';
+    this.loadAmount.min = '0';
+    this.loadAmount.step = '100';
+    this.loadAmount.value = '1000';
+    this.loadForm = pick('rhythm', 'The form to load');
+    const load = button('action', 'Load', 'Send a Tender alongside the Mothership to take this much from its store (up to what it has room for), to carry to a Research Station or an Anchor out in the field and top up its charge (Transfer)');
+    load.onclick = () => void this.loadTender();
+    const loadRow = el('div', 'econ-convert');
+    loadRow.append(el('span', 'muted', 'Load a Tender:'), this.loadAmount, this.loadForm, load);
+    energy.body.append(this.reactor, this.converting, this.carried, loadRow);
 
     const convert = panel.section('convert', 'Convert', { tip: 'Turn one form into another, over time and at a loss: spin and rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping 40%. The converter takes in at most 500 heat, or 20 spin or rhythm, a second. The rest is radiated away' });
-    const pick = (value: EnergyForm, what: string) => {
-      const s = tip(el('select', 'econ-select'), what);
-      for (const f of ENERGY_FORMS) s.append(new Option(NAME[f], f));
-      s.value = value;
-      return s;
-    };
     this.from = pick('heat', 'The form to convert from');
     this.to = pick('rhythm', 'The form to convert to');
     this.amount = tip(el('input', 'econ-input'), 'How much to convert, in units of energy');
@@ -139,11 +164,19 @@ export class EconomyPanel {
     yard.body.append(buildRow, this.buildNote, ballastRow, this.job, this.fleetLine, this.holdLine);
     for (const c of [this.kind, this.ballastIn]) c.addEventListener('input', () => this.showBuild());
 
-    const research = panel.section('research', 'Research', { tip: 'Points earned by confirmed sightings: the first of a kind 100, each later one 20, and 10 for each dimension past three. A provisional verdict earns none. They will be spent on upgrades (step 11c, Part 3)' });
+    const research = panel.section('research', 'Research', { tip: 'Points earned by confirmed sightings: the first of a kind 100, each later one 20, and 10 for each dimension past three. A provisional verdict earns none. They are spent on upgrades at a Research Station: points at the start, its rhythm as it works' });
     this.setResearchSummary = research.setSummary;
     this.total = el('p', 'econ-total');
     this.earned = el('div', 'econ-earned');
-    research.body.append(this.total, this.earned);
+    // Upgrades (build order step 11c, Part 3): researched at a Research Station in place.
+    this.upgradeList = el('div', 'econ-upgrades');
+    this.study = el('div', 'econ-convert econ-job');
+    this.studyText = tip(el('span', 'econ-note'), 'What the Research Station is researching: how far along, and the time left');
+    const stop = button('hold', 'Cancel', 'Stop researching: the points come back; the rhythm spent stays spent');
+    stop.onclick = () => void this.stopResearch();
+    this.study.append(this.studyText, stop);
+    this.noStation = el('p', 'muted econ-note', 'Build a Research Station in the Yard and fly it to its place to research.');
+    research.body.append(this.total, this.upgradeList, this.study, this.noStation, this.earned);
     this.sections.push(energy.el, convert.el, yard.el, research.el);
     for (const s of this.sections) body.append(s);
   }
@@ -191,6 +224,8 @@ export class EconomyPanel {
     this.showBuild();
     setText(this.total, `${s.economy!.research} points`);
     this.setResearchSummary(String(s.economy!.research));
+    this.latest = s;
+    this.showUpgrades(s);
     const lines = [...discoveries]
       .filter((d) => d.research)
       .sort((a, b) => b.tick - a.tick)
@@ -198,6 +233,57 @@ export class EconomyPanel {
       .map((d) => `+${d.research!.points} · ${d.research!.why}`);
     const text = lines.length ? lines.join('\n') : 'None yet: confirm a sighting.';
     setText(this.earned, text);
+  }
+
+  /** The upgrades the player may research, each with its level and what the next costs; the station's job. */
+  private showUpgrades(s: Snapshot): void {
+    for (const u of s.economy!.upgrades) {
+      let row = this.upgradeRows.get(u.id);
+      if (!row) {
+        const line = el('div', 'econ-convert');
+        const text = el('span', 'econ-note');
+        const go = button('action', 'Research', `Research the next level of this at a Research Station in place: its points now, its rhythm from the station's charge as it works`);
+        go.onclick = () => void this.research(u.id);
+        line.append(text, go);
+        this.upgradeList.append(line);
+        row = { text, go };
+        this.upgradeRows.set(u.id, row);
+      }
+      setText(row.text, upgradeLine(u));
+      row.go.disabled = !u.next;
+    }
+    const stations = s.units.filter((u) => KINDS[u.kind].orders.includes('research'));
+    const busy = stations.find((u) => u.researching);
+    this.study.hidden = !busy;
+    if (busy?.researching) {
+      const r = busy.researching;
+      setText(this.studyText, `${busy.name}: ${r.label} ${r.level}, ${Math.round((100 * r.done) / Math.max(r.need, 1))}%, about ${fmtDuration(r.left)} left${r.waiting ? ' · waiting for rhythm' : ''}`);
+    }
+    this.noStation.hidden = stations.some((u) => u.placed);
+  }
+
+  /** Research an upgrade's next level at a station in place and free. */
+  private async research(upgrade: string): Promise<void> {
+    const units = this.latest?.units ?? [];
+    const placed = units.filter((u) => KINDS[u.kind].orders.includes('research') && u.placed);
+    const free = placed.find((u) => !u.researching);
+    if (!free) return this.deps.toast(placed.length ? 'Every Research Station is busy: cancel one first.' : 'Build a Research Station in the Yard and fly it to its place to research.', 'error');
+    const r = await this.deps.issue({ type: 'research', unitId: free.id, upgrade });
+    if (r.ok && r.note) this.deps.toast(r.note);
+  }
+
+  private async stopResearch(): Promise<void> {
+    const st = (this.latest?.units ?? []).find((u) => u.researching);
+    if (st) await this.deps.issue({ type: 'cancelResearch', unitId: st.id });
+  }
+
+  /** A Tender sent to load from the Mothership's store: the first one out in space. */
+  private async loadTender(): Promise<void> {
+    const m = this.mothership;
+    const tenders = (this.latest?.units ?? []).filter((u) => KINDS[u.kind].orders.includes('transfer'));
+    const t = tenders.find((u) => !u.dockedIn) ?? tenders[0];
+    if (!m || !t) return this.deps.toast(!m ? 'No Mothership with a store.' : 'There is no Tender to load.', 'error');
+    await this.deps.issue({ type: 'transfer', unitId: t.id, targetId: m.id, load: { form: this.loadForm.value as EnergyForm, amount: Number(this.loadAmount.value) } });
   }
 
   /** What the chosen build costs and takes, against what the store holds. */

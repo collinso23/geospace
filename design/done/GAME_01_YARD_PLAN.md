@@ -228,7 +228,7 @@ doesn't count toward it, so the reactor filling the store never pushes the Mothe
     flip: 45% of a charge at 14,400.
   - Past about 3,900 its pull at its docking reach beats a Miner's engines.
   - **The operator chose 3,000.**
-- **2026-12-07, built** (rules v57), not yet committed. 908 tests pass (13 new in `tests/yard.test.ts`),
+- **2026-12-07, built** (rules v57), committed as 7080fa0. 908 tests pass (13 new in `tests/yard.test.ts`),
   and the golden guard is ok (v57's entry `76a81cc0`).
   - **Orders given in the same moment count each other.** Two yard orders at once both passed the
     check (the first isn't applied until the next tick), so the second would have replaced the

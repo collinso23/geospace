@@ -178,6 +178,12 @@ weighing.
   new ship comes out docked with its charge full. Ballast is dead weight built into its hold the same
   way, to balance a partner weighing well below zero, and cleared back to heat. The fleet holds at most
   16 ships and structures; the hull and hold weigh at most 3,000. It can't ride while building.
+- **Research** (build order step 11c, Part 3): the Research Station, the first structure, is built
+  by the yard (300,000 heat), undocked and flown once to its place, where its engines are off for
+  good and it drifts under gravity. There it turns research points, rhythm from its charge and time
+  into upgrades (the Economy panel's Research section): the fleet limit (20, 24, 28) and the
+  Mothership's maximum (3,400, 3,800). A Tender keeps its charge up: Load in the Energy section takes
+  rhythm from the Mothership's store, and Transfer carries it to the station.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.

@@ -45,6 +45,8 @@ export class PlayerRecord {
   fleetLimit: number = YARD.fleetLimit;
   /** The most a Mothership's hull and hold may weigh: docked ships, ballast, a build under way, not its store (build order step 11c, Part 2; research raises it). */
   maximum: number = YARD.maximum;
+  /** Each upgrade's level reached so far (build order step 11c, Part 3). */
+  upgrades: Record<string, number> = {};
   /** Every ship and structure of the player's, in every galaxy (a universe sets it; a lone world counts its own). */
   fleet: (() => readonly Unit[]) | null = null;
   reportedContradictions = new Set<string>();
