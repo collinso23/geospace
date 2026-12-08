@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ENERGY, fmtEnergy } from '../../sim/economy';
 import { KINDS } from '../../sim/kinds';
 import { MOTHERSHIP, UNIT_STATS } from '../../sim/units';
+import { YARD } from '../../sim/yard';
 import { button, tip } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, LENS, cone, facts, h, pct, type KindClient } from './parts';
 
@@ -14,12 +15,15 @@ export const mothership: KindClient = {
       `Built heavy: ${UNIT_STATS.mothership.mass}, more with ships docked in it, and with the energy in its store (10,000 weigh one unit)`,
       `A full charge gives ${MOTHERSHIP.rideSeconds / 60} minutes of full thrust holding a ride’s gap; it refills in about ${KINDS.mothership.charge!.seconds / 60} minutes`,
       `Its store (a new game): spin, rhythm and heat, up to ${fmtEnergy(ENERGY.capacity.spin)}, ${fmtEnergy(ENERGY.capacity.rhythm)} and ${fmtEnergy(ENERGY.capacity.heat)}; its reactor makes ${ENERGY.reactor} heat a second. Its ride charge is ${fmtEnergy(KINDS.mothership.charge!.full)} spin, refilled from the store`,
+      `Its yard builds every other kind from heat, for its weight × c² (10,000 heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s; the fleet holds at most ${YARD.fleetLimit} ships and structures, and its hull and hold weigh at most ${fmtEnergy(YARD.maximum)} (research will raise both)`,
     ]),
     how: [
       'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',
       'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them.',
       'Ride a sighting you have weighed below zero (Ride on its card, then click where to go): it parks beyond it, and the two speed up together that way, far faster than its engines alone would take it. It flips by itself, the pair slows, and it lets go at the point.',
       'Stop on its card ends a ride early: it flips at once, and the pair slows to rest wherever that takes it.',
+      'Build in the Economy panel’s Yard: pick a kind and press Build. It builds in its hold, one at a time, and the new ship comes out docked, its charge full.',
+      'Ballast, in the same place: Add ballast builds dead weight into its hold from heat, to balance a partner that weighs well below zero; Clear ballast turns it back into heat. Cancel stops the yard: a ship half built gives its heat back.',
       'Ride across to the other galaxy: press Ride, put that galaxy in view (the tabs at the top, or its key) and click where to go there. It must lie within 30° of the line between the galaxies; the pair takes its docked ships and its partner across the gap, about 12 minutes.',
     ],
     mind: [
@@ -33,9 +37,11 @@ export const mothership: KindClient = {
       'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',
       'To leave a galaxy the pair must meet its rim faster than the rim lets out (40 units/s, less at a thin place): start far enough back. Sound the rim that way first, and the order says whether it will; unsounded, a pair too slow turns back and parts.',
       'Crossing takes charge for the whole way, more with a heavy partner: the order says how much, and refuses one that would run out in the gap.',
+      'It can’t ride while its yard works, and its yard waits for a ride to end.',
+      'Ballast pays only near a match: its engines push the whole weight, so halfway to a heavy partner’s weight they can be too weak to hold the gap, and the ride is refused. Heavier, it steers slower and pulls the ships near it harder; a ship can’t dock once its hull and hold would pass the maximum.',
     ],
   },
-  brief: `mass ${UNIT_STATS.mothership.mass} · the home: ships dock in it; keeps the store, converts, rides a sighting weighed below zero`,
+  brief: `mass ${UNIT_STATS.mothership.mass} · the home: ships dock in it; keeps the store, converts, builds ships and ballast, rides a sighting weighed below zero`,
   hull() {
     const g = new THREE.Group();
     // The fleet's home: a long, heavy hull with a hangar ring amidships. Drawn for a hull of 6,
@@ -78,7 +84,7 @@ export const mothership: KindClient = {
     row.append(dock, out);
     // The ride (build order step 10b).
     const rideRow = h('div', 'mothership-ride');
-    const ride = button('hold', 'Ride', 'Ride the selected sighting ({key:ride}), one you have weighed below zero: click where to go. It parks beyond it, the two speed up together that way, it flips by itself and comes to rest there. Its engines hold the gap, spending charge (the bar); every ship docked in it helps keep its partner alive');
+    const ride = button('hold', 'Ride', 'Ride the selected sighting ({key:ride}), one you have weighed below zero: click where to go. It parks beyond it, the two speed up together that way, it flips by itself and comes to rest there. Its engines hold the gap, spending charge (the bar); every ship docked in it helps keep its partner alive. It can’t ride while its yard is building');
     ride.onclick = (e) => {
       e.stopPropagation();
       ctx.controls.startRide(u.id);

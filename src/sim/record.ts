@@ -1,6 +1,8 @@
 import type { Command, Discovery, FieldNote, GameEvent, Observation, RimSounding, ServerMessage, Sounding } from '../shared/protocol';
 import { Logbook } from './logbook';
+import type { Unit } from './units';
 import type { AnomalyRuntime } from './world';
+import { YARD } from './yard';
 
 /**
  * The player's own record (build order step 10c): what they have learned and done, which spans
@@ -39,6 +41,12 @@ export class PlayerRecord {
   economy = false;
   /** Research points so far (build order step 11a). */
   research = 0;
+  /** The most ships and structures the player may have, counting one being built (build order step 11c, Part 2; research raises it). */
+  fleetLimit: number = YARD.fleetLimit;
+  /** The most a Mothership's hull and hold may weigh: docked ships, ballast, a build under way, not its store (build order step 11c, Part 2; research raises it). */
+  maximum: number = YARD.maximum;
+  /** Every ship and structure of the player's, in every galaxy (a universe sets it; a lone world counts its own). */
+  fleet: (() => readonly Unit[]) | null = null;
   reportedContradictions = new Set<string>();
   /**
    * A sighting by its id in any galaxy (a universe sets it; a lone world has only its own): the

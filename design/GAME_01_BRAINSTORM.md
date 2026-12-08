@@ -1951,6 +1951,23 @@ their own ideas for units and structures.
   with the plan).
 - **The research structure (Part 3) is the first structure,** not the buoy, as the outline had said.
 
+**Decided while building 11c Part 2, the yard (2026-12-07; [done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md)):**
+- **The yard's pace** (the operator): 5,000 heat a second, at least 30 s a build (small ships 30 s, a
+  Miner 80 s, an Anchor about 8 minutes); ballast grows half a unit of weight a second.
+- **Cleared ballast comes back as heat, in full** (the operator), at the yard's pace; what the store
+  has no room for radiates away.
+- **A new ship comes out with its charge full** (the operator).
+- **Ballast is cargo in the hold,** not a structure (the operator asked, and agreed).
+- **The starting maximum is 3,000** (the operator, after Part 0). It counts the hull and hold (docked
+  ships, ballast, a build under way), not the store. Docking past it is refused.
+- **The fleet limit of 16 counts every ship and structure** in every galaxy, docked or not, and one
+  being built.
+- **For 11d, from Part 0:** weight buys little speed (light speed caps a long ride). Ballast pays only
+  near a match: its engines push the whole weight, so halfway to a heavy partner's weight its ride is
+  refused, and even balanced a heavy pair pays for the flip. Raising the maximum by research wants a
+  look at that, at how far out ships undock (a heavy Mothership's pull beats a Miner's engines at its
+  hull past about 3,900), and at the flip's cost.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

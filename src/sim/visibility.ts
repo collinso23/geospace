@@ -1,6 +1,7 @@
 import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { noStores, storeTotal } from './economy';
 import { KINDS } from './kinds';
+import { YARD, buildSeconds } from './yard';
 import { MINING } from './mining';
 import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
@@ -109,6 +110,19 @@ function livePair(world: World, an: AnomalyRuntime): { pair: LivePair; feed?: An
   return { pair, feed: { ...seen, live: true } };
 }
 
+/** A yard's job as its card and agents read it (build order step 11c, Part 2). */
+function yardView(y: NonNullable<Unit['yard']>, c: number): NonNullable<UnitView['yard']> {
+  const rate = y.job === 'ship' ? y.need / buildSeconds(y.kind, c) : YARD.rate;
+  return {
+    job: y.job,
+    ...(y.job === 'ship' ? { kind: y.kind, name: y.name } : {}),
+    done: round(y.done, 0),
+    need: round(y.need, 0),
+    left: round(Math.max(0, y.need - y.done) / rate, 0),
+    ...(y.waiting ? { waiting: true as const } : {}),
+  };
+}
+
 export function buildSnapshot(world: World, speed: number): Snapshot {
   const units: UnitView[] = world.units.map((u) => ({
     id: u.id,
@@ -130,6 +144,9 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
     ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
     ...(u.placed ? { placed: true } : {}),
+    // A Mothership's yard and ballast (build order step 11c, Part 2).
+    ...(u.yard ? { yard: yardView(u.yard, world.laws.c) } : {}),
+    ...(u.ballast ? { ballast: round(u.ballast, 2) } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];
@@ -215,7 +232,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     signals,
     logbook: logbookView(world, (id) => shown((world.anomaly(id) ?? world.player.find(id))!)),
     unseen: structuredCloneJson(world.unseen),
-    ...(world.player.economy ? { economy: { research: world.player.research } } : {}),
+    ...(world.player.economy ? { economy: { research: world.player.research, fleetLimit: world.player.fleetLimit, maximum: world.player.maximum } } : {}),
   };
 }
 

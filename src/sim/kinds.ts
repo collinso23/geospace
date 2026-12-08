@@ -38,6 +38,8 @@ export type KindOrder = Exclude<Command['type'], UnitOrder | 'link' | 'unlink'>;
 export interface KindDef {
   /** Its name in a fleet, when a scenario or the lab gives none. */
   name: string;
+  /** Its ids' start: a ship the yard builds is this, a dash and its number (`wf-2`; build order step 11c, Part 2). */
+  tag: string;
   /** The one line under its name on its fleet card. */
   role: string;
   /**
@@ -66,6 +68,7 @@ export interface KindDef {
 export const KINDS: Record<UnitKind, KindDef> = {
   witness_frame: {
     name: 'Witness Frame',
+    tag: 'wf',
     role: 'Spatial Analyzer',
     category: 'unit',
     stats: {
@@ -77,6 +80,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   parallax_scout: {
     name: 'Parallax Scout',
+    tag: 'ps',
     role: 'Parallax projection',
     category: 'unit',
     stats: {
@@ -88,6 +92,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   flow_probe: {
     name: 'Flow Probe',
+    tag: 'fp',
     role: 'Dynamics probe',
     category: 'unit',
     stats: {
@@ -99,6 +104,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   anchor: {
     name: 'Anchor',
+    tag: 'anc',
     role: 'Stabilizer',
     category: 'unit',
     stats: {
@@ -112,6 +118,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   tender: {
     name: 'Tender',
+    tag: 'tnd',
     role: 'Power tender',
     category: 'unit',
     stats: {
@@ -125,6 +132,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   gravimeter: {
     name: 'Gravimeter',
+    tag: 'gm',
     role: 'Weighing',
     category: 'unit',
     stats: {
@@ -136,6 +144,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   miner: {
     name: 'Miner',
+    tag: 'mn',
     role: 'Miner',
     category: 'unit',
     // The miner (build order step 11b): its weight is mostly its resonator, which raises the tide it
@@ -150,6 +159,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
   },
   mothership: {
     name: 'Mothership',
+    tag: 'ms',
     role: 'Home',
     category: 'unit',
     // The fleet's home (build order step 10b), built heavy (the first invented premise, as the
@@ -161,7 +171,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
       maxSpeed: 12, accel: 4, mass: 1500, detectRange: 150, faintRange: 0,
       instrument: null, instrumentRange: 0, duration: 0, radius: 20,
     },
-    orders: ['ride', 'stopRide', 'convert'],
+    orders: ['ride', 'stopRide', 'convert', 'build', 'ballast', 'cancelBuild'],
     home: true,
     charge: { form: 'spin', full: 3_000, seconds: 240 },
     buildable: false,

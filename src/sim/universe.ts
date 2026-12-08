@@ -86,6 +86,8 @@ export class Universe {
    * the gap, as far as the player's soundings say where the rim is on the way, and how deep.
    */
   wire(): void {
+    // The fleet, against its limit (build order step 11c, Part 2): every ship in every galaxy and gap.
+    this.player.fleet = () => this.worlds().flatMap((w) => w.units);
     this.player.find = (id) => {
       for (const w of this.worlds()) {
         const an = w.anomaly(id);

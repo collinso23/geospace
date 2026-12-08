@@ -119,6 +119,15 @@ export type Command =
    * gives its own to a Mothership, or tops up an Anchor's or a Tender's charge from its rhythm.
    */
   | { type: 'transfer'; unitId: string; targetId: string }
+  /**
+   * The Mothership's yard (build order step 11c, Part 2): build a ship of this kind, for its weight × c²
+   * in heat (10,000 a unit of weight), at the yard's pace; done, it is docked in the Mothership.
+   */
+  | { type: 'build'; unitId: string; kind: UnitKind }
+  /** Ballast (build order step 11c, Part 2): build this much weight into the Mothership's hold from heat (above 0), or clear it back to heat (below 0). */
+  | { type: 'ballast'; unitId: string; amount: number }
+  /** Stop whatever the Mothership's yard is doing (build order step 11c, Part 2): a ship half built gives its heat back. */
+  | { type: 'cancelBuild'; unitId: string }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -250,6 +259,13 @@ export interface UnitView {
   stores?: Stores;
   /** A Mothership's conversion under way (build order step 11a): from, to, how much is still to go in, and how much went in so far. */
   converting?: { from: EnergyForm; to: EnergyForm; left: number; done: number };
+  /**
+   * A Mothership's yard at work (build order step 11c, Part 2): a ship being built (`kind`, `name`), or
+   * ballast built or cleared. Heat `done` and `need`ed in all, seconds `left`; `waiting`: short of heat.
+   */
+  yard?: { job: 'ship' | 'ballast' | 'clear'; kind?: UnitKind; name?: string; done: number; need: number; left: number; waiting?: true };
+  /** Ballast in a Mothership's hold (build order step 11c, Part 2): dead weight, to balance a heavy partner. */
+  ballast?: number;
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
   /** Extra acceleration its engines can give from a Tender's beamed power, units/s² (absent: none). */
@@ -450,8 +466,12 @@ export interface Snapshot {
   logbook: LogbookView;
   /** Fixes on something unseen, from the player's own soundings (build order step 9b). */
   unseen: UnseenView[];
-  /** The economy (build order step 11a), present when the world has one: research points so far. */
-  economy?: { research: number };
+  /**
+   * The economy (build order step 11a), present when the world has one: research points so far; the
+   * most ships and structures the player may have, and the most a Mothership's hull and hold may weigh
+   * (build order step 11c, Part 2; research raises both).
+   */
+  economy?: { research: number; fleetLimit: number; maximum: number };
 }
 
 // ---------------------------------------------------------------- observations (produced by instruments, never by players)
@@ -775,6 +795,8 @@ export type GameEventType =
   | 'converted'
   /** A miner tuned to a sighting and drawing on it (build order step 11b). */
   | 'mining'
+  /** The Mothership's yard (build order step 11c, Part 2): a build or ballast started, done, cancelled, or waiting for heat. */
+  | 'yard'
   /** Ships (and a ridden partner) crossed a galaxy's rim (build order step 10c): out into the gap, back, or in to another galaxy. */
   | 'crossing';
 

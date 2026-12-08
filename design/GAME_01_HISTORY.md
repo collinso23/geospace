@@ -745,7 +745,7 @@ Rules v56. Commit: 0f98c7a. Plan: [done/GAME_01_MINER_PLAN.md](done/GAME_01_MINE
 
 ## 2026-12-07: step 11c, Part 1, the framework for kinds of ships and structures
 
-No rules bump (nothing changed in play). Not yet committed. Plan:
+No rules bump (nothing changed in play). Commit: dc14ab5. Plan:
 [done/GAME_01_FRAMEWORK_PLAN.md](done/GAME_01_FRAMEWORK_PLAN.md).
 
 - **One definition a kind:** `KINDS` in `src/sim/kinds.ts` (name, role, unit or structure, stats, the
@@ -758,3 +758,20 @@ No rules bump (nothing changed in play). Not yet committed. Plan:
 - **Fixed in passing:** the agent help's ship table lacked the Miner and the Mothership; the lab
   couldn't add a Miner by hand.
 - 895 tests.
+
+## 2026-12-07: step 11c, Part 2, the yard
+
+Rules v57. Not yet committed. Plan: [done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md).
+
+- **The yard** (a world rule in `CLAUDE.md`: energy becomes weight by E = mc²; `src/sim/yard.ts`):
+  `build` turns heat into a ship, its weight × c², at 5,000 heat a second and at least 30 s. The
+  Mothership weighs the same throughout, and the ship comes out docked with its charge full, named by
+  its kind's tag (`wf-2`). One job at a time, and no ride while building.
+- **Ballast:** `ballast` builds dead weight into the hold from heat, or clears it back to heat;
+  `cancelBuild` stops the yard.
+- **Limits:** the hold's maximum (3,000, chosen after Part 0's measurements) refuses ballast and docking
+  past it. The fleet limit (16) counts every galaxy. Both are on the player's record, for research to
+  raise.
+- **Seen alike:** the Economy panel's *Yard* section, the Mothership's card and Ships page, the agent
+  help, and `getView()` (which now passes on `converting` and `placed` too).
+- 908 tests.

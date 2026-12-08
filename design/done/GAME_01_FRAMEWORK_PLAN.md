@@ -222,7 +222,7 @@ against them:
 
 ## Progress
 
-- **2026-12-07, built** the day the plan was approved; not yet committed. 895 tests pass (8 new in
+- **2026-12-07, built** the day the plan was approved; committed as dc14ab5. 895 tests pass (8 new in
   `tests/kinds.test.ts`), and the golden guard is ok, with no rules bump.
   - **Nothing changed in play, checked whole.** Before the work, a throwaway script recorded every
     lab scenario run to its end and frozen whole, the `mining` scenario played on (mine, fetch,

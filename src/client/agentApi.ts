@@ -287,6 +287,21 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
   order({type:'transfer', unitId, targetId})   the Tender: alongside a miner it takes its store,
                    alongside the Mothership it unloads into it, alongside an Anchor or a Tender it
                    tops up its charge from its rhythm; 5,000 a second; it carries up to 300,000
+  order({type:'build', unitId, kind})   the Mothership's yard (build order step 11c, Part 2): builds a
+                   ship of that kind from heat, its weight × c² (10,000 heat a unit of weight: a
+                   Witness Frame 60,000, a Miner 400,000, an Anchor 2,500,000), at 5,000 heat a
+                   second and at least 30 s (unit.yard {job, kind, name, done, need, left,
+                   waiting}); done, it is docked in the Mothership (wf-2, Witness Frame 2) with its
+                   charge full. One job at a time; refused while riding, short of heat, or at the
+                   fleet limit (getView().fleetLimit, 16: every ship and structure in every
+                   galaxy, counting one being built). It can't ride while building
+  order({type:'ballast', unitId, amount})   above 0 builds that much dead weight into the hold
+                   from heat (10,000 a unit, half a unit a second), below 0 clears it back to heat
+                   (what the store has no room for radiates away); unit.ballast. The hull and hold
+                   (docked ships, ballast, a build; not the store) weigh at most getView().maximum
+                   (3,000), and docking past it is refused. Ballast balances a heavy partner below
+                   zero, but its engines push the whole weight
+  order({type:'cancelBuild', unitId})   stops the yard: a ship half built gives its heat back
   Research points (getView().research): a confirmed sighting earns them once, the first of its kind
   100, each later one 20, and 10 for each dimension past three (its discovery's research says how
   many and why); a provisional verdict earns none. Nothing spends them yet.
@@ -383,6 +398,10 @@ export function installAgentApi(deps: AgentDeps): void {
             ...(u.beam ? { beam: u.beam } : {}),
             ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
             ...(u.clock !== undefined ? { clock: u.clock } : {}),
+            ...(u.converting ? { converting: u.converting } : {}),
+            ...(u.placed ? { placed: u.placed } : {}),
+            ...(u.yard ? { yard: u.yard } : {}),
+            ...(u.ballast ? { ballast: u.ballast } : {}),
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),
@@ -418,8 +437,8 @@ export function installAgentApi(deps: AgentDeps): void {
         // The force lab's edge only: the game never sends where its rim is (build order step 10a).
         edge: store.layout?.edge ?? null,
         lightSpeed: store.layout?.lightSpeed ?? null,
-        // The economy (build order step 11a): research points so far, when the world has one.
-        ...(s.economy ? { research: s.economy.research } : {}),
+        // The economy (build order step 11a): research points so far, and the yard's limits (step 11c), when the world has one.
+        ...(s.economy ? { research: s.economy.research, fleetLimit: s.economy.fleetLimit, maximum: s.economy.maximum } : {}),
         // The seed, only when the player chose it (step 11).
         ...(store.welcomed?.customSeed !== undefined ? { customSeed: store.welcomed.customSeed } : {}),
       };

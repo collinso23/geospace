@@ -172,6 +172,12 @@ weighing.
   away, tunes to the motion, then draws: a light sighting gives a few spin a second, falling as its
   motion slows; a chaotic one about 2,000 heat a second. The sighting slows, weighs a little less
   and lasts a little less, and readings after the change are marked. Docked, it unloads.
+- **The yard** (build order step 11c, Part 2): the Mothership builds ships from heat in the Economy
+  panel's Yard, one at a time, for each one's weight × c² (10,000 heat a unit of weight: a Witness
+  Frame 60,000, a Miner 400,000, an Anchor 2.5 million), at 5,000 heat a second and at least 30 s; the
+  new ship comes out docked with its charge full. Ballast is dead weight built into its hold the same
+  way, to balance a partner weighing well below zero, and cleared back to heat. The fleet holds at most
+  16 ships and structures; the hull and hold weigh at most 3,000. It can't ride while building.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
   weighed, where it feeds that one.

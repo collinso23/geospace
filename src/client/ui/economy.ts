@@ -1,12 +1,15 @@
-import type { Command, Discovery, EnergyForm, Snapshot, UnitView } from '../../shared/protocol';
+import type { Command, Discovery, EnergyForm, Snapshot, UnitKind, UnitView } from '../../shared/protocol';
 import { ENERGY_FORMS } from '../../shared/protocol';
 import { ENERGY, convertResult, fmtDuration, fmtEnergy, storeTotal, storeWeight } from '../../sim/economy';
 import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
-import { KINDS } from '../../sim/kinds';
+import { KINDS, KIND_LIST, buildCost } from '../../sim/kinds';
+import { UNIT_STATS } from '../../sim/units';
+import { YARD, buildSeconds } from '../../sim/yard';
 
 // The Economy panel (build order step 11a): the Mothership's store in its three forms, the reactor,
-// converting between forms, and the research points confirmations have earned. The same numbers an
+// converting between forms, its yard (build order step 11c, Part 2: ships and ballast built from heat),
+// and the research points confirmations have earned. The same numbers an
 // agent reads in getView() (pillar 3).
 
 const NAME: Record<EnergyForm, string> = { spin: 'Spin', rhythm: 'Rhythm', heat: 'Heat' };
@@ -49,6 +52,14 @@ export class EconomyPanel {
   private readonly total: HTMLElement;
   private readonly earned: HTMLElement;
   private readonly setResearchSummary: (text: string) => void;
+  private readonly kind: HTMLSelectElement;
+  private readonly buildNote: HTMLElement;
+  private readonly ballastIn: HTMLInputElement;
+  private readonly job: HTMLElement;
+  private readonly jobText: HTMLElement;
+  private readonly fleetLine: HTMLElement;
+  private readonly holdLine: HTMLElement;
+  private lightSpeed = 100;
   private mothership: UnitView | null = null;
 
   constructor(
@@ -98,12 +109,42 @@ export class EconomyPanel {
     convert.body.append(line, this.preview);
     for (const c of [this.from, this.to, this.amount]) c.addEventListener('input', () => this.showPreview());
 
-    const research = panel.section('research', 'Research', { tip: 'Points earned by confirmed sightings: the first of a kind 100, each later one 20, and 10 for each dimension past three. A provisional verdict earns none. They will be spent on upgrades (step 11c)' });
+    // The yard (build order step 11c, Part 2): ships and ballast, built from heat.
+    const yard = panel.section('yard', 'Yard', { tip: `The Mothership builds ships from heat, one at a time, in its hold: each costs its weight × c² (10,000 heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s, and comes out docked with its charge full. Ballast is dead weight built into the hold, to balance a partner that weighs well below zero; cleared, it comes back as heat. It can't ride while its yard works` });
+    this.kind = tip(el('select', 'econ-select'), 'The kind of ship to build');
+    for (const k of KIND_LIST.filter((k) => KINDS[k].buildable)) this.kind.append(new Option(KINDS[k].name, k));
+    const build = button('action', 'Build', 'Build one of these in the Mothership’s hold, from its heat: its weight × c². It can’t ride while it builds; done, the new ship is docked in it');
+    build.onclick = () => void this.yardOrder((id) => ({ type: 'build', unitId: id, kind: this.kind.value as UnitKind }));
+    const buildRow = el('div', 'econ-convert');
+    buildRow.append(this.kind, build);
+    this.buildNote = el('p', 'muted econ-note');
+    this.ballastIn = tip(el('input', 'econ-input'), 'How much ballast, in units of weight (10,000 heat each)');
+    this.ballastIn.type = 'number';
+    this.ballastIn.min = '0';
+    this.ballastIn.step = '1';
+    this.ballastIn.value = '10';
+    const add = button('action', 'Add ballast', `Build this much dead weight into the hold from heat, half a unit a second, up to its maximum (hull and hold together at most ${fmtEnergy(YARD.maximum)} to start)`);
+    add.onclick = () => void this.yardOrder((id) => ({ type: 'ballast', unitId: id, amount: Number(this.ballastIn.value) }));
+    const clear = button('action', 'Clear ballast', 'Turn this much ballast back into heat in the store, at the same pace; what the store has no room for radiates away');
+    clear.onclick = () => void this.yardOrder((id) => ({ type: 'ballast', unitId: id, amount: -Number(this.ballastIn.value) }));
+    const ballastRow = el('div', 'econ-convert');
+    ballastRow.append(this.ballastIn, add, clear);
+    this.job = el('div', 'econ-convert econ-job');
+    this.jobText = tip(el('span', 'econ-note'), 'What the yard is doing: how far along, and the time left');
+    const cancel = button('hold', 'Cancel', 'Stop the yard: a ship half built gives its heat back (what the store has no room for radiates away); ballast stays as it is');
+    cancel.onclick = () => void this.yardOrder((id) => ({ type: 'cancelBuild', unitId: id }));
+    this.job.append(this.jobText, cancel);
+    this.fleetLine = tip(el('p', 'muted econ-note'), 'Every ship and structure you have, in every galaxy, counting one being built, against the fleet limit (research raises it)');
+    this.holdLine = tip(el('p', 'muted econ-note'), 'The Mothership’s hull and hold (docked ships, ballast, a ship being built; not its store) against its maximum (research raises it). Heavier, it balances a heavier partner, but steers slower and pulls the ships near it harder');
+    yard.body.append(buildRow, this.buildNote, ballastRow, this.job, this.fleetLine, this.holdLine);
+    for (const c of [this.kind, this.ballastIn]) c.addEventListener('input', () => this.showBuild());
+
+    const research = panel.section('research', 'Research', { tip: 'Points earned by confirmed sightings: the first of a kind 100, each later one 20, and 10 for each dimension past three. A provisional verdict earns none. They will be spent on upgrades (step 11c, Part 3)' });
     this.setResearchSummary = research.setSummary;
     this.total = el('p', 'econ-total');
     this.earned = el('div', 'econ-earned');
     research.body.append(this.total, this.earned);
-    this.sections.push(energy.el, convert.el, research.el);
+    this.sections.push(energy.el, convert.el, yard.el, research.el);
     for (const s of this.sections) body.append(s);
   }
 
@@ -131,6 +172,23 @@ export class EconomyPanel {
     this.carried.hidden = !carriers.length;
     if (carriers.length) setText(this.carried, `Carried: ${carriers.map((u) => `${u.name} ${carriedWords(u.stores!)}`).join(' · ')}`);
     this.showPreview();
+    // The yard (build order step 11c, Part 2).
+    if (lightSpeed) this.lightSpeed = lightSpeed;
+    const m = this.mothership, y = m?.yard;
+    this.job.hidden = !y;
+    if (y) {
+      const what = y.job === 'ship' ? `Building ${y.name}` : y.job === 'ballast' ? 'Building ballast' : 'Clearing ballast';
+      setText(this.jobText, `${what}: ${Math.round((100 * y.done) / Math.max(y.need, 1))}%, about ${fmtDuration(y.left)} left${y.waiting ? ' · waiting for heat' : ''}`);
+    }
+    const fleet = s.units.length + s.units.filter((u) => u.yard?.job === 'ship').length;
+    setText(this.fleetLine, `Fleet: ${fleet} of ${s.economy!.fleetLimit} ships and structures`);
+    if (m) {
+      let hold = UNIT_STATS[m.kind].mass + (m.ballast ?? 0);
+      for (const d of s.units) if (d.dockedIn === m.id) hold += UNIT_STATS[d.kind].mass;
+      if (y?.kind) hold += UNIT_STATS[y.kind].mass;
+      setText(this.holdLine, `Hull and hold: ${fmtEnergy(hold)} of at most ${fmtEnergy(s.economy!.maximum)} · ballast ${fmtEnergy(m.ballast ?? 0)}`);
+    }
+    this.showBuild();
     setText(this.total, `${s.economy!.research} points`);
     this.setResearchSummary(String(s.economy!.research));
     const lines = [...discoveries]
@@ -140,6 +198,24 @@ export class EconomyPanel {
       .map((d) => `+${d.research!.points} · ${d.research!.why}`);
     const text = lines.length ? lines.join('\n') : 'None yet: confirm a sighting.';
     setText(this.earned, text);
+  }
+
+  /** What the chosen build costs and takes, against what the store holds. */
+  private showBuild(): void {
+    const st = this.mothership?.stores;
+    const kind = this.kind.value as UnitKind;
+    if (!st || !KINDS[kind]) return setText(this.buildNote, '');
+    const cost = buildCost(kind, this.lightSpeed);
+    const short = st.heat < cost ? ` · the store holds only ${fmtEnergy(st.heat)}` : '';
+    setText(this.buildNote, `A${/^[AEIOU]/.test(KINDS[kind].name) ? 'n' : ''} ${KINDS[kind].name}: ${fmtEnergy(cost)} heat, about ${fmtDuration(buildSeconds(kind, this.lightSpeed))}${short}.`);
+  }
+
+  /** A yard order for the Mothership with a store. A refusal is said once, by the store. */
+  private async yardOrder(make: (unitId: string) => Command): Promise<void> {
+    const m = this.mothership;
+    if (!m) return this.deps.toast('No Mothership with a store.', 'error');
+    const r = await this.deps.issue(make(m.id));
+    if (r.ok && r.note) this.deps.toast(r.note);
   }
 
   private showPreview(): void {

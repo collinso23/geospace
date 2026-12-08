@@ -99,7 +99,10 @@ On Windows:
   coast with no galaxy-wide pull, a chosen simplification. World rules too (step 10c): orders and views
   reach units at once in any galaxy, as they already did across one (the player has no place in the
   sim; light delay is for what passes between players), and the gap between galaxies is a journey,
-  simulated only for what travels. Check physics changes with the lab scenarios, `npm run probe` and
+  simulated only for what travels. And the yard (step 11c): the Mothership turns stored energy into a
+  built thing's weight, and ballast back into energy, exactly by E = mc². Matter from light is real
+  (the Breit–Wheeler process, seen at Brookhaven in 2021), only not a ship at a time; no law is
+  broken, and the books balance. Check physics changes with the lab scenarios, `npm run probe` and
   `npm run sweep` before asking the operator to judge them in play. When debugging physics,
   measure every combination with throwaway scripts before keeping a fix.
 - **Rules version:** any change that alters sim outcomes bumps `RULES_VERSION`. Saves are

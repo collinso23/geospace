@@ -62,8 +62,9 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
-import { KINDS, KIND_LIST, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
-import { ENERGY, convertStartWords, convertWords, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
+import { KINDS, KIND_LIST, buildCost, isUnitKind, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
+import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
+import { YARD, buildSeconds } from './yard';
 import { sin, cos, atan2, acos, hypot, sq, pow, powInt, log } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -113,7 +114,7 @@ export interface SectorDef {
   /** Lab only: false turns tides off, to check the stepping alone (in the game tides always act). */
   tides?: false;
   /** Its ships; a Mothership may bring its own store (`stores`, build order step 11a: a world picked up again). */
-  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3; stores?: Stores; placed?: boolean }[];
+  units: { id: string; kind: UnitKind; name: string; pos: Vec3; vel?: Vec3; stores?: Stores; placed?: boolean; ballast?: number }[];
   anomalies: AnomalyDef[];
   /** Public, visual-only orientation structures. */
   landmarks: Landmark[];
@@ -601,6 +602,8 @@ export class World {
             : {}),
       // A structure set down in place by hand (build order step 11c, Part 1).
       ...(u.placed && KINDS[u.kind].category === 'structure' ? { placed: true } : {}),
+      // Ballast in a home's hold (build order step 11c, Part 2).
+      ...(u.ballast && u.ballast > 0 && KINDS[u.kind].home ? { ballast: u.ballast } : {}),
     };
   }
 
@@ -772,11 +775,18 @@ export class World {
           if (e) return e;
           if (KINDS[this.unit(id)!.kind].home) return `${this.unit(id)!.name} can't dock: it is the home the others dock in`;
         }
+        // The hold's maximum (build order step 11c, Part 2): the ships coming in must fit.
+        const coming = cmd.unitIds.map((id) => this.unit(id)!).filter((u) => !this.boundFor(u, home));
+        const after = this.holdWeight(home) + coming.reduce((s, u) => s + UNIT_STATS[u.kind].mass, 0);
+        if (after > this.player.maximum + 1e-9) return `${home.name}'s hold is full: its hull and hold would weigh ${fmtEnergy(after)}, and may weigh at most ${fmtEnergy(this.player.maximum)}. Clear some ballast first`;
         return null;
       }
       case 'ride': {
         const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
+        // It can't ride while building (build order step 11c, Part 2).
+        const busy = this.unit(cmd.unitId)!.yard;
+        if (busy) return `${this.unit(cmd.unitId)!.name} is ${yardWords(busy)}: it can't ride until its yard is done (or cancelled)`;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         const plan = this.plans.get(cmd);
         if (cmd.galaxy !== undefined && cmd.galaxy !== this.frameId && !plan) return `unknown galaxy ${cmd.galaxy}`;
@@ -830,6 +840,41 @@ export class World {
         if (to.dockedIn) return `${to.name} is docked: undock it first`;
         if (!transferWay(to)) return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
         return null;
+      }
+      case 'build': {
+        // The yard (build order step 11c, Part 2): one of a kind it builds, at the fleet's limit or under.
+        const err = needUnit(cmd.unitId, cmd.type);
+        if (err) return err;
+        const m = this.unit(cmd.unitId)!;
+        const busy = this.yardProblem(m);
+        if (busy) return busy;
+        if (!isUnitKind(cmd.kind)) return `unknown kind (the yard builds ${KIND_LIST.filter((k) => KINDS[k].buildable).join(', ')})`;
+        const k = KINDS[cmd.kind];
+        if (!k.buildable) return `${m.name} can't build a${/^[aeiou]/i.test(k.name) ? 'n' : ''} ${k.name}: the yard builds ships and structures, not homes`;
+        if (this.fleetCount() >= this.player.fleetLimit) return `the fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting any being built`;
+        const cost = buildCost(cmd.kind, this.laws.c);
+        if (m.stores!.heat < cost) return `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat: a${/^[aeiou]/i.test(k.name) ? 'n' : ''} ${k.name} takes ${fmtEnergy(cost)}`;
+        return null;
+      }
+      case 'ballast': {
+        // Ballast (build order step 11c, Part 2): built up to the hold's maximum, or cleared back to heat.
+        const err = needUnit(cmd.unitId, cmd.type);
+        if (err) return err;
+        const m = this.unit(cmd.unitId)!;
+        const busy = this.yardProblem(m);
+        if (busy) return busy;
+        if (!(typeof cmd.amount === 'number' && Number.isFinite(cmd.amount) && cmd.amount !== 0)) return 'an amount of weight: above 0 builds ballast, below 0 clears it';
+        if (cmd.amount < 0) return -cmd.amount > (m.ballast ?? 0) + 1e-9 ? `${m.name} carries ${fmtWeight(m.ballast ?? 0)} of ballast` : null;
+        const room = this.player.maximum - this.holdWeight(m);
+        if (cmd.amount > room + 1e-9) return `${m.name}'s hold has room for ${fmtWeight(Math.max(0, room))} more: its hull and hold may weigh at most ${fmtEnergy(this.player.maximum)}`;
+        const heat = cmd.amount * this.laws.c * this.laws.c;
+        return heat > m.stores!.heat ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat: ${fmtWeight(cmd.amount)} of ballast takes ${fmtEnergy(heat)}` : null;
+      }
+      case 'cancelBuild': {
+        const err = needUnit(cmd.unitId, cmd.type);
+        if (err) return err;
+        const m = this.unit(cmd.unitId)!;
+        return m.yard ? null : `${m.name}'s yard is idle`;
       }
       case 'convert': {
         // Energy from one form to another, at a loss (build order step 11a).
@@ -1095,6 +1140,30 @@ export class World {
         this.startFlip(m, m.order as RideOrder, true);
         return;
       }
+      case 'build': {
+        // The yard (economyTick), at its pace: named now, so its card can say what it builds.
+        const m = this.unit(cmd.unitId)!, k = KINDS[cmd.kind], n = this.nextNumber(k.tag);
+        const y = { job: 'ship' as const, kind: cmd.kind, id: `${k.tag}-${n}`, name: `${k.name} ${n}`, need: buildCost(cmd.kind, this.laws.c), done: 0 };
+        m.yard = y;
+        this.emit('yard', `${m.name}: building ${y.name}, ${fmtEnergy(y.need)} heat, about ${fmtDuration(buildSeconds(cmd.kind, this.laws.c))}.`, { unitIds: [m.id] });
+        return;
+      }
+      case 'ballast': {
+        const m = this.unit(cmd.unitId)!, c2 = this.laws.c * this.laws.c, now = m.ballast ?? 0;
+        const need = Math.abs(cmd.amount) * c2, about = fmtDuration(need / YARD.rate);
+        m.yard = { job: cmd.amount > 0 ? 'ballast' : 'clear', to: now + cmd.amount, need, done: 0, lost: 0 };
+        this.emit(
+          'yard',
+          cmd.amount > 0
+            ? `${m.name}: building ${fmtWeight(cmd.amount)} of ballast from ${fmtEnergy(need)} heat, about ${about}.`
+            : `${m.name}: clearing ${fmtWeight(-cmd.amount)} of ballast back to heat, about ${about}.`,
+          { unitIds: [m.id] },
+        );
+        return;
+      }
+      case 'cancelBuild':
+        this.yardCancel(this.unit(cmd.unitId)!);
+        return;
       case 'convert': {
         // Over time, in its converter (economyTick): no conversion is instant (the operator, 2026-12-07).
         const m = this.unit(cmd.unitId)!;
@@ -2090,12 +2159,18 @@ export class World {
   private economyTick(): void {
     if (!this.player.economy) return;
     const dt = TICK_DT;
+    const built: Unit[] = [];
     for (const m of this.units) {
       if (!KINDS[m.kind].home || !m.stores) continue;
       const s = m.stores;
       s.heat = Math.min(ENERGY.capacity.heat, s.heat + ENERGY.reactor * dt);
       // Its converter, over time (no conversion is instant: the operator, 2026-12-07).
       if (m.converting) this.convertStep(m, s, dt);
+      // Its yard (build order step 11c, Part 2).
+      if (m.yard) {
+        const ship = this.yardStep(m, s, dt);
+        if (ship) built.push(ship);
+      }
       if (!(m.order?.type === 'ride' && RIDING.has(m.order.phase))) this.refillFrom(m, s, dt);
       for (const d of this.units) {
         if (d.dockedIn !== m.id) continue;
@@ -2104,6 +2179,7 @@ export class World {
         if (d.stores && KINDS[d.kind].carry) this.unload(d.stores, s, ENERGY.transferRate * dt);
       }
     }
+    this.units.push(...built);
     // A ship out in the field that carries a store and has a charge (the Tender) refills it from what it carries, while nothing draws on it (build order step 11b).
     for (const t of this.units) if (KINDS[t.kind].carry && KINDS[t.kind].charge && !t.dockedIn && t.stores && !(t.beamDrawing ?? 0)) this.refillFrom(t, t.stores, dt);
   }
@@ -2118,6 +2194,140 @@ export class World {
       into[f] += a;
       left -= a;
     }
+  }
+
+  // ------------------------------------------------------------------ the yard (build order step 11c, Part 2)
+
+  /** Every ship and structure of the player's, in every galaxy (the universe's), or else this world's. */
+  private fleetUnits(): readonly Unit[] {
+    return this.player.fleet?.() ?? this.units;
+  }
+
+  /** The fleet against its limit: every ship and structure, and each ship a yard is building. */
+  fleetCount(): number {
+    const all = this.fleetUnits();
+    return all.length + all.filter((u) => u.yard?.job === 'ship').length;
+  }
+
+  /**
+   * What a home's hull and hold will weigh once all that is under way is done: its hull, the ships
+   * docked in it and on their way to dock, its ballast as its yard will leave it, and a ship it is
+   * building. Its store doesn't count: the maximum is the hold's.
+   */
+  holdWeight(m: Unit): number {
+    let w = UNIT_STATS[m.kind].mass;
+    for (const d of this.units) if (this.boundFor(d, m)) w += UNIT_STATS[d.kind].mass;
+    const y = m.yard;
+    if (y && y.job !== 'ship') w += y.to;
+    else w += m.ballast ?? 0;
+    if (y?.job === 'ship') w += UNIT_STATS[y.kind].mass;
+    // Ballast ordered this moment, not yet begun.
+    for (const c of this.pending) if (c.type === 'ballast' && c.unitId === m.id && c.amount > 0) w += c.amount;
+    return w;
+  }
+
+  /** A ship docked in this home, on its way to dock, or ordered to dock this moment (not yet applied). */
+  private boundFor(d: Unit, m: Unit): boolean {
+    if (d.dockedIn === m.id || (d.order?.type === 'dock' && d.order.mothershipId === m.id)) return true;
+    return this.pending.some((c) => c.type === 'dock' && c.mothershipId === m.id && c.unitIds.includes(d.id));
+  }
+
+  /** Why a home's yard can't take a job now: no economy or light speed, busy, or riding. */
+  private yardProblem(m: Unit): string | null {
+    if (!this.player.economy || !m.stores) return 'there is nothing to build with: this world has no economy';
+    if (!(Number.isFinite(this.laws.c) && this.laws.c > 0)) return 'the yard turns heat into weight by E = mc², and this world has no light speed';
+    if (m.yard) return `${m.name}'s yard is busy ${yardWords(m.yard)}: cancel it first`;
+    // A job ordered this moment is applied with the next tick: it counts already.
+    if (this.pending.some((c) => (c.type === 'build' || c.type === 'ballast') && c.unitId === m.id)) return `${m.name}'s yard already has a job ordered: one at a time`;
+    if (m.order?.type === 'ride') return `${m.name} is riding: its yard works before a ride or after it`;
+    return null;
+  }
+
+  /** The next number for a ship the yard builds with this tag, among the player's ships in every galaxy and those being built. */
+  private nextNumber(tag: string): number {
+    const re = new RegExp(`^${tag}-(\\d+)$`);
+    let most = 0;
+    for (const u of this.fleetUnits()) {
+      for (const id of [u.id, u.yard?.job === 'ship' ? u.yard.id : '']) {
+        const hit = re.exec(id);
+        if (hit) most = Math.max(most, Number(hit[1]));
+      }
+    }
+    return most + 1;
+  }
+
+  /**
+   * A tick of a home's yard: heat into a ship or into ballast at the yard's pace (a ship over at least
+   * YARD.least seconds), waiting while the store runs short; or ballast back into heat, what the store
+   * has no room for radiated away. A ship done is returned, docked in its home, to join the world.
+   */
+  private yardStep(m: Unit, s: Stores, dt: number): Unit | null {
+    const y = m.yard!, c = this.laws.c, c2 = c * c;
+    if (y.job === 'clear') {
+      const step = Math.min(YARD.rate * dt, y.need - y.done);
+      const back = Math.min(step, Math.max(0, ENERGY.capacity.heat - s.heat));
+      s.heat += back;
+      y.lost += step - back;
+      y.done += step;
+      m.ballast = (m.ballast ?? 0) - step / c2;
+      if (y.done >= y.need - 1e-6) this.yardDone(m);
+      return null;
+    }
+    const rate = y.job === 'ship' ? y.need / buildSeconds(y.kind, c) : YARD.rate;
+    const want = Math.min(rate * dt, y.need - y.done);
+    const take = Math.min(want, s.heat);
+    if (take < want - 1e-9) {
+      if (!y.waiting) this.emit('yard', `${m.name}'s yard waits for heat: ${yardWords(y)} needs ${fmtEnergy(y.need - y.done)} more.`, { unitIds: [m.id] });
+      y.waiting = true;
+    } else delete y.waiting;
+    s.heat -= take;
+    y.done += take;
+    if (y.job === 'ballast') m.ballast = (m.ballast ?? 0) + take / c2;
+    if (y.done < y.need - 1e-6) return null;
+    if (y.job === 'ballast') {
+      this.yardDone(m);
+      return null;
+    }
+    // The ship: the heat that went in is its weight now, so its home weighs what it did.
+    delete m.yard;
+    const ship = this.makeUnit({ id: y.id, kind: y.kind, name: y.name, pos: [...m.pos] as Vec3, vel: [...m.vel] as Vec3 });
+    ship.dockedIn = m.id;
+    this.emit('yard', `${m.name} built ${y.name}: it is docked in ${m.name}.`, { unitIds: [m.id, y.id] });
+    return ship;
+  }
+
+  /** Ballast built or cleared to the end: its weight set exactly to what was asked, and said. */
+  private yardDone(m: Unit): void {
+    const y = m.yard;
+    if (!y || y.job === 'ship') return;
+    delete m.yard;
+    if (y.to > 1e-9) m.ballast = y.to;
+    else delete m.ballast;
+    const heat = y.done - y.lost;
+    this.emit(
+      'yard',
+      y.job === 'ballast'
+        ? `${m.name} built its ballast: it carries ${fmtWeight(y.to)} now.`
+        : `${m.name} cleared its ballast: it carries ${fmtWeight(Math.max(0, y.to))} now, and ${fmtEnergy(heat)} heat came back to its store${y.lost >= 0.5 ? `; ${fmtEnergy(y.lost)} radiated away (the store was full)` : ''}.`,
+      { unitIds: [m.id] },
+    );
+  }
+
+  /** The yard stopped: a ship half built gives its heat back, as far as the store has room; ballast stays as it is. */
+  private yardCancel(m: Unit): void {
+    const y = m.yard;
+    if (!y) return;
+    delete m.yard;
+    if (y.job === 'ship') {
+      const s = (m.stores ??= noStores());
+      const back = Math.min(y.done, Math.max(0, ENERGY.capacity.heat - s.heat));
+      s.heat += back;
+      const lost = y.done - back;
+      this.emit('yard', `${m.name} stops building ${y.name}: ${fmtEnergy(back)} heat back in its store${lost >= 0.5 ? `, ${fmtEnergy(lost)} radiated away (the store was full)` : ''}.`, { unitIds: [m.id] });
+      return;
+    }
+    if ((m.ballast ?? 0) <= 1e-9) delete m.ballast;
+    this.emit('yard', `${m.name}'s yard stops: it carries ${fmtWeight(m.ballast ?? 0)} of ballast now.`, { unitIds: [m.id] });
   }
 
   /** A tick of a Mothership's converter: in at its rate for the form, out at the loss table's share, until done, out of what it converts, or the store it fills is full. */
@@ -2316,6 +2526,9 @@ export class World {
     let m = UNIT_STATS[u.kind].mass;
     if (KINDS[u.kind].home) for (const d of this.units) if (d.dockedIn === u.id) m += UNIT_STATS[d.kind].mass;
     if (u.stores) m += storeWeight(u.stores, this.laws.c);
+    // Its ballast, and the heat a ship being built has taken so far, which weighs what it did in the store (build order step 11c, Part 2).
+    if (u.ballast) m += u.ballast;
+    if (u.yard?.job === 'ship') m += u.yard.done / (this.laws.c * this.laws.c);
     return m;
   }
 
@@ -3980,6 +4193,16 @@ function circleAxis(from: Vec3, vel: Vec3): Vec3 {
 function transferWay(to: Unit): 'unload' | 'topUp' | 'take' | null {
   const k = KINDS[to.kind];
   return k.home ? 'unload' : k.charge ? 'topUp' : k.carry ? 'take' : null;
+}
+
+/** What a yard is doing, in words (build order step 11c, Part 2). */
+function yardWords(y: NonNullable<Unit['yard']>): string {
+  return y.job === 'ship' ? `building ${y.name}` : y.job === 'ballast' ? 'building ballast' : 'clearing ballast';
+}
+
+/** A weight as the player reads it: whole units, with tenths below 10. */
+function fmtWeight(w: number): string {
+  return w >= 10 ? fmtEnergy(w) : String(round(w, 1));
 }
 
 /** What a Tender's finished transfer says (build order step 11b). */

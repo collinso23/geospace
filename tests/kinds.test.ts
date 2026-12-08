@@ -68,6 +68,9 @@ describe('every order through its kind', () => {
       ride: (id) => ({ type: 'ride', unitId: id, anomalyId: 'x', target: [1, 2, 3] }),
       stopRide: (id) => ({ type: 'stopRide', unitId: id }),
       convert: (id) => ({ type: 'convert', unitId: id, from: 'heat', to: 'spin', amount: 1 }),
+      build: (id) => ({ type: 'build', unitId: id, kind: 'gravimeter' }),
+      ballast: (id) => ({ type: 'ballast', unitId: id, amount: 1 }),
+      cancelBuild: (id) => ({ type: 'cancelBuild', unitId: id }),
     };
     for (const u of w.units) {
       for (const [order, make] of Object.entries(orders) as [KindOrder, (id: string) => Command][]) {

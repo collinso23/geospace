@@ -53,7 +53,7 @@ export function sightingDef(a: Scenario['anomalies'][number]): AnomalyDef {
 
 /** A scenario's ship as the sector places it (named after its class unless it has a name). */
 export function shipDef(u: Scenario['units'][number]): SectorDef['units'][number] {
-  return { id: u.id, kind: u.kind, name: u.name ?? (isUnitKind(u.kind) ? KINDS[u.kind].name : u.kind), pos: u.pos, ...(u.vel ? { vel: u.vel } : {}), ...(u.stores ? { stores: { ...u.stores } } : {}), ...(u.placed ? { placed: true } : {}) };
+  return { id: u.id, kind: u.kind, name: u.name ?? (isUnitKind(u.kind) ? KINDS[u.kind].name : u.kind), pos: u.pos, ...(u.vel ? { vel: u.vel } : {}), ...(u.stores ? { stores: { ...u.stores } } : {}), ...(u.placed ? { placed: true } : {}), ...(u.ballast ? { ballast: u.ballast } : {}) };
 }
 
 /**
@@ -101,7 +101,7 @@ export function scenarioFromWorld(w: World): Scenario {
         ...(an.def.layer ? { layer: an.def.layer } : {}),
         ...(an.def.negative ? { negative: true as const } : {}),
       })),
-    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, ...(u.stores ? { stores: { ...u.stores } } : {}), ...(u.placed ? { placed: true } : {}) })),
+    units: w.units.map((u) => ({ id: u.id, kind: u.kind, name: u.name, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, ...(u.stores ? { stores: { ...u.stores } } : {}), ...(u.placed ? { placed: true } : {}), ...(u.ballast ? { ballast: u.ballast } : {}) })),
     // The economy (build order step 11a): kept through Undo and Save as.
     ...(w.player.economy ? { economy: true as const } : {}),
     ...(w.player.research ? { research: w.player.research } : {}),

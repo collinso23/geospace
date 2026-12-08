@@ -35,6 +35,9 @@ AI agents, and later remote clients.
 { type: 'convert', unitId, from, to, amount }           // mothership, with an economy (step 11a): energy from one form to another, over time, at a loss
 { type: 'mine', unitId, anomalyId }                     // miner, with an economy (step 11b): drain a confirmed sighting's motion by tides into its store
 { type: 'transfer', unitId, targetId }                  // tender, with an economy (step 11b): take a miner's store, unload into a Mothership, or top up a charge
+{ type: 'build', unitId, kind }                         // mothership, with an economy (step 11c): build a ship of that kind from heat, docked in it when done
+{ type: 'ballast', unitId, amount }                     // mothership, with an economy (step 11c): build ballast into its hold from heat (above 0), or clear it back to heat (below 0)
+{ type: 'cancelBuild', unitId }                         // mothership (step 11c): stop its yard; a ship half built gives its heat back
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
@@ -98,7 +101,18 @@ alongside a miner it takes its store (it carries up to 300,000), alongside a Mot
 alongside an Anchor or a Tender it tops up its charge from its rhythm; 5,000 a second. **Research
 points:** a confirmation earns them once (`Discovery.research` `{ points, why }`: the first of a kind
 100, later ones 20, plus 10 for each dimension past three; none while provisional), with a `research`
-event; `Snapshot.economy` `{ research }` is the total, present only with an economy.
+event; `Snapshot.economy` `{ research }` is the total, present only with an economy. **The yard** (step 11c, Part 2;
+`src/sim/yard.ts`; a world rule, `CLAUDE.md`): `build` turns heat into a ship, its weight × c² (10,000 heat a
+unit of weight), at 5,000 heat a second and at least 30 s; the heat taken so far weighs what it did in the store,
+so the Mothership weighs the same before and after. Done, the ship is docked in it, its charge full, named by its
+kind's tag and the next number (`wf-2`, Witness Frame 2). Refused with no economy or light speed, for the home's
+own kind, while the yard is busy (one job at a time), while it has a ride order, at the fleet limit, or short of
+heat; it waits if heat runs short meanwhile, and a `ride` is refused while the yard works. `ballast` builds dead
+weight into the hold at half a unit a second, or clears it back to heat (what the store has no room for radiates
+away). `UnitView.yard` `{ job: 'ship' | 'ballast' | 'clear', kind?, name?, done, need, left, waiting? }` (heat, and
+seconds left); `UnitView.ballast`; `yard` events. `Snapshot.economy` also carries `fleetLimit` (16: every ship and
+structure in every galaxy, counting one being built) and `maximum` (3,000: the hull and hold, meaning docked ships,
+ballast and a build under way, not the store); docking past the maximum is refused.
 
 ## Server → client
 

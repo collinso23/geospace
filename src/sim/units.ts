@@ -255,6 +255,18 @@ export interface Unit {
   stores?: Stores;
   /** A Mothership's conversion under way (build order step 11a): how much is still to go in, and what went in and came out so far. */
   converting?: { from: EnergyForm; to: EnergyForm; left: number; taken: number; added: number };
+  /**
+   * A Mothership's yard at work (build order step 11c, Part 2): a ship of `kind` being built (to be
+   * `id`, `name`), or ballast built or cleared (to end at `to`). `need`: the heat it takes (or gives
+   * back) in all; `done`: so far; `lost`: heat cleared that the store had no room for, radiated away;
+   * `waiting`: short of heat.
+   */
+  yard?:
+    | { job: 'ship'; kind: UnitKind; id: string; name: string; need: number; done: number; waiting?: boolean }
+    | { job: 'ballast'; to: number; need: number; done: number; lost: number; waiting?: boolean }
+    | { job: 'clear'; to: number; need: number; done: number; lost: number; waiting?: boolean };
+  /** Ballast in a Mothership's hold (build order step 11c, Part 2): dead weight, to balance a heavy partner. */
+  ballast?: number;
   /** How much of its engines' thrust it spent last tick, 0..1 (against gravity and to steer). */
   strain?: number;
   /** On its way under an order: the nearest it has come to its goal, ticks since, and the strongest pull against it since, over its engines (STALL). */

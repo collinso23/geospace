@@ -120,7 +120,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
-  if (!o) return u.placed ? 'In place · drifting, engines off' : 'Holding';
+  if (!o) return u.placed ? 'In place · drifting, engines off' : u.yard ? yardStatus(u.yard) : 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'ride') {
     if (o.phase === 'travel') return `On its way to ride ${des(o.anomalyId)}`;
@@ -221,6 +221,12 @@ export interface HudDeps {
   pathAhead?(): PathAhead | null;
   /** Watching another tab's game (?watch): whether one is found, and whether its camera is followed. */
   watch?: { watching(): boolean; following(): boolean; setFollowing(on: boolean): void };
+}
+
+/** A Mothership's yard at work, as its card says it (build order step 11c, Part 2). */
+function yardStatus(y: NonNullable<UnitView['yard']>): string {
+  const what = y.job === 'ship' ? `Building ${y.name}` : y.job === 'ballast' ? 'Building ballast' : 'Clearing ballast';
+  return `${what} · ${Math.round((100 * y.done) / Math.max(y.need, 1))}%${y.waiting ? ' · waiting for heat' : ''}`;
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
