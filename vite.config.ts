@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -8,6 +9,33 @@ import { defineConfig } from 'vitest/config';
  * Dev server only: the force lab lists, reads and saves its scenarios as files in lab/scenarios
  * (each one is also run as a test). GET /__lab/scenarios → names; GET or POST /__lab/scenarios/<name>.
  */
+/**
+ * Whether a request to the lab's scenarios comes from this computer's own pages. Refused: a request
+ * naming any other host (a website whose name is pointed at this computer, DNS rebinding), and a write
+ * from a page at another address (a website open in the same browser). A browser always says where a
+ * write comes from; a program on this computer that says nothing could write the files directly anyway.
+ * (A plugin's middleware runs before Vite's own host check, so it checks for itself.)
+ */
+function fromHere(req: IncomingMessage): boolean {
+  const host = req.headers.host;
+  if (!host) return false;
+  let name: string;
+  try {
+    name = new URL(`http://${host}`).hostname;
+  } catch {
+    return false;
+  }
+  if (!(name === 'localhost' || name.endsWith('.localhost') || name === '127.0.0.1' || name === '[::1]')) return false;
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  const origin = req.headers.origin;
+  if (origin === undefined) return true;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 function labScenarios(): Plugin {
   const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lab/scenarios');
   const NAME = /^[a-z0-9][a-z0-9-]{0,60}$/;
@@ -21,6 +49,7 @@ function labScenarios(): Plugin {
           res.setHeader('Content-Type', 'application/json');
           res.end(body);
         };
+        if (!fromHere(req)) return reply(403, JSON.stringify({ error: "only this computer's own pages may use the lab's scenarios" }));
         const name = decodeURIComponent((req.url ?? '/').split('?')[0].replace(/^\//, '').replace(/\.json$/, ''));
         if (req.method === 'GET' && !name) {
           const names = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();

@@ -148,7 +148,7 @@ structure, and the last part of 11c.
 
 ## Progress
 
-- **2026-12-07, built** (rules v59), the day the plan was approved; not yet committed. 925 tests pass
+- **2026-12-07, built** (rules v59), the day the plan was approved; committed as b1e5c63. 925 tests pass
   (6 new in `tests/buoy.test.ts`, and the `buoy` lab scenario as a test), and the golden guard is ok
   (v59's entry `74ee8b4e`).
   - **Built as planned.** The buoy needed only its kind, its client file and one generic rule (a kind

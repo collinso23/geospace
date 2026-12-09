@@ -24,7 +24,7 @@ into upgrades, and a Tender loads from the store. 11c Part 4 is built (rules v59
 buoy, the second structure, hears arrivals by bearing; 11c is complete. Steps 1 to 10 and the refill
 are built and closed. Nothing is pushed.
 
-**Waiting on you:** committing 11c Part 4, and the go-ahead for 11d's session.
+**Waiting on you:** the go-ahead for 11d's session.
 
 **After that, in order** (details in step 11's outline and the brainstorm's *Build order*):
 - 11. Building and the economy: 11a energy; 11b the miner and the Tender's overhaul; 11c the

@@ -333,6 +333,6 @@ The `close-step` skill for the whole step, then a playtest of step 11, as after 
 - **2026-12-07:** 11c Part 3, research and the Research Station (the first structure), built (rules
   v58), commit 629ddf3; its plan is in `done/` ([done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md)).
   A Tender now loads from the Mothership's store.
-- **2026-12-07:** 11c Part 4, the listening buoy, built (rules v59), not yet committed; its plan is in
+- **2026-12-07:** 11c Part 4, the listening buoy, built (rules v59), commit b1e5c63; its plan is in
   `done/` ([done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md)). **11c is complete.** Next: 11d, a
   session to play what 11a to 11c built and plan the upgrades.

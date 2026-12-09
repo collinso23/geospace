@@ -360,6 +360,14 @@ contains none of it. See `lab/README.md`.
 `help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
 `discoveries()`, `findDiscoveries(filter)`, `plate(id)`, `logbook()`, `fieldGuide()`.
 
+**Found from the page alone,** for an agent that reads only the browser: a line in the page's text
+(`#agent-note`, read by screen readers and page readers, not drawn on screen) and the same line in
+the console at startup name `window.geometrica` and `help()`; the Help window says so too. A script
+reaches it only in the page's own context: a browser tool that runs scripts in a sandbox, as
+extensions do, shares the page's text but not its variables, and finds `window.geometrica`
+undefined (it can still play through the HUD). In a watching tab (`?watch`) it reads: orders,
+saves, loads and new worlds are refused at once.
+
 `findDiscoveries({dimensions?, form?, motion?, corners?, edges?, edgeLengths?, sameCorners?, parts?,
 confirmed?, firstOfKind?})` returns the discoveries holding every field given: the same rule as the
 logbook's filter row (`src/shared/facets.ts`).

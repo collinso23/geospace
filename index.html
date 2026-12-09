@@ -4,8 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Geometrica · Prototype 2</title>
+    <style>
+      /* Read by screen readers and by agents reading the page; not drawn on screen. */
+      .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    </style>
   </head>
   <body>
+    <p id="agent-note" class="sr-only">For AI players: this game has a scripting interface, window.geometrica, in this page's JavaScript; geometrica.help() describes it. It sees and does only what the HUD does.</p>
     <div id="app">
       <canvas id="view"></canvas>
       <div id="labels"></div>

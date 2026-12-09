@@ -372,6 +372,8 @@ export interface AgentDeps {
   send(m: ClientMessage): void;
   issue(cmd: Command): Promise<{ ok: boolean; error?: string; note?: string }>;
   plate(anomalyId: string): string | null;
+  /** A watching tab (?watch): it reads, and orders belong to the tab being watched. */
+  watching?: boolean;
 }
 
 export function installAgentApi(deps: AgentDeps): void {
@@ -389,6 +391,8 @@ export function installAgentApi(deps: AgentDeps): void {
         }),
       );
     });
+  /** A watching tab's saves, loads and new worlds, refused at once: its transport passes nothing on, so they would wait out their time. */
+  const watchingOnly = () => Promise.resolve({ ok: false as const, error: 'Watching: this tab only reads. Saves, loads and new worlds belong to the tab being watched.' });
   const api = {
     version: 'prototype-2',
     help: () => HELP,
@@ -476,24 +480,28 @@ export function installAgentApi(deps: AgentDeps): void {
     order: (cmd: Command) => deps.issue(cmd),
     /** A snapshot save into a slot (the step 10 playtest's finding 8: an agent manages its own world). */
     save: (slot: SaveSlot = 'browser') => {
+      if (deps.watching) return watchingOnly();
       const r = when<{ ok: boolean; tick?: number; skipped?: boolean; error?: string }>((e, done) => e.type === 'slotSaved' && e.slot === slot && done({ ok: e.ok, ...(e.tick !== undefined ? { tick: e.tick } : {}), ...(e.skipped ? { skipped: true } : {}), ...(e.error ? { error: e.error } : {}) }));
       deps.send({ kind: 'saveSlot', slot });
       return r;
     },
     /** That save's world, at once. */
     load: (slot: SaveSlot = 'browser') => {
+      if (deps.watching) return watchingOnly();
       const r = when<{ ok: boolean; tick?: number; error?: string }>((e, done) => (e.type === 'resync' ? done({ ok: true, tick: store.latest?.tick ?? 0 }) : e.type === 'error' && done({ ok: false, error: e.message })));
       deps.send({ kind: 'loadSlot', slot });
       return r;
     },
     /** Each save's tick and time. */
     slots: () => {
+      if (deps.watching) return watchingOnly();
       const r = when<typeof store.slots>((e, done) => e.type === 'slots' && done(store.slots));
       deps.send({ kind: 'listSlots' });
       return r;
     },
     /** A new world: a seed's (custom, shown), or a fresh hidden one (step 11). */
     newGame: (seed?: string) => {
+      if (deps.watching) return watchingOnly();
       const r = when<{ ok: boolean; tick?: number; error?: string }>((e, done) => (e.type === 'resync' ? done({ ok: true, tick: store.latest?.tick ?? 0 }) : e.type === 'error' && done({ ok: false, error: e.message })));
       deps.send({ kind: 'newGame', ...(typeof seed === 'string' && seed.trim() ? { seed } : {}) });
       return r;
@@ -528,4 +536,12 @@ export function installAgentApi(deps: AgentDeps): void {
     plate: (anomalyId: string) => deps.plate(anomalyId),
   };
   (window as unknown as { geometrica: typeof api }).geometrica = api;
+  // Where an agent learns of it from the page alone: the note in index.html (in the page's text and
+  // accessibility tree, not drawn) and this line in the console. A watching tab adds that it only reads.
+  // Only in a page (a test installs it with no document).
+  if (typeof document === 'undefined') return;
+  const watching = deps.watching ? ' This tab is watching another: it reads, and orders belong to the tab being watched.' : '';
+  const note = document.getElementById('agent-note');
+  if (note && watching && !note.textContent?.includes(watching)) note.textContent += watching;
+  console.info(`Geometrica: window.geometrica is the interface for AI players; geometrica.help() describes it.${watching}`);
 }

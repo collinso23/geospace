@@ -112,6 +112,21 @@ describe('an agent manages its own world', () => {
     }
   });
 
+  it('in a watching tab, is refused saves, loads and new worlds at once, and sends nothing', async () => {
+    const g = globalThis as unknown as { window?: unknown; geometrica?: Record<string, (...a: unknown[]) => Promise<unknown>> };
+    const hadWindow = 'window' in g;
+    if (!hadWindow) g.window = g;
+    try {
+      const sent: ClientMessage[] = [];
+      installAgentApi({ store: new ClientStore(), send: (m) => void sent.push(m), issue: async () => ({ ok: false }), plate: () => null, watching: true });
+      const api = (g.window as typeof g).geometrica!;
+      for (const call of [api.save, api.load, api.slots, api.newGame]) expect(await call()).toEqual({ ok: false, error: 'Watching: this tab only reads. Saves, loads and new worlds belong to the tab being watched.' });
+      expect(sent).toEqual([]);
+    } finally {
+      if (!hadWindow) delete g.window;
+    }
+  });
+
   it('hears a crossing ride’s whole plan on its order’s result', async () => {
     // The crossing test's own setup is long; here the universe's answer is enough: a note on an accepted crossing ride.
     const { scenarioUniverse } = await import('../src/sim/scenario');

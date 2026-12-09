@@ -105,7 +105,7 @@ function followPlayer(): void {
 }
 const labels = new Labels(document.getElementById('labels')!);
 const companion = new Companion(hud.lens.body, store, hud.lens.frame);
-installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id) });
+installAgentApi({ store, send, issue, plate: (id) => hud.plateSvg(id), watching: WATCH });
 const tooltips = new Tooltips(document.getElementById('hud')!, canvas);
 tooltips.setBusy(() => controls.busy);
 tooltips.setScene((x, y) => hud.sceneTip(x, y));

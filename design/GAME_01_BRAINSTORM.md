@@ -368,6 +368,17 @@ log. "Headless" means the AI has no renderer, not that it plays a different game
 | AI and human co-op | Needs a team system, which doesn't exist yet: units with owners and players with relations (allied, neutral). Allies would share vision (the combined sensors of the team; the view filter already works per viewer), a team logbook (the logbook already pools evidence across linked sightings) and each other's ships by request (a Tender beaming to an ally's Witness Frame, an Anchor holding a sighting while an ally's scouts work it). An AI teammate is a human ally plus a way to ask for things: pings, "probe that flow while I hold a view", a shared plan it can accept or decline. It sees the team's view, no more. Credit within a team touches two tabled questions: who names discoveries, and contribution terms. |
 | Order of growth | 1. The honest-AI playtest (an AI plays through the API alone). 2. An autopilot toggle in single player: the AI drives your fleet while you watch, spectating and hand-off in one with no networking, through the sim MCP server. 3. Ownership, a real server and teams: the multiplayer work already tabled. |
 
+**Decided 2026-12-08 (the operator), after another agent couldn't find the interface:**
+- **Scripted play is welcome.** Anything that calls `window.geometrica` may play: a program a human
+  or an AI wrote as much as an agent. It sees only the masked view and its orders pass the same
+  checks; fairness between players (the order rate limit above) waits for shared worlds.
+- **The page names the interface,** in its text and its console, for an agent that reads only the
+  browser. A browser tool that runs scripts in a sandbox, as extensions do, can't reach it; a
+  message route for those was weighed and left out, so as to add no new way in.
+- **Tabled:** watching another player's game across browsers or machines needs a relay on a real
+  server, switched on by the player being watched, read-only, carrying only their masked view.
+  Watching within one browser (`?watch`) already works for agents.
+
 ## Step 7 playtest and the survey (2026-11-03)
 
 The operator's notes from playing v18, and what was decided (built in rules v19 and v20; plan

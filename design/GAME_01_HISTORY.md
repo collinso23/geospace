@@ -794,7 +794,7 @@ Rules v58. Commit: 629ddf3. Plan: [done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_R
 
 ## 2026-12-07: step 11c, Part 4, the listening buoy (11c complete)
 
-Rules v59. Not yet committed. Plan: [done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md).
+Rules v59. Commit: b1e5c63. Plan: [done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md).
 
 - **The listening buoy** (`listening_buoy`), the second structure: built by the yard for 20,000 heat,
   posted once, then listening forever with its engines off. It hears arrivals within 475 by bearing,

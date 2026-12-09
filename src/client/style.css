@@ -184,8 +184,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }
 .bar[hidden] { display: none; }
-.anchor-holds, .tender-beam, .gravimeter-sense, .mothership-dock, .mothership-ride { display: flex; gap: 6px; margin-top: 5px; }
-.mothership-dock .hold, .mothership-ride .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
+.anchor-holds, .tender-beam, .gravimeter-sense, .mothership-dock, .mothership-ride, .miner-mine { display: flex; gap: 6px; margin-top: 5px; }
+/* A kind's own orders on its card look alike, a new kind's too without being listed (the Miner's Mine was left plain). */
+.card .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
+.card .hold.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
 .card.docked { opacity: 0.6; margin-left: 14px; }
 /* Galaxies (build order step 10c): the switcher's tabs, the fleet's headings, a ship elsewhere, the trip, a smudge's name. */
 .sector.switcher { display: flex; gap: 2px; font-family: inherit; font-style: normal; }
@@ -201,8 +203,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .watch-badge.on { border-color: var(--cyan); color: var(--cyan); }
 .label.galaxy { font-family: var(--serif); font-size: 13px; color: var(--gold-dim); letter-spacing: 0.08em; }
 .anchor-holds[hidden] { display: none; }
-.anchor-holds .hold, .tender-beam .hold, .gravimeter-sense .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
-.anchor-holds .hold.on, .tender-beam .hold.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
 
 .gpanel.anomaly .gp-title { font-size: 15px; letter-spacing: 0.06em; text-transform: none; color: var(--ink); }
 .state { font-family: var(--sans); font-size: 10px; letter-spacing: 0.12em; padding: 1px 6px; border-radius: 10px; border: 1px solid; }

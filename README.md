@@ -95,7 +95,7 @@ npm run build
     kind is marked.
   - The companion ("Lens") only speaks about data the player has earned, and cites it.
 - **Plates are procedural.** Each is an SVG built from observations plus the revealed discovery (`src/client/plates/`).
-- **Humans and AI play the same game.** Agents use `window.geometrica` and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
+- **Humans and AI play the same game.** Agents use `window.geometrica` (the page names it in its text and console, for an agent that reads only the browser) and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
 - **Recurrences and the logbook:** ten kinds of object, each met more than once in a long game. Some things are met more
   than once, each time with a new id, place, size and phase; nothing says which. Link sightings
   you believe are one thing (L, or Link to… in the logbook). Their readings pool, good

@@ -232,3 +232,14 @@ describe('mouse and keys', () => {
     expect(k.label('focus')).toBe('V / Mouse forward');
   });
 });
+
+describe('agents find the interface', () => {
+  it('the page itself names window.geometrica and help(), in its text and its console', () => {
+    const note = readFileSync('index.html', 'utf8').match(/<p id="agent-note"[^>]*>([^<]*)<\/p>/);
+    expect(note).not.toBeNull();
+    expect(note![0]).not.toMatch(/\shidden|display:\s*none|aria-hidden/); // read by screen readers and page readers
+    expect(note![1]).toContain('window.geometrica');
+    expect(note![1]).toContain('geometrica.help()');
+    expect(readFileSync('src/client/agentApi.ts', 'utf8')).toMatch(/console\.info\(`Geometrica: window\.geometrica/);
+  });
+});
