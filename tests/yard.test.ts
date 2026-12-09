@@ -37,12 +37,13 @@ describe('the yard’s numbers', () => {
 });
 
 describe('what it refuses', () => {
-  it('no economy, not a Mothership, the Mothership itself, an unknown kind, short of heat', () => {
+  it('no economy, not a Mothership, the Mothership itself, an unknown kind; short of heat it goes ahead, warned', () => {
     const w = game();
     expect(err(w.submit({ type: 'build', unitId: 'wf-1', kind: 'gravimeter' }))).toBe('Witness Frame cannot do that (needs a mothership)');
     expect(err(w.submit({ type: 'build', unitId: 'ms-1', kind: 'mothership' }))).toMatch(/can't build a Mothership/);
     expect(err(w.submit({ type: 'build', unitId: 'ms-1', kind: 'dragon' as never }))).toMatch(/^unknown kind/);
-    expect(err(w.submit({ type: 'build', unitId: 'ms-1', kind: 'anchor' }))).toBe("Mothership's store holds 500,005 heat: an Anchor takes 2,500,000");
+    // Short of heat (step 11e): the yard builds as heat comes in.
+    expect(game().submit({ type: 'build', unitId: 'ms-1', kind: 'anchor' })).toEqual({ ok: true, note: "Mothership's store holds 500,005 heat, and an Anchor takes 2,500,000: the yard builds as heat comes in (the reactor makes 50 a second), and Mothership can't ride until it is done." });
     const none = new World({ ...SECTOR_01, economy: undefined });
     none.step();
     expect(err(none.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }))).toMatch(/no economy/);
@@ -186,7 +187,7 @@ describe('ballast', () => {
     const ms = w.unit('ms-1')!;
     expect(w.holdWeight(ms)).toBe(1_500);
     expect(err(w.submit({ type: 'ballast', unitId: 'ms-1', amount: 1_600 }))).toBe("Mothership's hold has room for 1,500 more: its hull and hold may weigh at most 3,000");
-    expect(err(w.submit({ type: 'ballast', unitId: 'ms-1', amount: 100 }))).toBe("Mothership's store holds 500,005 heat: 100 of ballast takes 1,000,000");
+    expect(game().submit({ type: 'ballast', unitId: 'ms-1', amount: 100 })).toEqual({ ok: true, note: "Mothership's store holds 500,005 heat, and 100 of ballast takes 1,000,000: the yard builds it as heat comes in (the reactor makes 50 a second), and Mothership can't ride until it is done." });
     ms.ballast = 1_490;
     expect(w.submit({ type: 'dock', unitIds: ['wf-1'], mothershipId: 'ms-1' }).ok).toBe(true);
     expect(err(w.submit({ type: 'dock', unitIds: ['anc-1'], mothershipId: 'ms-1' }))).toMatch(/^Mothership's hold is full: its hull and hold would weigh 3,246, and may weigh at most 3,000/);

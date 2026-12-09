@@ -292,7 +292,7 @@ export class EconomyPanel {
     const kind = this.kind.value as UnitKind;
     if (!st || !KINDS[kind]) return setText(this.buildNote, '');
     const cost = buildCost(kind, this.lightSpeed);
-    const short = st.heat < cost ? ` · the store holds only ${fmtEnergy(st.heat)}` : '';
+    const short = st.heat < cost ? ` · the store holds only ${fmtEnergy(st.heat)}: the yard waits for the rest` : '';
     setText(this.buildNote, `A${/^[AEIOU]/.test(KINDS[kind].name) ? 'n' : ''} ${KINDS[kind].name}: ${fmtEnergy(cost)} heat, about ${fmtDuration(buildSeconds(kind, this.lightSpeed))}${short}.`);
   }
 

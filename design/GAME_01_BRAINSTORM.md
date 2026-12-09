@@ -93,7 +93,9 @@ plan before it is built.
   battery, slingshots as the real harvest); the Mothership builds units; upgrades that extend reach.
   The signal tower moved to step 12 (2026-12-07). Its parts (2026-12-07): energy first, then the
   miner and what carries and stores it, then a framework for new builds (the buoy first), then a
-  session on upgrades. Its outline: [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md).
+  session on upgrades. Its outline: [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md). The session,
+  11d (2026-12-08 to 09, *Step 11d session*), set four parts after it: 11e fixes, 11f the economy
+  retuned, 11g vision, 11h upgrades; then step 11 closes with a playtest.
 - **12. Multiplayer elements** (in place of the shared world): the ledger (append-only, first
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
@@ -2004,6 +2006,183 @@ their own ideas for units and structures.
 - **Tabled for 11d or later** (the operator's other direction): a remote powering system, so the
   things that really draw power (research, the Tender's beam, the Anchor's hold) can be charged
   without Tender trips.
+
+## Step 11d session (2026-12-08 to 2026-12-09)
+
+Plan: [done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md). Phase A (Claude through the agent
+API, a fresh world, the operator watching) reached every milestone by 23 game minutes: first
+confirmation 8.6, the station posted 16.0, the first upgrade 21.6, a buoy posted 23.0. Phase C's
+headless numbers: [done/GAME_01_11D_MEASUREMENTS.md](done/GAME_01_11D_MEASUREMENTS.md). Phase B, the lab
+run, moved into the playtest at the end of step 11 (below). 11d closed on 2026-12-09.
+
+**Agreed (the operator, 2026-12-08):**
+1. **Spin and rhythm are earned by mining,** as designed: heat converts badly (keep 5%, not 40%) and
+   light sightings give about ten times more. Today converting heat outdoes mining every light
+   family (Phase C, finding 1).
+2. **Heat stays the bulk resource:** storage upgrades for the Miner and the Tender, and the Miner's
+   draw on chaos slowed so it fills in minutes, not seconds.
+3. **Quiet places and the foundation, tabled:** most pairs are stretched and short-lived. Lifetimes
+   are tested first (point 6), then this is looked at again.
+4. **The launcher, tabled** for later.
+5. **The Miner keeps clear of a heavy flow** (reworded 2026-12-09; first agreed as "its working range
+   grows with its weight"). Drafting 11e, the code showed the trap had another cause: a Miner's store
+   doesn't slow its engines (only the Mothership's load does). It comes when mining stops beside a heavy
+   flow: the Miner brakes to a standstill, its thrust goes into stopping its circling, and it drops
+   inside where the pull beats its engines. 11e fixes the stop and widens the margin; once loads slow
+   ships (22), its range is worked out from the engines a full store leaves.
+6. **Lifetimes:** lives of 480 s or 600 s, with five or six places (five places cap how many are
+   alive, so longer lives alone mean fewer arrivals). Chosen in 11f from headless runs, and checked in
+   the playtest (decided 2026-12-09, below).
+7. **The starting Parallax Scouts are renamed 1 and 2** (built ones go on from 3). They stay separate
+   units: any two survey together, as the rules already allow.
+8. **Phase B's tests:** the buoy, points per hour under each lifetime setting, a chaos haul, research
+   levels 2 and 3 and the maximum, ballast and undocking at 3,800, the fleet limit and the big builds,
+   a built scout surveying with a starting one, and Phase C's tow and follower findings. A body at a
+   quiet point: tabled with point 3.
+9. **Dropped (the operator, 2026-12-09): a Tender's beam paying a beamed Anchor's thrust first.**
+   Agreed on 12-08; drafting 11e showed it saves almost nothing at today's numbers. The beam gives the
+   250-weight Anchor 0.08 u/s² against its own 7, and costs the Tender about 29 times the rhythm per
+   push, so one Tender charge (gone in 90 s) would save the Anchor about 10 rhythm. The beam stays as
+   it is: it pays only for thrust beyond a ship's own engines.
+10. **A follower passing its top speed is left as it is, for now** (the operator): it comes from how
+    ships steer to a moving place (closing at their top speed on top of the place's speed), not from
+    gravity, and in Phase C's 16 tries it never carried a ship out over the rim.
+11. **A heavy partner falling back on the Mothership after a ride: no change** (the operator).
+12. **Coverage can be shown or hidden** (the operator, on vision): what each ship and structure senses
+    is always in effect; only its drawing is switched, so it doesn't crowd the view.
+13. **Refuse the impossible, warn the uncertain** (Claude's proposal, adopted by the operator; now a
+    rule in `CLAUDE.md`). An order is refused only when the rules make it impossible whatever happens.
+    One that may fall short on amounts (charge, life left, time, distance, room) goes ahead with an
+    honest warning in its reply and the chronicle, from the player's own view. The operator's reasons:
+    no one likes being told they can't, mistakes are how players learn and express themselves, and
+    it is simpler. It follows that:
+    - the tow of a heavy flow warns that its charge won't last, and goes ahead;
+    - the ride's check of its partner's life turns from a refusal into a warning;
+    - the existing refusals are gone through, and the uncertain ones become warnings (the Yard short of
+      heat might start and wait for heat, as research waits for rhythm).
+
+14. **The buoy hears to 1,000** (the operator, 2026-12-09; Claude had proposed 600). It hears 475 now,
+    and nothing arrives within 500 of a ship or structure, so it heard nothing in Phase A. A bearing
+    with no distance is only a hint, so a long reach gives nothing away; it comes down if arrivals
+    beside structures are allowed (tabled with the foundation). At 1,000 it hears further than the
+    Witness Frame (950), which still resolves and scans.
+15. **The Anchor's clock hold is upgraded by a bigger charge.** The hold is a game rule (the
+    sighting's clock at ×0.4 while held, paid from the charge), not gravity, so a bigger charge holds
+    it longer.
+16. **Unit names stay as they are for now** (the operator, 2026-12-09): showing the kind alone, with
+    a hidden id, is tricky; the operator will think of a better way. Point 7 still stands: the
+    starting scouts become 1 and 2.
+17. **The path ahead for anything drifting** (the operator): not only a selected sighting or a riding
+    Mothership, but a structure or any other body coasting, so a station being carried off shows. It
+    takes the same three choices as coverage (off, the selected body, everything) and a key. Every
+    visual aid can be switched off in Settings.
+18. **No line in `help()` telling agents to pause between steps** (the operator): they can work that
+    out for themselves.
+19. **Research costs go up by a flat step per level for now** (the operator), scaled later if that
+    proves too easy: each level costs the first's price times its number, so 100, 200 and 300 points;
+    1,000, 2,000 and 3,000 rhythm; 1, 2 and 3 minutes.
+20. **Buoys are this game's wards** (the operator). An arrival inside a ward's coverage is heard at
+    once, as a bearing: a listener hears no distance, and the place is found by following the
+    bearing or crossing two.
+21. **A ship's top speed, worded truly** (fixed 2026-12-09): the Ships page, `help()`, the README and
+    the kind's own definition said only gravity carries a ship past its top speed, but a follower
+    does it on its own engines (pillar 2). They now say a ship closes on where it is going at up to
+    that speed, on top of that place's own speed when it moves.
+22. **Energy weighs, and slows whatever holds it** (the operator, 2026-12-09): stores and charges, as
+    the Mothership's load already slows it. Today a store's weight pulls on other bodies, but only the
+    Mothership's slows its own engines. It costs nothing to speak of at scale: each ship's weight is
+    already worked out every tick for gravity. Built in 11f, where store sizes, hull weights and
+    engines are set together: at today's numbers a full Miner drops from 5 to 3.3 u/s², and a full
+    Tender from 7 to 1.5, too weak to hold beside a heavy flow.
+
+**The order of the parts** (agreed 2026-12-09; the operator moved the lab run to the end):
+1. **11d closed** on 2026-12-09, once this record was written. Phase B, the lab run, moves into the
+   playtest at the end, so the fixed and retuned game is the one measured.
+2. **11e, fixes** (rules bumps): the Miner keeps clear of a heavy flow (5), the refuse/warn audit
+   (13), the buoy at 1,000 (14), the scouts 1 and 2 (7). Built 2026-12-09:
+   [done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md).
+3. **11f, the economy retuned** (rules bump): converting keeps 5% and light families give about ten
+   times more (1), chaos's draw slowed (2), lifetimes and places (6), research's flat step (19),
+   energy weighing and slowing whatever holds it, with store sizes, hull weights and engines (22);
+   Phase C's scripts are run again before the operator plays it.
+4. **11g, vision** (the client only, no rules bump): coverage and the path ahead drawn off, selected
+   or everything, with keys (12, 17), every visual aid switchable in Settings, a ward's coverage
+   drawn (20). It touches none of 11f's files, so it could run beside 11f in a session of its own.
+5. **11h, upgrades** (rules bump): the Miner's and the Tender's storage (2) and the Anchor's bigger
+   charge (15), researched at 11f's costs.
+6. **Step 11's close, then the playtest,** with the tests below. The outline's other upgrades (the
+   Witness Frame's hearing, the Tender's beam range) wait for it to show a need.
+
+Later, as tabled: arrivals beside structures (then the buoy's reach comes down), quiet places and the
+foundation, the launcher, the gravity-wave ear, remote powering, the maximum past 3,800, unit names.
+
+**To test in the playtest after 11h** (agreed 2026-12-09). Phase B's tests (8), less those settled
+(the tow and the follower):
+1. **Lifetimes and places:** points per hour, and whether sightings still fade too soon to work.
+2. **A chaos haul** at the slowed draw: how long a fill takes, and whether the Miner, loaded and
+   slowed by its load, keeps clear of the flow.
+3. **Research levels 2 and 3 and the maximum** (3,400, then 3,800) at the flat step: their costs and
+   times, and how many levels one station charge buys.
+4. **Ballast and undocking at 3,800,** and the flip's cost.
+5. **The fleet limit reached,** with its refusal's words, and **the big builds** (an Anchor, a
+   second Witness Frame).
+6. **A built scout surveying with a starting one** (3 with 1 or 2).
+7. **The buoy at 1,000,** posted toward the rim: how much sooner it hears arrivals than the Witness
+   Frame would.
+
+The checks of what 11e to 11h build:
+8. **The warnings:** each one the audit adds is true, says what may fall short and why, and an agent
+   can act on it from its words alone.
+9. **The economy:** spin and rhythm come mainly from mining; whether anything runs short for long,
+   piles up at its limit, or is never needed.
+10. **Storage:** Tender trips per mined sighting before and after the Miner's and the Tender's
+    storage upgrades.
+11. **The Anchor's bigger charge:** how long a clock hold lasts, and whether it is worth its price.
+12. **Vision:** coverage and the path ahead in each of their three choices; whether the view stays
+    readable with everything drawn; a drifting station's path seen in time to save it.
+
+Claude's own additions, to check at the same time:
+13. **The pace:** a fresh world to each milestone again, against Phase A's (the first confirmation at
+    8.6 minutes, the station posted at 16.0, the first upgrade at 21.6, a buoy at 23.0).
+14. **The path ahead gives nothing away** (pillar 5): for a coasting ship or a structure, drawn only
+    from what the player knows, and saying so where a pull near it is unweighed. Agents reach it
+    through `pathAhead()`.
+15. **The whole loop through `window.geometrica` alone** once more, including every new warning and
+    upgrade, as in Phase A.
+16. **Several buoys:** at 20,000 heat each, whether a ring of them makes finding trivial before the
+    fleet limit stops it, and whether the Witness Frame still earns its place.
+17. **Nothing over the rim by accident** in ordinary play, followers' extra speed included (10).
+18. **Drawing everything at once:** the frame rate with every path and coverage drawn.
+
+**Lifetimes, without the lab run first** (agreed 2026-12-09, Claude's recommendation): 11f chooses
+them from headless runs of 480 and 600 s with five and six places (arrivals an hour, how many alive
+at once, how long each stays findable), and the playtest checks points per hour and the feel.
+
+Every point of the session is agreed and recorded.
+
+**Decided while building 11e (2026-12-09):**
+1. **The Miner fell in while working, not when it stopped.** Its circle started at full speed (8 u/s)
+   as it tuned, with 90% of its thrust already holding it against the pull, so it slid inside within
+   seconds (measured on 12 chaotic flows). Now: a quarter to spare (`MINING.hold` 0.75); its circle
+   speeds up by at most 0.5 u/s²; stopped beside a sighting whose pull set its range (store full, too
+   slow, below zero, or told to stop) it backs out to where the pull takes a quarter of its engines and
+   lets go behind the sighting as it goes. Its range comes from its own engines, not a beam's boost.
+   A second `stop` while it backs out holds it where it is.
+2. **For 11f: Phase C's chaos numbers came from a Miner inside the flow.** Held on its station it draws
+   400 to 2,600 heat a second from a heavy flow, so 200,000 takes 1.3 to 8 minutes, not 3 seconds.
+   Point 2's slower draw on chaos is mostly done already: 11f measures again before changing the draw.
+3. **Held still after it lets go, a Miner's own weight draws the sighting back,** as the Anchor's
+   gravity tractor does: about a minute for a light sighting, several for a heavy flow. Real physics,
+   left as it is; its let-go line warns when the sighting is too slow to get away.
+4. **Warnings** are a `warning` chronicle event, in a colour of their own, and the reply's note, in the
+   same words, worked out at the order and kept for the chronicle (a replayed save gives the same).
+   Transfers are judged from the stores at the order; a Miner still at work keeps adding.
+5. **The tow's cost, measured on 18 tows:** the Anchor hovers about as near as it may whatever the
+   weight, so a tow costs its thrust against the pull there plus a base, over about 100 s plus the
+   distance at 6 u/s (`TOW_COST`, erring high). **For 11h:** an Anchor can't tow a flow of 10,000 or
+   more any distance (its charge runs out in 95 to 135 s), so its bigger charge (15) bears on the tow
+   too, not only the clock hold.
+6. Saved worlds keep the scouts' old names, A and B; new worlds have 1 and 2.
 
 ## Open — must be decided together
 

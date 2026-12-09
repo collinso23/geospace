@@ -8,7 +8,7 @@ AI agents, and later remote clients.
 | Message | Effect |
 |---|---|
 | `hello` `{ resume? }` | `welcome` + `resync` (full player-visible state); with `resume`, of the autosave if there is one from these rules (else a new world, and a `commandResult` saying why if there was one): the game opens this way |
-| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` (`note`: an accepted crossing ride's whole plan, its charge and the rim; and any ride's ships still on their way to dock in its Mothership, not yet aboard, which the chronicle also says as the order is carried out) |
+| `command` `{ requestId?, command }` | queued for the next tick; answered with `commandResult` (`note`: an accepted crossing ride's whole plan, its charge and the rim; any ride's ships still on their way to dock in its Mothership, not yet aboard, which the chronicle also says as the order is carried out; and what an order may fall short of, below) |
 | `setSpeed` `{ speed }` | 0 (pause), 0.5, 1, 2, 4 (max 8); solo worlds only |
 | `requestSave` | `save` — a save file: `{ format, rulesVersion, sectorId, seed, customSeed?, tick, commandLog, chain }`. It holds the seed, so whoever opens it can work out what is hidden: the one way a fresh seed reaches the page |
 | `load` `{ save }` | rebuilds the world from a save file by replay (refused if its `chain` doesn't match), then `resync` |
@@ -18,6 +18,19 @@ AI agents, and later remote clients.
 | `newGame` `{ seed? }` | a new world, then `welcome` + `resync` (the galaxies' places come from the seed). With `seed` (trimmed; at most 64 characters, else a `commandResult` refusing it), that seed's world, the same every time, marked custom: `welcome.customSeed` states it, and saves of both kinds keep the mark. Without, a fresh seed the server picks and never sends (step 11) |
 
 ## Commands (high-level orders; all take game time)
+
+**Refuse the impossible, warn the uncertain** (build order step 11e; `CLAUDE.md` › *Rules*). An order
+is refused (`commandResult` `ok: false`, `error`) only when the rules make it impossible whatever
+happens: a ship following itself, a hold past its maximum, no charge to begin, a weight below zero
+held in orbit. One that may fall short on amounts goes ahead, and its `note` says what may fall short
+and why, from the player's own view (where that view can't tell, a sighting not weighed, it says
+so); as the order is carried out, a `warning` event in the chronicle gives the same words. Warned:
+a ride whose partner may fade first, whose charge may run out, or whose push is near what its
+engines hold; a crossing short of charge or too slow for a sounded rim; a tow that may run the
+Anchor dry, or into an orbit nearer than is safe; a miner sent with its store full; a build or
+ballast short of heat (the yard waits for it); converting more than the store holds; research past
+the station's charge (it waits for a Tender); a transfer larger than the room, or than what there
+is (it moves what it can).
 
 ```ts
 { type: 'move', unitIds, target: [x, y, z], formation? } // formation: 'even' (default), see src/sim/formation.ts
@@ -91,14 +104,18 @@ the converter takes in at most 500 heat, or 20 spin or rhythm, a second, and kee
 away; it stops when the store it fills is full; a new one replaces one under way; `converted`
 events say when it starts and ends. **The miner** (`mine`, step 11b; `src/sim/mining.ts`): refused
 unless the sighting is confirmed, and for one weighed below zero. It flies to its working range (as
-close as its engines hold against the pull), circles the sighting there so its pull turns and
-mostly cancels, tunes for 5 s, then draws by the tidal torque P = (3/2)·(k₂/Q)·G·m²·R⁵·Ω/r⁶, at
+close as its engines hold against the pull, with a quarter to spare: `MINING.hold` 0.75, step 11e),
+circles the sighting there so its pull turns and mostly cancels (the circle speeds up by at
+most `MINING.spinUp`, 0.5 u/s², so its engines keep it on its station), tunes for 5 s, then draws by the tidal torque P = (3/2)·(k₂/Q)·G·m²·R⁵·Ω/r⁶, at
 most a twentieth of the motion's energy each turn of it, into its store (at most 200,000 in all):
 spin 90% of what it draws from shapes and clouds, rhythm 75% from tori and the loop, heat 30% from
 chaos. `OrderView.mine` `{ form, rate, gathered }`. The sighting's motion slows by √(1 − ΔE/E) and it
 weighs ΔE/c² less (tidal heat in reverse), in steps of 1% of its motion's energy; a change past the
-tides' notice is noted, so readings after it are marked. It stops when its store is full or its
-draw falls under 0.05 a second; docked, it unloads at 5,000 a second. **The Tender's `transfer`**:
+tides' notice is noted, so readings after it are marked. It stops when its store is full, its draw
+falls under 0.05 a second, or it is told to `stop`; beside a sighting whose pull set its range it
+first backs out (phase `clearing`) to where the pull takes a quarter of its engines
+(`MINING.clear`), and lets go once behind the sighting as it goes (step 11e). Docked, it unloads at
+5,000 a second. **The Tender's `transfer`**:
 alongside a miner it takes its store (it carries up to 300,000), alongside a Mothership it unloads,
 alongside an Anchor or a Tender it tops up its charge from its rhythm; 5,000 a second. **Research
 points:** a confirmation earns them once (`Discovery.research` `{ points, why }`: the first of a kind
@@ -108,8 +125,8 @@ event; `Snapshot.economy` `{ research }` is the total, present only with an econ
 unit of weight), at 5,000 heat a second and at least 30 s; the heat taken so far weighs what it did in the store,
 so the Mothership weighs the same before and after. Done, the ship is docked in it, its charge full, named by its
 kind's tag and the next number (`wf-2`, Witness Frame 2). Refused with no economy or light speed, for the home's
-own kind, while the yard is busy (one job at a time), while it has a ride order, at the fleet limit, or short of
-heat; it waits if heat runs short meanwhile, and a `ride` is refused while the yard works. `ballast` builds dead
+own kind, while the yard is busy (one job at a time), while it has a ride order, or at the fleet limit; short of
+heat it goes ahead, warned (step 11e), and waits for heat as it builds, and a `ride` is refused while the yard works. `ballast` builds dead
 weight into the hold at half a unit a second, or clears it back to heat (what the store has no room for radiates
 away). `UnitView.yard` `{ job: 'ship' | 'ballast' | 'clear', kind?, name?, done, need, left, waiting? }` (heat, and
 seconds left); `UnitView.ballast`; `yard` events. `Snapshot.economy` also carries `fleetLimit` (16: every ship and
@@ -127,8 +144,8 @@ once, with a `research` event. `Snapshot.economy.upgrades` lists the available o
 rhythm, 1, 2 or 4 minutes. `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
 Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
 **The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds for 20,000 heat. Its
-faint range is 475 and its detection range 0: it hears a sighting within 475 of its surface as the Witness Frame
-does (a `signal_detected` event in its name, and `Signal`s from it in the snapshot), but a kind with no
+faint range is 1,000 (step 11e) and its detection range 0: it hears a sighting within 1,000 of its surface as the
+Witness Frame does (a `signal_detected` event in its name, and `Signal`s from it in the snapshot), but a kind with no
 detection range resolves nothing and sees no change, even with a sighting over it. It takes no orders of its own
 and has no charge; in place it listens forever, drifting under gravity, and slows no clock (only work does).
 
@@ -207,8 +224,12 @@ savedAt }`.
 - **The tow** (build order step 10b): an Anchor's `tow` is its Place with a destination, so its
   charge, crews and stalls are Place's. Its order shows `type: 'tow'` with `target`, and
   `orbitOf` when into orbit. Into orbit needs the core weighed above zero, and is refused nearer
-  than where the core's pull, by that weighing, passes 0.45 of the tractor's strongest; the
-  orbit's speed comes from the weighing too, so nothing reads a hidden weight.
+  than where the core's pull, by that weighing, passes the tractor's strongest, and warned nearer
+  than where it passes 0.45 of it (step 11e); the orbit's speed comes from the weighing too, so
+  nothing reads a hidden weight. A tow warns when it may run the Anchor's charge dry: roughly, from
+  the weighing (`TOW_COST`: it holds against the pull about as near as it may, plus a fifth of its
+  engines, for 100 s plus the distance at 6 u/s; measured, it errs high), or, unweighed, that it
+  can't tell.
 - **Kinds, and structures** (build order step 11c, Part 1): each kind of ship is one definition in
   `src/sim/kinds.ts`: its stats, the orders it takes, and whether it is a unit or a structure. An
   order a kind doesn't take is refused ("Tender cannot do that (needs a gravimeter)"). A
@@ -231,8 +252,10 @@ savedAt }`.
   as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
   off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
   can't be held (off its place by more than 0.3 of the gap, and not closing, for 3 s); `order_completed`
-  once clear. A ride needs the player's own weighing below zero, and is refused if its partner
-  would fade before the pair comes to rest: by its clock (what `clock.left` shows, and how fast
+  once clear. A ride needs the player's own weighing below zero, and is refused if its push at the
+  gap, by that weighing, passes its engines. It warns (step 11e) when the push passes 0.9 of them,
+  when holding the gap may take more charge than it has, and when its partner may fade before the
+  pair comes to rest: by its clock (what `clock.left` shows, and how fast
   it drains), getting round to it at its rate now, then riding at the rate the Mothership and its
   docked ships give and slower still at speed (rules v53). While far from rest the ride steers back
   onto its line gently, and its place never swings round the sighting faster than 3 u/s.
@@ -273,10 +296,10 @@ savedAt }`.
   whether its line reaches a galaxy; who came back in; who reached a galaxy. Crossing into another
   galaxy ends every order but a ride (`order_cancelled`); into the gap and back, a move carries on.
   A crossing ride (`ride` with `galaxy`) is refused if the point can't be reached within the
-  cone, if holding the gap all the way would take more charge than the Mothership has (by the
-  player's weighing: the steady hold, the half circle at the top speed, and 1.5% for each rim), or
-  if a rim sounding within 10° of the way out says the pair would meet the rim slower than 5 above
-  the speed that leaves there. Accepted, its words say about how much charge it takes, and, with no
+  cone. It warns (step 11e) if holding the gap all the way would take more charge than the
+  Mothership has (by the player's weighing: the steady hold, the half circle at the top speed, and
+  1.5% for each rim), or if a rim sounding within 10° of the way out says the pair would meet the rim
+  slower than 5 above the speed that leaves there. Its words say about how much charge it takes, and, with no
   sounding near the way out, that none is (naming the nearest sounding's angle off, if any).
 - **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
   0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An

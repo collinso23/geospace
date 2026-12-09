@@ -192,9 +192,12 @@ export type Order =
    * `tuning` to its motion, then `working`: drawing it into its store in `form`. On station it circles
    * the sighting about `axis`, so its own pull keeps turning and mostly cancels (held still beside a
    * light sighting it would tow it away, as the Anchor's gravity tractor does). `gathered`: what
-   * reached its store on this order; `rate`: what reached it a second, last tick.
+   * reached its store on this order; `rate`: what reached it a second, last tick. `spun`: seconds its
+   * circle has been speeding up (by MINING.spinUp u/s² at most, step 11e). `clearing` (step 11e): stopped beside a
+   * sighting whose pull set its range, it backs out to `clearTo`, then lets go once behind the sighting
+   * as it goes, or after `turned` reaches a full turn there.
    */
-  | { type: 'mine'; anomalyId: string; station: Vec3; offset: Vec3; axis: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; form: EnergyForm; gathered: number; rate?: number }
+  | { type: 'mine'; anomalyId: string; station: Vec3; offset: Vec3; axis: Vec3; phase: OrderPhase; ticks: number; pushedTicks?: number; form: EnergyForm; gathered: number; rate?: number; spun?: number; clearTo?: number; turned?: number }
   /**
    * The Tender's transfer (build order step 11b): flying alongside `targetId`, then `transferring`:
    * taking a miner's store, giving its own to a Mothership, or topping up a charge. `moved`: so far.
@@ -333,6 +336,15 @@ export const STALL = { seconds: 3, headway: 0.5, against: 0.9, holdSeconds: 1, r
  * core; at 500 a charge runs out before it settles, measured).
  */
 export const TOW = { speed: 6, margin: 0.6, lag: 4, arrive: 6, rest: 1, within: 0.05, settle: 5, letGo: 0.9, orbitShare: 0.45 } as const;
+
+/**
+ * A rough guess at what a tow costs the Anchor's charge (build order step 11e), for the warning at the
+ * order, from the player's weighing: it hovers about as near as it may (the sighting's radius +
+ * ANCHOR.closest), holding against the sighting's pull there, plus `extra` of its engines to fly the
+ * tow, and never under `least`, for about `seconds` plus the distance at TOW.speed. Measured on 18
+ * tows (light sightings to 18,000, 300 to 1,200 units): it errs high, by up to half again.
+ */
+export const TOW_COST = { least: 0.2, extra: 0.05, seconds: 100 } as const;
 
 /** A tow under way: its target; into orbit, the core, the distance and the weighed weight it uses, and the orbit's plane. */
 export interface Tow {

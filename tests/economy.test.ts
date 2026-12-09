@@ -149,7 +149,7 @@ describe('converting', () => {
     ]);
   });
 
-  it('refuses one form to itself, nothing, more than it holds, an unknown form, a ship that isn’t a Mothership, and a world with no economy', () => {
+  it('refuses one form to itself, nothing, an unknown form, a ship that isn’t a Mothership, and a world with no economy; warns of more than it holds', () => {
     const w = fleet();
     const err = (c: object) => {
       const r = w.submit({ type: 'convert', unitId: 'ms-1', from: 'heat', to: 'rhythm', amount: 1000, ...c } as never);
@@ -157,7 +157,8 @@ describe('converting', () => {
     };
     expect(err({ to: 'heat' })).toMatch(/one form to another/);
     expect(err({ amount: 0 })).toMatch(/above 0/);
-    expect(err({ amount: 10_000_000 })).toMatch(/holds only/);
+    // More than it holds goes ahead (step 11e): it converts what there is.
+    expect(fleet().submit({ type: 'convert', unitId: 'ms-1', from: 'spin', to: 'rhythm', amount: 10_000_000 })).toMatchObject({ ok: true, note: expect.stringMatching(/^Mothership's store holds only \d+ spin: it converts what there is, and stops when its spin runs out\.$/) });
     expect(err({ to: 'light' })).toMatch(/spin, rhythm or heat/);
     expect(err({ unitId: 'anc-1' })).toMatch(/cannot do that/);
     const none = fleet({ economy: false });

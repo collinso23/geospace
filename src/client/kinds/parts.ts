@@ -80,7 +80,7 @@ export function facts(kind: UnitKind, extra: string[] = []): string[] {
   const s = UNIT_STATS[kind];
   return [
     `Engines ${s.accel} units/s²: it can hold against pulls up to that`,
-    `Cruises at ${s.maxSpeed} units/s, its top speed under its own power (gravity can carry it faster, never to light speed, ${LAWS_01.c}) · mass ${s.mass}`,
+    `Cruises at up to ${s.maxSpeed} units/s under its own power toward where it is going, on top of that place's own speed when it moves (a ship it follows, say); gravity can carry it faster, never to light speed, ${LAWS_01.c} · mass ${s.mass}`,
     `Resolves a contact within ${s.detectRange} of its surface`,
     ...extra,
     'Far out, the galaxy’s rim holds it in, like everything else: no engine climbs it. Sent there, it gets no nearer, stops and says so',

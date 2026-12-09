@@ -115,8 +115,15 @@ On Windows:
   When only documents differ from the last commit (`*.md`, and anything under `design/`, `docs/`,
   `.claude/` or `.githooks/`), it skips the tests and checks the docs' links instead
   (`.claude/skills/close-step/check-links.mjs`).
+- **Refuse the impossible, warn the uncertain** (agreed 2026-12-08). An order is refused only when
+  the rules make it impossible whatever happens: a ship following itself, a weight below zero held
+  in orbit, a hold past its maximum, no charge to begin. An order that may fall short on amounts
+  (charge, life left, time, distance, room in a store) goes ahead, with an honest warning in its
+  reply's note and the chronicle, worked out from the player's own view; where that view can't
+  tell (a sighting not weighed), the warning says so. Players learn from their mistakes, and agents
+  read the same notes.
 - **A new command** touches: its type and doc comment in `protocol.ts`; `validate` and `apply`
-  in `world.ts`; an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
+  in `world.ts` (refusing only the impossible, warning of the uncertain); an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
   the ship status and help table in `hud.ts`; input in `controls.ts`; the agent help in
   `agentApi.ts`; `docs/PROTOCOL.md`; README; tests.
 - **A new kind** of ship or structure touches:

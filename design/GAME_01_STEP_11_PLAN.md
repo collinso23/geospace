@@ -3,7 +3,7 @@
 > **Status (2026-12-07): approved by the operator the day it was drafted; this is the only copy.**
 > It is the map for step 11: each part below gets its own small plan, written from this outline in
 > plan mode, approved, and copied into `design/`. Progress notes for every part are in *Progress*,
-> at the end. Next: 11d, a session to play what's built and plan the upgrades.
+> at the end. Next: 11f, the economy retuned.
 > Background: the brainstorm's *Building and the economy, step 11* (points 1 to 27, agreed
 > 2026-12-06 to 07), *Energy as a resource* (leanings, 2026-11-13), and the charter in `CLAUDE.md`.
 
@@ -26,6 +26,7 @@ small plans, so each can be drafted, built and checked on its own.
 - 11b, the miner and what gathers, carries and stores energy;
 - 11c, a framework for new units and structures, then building, research and the buoy;
 - 11d, a session to play what's built and plan the upgrades, the launcher and the foundation;
+- 11e, fixes; 11f, the economy retuned; 11g, vision; 11h, upgrades (set by 11d, 2026-12-09);
 - step 11 closes with a playtest.
 
 ## What every part works from (settled; brainstorm point numbers)
@@ -73,7 +74,7 @@ Everything in `CLAUDE.md` and the technical guide's *How every step runs*
    given below.
 2. **The charter check is written into the plan** of every new unit or structure (all seven
    points), and the new-command checklist is followed for every new order.
-3. **Rules version:** a part that changes sim outcomes bumps `RULES_VERSION` (now 53) and adds the
+3. **Rules version:** a part that changes sim outcomes bumps `RULES_VERSION` and adds the
    golden entry last. A part that changes nothing in play (the framework) must leave the golden hash
    alone; that is its proof.
 4. **Checks:**
@@ -282,9 +283,26 @@ structure, after the research structure (Part 3).
      times its partner's weight; a station-keeping upgrade for the points where things slide away;
    - **research costs, retuned.**
 
+## 11e to 11h: the parts 11d set (2026-12-09)
+
+From the brainstorm's *Step 11d session* (its point numbers):
+- **11e, fixes:** the Miner keeps clear of a heavy flow (5); refuse the impossible, warn the
+  uncertain, through every order (13); the buoy hears to 1,000 (14); the starting scouts become 1 and
+  2 (7). Built: [done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md).
+- **11f, the economy retuned:** converting heat keeps 5%, and light families give about ten times more
+  (1); chaos's draw slowed (2); lifetimes and places, chosen from headless runs (6); research's flat
+  step (19); energy weighs and slows whatever holds it, with store sizes, hull weights and engines
+  (22).
+- **11g, vision** (the client only): coverage and the path ahead drawn off, for the selected body, or
+  for everything, each with a key (12, 17); every visual aid switchable in Settings; a ward's coverage
+  drawn (20).
+- **11h, upgrades:** the Miner's and the Tender's storage (2), and the Anchor's bigger charge (15).
+
 ## Step 11's close
 
-The `close-step` skill for the whole step, then a playtest of step 11, as after step 10.
+The `close-step` skill for the whole step, then a playtest of step 11, as after step 10. It takes the
+lab run 11d left for it, and the checks in the brainstorm's *Step 11d session* › *To test in the
+playtest after 11h*.
 
 ## Records kept in step across step 11
 
@@ -303,6 +321,7 @@ The `close-step` skill for the whole step, then a playtest of step 11, as after 
 | 11a | `world.ts` (refills, a new order), `record.ts`, `snapshot.ts`, `saves.ts`, `protocol.ts`, `visibility.ts`, `hud.ts`, `agentApi.ts`, `shared/lab.ts` |
 | 11b | `physics.ts` (the tidal draw), `weight.ts`, `lifecycle.ts`, `evidence.ts`, `units.ts`, `world.ts`, `sector01.ts`, render files, `shipGuide.ts` |
 | 11c | the new kinds registry, plus everything now keyed by kind (see Part 1), `CLAUDE.md` (the yard) |
+| 11e | `world.ts` (`warnOf`, the miner's stop and backing out), `mining.ts`, `units.ts` (`TOW_COST`), `universe.ts`, `kinds.ts`, `sector01.ts`, `protocol.ts` (the `warning` event) |
 
 ## Verification (the whole step)
 
@@ -336,3 +355,12 @@ The `close-step` skill for the whole step, then a playtest of step 11, as after 
 - **2026-12-07:** 11c Part 4, the listening buoy, built (rules v59), commit b1e5c63; its plan is in
   `done/` ([done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md)). **11c is complete.** Next: 11d, a
   session to play what 11a to 11c built and plan the upgrades.
+- **2026-12-09:** 11d, the playtest session, closed (rules v59, unchanged); its plan and measurements
+  are in `done/` ([done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md)). Phases A and
+  C were played; the discussion after agreed 22 points and four more parts (11e to 11h, above), and
+  the lab run moved into step 11's playtest. Next: 11e, the fixes.
+- **2026-12-09:** 11e, the fixes, built (rules v60 to v62), not yet committed; its plan is in `done/`
+  ([done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md)). The buoy hears to 1,000 and the
+  starting scouts are 1 and 2; the Miner keeps clear of a heavy flow (it fell in while working, not
+  when it stopped); orders refuse only the impossible and warn of the uncertain. Next: 11f, the economy
+  retuned.

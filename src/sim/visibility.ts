@@ -8,7 +8,7 @@ import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
 import { SURVEY } from './instruments/survey';
 import { entryState, pooledEvidence, pooledFacets, pooledVerdict } from './logbook';
-import { dist3, norm3, round, sub3 } from './math/vec';
+import { dist3, len3, norm3, round, sub3 } from './math/vec';
 import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, type Unit } from './units';
 import type { Universe } from './universe';
 import type { AnomalyRuntime, World } from './world';
@@ -40,9 +40,13 @@ function orderView(u: Unit, tick: number): OrderView | null {
     return { type: 'sense', phase: o.phase, restAt: r3(o.station), progress: o.phase === 'drifting' ? round(Math.min(1, o.ticks / need), 3) : 0 };
   }
   if (o.type === 'dock') return { type: 'dock', phase: o.phase, targetId: o.mothershipId, restAt: r3(o.station), progress: 0 };
-  // The miner (build order step 11b): tuning, then its store filling.
+  // The miner (build order step 11b): tuning, then its store filling; backing out, how far out (step 11e).
   if (o.type === 'mine') {
-    const progress = o.phase === 'tuning' ? Math.min(1, o.ticks / (MINING.tuneSeconds * TICK_HZ)) : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / (KINDS[u.kind].carry ?? 0)) : 0;
+    const progress =
+      o.phase === 'tuning' ? Math.min(1, o.ticks / (MINING.tuneSeconds * TICK_HZ))
+      : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / (KINDS[u.kind].carry ?? 0))
+      : o.phase === 'clearing' ? Math.min(1, len3(o.offset) / (o.clearTo ?? 1))
+      : 0;
     return { type: 'mine', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: round(progress, 3), mine: { form: o.form, rate: round(o.rate ?? 0, 2), gathered: round(o.gathered, 0) } };
   }
   if (o.type === 'transfer') return { type: 'transfer', phase: o.phase, targetId: o.targetId, restAt: r3(o.station), progress: 0 };

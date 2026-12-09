@@ -1,5 +1,5 @@
-// After the step 10 playtest (rules v53): the ride says what it will cost and refuses a partner that
-// can't last it; it steers so a heavy partner's pair holds together and a long ride comes to rest
+// After the step 10 playtest (rules v53): the ride says what it will cost and warns of a partner that
+// may not last it (a refusal until step 11e); it steers so a heavy partner's pair holds together and a long ride comes to rest
 // near its point; the tow won't put a weight below zero into orbit; and a weighing says when its
 // own ships swayed it, or when its sign isn't sure. Measured in the lab's `cross` scenarios.
 
@@ -57,17 +57,19 @@ describe('the ride, honest about its cost (rules v53)', () => {
     }
   });
 
-  it('refuses a partner that would fade before the pair comes to rest, saying how much of its life the ride takes', () => {
+  it('warns of a partner that may fade before the pair comes to rest, saying how much of its life the ride takes', () => {
+    // Life left is an amount: the ride goes ahead, warned (step 11e).
     const short = crossing({ life: 0.5 });
-    expect(short.result.ok).toBe(false);
-    expect(!short.result.ok && short.result.error).toMatch(/Anomaly α would fade before the pair comes to rest: the ride would take about \d+% of its life, and it has \d+% left/);
+    expect(short.result).toMatchObject({ ok: true, note: expect.stringMatching(/Anomaly α may fade before the pair comes to rest: the ride would take about \d+% of its life, and it has \d+% left\./) });
     // One it lets go lasts: here with a fifth of its life to spare or so.
     const enough = crossing({ life: 0.8 });
     expect(enough.result).toMatchObject({ ok: true });
+    expect((enough.result.ok && enough.result.note) || '').not.toMatch(/may fade/);
     expect(enough.left).toBeGreaterThan(0.05);
     // A short ride inside the galaxy takes far less.
     const local = crossing({ life: 0.5, local: true, target: [2500, -300, 400] });
-    expect(local.result).toEqual({ ok: true });
+    expect(local.result).toMatchObject({ ok: true });
+    expect((local.result.ok && local.result.note) || '').not.toMatch(/may fade/);
     expect(local.left).toBeGreaterThan(0.05);
   });
 

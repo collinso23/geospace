@@ -36,7 +36,7 @@ export const mothership: KindClient = {
       'A sighting that weighs below zero always falls toward it, ride or not: keep it apart from one you mean to leave alone.',
       'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',
       'To leave a galaxy the pair must meet its rim faster than the rim lets out (40 units/s, less at a thin place): start far enough back. Sound the rim that way first, and the order says whether it will; unsounded, a pair too slow turns back and parts.',
-      'Crossing takes charge for the whole way, more with a heavy partner: the order says how much, and refuses one that would run out in the gap.',
+      'Crossing takes charge for the whole way, more with a heavy partner: the order says how much, and warns when it may run out in the gap.',
       'It can’t ride while its yard works, and its yard waits for a ride to end.',
       'Ballast pays only near a match: its engines push the whole weight, so halfway to a heavy partner’s weight they can be too weak to hold the gap, and the ride is refused. Heavier, it steers slower and pulls the ships near it harder; a ship can’t dock once its hull and hold would pass the maximum.',
     ],

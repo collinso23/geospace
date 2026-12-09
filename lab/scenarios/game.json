@@ -27,7 +27,7 @@
     {
       "id": "ps-1",
       "kind": "parallax_scout",
-      "name": "Parallax Scout A",
+      "name": "Parallax Scout 1",
       "pos": [
         20,
         2,
@@ -37,7 +37,7 @@
     {
       "id": "ps-2",
       "kind": "parallax_scout",
-      "name": "Parallax Scout B",
+      "name": "Parallax Scout 2",
       "pos": [
         -20,
         2,

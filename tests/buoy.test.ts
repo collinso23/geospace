@@ -1,5 +1,5 @@
 // The listening buoy (build order step 11c, Part 4; design/GAME_01_BUOY_PLAN.md): built by the yard and
-// posted once; it hears arrivals within 475 by bearing, as the Witness Frame does at half its range, but
+// posted once; it hears arrivals within 1,000 by bearing (step 11e), as the Witness Frame does, but
 // resolves nothing, slows no clock, counts toward the fleet limit, and in place drifts under gravity.
 
 import { readFileSync } from 'node:fs';
@@ -21,9 +21,9 @@ const said = (w: World, re: RegExp) => w.events.filter((e) => re.test(e.text)).m
 const withSighting = (pos: [number, number, number]): Scenario => ({ ...SCENARIO, anomalies: [{ ...SCENARIO.anomalies[0], pos, vel: [0, 0, 0] }] });
 
 describe('the listening buoy', () => {
-  it('is a light structure that hears to 475 and resolves nothing', () => {
+  it('is a light structure that hears to 1,000 and resolves nothing', () => {
     const k = KINDS.listening_buoy;
-    expect([k.category, k.stats.faintRange, k.stats.detectRange, k.stats.mass, k.orders.length, k.buildable]).toEqual(['structure', 475, 0, 2, 0, true]);
+    expect([k.category, k.stats.faintRange, k.stats.detectRange, k.stats.mass, k.orders.length, k.buildable]).toEqual(['structure', 1000, 0, 2, 0, true]);
     expect(k.charge).toBeUndefined();
   });
 
@@ -45,7 +45,7 @@ describe('the listening buoy', () => {
     expect(said(w, /^Listening Buoy 1 is in place: its engines are off for good/)).toHaveLength(1);
   });
 
-  it('hears a sighting coasting in within 475, by bearing, where the Witness Frame hears nothing', () => {
+  it('hears a sighting coasting in within 1,000, by bearing, where the Witness Frame hears nothing', () => {
     const w = new World(scenarioSector(SCENARIO));
     let heard = -1;
     for (let t = 0; t < 400 && heard < 0; t++) {
@@ -60,8 +60,8 @@ describe('the listening buoy', () => {
     expect(w.anomaly('an')!.detected).toBe(false);
   });
 
-  it('hears nothing at 600', () => {
-    const w = new World(scenarioSector(withSighting([1526, 0, 0])));
+  it('hears nothing past 1,000', () => {
+    const w = new World(scenarioSector(withSighting([2026, 0, 0])));
     run(w, 100);
     expect(said(w, /senses a faint distortion/)).toHaveLength(0);
     expect(buildSnapshot(w, 1).signals).toHaveLength(0);

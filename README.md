@@ -116,6 +116,10 @@ npm run build
   still `{seed, rulesVersion, commandLog, chain}`, replayed on loading; it holds the world's seed, so
   whoever opens it can work out what is hidden. Saves from before snapshots
   stay loadable from the World window while the browser still has them.
+- **Orders warn, and rarely refuse** (step 11e): an order is refused only when the rules make it
+  impossible (a ship following itself, a hold past its maximum, no charge to begin). One that may
+  fall short on charge, life left, time, distance or room goes ahead, and says what and why, from
+  what your own ships know, in a warning line in the chronicle (and to agents in its reply).
 - **Watching:** another tab of the same browser at the same address with `?watch` shows the game
   live and read-only, following that tab's camera and selection; its badge in the top bar switches
   to a camera of your own.
@@ -128,7 +132,8 @@ npm run build
 Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every other; bodies
 coast and nothing slows for free. Light speed is 100 units a second, and nothing with weight
 reaches it: a push adds momentum, and the speed only nears light's (special relativity's motion).
-A ship's cruise speed is its top speed under its own power. Deep in a heavy pull, or moving fast,
+A ship's cruise speed is how fast it closes on where it is going under its own power, on top of that
+place's own speed when it moves (a ship it follows, say). Deep in a heavy pull, or moving fast,
 clocks run slow, a little: a ship at work says so in its status, and its work takes that much longer. An anomaly's mass comes from the energy of its own motion,
 averaged over the long run, × its size³ (energy has weight), so it holds steady; the chaotic flows
 are the heavyweights, and the Flow Probe reads how much their motion surges and ebbs. A close
@@ -168,10 +173,12 @@ weighing.
   on upgrades later in step 11. The lab's worlds have no economy unless set (its *Stores* section).
 - **Miner** (build order step 11b): drains a sighting you have confirmed by tides into its store
   (right-click the sighting, or Mine on its card): spin from shapes and clouds, rhythm from tori and
-  the loop, heat from chaos. It works up close, circling the sighting so its own pull doesn't tow it
-  away, tunes to the motion, then draws: a light sighting gives a few spin a second, falling as its
-  motion slows; a chaotic one about 2,000 heat a second. The sighting slows, weighs a little less
-  and lasts a little less, and readings after the change are marked. Docked, it unloads.
+  the loop, heat from chaos. It works up close, as close as its engines hold with a quarter to spare,
+  circling the sighting so its own pull doesn't tow it away, tunes to the motion, then draws: a light
+  sighting gives a few spin a second, falling as its motion slows; a chaotic one 400 to 2,600 heat a
+  second. The sighting slows, weighs a little less and lasts a little less, and readings after the
+  change are marked. Stopping beside a heavy flow, it backs out clear of the pull before it lets go
+  (step 11e). Docked, it unloads.
 - **The yard** (build order step 11c, Part 2): the Mothership builds ships from heat in the Economy
   panel's Yard, one at a time, for each one's weight × c² (10,000 heat a unit of weight: a Witness
   Frame 60,000, a Miner 400,000, an Anchor 2.5 million), at 5,000 heat a second and at least 30 s; the
@@ -180,8 +187,8 @@ weighing.
   16 ships and structures; the hull and hold weigh at most 3,000. It can't ride while building.
 - **Listening Buoy** (build order step 11c, Part 4): a cheap picket, the second structure. The
   yard builds it (20,000 heat); undocked and moved once to its post, it listens forever with its
-  engines off, and hears a sighting arrive within 475 by bearing, as the Witness Frame does at half its
-  range. It resolves nothing, scans nothing and slows no clock; in place it drifts toward heavy things.
+  engines off, and hears a sighting arrive within 1,000 of its surface by bearing, as the Witness Frame
+  does within 950. It resolves nothing, scans nothing and slows no clock; in place it drifts toward heavy things.
 - **Research** (build order step 11c, Part 3): the Research Station, the first structure, is built
   by the yard (300,000 heat), undocked and flown once to its place, where its engines are off for
   good and it drifts under gravity. There it turns research points, rhythm from its charge and time

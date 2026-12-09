@@ -40,7 +40,8 @@ function weighed(w: World, id: string, value: number): void {
 describe('the Anchor’s tow to a point', () => {
   it('pulls a light sighting there at up to 6 u/s, brings it to rest and holds its place', () => {
     const w = world([{ id: 'an', ...tess, pos: [0, 0, 0] }], [-80, 0, 0]);
-    expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [600, 0, 0] })).toEqual({ ok: true });
+    // Not weighed, it can't say what the tow will cost, and says so (step 11e).
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [600, 0, 0] })).toEqual({ ok: true, note: `${w.anomaly('an')!.designation} isn't weighed, so what the tow takes of Anchor's charge can't be told: a heavy sighting can run it dry before it gets there, and out of charge it lets go.` });
     let top = 0;
     until(w, 4000, () => {
       top = Math.max(top, Math.hypot(...w.anomaly('an')!.vel));
@@ -99,7 +100,7 @@ describe('the Anchor’s tow to a point', () => {
 describe('the Anchor’s tow into orbit', () => {
   const system = () => world([{ id: 'core', ...ring, pos: [0, 0, 0] }, { id: 'c', ...tess, pos: [900, 0, 100] }], [980, 0, 100]);
 
-  it('needs the core weighed above zero, and room enough at that weight; it reads only the weighing', () => {
+  it('needs the core weighed above zero, and room enough at that weight, warning nearer than is safe; it reads only the weighing', () => {
     const w = system();
     const core = w.anomaly('core')!;
     const tow = (target: Vec3) => w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'c', target, orbit: 'core' });
@@ -107,18 +108,21 @@ describe('the Anchor’s tow into orbit', () => {
     weighed(w, 'core', -13000);
     expect(tow([600, 0, 0])).toEqual({ ok: false, error: `${core.designation} weighs below zero: nothing orbits a push` });
     weighed(w, 'core', Math.round(core.mass));
-    expect(tow([400, 0, 0])).toEqual({ ok: false, error: `too close to ${core.designation}: at the weight you measured it pulls harder there than the Anchor can; aim at least 528 from it` });
+    expect(tow([300, 0, 0])).toEqual({ ok: false, error: expect.stringMatching(new RegExp(`^too close to ${core.designation}: at the weight you measured it pulls harder there than the Anchor can; aim at least 35\\d from it$`)) });
+    // Between that and where it pulls 45% of what the Anchor can, it goes ahead, warned (step 11e).
+    expect(tow([400, 0, 0])).toMatchObject({ ok: true, note: expect.stringMatching(new RegExp(`That orbit is close to ${core.designation}: at the weight you measured it pulls there more than 45% of what the Anchor can, so its charge may run out before the orbit settles\\. At least 528 from it is safe\\.`)) });
     expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'c', target: [600, 0, 0], orbit: 'c' })).toEqual({ ok: false, error: `${w.anomaly('c')!.designation} can't orbit itself` });
     // Weighed a quarter as heavy, the limit comes in by half: the Anchor goes by the weighing, never the truth.
     weighed(w, 'core', Math.round(core.mass / 4));
-    expect(tow([400, 0, 0])).toEqual({ ok: true });
+    expect(tow([400, 0, 0])).toMatchObject({ ok: true });
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'c', target: [400, 0, 0], orbit: 'core' })).not.toMatchObject({ note: expect.stringMatching(/close to/) });
   });
 
   it('brings a companion onto a round orbit, lets go far off, moves clear, and the core holds it', () => {
     const w = system();
     const core = w.anomaly('core')!, c = w.anomaly('c')!;
     weighed(w, 'core', Math.round(core.mass));
-    expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'c', target: [600, 0, 0], orbit: 'core' })).toEqual({ ok: true });
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'c', target: [600, 0, 0], orbit: 'core' })).toMatchObject({ ok: true });
     w.step();
     expect(buildSnapshot(w, 1).units[0].order).toMatchObject({ type: 'tow', orbitOf: 'core' });
     until(w, 6000, () => w.unit('anc-1')!.order?.type === 'move');

@@ -13,8 +13,8 @@ import { settingOf } from '../sim/recipe';
 
 export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 }[] = [
   { id: 'wf-1', kind: 'witness_frame', name: 'Witness Frame', pos: [0, 0, 0] },
-  { id: 'ps-1', kind: 'parallax_scout', name: 'Parallax Scout A', pos: [20, 2, 14] },
-  { id: 'ps-2', kind: 'parallax_scout', name: 'Parallax Scout B', pos: [-20, 2, 14] },
+  { id: 'ps-1', kind: 'parallax_scout', name: 'Parallax Scout 1', pos: [20, 2, 14] },
+  { id: 'ps-2', kind: 'parallax_scout', name: 'Parallax Scout 2', pos: [-20, 2, 14] },
   { id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 5, -18] },
   { id: 'anc-1', kind: 'anchor', name: 'Anchor', pos: [0, -4, 32] },
   { id: 'tnd-1', kind: 'tender', name: 'Tender', pos: [0, 6, -40] },

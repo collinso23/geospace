@@ -19,7 +19,12 @@ import { powInt } from './math/strict';
  * motion energy it takes in one turn of that motion. `share`: what of the drawn energy reaches its
  * store in each form (orderly motion converts cleanly, jumbled motion only in part, as any heat
  * engine); the rest is radiated away. It works `gap` beyond its own hull and the sighting's
- * surface, or farther out where the sighting's pull would take more than `hold` of its engines.
+ * surface, or farther out where the sighting's pull would take more than `hold` of its engines (a
+ * quarter to spare, build order step 11e). Its circle there speeds up by at most `spinUp` u/s²: beside
+ * a heavy sighting most of its thrust holds it in place, and a circle at full speed at once dragged it
+ * in. When it stops beside a sighting whose pull set its range, it backs out at `clearRate` u/s to
+ * where the pull takes at most `clear` of its engines, and lets go once it is behind the sighting as it
+ * goes, so the sighting coasts away from it.
  * It tunes for `tuneSeconds`, and stops when it gathers less than `least` a second. The sighting's
  * motion is lowered in steps of `step` of its energy, recorded as tides' changes are.
  */
@@ -29,7 +34,10 @@ export const MINING = {
   perTurn: 0.05,
   share: { spin: 0.9, rhythm: 0.75, heat: 0.3 } as Record<EnergyForm, number>,
   gap: 5,
-  hold: 0.9,
+  hold: 0.75,
+  spinUp: 0.5,
+  clear: 0.25,
+  clearRate: 2,
   tuneSeconds: 5,
   least: 0.05,
   step: 0.01,
@@ -49,6 +57,15 @@ export function formOf(generator: string): EnergyForm | null {
  * 0.35 come out right).
  */
 export const motionRate = (meanEnergy: number, pace: number): number => Math.sqrt(2 * Math.max(0, meanEnergy)) * pace;
+
+/**
+ * Where a miner that stops beside a sighting backs out to (build order step 11e): outside it, and no
+ * nearer than where the sighting's pull takes `clear` of its engines. Beside a light sighting that is
+ * where it already works, so it lets go at once.
+ */
+export function clearRange(radius: number, mass: number, minerRadius: number, engines: number, G: number): number {
+  return Math.max(radius + minerRadius + MINING.gap, Math.sqrt((G * Math.abs(mass)) / (MINING.clear * engines)));
+}
 
 /** Where a miner works beside a sighting: outside it, and no nearer than where the sighting's pull takes `hold` of its engines. */
 export function workingRange(radius: number, mass: number, minerRadius: number, engines: number, G: number): number {

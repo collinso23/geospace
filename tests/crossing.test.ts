@@ -2,7 +2,8 @@
 // beyond it; a Mothership goes with whatever is docked in it and the partner it rides. From the gap
 // it comes back in through the rim it left by, or, within 30° of the line to the other galaxy,
 // reaches that galaxy's rim and goes in. A ride's point may lie in the other galaxy: the order is
-// refused outside the cone, short of charge for the way, or (by a rim sounding) too slow to get out.
+// refused outside the cone, and warns (step 11e) short of charge for the way, or (by a rim sounding) too
+// slow to get out.
 // Sightings that leave by themselves still leave for good, and each world's books close across
 // everything that crosses.
 
@@ -126,20 +127,20 @@ describe('crossing to another galaxy', () => {
     expect(u.awake(u.galaxy('g1')!.world)).toBe(false);
   });
 
-  it('refuses a crossing outside the cone, short of charge, or too slow for the rim where it was sounded', () => {
+  it('refuses a crossing outside the cone; warns of one short of charge, or too slow for the rim where it was sounded (step 11e)', () => {
     const u = pair();
     const ride = (target: Vec3, galaxy = 'g2') => u.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target, galaxy });
     expect(ride([0, 6000, 0])).toEqual({ ok: false, error: expect.stringMatching(/only within 30° of the line to it/) });
     expect(ride([0, 0, 0], 'g3')).toEqual({ ok: false, error: 'unknown galaxy g3' });
-    // A heavy partner: holding the gap all the way would take more than a full charge.
+    // A heavy partner: holding the gap all the way would take more than a full charge. It goes ahead, warned.
     const heavy = pair({ shape: ring });
-    expect(heavy.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: false, error: expect.stringMatching(/would take about \d+% of Mothership.*charge \(by your weighing\), and it has 100%: it would run out in the gap/) });
+    expect(heavy.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true, note: expect.stringMatching(/would take about \d+% of Mothership.*charge \(by your weighing\), and it has 100%: it may run out in the gap, and then the pair parts\./) });
     // The rim sounded along the way out: from too near it the pair meets it too slowly.
     const near = pair({ start: [2500, 0, 0] }), back = pair({ start: [-1000, 0, 0] });
     const sounding: RimSounding = { id: 'rs-1', tick: 0, unitId: 'gm', direction: [1, 0, 0], begins: 3500, at: [3500, 0, 0], escape: 40, sigma: 1, thin: false, speed: 30, climbed: 4, galaxy: 'g1' };
     near.player.rimSoundings.push(sounding);
     back.player.rimSoundings.push(sounding);
-    expect(near.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toEqual({ ok: false, error: expect.stringMatching(/meet the rim, where it was sounded that way, at about \d+ units\/s, short of the 45 it needs to get out: start the ride farther back/) });
+    expect(near.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true, note: expect.stringMatching(/meet the rim, where it was sounded that way, at about \d+ units\/s, short of the 45 it needs to get out: it may turn back, and the pair part\. Starting the ride farther back gives it more speed\./) });
     expect(order(back, { type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true });
     expect(rideSaid(back)).toMatch(/By the rim sounded that way, the pair meets it at about \d+ units\/s, enough to get out\./);
   });

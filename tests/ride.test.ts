@@ -48,7 +48,8 @@ function until(w: World, ticks: number, done: () => boolean): number {
 const ride = (w: World) => w.unit('ms-1')!.order as Extract<NonNullable<ReturnType<World['unit']>>['order'], { type: 'ride' }>;
 /** Rides to `target` until the pair is moving off. */
 function riding(w: World, target: Vec3 = [5000, 0, 0]): void {
-  expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target })).toEqual({ ok: true });
+  // A long ride with a heavy partner goes ahead warned of its charge (step 11e).
+  expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target })).toMatchObject({ ok: true });
   until(w, 1200, () => ride(w)?.phase === 'riding');
   expect(ride(w).phase).toBe('riding');
 }
@@ -181,6 +182,25 @@ describe('the Mothership’s ride', () => {
     expect(heavy.w.events.at(-1)!.text).toBe('Mothership ran out of charge holding the gap: it lets Anomaly α go, and the pair parts.');
     until(heavy.w, 100, () => false);
     expect(ms.charge).toBeGreaterThan(0.001);
+  });
+
+  it('a push from 90% to all of its engines goes ahead, warned; past them it is refused (step 11e)', () => {
+    const at = (share: number) => {
+      const w = world(ring);
+      const m = w.unit('ms-1')!, gap = w.rideGap(m, w.anomaly('an')!);
+      const an = w.anomaly('an')!;
+      an.evidence = { ...an.evidence, mass: { ...an.evidence.mass!, value: -(share * engines(m) * gap * gap + w.massOf(m)) } };
+      return w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] });
+    };
+    expect(at(0.95)).toMatchObject({ ok: true, note: expect.stringMatching(/^Anomaly α pushes nearly as hard as Mothership's engines can hold the gap \(about [\d.]+ u\/s² by your weighing, against engines of 4\): if it weighs more than you measured, the gap may not hold\./) });
+    expect(at(0.8)).not.toMatchObject({ note: expect.stringMatching(/pushes nearly as hard/) });
+    expect(at(1.05)).toMatchObject({ ok: false, error: expect.stringMatching(/pushes too hard to hold the gap/) });
+  });
+
+  it('a long ride with a heavy partner goes ahead, warned of its charge (step 11e)', () => {
+    const r = world(ring).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [50000, 0, 0] });
+    expect(r).toMatchObject({ ok: true, note: expect.stringMatching(/Holding the gap would take about \d+% of Mothership's charge \(by your weighing\), and it has 100%: it may run out, and then the pair parts\./) });
+    expect(world(tess).submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [5000, 0, 0] })).toEqual({ ok: true });
   });
 
   it('refuses what it can’t do, saying why, by the player’s own weighing', () => {

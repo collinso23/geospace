@@ -805,3 +805,45 @@ Rules v59. Commit: b1e5c63. Plan: [done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_
 - **Fixed in passing:** the Lens's first-signal line names the ship that heard; a hidden panel section
   hides (the Economy panel showed its sections with no economy).
 - 925 tests.
+
+## 2026-12-09: step 11d, the playtest session
+
+Rules v59 (unchanged). Commit: ee36fd8 (before play); the session's records and a wording fix are not
+yet committed. Plan: [done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md).
+
+- **Phase A** (Claude through the agent API, a fresh world, the operator watching): every milestone by
+  23 game minutes (the first confirmation at 8.6, the station posted at 16.0, the first upgrade at
+  21.6, a buoy posted at 23.0).
+- **Phase C** (headless, in its own session):
+  [done/GAME_01_11D_MEASUREMENTS.md](done/GAME_01_11D_MEASUREMENTS.md). Converting heat outdid mining
+  every light family; about 30 arrivals an hour; only the Anchor's clock hold runs a charge out; the
+  rim's escape speed is 40 u/s (31.8 at a thin place).
+- **Agreed** (the brainstorm's *Step 11d session*): 22 points; the order of the parts (11e fixes, 11f
+  the economy retuned, 11g vision, 11h upgrades, then step 11's close and its playtest); and that
+  playtest's tests. Phase B, the lab run, moved into it.
+- **A new rule in `CLAUDE.md`:** *Refuse the impossible, warn the uncertain.*
+- **Fixed:** a ship's top speed worded truly (the Ships page, the agent help, the README and the kind's
+  definition): a follower passes it on its own engines.
+- **Before play** (ee36fd8): agents find `window.geometrica` from the page alone (a note for screen
+  readers and a console line); a watch tab refuses saves, loads and new worlds; the Mine button's
+  colours; the lab's scenario endpoint refuses other sites.
+- 927 tests.
+
+## 2026-12-09: step 11e, the fixes
+
+Rules v60 to v62. Commits: not yet made. Plan: [done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md).
+
+- **The listening buoy hears to 1,000** (v60), and the starting scouts are Parallax Scout 1 and 2.
+- **The Miner keeps clear of a heavy flow** (v61): a quarter of its thrust to spare, a circle that speeds
+  up gently, and, stopping, it backs out clear of the pull and lets go behind the sighting as it goes.
+  Before, it fell inside every heavy flow while it worked. The lab's `mining-heavy` scenario.
+- **Refuse the impossible, warn the uncertain** (v62): 7 refusals over amounts became warnings; a
+  ride's push and an orbit refuse only past what the engines can do, warning in the margin; new
+  warnings for a tow that may run the Anchor dry (`TOW_COST`, measured), a local ride's charge,
+  research past the station's charge and a transfer larger than the room. A `warning` chronicle event
+  gives the reply's note in the same words.
+- **Seen alike:** the Miner's status while it backs out, its Ships page; the agent help; the README;
+  `docs/PROTOCOL.md`; the Economy panel's build note.
+- **Fixed in passing:** with an economy, the Anchor's charge refills docked (it said "while not
+  holding").
+- 941 tests.

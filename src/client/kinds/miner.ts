@@ -17,8 +17,8 @@ export const miner: KindClient = {
     ]),
     how: [
       'Select a sighting you have confirmed and press Mine on its card, or right-click the sighting with the miner selected.',
-      'It flies to its working range, as close as its engines can hold against the pull, tunes to the motion for a few seconds, then draws.',
-      'It stops when its store is full, or when the motion has slowed too far to be worth drawing. Dock it, or send a Tender, to unload.',
+      'It flies to its working range, as close as its engines can hold against the pull with a quarter to spare, tunes to the motion for a few seconds, then draws. Its circle there speeds up gently, so it keeps its place.',
+      'It stops when its store is full, when the motion has slowed too far to be worth drawing, or when you stop it. Beside a heavy sighting it first backs out clear of its pull, and lets go behind it as it goes. Dock it, or send a Tender, to unload.',
     ],
     mind: [
       'Only a confirmed sighting can be mined: the resonator has to be tuned to its motion, and only a confirmed sighting’s motion is known.',

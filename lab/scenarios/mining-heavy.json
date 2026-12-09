@@ -1,0 +1,37 @@
+{
+  "name": "mining-heavy",
+  "note": "The miner beside a heavy chaotic flow (build order step 11e). A Lorenz-96 ring of 5 weighing about 10,900 coasts slowly through the centre, under the sector's laws (light speed 100), with the economy on. Its script confirms it about a minute in: the Witness Frame deep-scans it, the Parallax Scouts deep-survey it and the Flow Probe probes it. Once it is confirmed, order the miner to mine it: it works where the pull takes three quarters of its engines, a quarter to spare, and its circle speeds up gently, over about 16 seconds, so it keeps its station. When its store is full, or you stop it, it backs out to where the pull takes a quarter of its engines and lets go once it is behind the flow as it goes. Send the Tender to take its store there.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "edge": 20000,
+  "economy": true,
+  "anomalies": [
+    {
+      "id": "an",
+      "generator": "ringFlow",
+      "params": { "N": 5, "F": 8.7 },
+      "radius": 31,
+      "size": 31,
+      "pos": [0, 0, 0],
+      "vel": [0.5, 0, 0.3]
+    }
+  ],
+  "units": [
+    { "id": "wf-1", "kind": "witness_frame", "pos": [-400, 0, 0] },
+    { "id": "ps-1", "kind": "parallax_scout", "name": "Parallax Scout 1", "pos": [-360, 40, 80] },
+    { "id": "ps-2", "kind": "parallax_scout", "name": "Parallax Scout 2", "pos": [-360, -40, 80] },
+    { "id": "fp-1", "kind": "flow_probe", "pos": [-380, 0, -80] },
+    { "id": "mn-1", "kind": "miner", "pos": [-300, 0, 120] },
+    { "id": "tnd-1", "kind": "tender", "pos": [-320, 0, -120] },
+    { "id": "ms-1", "kind": "mothership", "pos": [-1500, 0, 0], "stores": { "spin": 4000, "rhythm": 4000, "heat": 500000 } }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an", "depth": "deep" } },
+    { "tick": 1, "command": { "type": "projectionScan", "unitIds": ["ps-1", "ps-2"], "anomalyId": "an", "depth": "deep" } },
+    { "tick": 1, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an" } }
+  ],
+  "ticks": 900
+}

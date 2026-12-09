@@ -27,8 +27,8 @@
   ],
   "units": [
     { "id": "wf-1", "kind": "witness_frame", "pos": [-150, 0, 0] },
-    { "id": "ps-1", "kind": "parallax_scout", "name": "Parallax Scout A", "pos": [-120, 20, 40] },
-    { "id": "ps-2", "kind": "parallax_scout", "name": "Parallax Scout B", "pos": [-120, -20, 40] },
+    { "id": "ps-1", "kind": "parallax_scout", "name": "Parallax Scout 1", "pos": [-120, 20, 40] },
+    { "id": "ps-2", "kind": "parallax_scout", "name": "Parallax Scout 2", "pos": [-120, -20, 40] },
     { "id": "fp-1", "kind": "flow_probe", "pos": [-100, 0, -40] },
     { "id": "mn-1", "kind": "miner", "pos": [-200, 0, 60] },
     { "id": "tnd-1", "kind": "tender", "pos": [-220, 0, -60] },

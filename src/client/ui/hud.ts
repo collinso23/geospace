@@ -137,6 +137,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   if (o.type === 'mine') {
     if (o.phase === 'travel') return `On its way to mine ${des(o.anomalyId)}`;
     if (o.phase === 'tuning') return `Tuning to ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
+    if (o.phase === 'clearing') return `Backing out from ${des(o.anomalyId)}, clear of its pull`;
     const m = o.mine;
     return m ? `Mining ${des(o.anomalyId)} · ${m.rate.toFixed(m.rate < 10 ? 1 : 0)} ${m.form} a second` : `Mining ${des(o.anomalyId)}`;
   }
@@ -675,8 +676,8 @@ export class Hud {
           <button data-a="stabilize" data-tip="Anchor · hold it steady">Stabilize</button>
         </div>
         <div class="buttons">
-          <button data-a="survey" data-tip="Parallax Scouts A + B · find a clear view by themselves and capture it">Survey</button>
-          <button data-a="deepSurvey" data-tip="Parallax Scouts A + B · a longer survey that also watches a moving path">Deep survey</button>
+          <button data-a="survey" data-tip="Two Parallax Scouts (those selected, then the nearest idle ones) · find a clear view by themselves and capture it">Survey</button>
+          <button data-a="deepSurvey" data-tip="Two Parallax Scouts (those selected, then the nearest idle ones) · a longer survey that also watches a moving path">Deep survey</button>
         </div>
         <div class="buttons">
           <button data-a="all" class="primary" data-tip="Deploy the selection, or the nearest idle ship of each kind">Deploy</button>

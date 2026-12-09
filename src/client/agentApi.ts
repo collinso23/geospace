@@ -126,8 +126,9 @@ Act (all orders are high-level and take game time):
   mass); unit.strain (0..1) is the share it spent last tick, against gravity and to steer. Pulled
   harder than its engines can give, a ship slides off its station: readings taken while off
   station are weaker and say why. Light speed (getView().lightSpeed, 100) limits everything: a
-  push adds momentum, and speed only nears it; stats.maxSpeed is a ship's top speed under its own
-  power. Deep in a heavy pull, or moving fast, a ship's clock runs slow, and where something pushes
+  push adds momentum, and speed only nears it; stats.maxSpeed is how fast a ship closes on where it
+  is going under its own power, on top of that place's own speed when it moves (a ship it follows,
+  say). Deep in a heavy pull, or moving fast, a ship's clock runs slow, and where something pushes
   it away it runs fast: unit.clock (present when 1% off or more) is its rate, and its work takes
   that much longer, or ends that much sooner. Sightings pull far harder than ships, and not all alike.
   Now and then a sighting weighs below zero (about one arrival in four, at most two alive at
@@ -178,13 +179,17 @@ Act (all orders are high-level and take game time):
                                                  pair slows, and it lets go at the point and backs
                                                  away 400). The riding Mothership and every ship
                                                  docked in it count as at work on its partner.
-                                                 Refused if its partner would fade first: its clock
-                                                 (the share left, and how fast that drains, slower
-                                                 riding and at speed) against the ride's time.
+                                                 Refused if its push at the gap passes its engines
+                                                 (by your weighing). Warned (its note, and a warning
+                                                 line) if its partner may fade first: its clock (the
+                                                 share left, and how fast that drains, slower riding
+                                                 and at speed) against the ride's time; if holding
+                                                 the gap may take more charge than it has; or if its
+                                                 push passes 0.9 of its engines.
                                                  galaxy (the other one's id): target is a point in
                                                  it, and the ride crosses (order.goal); refused
-                                                 outside the 30° cone, short of charge for the way
-                                                 (by your weighing; the order says about how much:
+                                                 outside the 30° cone; warned short of charge for the
+                                                 way (by your weighing; the order says about how much:
                                                  the steady hold, the half circle at speed and the
                                                  two rims), or too slow to get out where a rim
                                                  sounding within 10° of the way out says.
@@ -196,9 +201,12 @@ Act (all orders are high-level and take game time):
                                                  orbit (a found sighting you weighed above zero):
                                                  onto a round orbit about it, as far out as target,
                                                  then lets go; refused too near, where it pulls
-                                                 harder at your weighing than the Anchor can, or
-                                                 for a sighting you weighed below zero (it would
-                                                 chase what it circles off).
+                                                 harder at your weighing than the Anchor can (warned
+                                                 nearer than where it pulls 0.45 of that), or for a
+                                                 sighting you weighed below zero (it would chase
+                                                 what it circles off). Warned when the tow may run
+                                                 its charge dry: roughly, by your weighing, or that
+                                                 it can't tell, unweighed.
                                                  The tractor pulls about 0.1 u/s² whatever it
                                                  weighs; a heavy one costs far more charge.
   order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
@@ -250,7 +258,10 @@ Act (all orders are high-level and take game time):
   stay together, and sightings confirmed as different things can't share an entry.
   → each returns Promise<{ok, error?, note?}>; note: what an accepted order says beyond its
     chronicle line's start (a crossing ride: its charge and the rim, at once; any ride: ships still
-    on their way to dock in its Mothership, not yet aboard, since the ride won't wait for them)
+    on their way to dock in its Mothership, not yet aboard, since the ride won't wait for them), and
+    what it may fall short of: an order is refused only when the rules make it impossible; one that
+    may fall short on charge, life left, time, distance or room goes ahead, and its note says what
+    and why, from your own view (a chronicle event of type 'warning' says the same)
 
 Saves (the World window's own: the whole world at a moment, kept by the game's server and never
 sent to you; opening the game picks up its autosave, taken every minute, if there is one):
@@ -278,11 +289,15 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    store it fills is full; a new one replaces one under way
   order({type:'mine', unitId, anomalyId})   the miner (build order step 11b), on a sighting you
                    have confirmed (refused otherwise, and for one you weighed below zero): to its
-                   working range (as close as its engines hold against the pull), tuning (5 s),
+                   working range (as close as its engines hold against the pull, a quarter to
+                   spare), tuning (5 s),
                    then drawing its motion by tides into its store (unit.stores; at most 200,000 in
                    all): spin from shapes and clouds, rhythm from tori and the loop, heat from
                    chaos. order.mine {form, rate a second, gathered}. The sighting slows, weighs a
                    little less and lasts a little less; readings after a noted change are marked.
+                   Stopped (store full, too slow, or stop) beside a sighting whose pull set its
+                   range, it first backs out (phase clearing) to where the pull takes a quarter of
+                   its engines, and lets go once behind the sighting as it goes.
                    It stops when its store is full or the draw is too slow; docked, it unloads
   order({type:'transfer', unitId, targetId})   the Tender: alongside a miner it takes its store,
                    alongside the Mothership it unloads into it, alongside an Anchor or a Tender it
@@ -292,7 +307,8 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    Witness Frame 60,000, a Miner 400,000, an Anchor 2,500,000), at 5,000 heat a
                    second and at least 30 s (unit.yard {job, kind, name, done, need, left,
                    waiting}); done, it is docked in the Mothership (wf-2, Witness Frame 2) with its
-                   charge full. One job at a time; refused while riding, short of heat, or at the
+                   charge full. One job at a time; short of heat it goes ahead, warned, and waits for
+                   heat; refused while riding, or at the
                    fleet limit (getView().fleetLimit, 16: every ship and structure in every
                    galaxy, counting one being built). It can't ride while building
   order({type:'ballast', unitId, amount})   above 0 builds that much dead weight into the hold
@@ -307,7 +323,7 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    carry to a Research Station or an Anchor and top up its charge
   The Listening Buoy (listening_buoy, a structure; build order step 11c, Part 4): the yard builds it
   (20,000 heat, 30 s); undock it and move it once to its post, where it listens forever with its
-  engines off, drifting under gravity. It hears a sighting within 475 of its surface by bearing
+  engines off, drifting under gravity. It hears a sighting within 1,000 of its surface by bearing
   (signals from it, and a signal_detected event in its name), resolves nothing and scans nothing.
   The Research Station (research_station, a structure; build order step 11c, Part 3): the yard
   builds it (300,000 heat, 60 s); undock it and move it once, and there it is in place (unit.placed),

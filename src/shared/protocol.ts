@@ -149,7 +149,7 @@ export type Command =
   /** Logbook: give a linked sighting an entry of its own again. Instant. */
   | { type: 'unlink'; anomalyId: string };
 
-export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting' | 'riding' | 'flipping' | 'slowing' | 'leaving' | 'tuning' | 'working' | 'transferring';
+export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'measuring' | 'holding' | 'following' | 'falling' | 'orbiting' | 'drifting' | 'riding' | 'flipping' | 'slowing' | 'leaving' | 'tuning' | 'working' | 'clearing' | 'transferring';
 
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
@@ -810,7 +810,12 @@ export type GameEventType =
   /** The Mothership's yard (build order step 11c, Part 2): a build or ballast started, done, cancelled, or waiting for heat. */
   | 'yard'
   /** Ships (and a ridden partner) crossed a galaxy's rim (build order step 10c): out into the gap, back, or in to another galaxy. */
-  | 'crossing';
+  | 'crossing'
+  /**
+   * An order went ahead that may fall short (build order step 11e: refuse the impossible, warn the
+   * uncertain): what may, and why, from the player's own view, in the words its reply's note gave.
+   */
+  | 'warning';
 
 /**
  * An upgrade the player may research (build order step 11c, Part 3): only those whose requirements are
@@ -919,7 +924,7 @@ export type ServerMessage =
   | { kind: 'rimSounding'; rimSounding: RimSounding }
   | { kind: 'discovery'; discovery: Discovery }
   | { kind: 'fieldNote'; note: FieldNote }
-  /** `note`: accepted, what the order says beyond its chronicle line's start (a crossing ride: its charge, the rim). */
+  /** `note`: accepted, what the order says beyond its chronicle line's start (a crossing ride: its charge, the rim), and what it may fall short of (step 11e). */
   | { kind: 'commandResult'; requestId?: number; ok: boolean; error?: string; note?: string }
   | { kind: 'save'; save: SaveFile }
   /** A snapshot save made (or not, saying why); an autosave with no order given yet is skipped. */

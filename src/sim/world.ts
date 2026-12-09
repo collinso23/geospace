@@ -25,7 +25,7 @@ import type {
 } from '../shared/protocol';
 import type { EnergyForm, Stores } from '../shared/protocol';
 import { ENERGY_FORMS } from '../shared/protocol';
-import { MINING, drawPower, formOf, motionRate, workingRange } from './mining';
+import { MINING, clearRange, drawPower, formOf, motionRate, workingRange } from './mining';
 import { fmtMass, fmtPull } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
 import { createModel, withRates } from './anomalies/create';
@@ -61,11 +61,11 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
 import { KINDS, KIND_LIST, buildCost, isUnitKind, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { YARD, buildSeconds } from './yard';
-import { UPGRADES, UPGRADE_IDS, available, isUpgradeId, levelOf } from './research';
+import { UPGRADES, UPGRADE_IDS, available, isUpgradeId, levelOf, type UpgradeId } from './research';
 import { sin, cos, atan2, acos, hypot, sq, pow, powInt, log } from './math/strict';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
@@ -421,6 +421,8 @@ export class World {
   private readonly crossedIn = new Set<string>();
   /** Crossing rides' plans, by the command carrying one, until it is applied (a Map, so a snapshot keeps one waiting). */
   private readonly plans = new Map<Command, RidePlan>();
+  /** The warning an order went ahead with (refuse the impossible, warn the uncertain: step 11e), for apply's chronicle line. */
+  private readonly warnings = new Map<Command, string>();
   /**
    * In a universe of more than one galaxy (build order step 10c): a partner a Mothership is riding
    * goes past the rim with it, into the gap, rather than leaving for good.
@@ -675,18 +677,22 @@ export class World {
   // ------------------------------------------------------------------ commands
 
   /** An order, with a crossing ride's plan if it has one (the universe's, build order step 10c). */
-  submit(cmd: Command, plan?: RidePlan): { ok: true } | { ok: false; error: string } {
+  submit(cmd: Command, plan?: RidePlan): { ok: true; note?: string } | { ok: false; error: string } {
     if (plan) this.plans.set(cmd, plan);
     const error = this.validate(cmd);
     if (error) {
       this.plans.delete(cmd);
       return { ok: false, error };
     }
+    // What it may fall short of, worked out now from the player's view (step 11e): said at once, and in
+    // the chronicle when it is carried out.
+    const warning = this.warnOf(cmd);
+    if (warning) this.warnings.set(cmd, warning);
     this.commandLog.push({ tick: this.tick, command: cmd });
     // The logbook is the player's own notebook: filing a sighting takes no game time.
     if (cmd.type === 'link' || cmd.type === 'unlink') this.apply(cmd);
     else this.pending.push(cmd);
-    return { ok: true };
+    return warning ? { ok: true, note: warning } : { ok: true };
   }
 
   private validate(cmd: Command): string | null {
@@ -798,37 +804,23 @@ export class World {
         const w = an.evidence.mass;
         if (!w) return `weigh ${an.designation} first: only a weight below zero pushes, and a pair needs a push`;
         if (w.value >= 0) return `${an.designation} weighs above zero (by your weighing): it pulls, and a pair needs a push`;
+        // Past what its engines can give at all (by the player's weighing), it can't hold the gap; nearer
+        // than RIDE.most of them, it goes ahead with a warning (step 11e).
         const gap = this.rideGap(m, an);
         const brakeNeeded = (this.laws.G * (-w.value - this.massOf(m))) / (gap * gap);
-        if (brakeNeeded > RIDE.most * engines(m))
+        if (brakeNeeded > engines(m))
           return `${an.designation} pushes too hard to hold the gap (about ${brakeNeeded.toFixed(1)} u/s² by your weighing, against engines of ${engines(m)})`;
-        // Its partner must last the ride (the step 10 playtest). Its clock shows how long it has: the
-        // share left, and how fast that drains. Getting round to it, its clock runs as it runs now;
-        // riding, the Mothership and each ship docked in it (or on its way to dock) count as at work
-        // on it, and at speed its clock runs slow. (Measured in the lab's cross: every ride it lets go lasts,
-        // the heaviest crossing partners with the least to spare, about 7% of their lives.)
-        if (Number.isFinite(an.life) && an.lifeMax > 0) {
-          const ride = this.rideEstimate(m, an, plan?.target ?? cmd.target, w.value);
-          const lab = this.labSpawn;
-          const aboard = this.units.filter((d) => d.dockedIn === m.id || (d.order?.type === 'dock' && d.order.mothershipId === m.id)).length;
-          const riding = clockRate(1 + aboard, false, lab ? { witness: lab.witness, anchor: lab.anchor, floor: lab.floor } : undefined);
-          const round = dist3(m.pos, an.pos) / UNIT_STATS.mothership.maxSpeed + RIDE.gettingRound;
-          const takes = round * an.rate + ride.proper * riding;
-          const share = (x: number) => `${Math.min(100, Math.round((x / an.lifeMax) * 100))}%`;
-          if (an.life < takes) return `${an.designation} would fade before the pair comes to rest: the ride would take about ${share(takes)} of its life, and it has ${share(an.life)} left`;
-        }
         return null;
       }
       case 'mine': {
         // A confirmed sighting only (step 11's point E): the miner must be tuned to its motion (build order step 11b).
         const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
-        const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
+        const an = this.anomaly(cmd.anomalyId)!;
         if (!this.player.economy) return 'there is nowhere to keep what it draws: this world has no economy';
         if (an.discovery?.tier !== 'confirmed') return `confirm ${an.designation} first: a miner has to be tuned to its motion, and only a confirmed sighting's motion is known`;
         if ((an.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): its motion gives nothing to draw`;
         if (!formOf(an.def.generator)) return `${an.designation}'s motion can't be drawn on`;
-        if (u.stores && storeTotal(u.stores) >= (KINDS[u.kind].carry ?? 0)) return `${u.name}'s store is full: unload it first (dock it, or send a Tender)`;
         return null;
       }
       case 'transfer': {
@@ -857,8 +849,6 @@ export class World {
         const k = KINDS[cmd.kind];
         if (!k.buildable) return `${m.name} can't build a${/^[aeiou]/i.test(k.name) ? 'n' : ''} ${k.name}: the yard builds ships and structures, not homes`;
         if (this.fleetCount() >= this.player.fleetLimit) return `the fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting any being built`;
-        const cost = buildCost(cmd.kind, this.laws.c);
-        if (m.stores!.heat < cost) return `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat: a${/^[aeiou]/i.test(k.name) ? 'n' : ''} ${k.name} takes ${fmtEnergy(cost)}`;
         return null;
       }
       case 'ballast': {
@@ -872,8 +862,7 @@ export class World {
         if (cmd.amount < 0) return -cmd.amount > (m.ballast ?? 0) + 1e-9 ? `${m.name} carries ${fmtWeight(m.ballast ?? 0)} of ballast` : null;
         const room = this.player.maximum - this.holdWeight(m);
         if (cmd.amount > room + 1e-9) return `${m.name}'s hold has room for ${fmtWeight(Math.max(0, room))} more: its hull and hold may weigh at most ${fmtEnergy(this.player.maximum)}`;
-        const heat = cmd.amount * this.laws.c * this.laws.c;
-        return heat > m.stores!.heat ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat: ${fmtWeight(cmd.amount)} of ballast takes ${fmtEnergy(heat)}` : null;
+        return null;
       }
       case 'cancelBuild': {
         const err = needUnit(cmd.unitId, cmd.type);
@@ -914,7 +903,6 @@ export class World {
         if (!isEnergyForm(cmd.from) || !isEnergyForm(cmd.to)) return 'forms are spin, rhythm or heat';
         if (cmd.from === cmd.to) return 'convert from one form to another';
         if (!(typeof cmd.amount === 'number' && Number.isFinite(cmd.amount) && cmd.amount > 0)) return 'an amount above 0';
-        if (cmd.amount > m.stores[cmd.from]) return `${m.name}'s store holds only ${Math.floor(m.stores[cmd.from])} ${cmd.from}`;
         return null;
       }
       case 'stopRide': {
@@ -953,13 +941,13 @@ export class World {
         if (err) return err;
         const u = this.unit(cmd.unitId)!;
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
-        return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
+        return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; ${this.anchorRefills()}` : null;
       }
       case 'tow': {
         const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
-        if ((this.unit(cmd.unitId)!.charge ?? 0) < ANCHOR.minCharge) return `${this.unit(cmd.unitId)!.name} needs more charge to tow; it refills while not holding`;
+        if ((this.unit(cmd.unitId)!.charge ?? 0) < ANCHOR.minCharge) return `${this.unit(cmd.unitId)!.name} needs more charge to tow; ${this.anchorRefills()}`;
         return cmd.orbit === undefined ? null : this.orbitProblem(cmd.anomalyId, cmd.orbit, cmd.target);
       }
       case 'beam': {
@@ -980,7 +968,7 @@ export class World {
         if (u.order?.type !== 'stabilize') return `${u.name} isn't with a sighting (send it with stabilize first)`;
         if (typeof cmd.time !== 'boolean' || typeof cmd.place !== 'boolean') return 'setAnchor needs time and place, each true or false';
         const more = (cmd.time && !u.order.time) || (cmd.place && !u.order.place);
-        return more && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; it refills while not holding` : null;
+        return more && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; ${this.anchorRefills()}` : null;
       }
       case 'link': {
         const err = needAnomaly(cmd.anomalyId);
@@ -1002,6 +990,146 @@ export class World {
   }
 
   private apply(cmd: Command): void {
+    this.applyOrder(cmd);
+    // The warning it went ahead with (step 11e), after the order's own line, in the words its reply gave.
+    const warning = this.warnings.get(cmd);
+    if (warning === undefined) return;
+    this.warnings.delete(cmd);
+    const refs: GameEvent['refs'] = {};
+    if ('unitId' in cmd) refs.unitIds = [cmd.unitId];
+    else if ('unitIds' in cmd) refs.unitIds = [...cmd.unitIds];
+    if ('anomalyId' in cmd) refs.anomalyId = cmd.anomalyId;
+    this.emit('warning', warning, refs);
+  }
+
+  /**
+   * What an accepted order may fall short of (refuse the impossible, warn the uncertain: build order
+   * step 11e), worked out from the player's own view, for its reply's note and a chronicle line; null
+   * when nothing is uncertain. Where the view can't tell (a sighting not weighed), it says so.
+   */
+  private warnOf(cmd: Command): string | null {
+    const pct = (x: number) => `${Math.round(x * 100)}%`;
+    const a = (name: string) => `a${/^[aeiou]/i.test(name) ? 'n' : ''} ${name}`;
+    switch (cmd.type) {
+      case 'ride': {
+        const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!, w = an.evidence.mass!.value;
+        const plan = this.plans.get(cmd), target = plan?.target ?? cmd.target;
+        const said: string[] = [];
+        const gap = this.rideGap(m, an), brake = (this.laws.G * (-w - this.massOf(m))) / (gap * gap);
+        if (brake > RIDE.most * engines(m))
+          said.push(`${an.designation} pushes nearly as hard as ${m.name}'s engines can hold the gap (about ${brake.toFixed(1)} u/s² by your weighing, against engines of ${engines(m)}): if it weighs more than you measured, the gap may not hold.`);
+        // Its partner should last the ride (the step 10 playtest). Its clock shows how long it has: the
+        // share left, and how fast that drains. Getting round to it, its clock runs as it runs now;
+        // riding, the Mothership and each ship docked in it (or on its way to dock) count as at work
+        // on it, and at speed its clock runs slow. (Measured in the lab's cross: every ride it lets go lasts,
+        // the heaviest crossing partners with the least to spare, about 7% of their lives.)
+        if (Number.isFinite(an.life) && an.lifeMax > 0) {
+          const ride = this.rideEstimate(m, an, target, w);
+          const lab = this.labSpawn;
+          const aboard = this.units.filter((d) => d.dockedIn === m.id || (d.order?.type === 'dock' && d.order.mothershipId === m.id)).length;
+          const riding = clockRate(1 + aboard, false, lab ? { witness: lab.witness, anchor: lab.anchor, floor: lab.floor } : undefined);
+          const round = dist3(m.pos, an.pos) / UNIT_STATS.mothership.maxSpeed + RIDE.gettingRound;
+          const takes = round * an.rate + ride.proper * riding;
+          const share = (x: number) => `${Math.min(100, Math.round((x / an.lifeMax) * 100))}%`;
+          if (an.life < takes) said.push(`${an.designation} may fade before the pair comes to rest: the ride would take about ${share(takes)} of its life, and it has ${share(an.life)} left.`);
+        }
+        // A ride within the galaxy: its charge, as a crossing's is (a crossing says so in its plan's words).
+        if (!plan) {
+          const need = this.rideEstimate(m, an, cmd.target, w).charge, has = m.charge ?? 0;
+          if (need > has) said.push(`Holding the gap would take about ${pct(need)} of ${m.name}'s charge (by your weighing), and it has ${pct(has)}: it may run out, and then the pair parts.`);
+        }
+        return said.length ? said.join(' ') : null;
+      }
+      case 'mine': {
+        const u = this.unit(cmd.unitId)!;
+        return u.stores && storeTotal(u.stores) >= (KINDS[u.kind].carry ?? 0) ? `${u.name}'s store is full: once tuned it stops at once, unless it is emptied first (dock it, or send a Tender).` : null;
+      }
+      case 'transfer':
+        return this.transferWarning(cmd);
+      case 'build': {
+        const m = this.unit(cmd.unitId)!, k = KINDS[cmd.kind], cost = buildCost(cmd.kind, this.laws.c);
+        return m.stores!.heat < cost ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat, and ${a(k.name)} takes ${fmtEnergy(cost)}: the yard builds as heat comes in (the reactor makes ${ENERGY.reactor} a second), and ${m.name} can't ride until it is done.` : null;
+      }
+      case 'ballast': {
+        if (cmd.amount <= 0) return null;
+        const m = this.unit(cmd.unitId)!, heat = cmd.amount * this.laws.c * this.laws.c;
+        return heat > m.stores!.heat ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat, and ${fmtWeight(cmd.amount)} of ballast takes ${fmtEnergy(heat)}: the yard builds it as heat comes in (the reactor makes ${ENERGY.reactor} a second), and ${m.name} can't ride until it is done.` : null;
+      }
+      case 'convert': {
+        const m = this.unit(cmd.unitId)!, have = m.stores![cmd.from];
+        return cmd.amount > have ? `${m.name}'s store holds only ${Math.floor(have)} ${cmd.from}: it converts what there is, and stops when its ${cmd.from} runs out.` : null;
+      }
+      case 'research': {
+        const st = this.unit(cmd.unitId)!, c = KINDS[st.kind].charge, id = cmd.upgrade as UpgradeId;
+        const level = levelOf(this.player, id), lv = UPGRADES[id].levels[level], has = (st.charge ?? 0) * (c?.full ?? 0);
+        return c && lv.rhythm > has + 1e-6 ? `${st.name} holds ${fmtEnergy(has)} rhythm, and ${UPGRADES[id].label} ${level + 1} draws ${fmtEnergy(lv.rhythm)} as it goes: once its charge is spent it stops, and waits for a Tender to top it up.` : null;
+      }
+      case 'tow': {
+        const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!, w = an.evidence.mass;
+        const said: string[] = [];
+        if (!w) said.push(`${an.designation} isn't weighed, so what the tow takes of ${u.name}'s charge can't be told: a heavy sighting can run it dry before it gets there, and out of charge it lets go.`);
+        else {
+          const need = this.towCost(an, cmd.target, w.value), has = u.charge ?? 0;
+          if (need >= has) said.push(`${u.name} may run out of charge before it gets ${an.designation} there: by your weighing the tow takes roughly ${pct(need)} of a full charge, and it has ${pct(has)}. Out of charge, it lets go, and ${an.designation} coasts on.`);
+        }
+        if (cmd.orbit !== undefined) {
+          const core = this.anomaly(cmd.orbit)!, safe = this.orbitLeast(an, core, core.evidence.mass!.value, TOW.orbitShare);
+          if (dist3(cmd.target, core.pos) < safe) said.push(`That orbit is close to ${core.designation}: at the weight you measured it pulls there more than ${pct(TOW.orbitShare)} of what the Anchor can, so its charge may run out before the orbit settles. At least ${Math.ceil(safe)} from it is safe.`);
+        }
+        return said.length ? said.join(' ') : null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  /** A transfer that moves less than it might (step 11e): what fits, or what there is, from the stores as they are now. */
+  private transferWarning(cmd: Extract<Command, { type: 'transfer' }>): string | null {
+    const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId)!, s = t.stores ?? noStores();
+    const room = Math.max(0, (KINDS[t.kind].carry ?? 0) - storeTotal(s));
+    if (cmd.load) {
+      const have = to.stores?.[cmd.load.form] ?? 0, can = Math.min(have, room);
+      if (cmd.load.amount <= can + 1e-6) return null;
+      return `${t.name} can load only ${fmtEnergy(can)} ${cmd.load.form} of the ${fmtEnergy(cmd.load.amount)} asked: ${room < have ? `it has room for ${fmtEnergy(room)} more` : `${to.name}'s store holds ${fmtEnergy(have)}`}.`;
+    }
+    const way = transferWay(to);
+    if (way === 'take') {
+      const there = storeTotal(to.stores ?? noStores());
+      return there > room + 1e-6 ? `${t.name} has room for ${fmtEnergy(room)}, and ${to.name} carries ${fmtEnergy(there)}: the rest stays in ${to.name}.` : null;
+    }
+    if (way === 'unload') {
+      const free = (f: EnergyForm) => Math.max(0, ENERGY.capacity[f] - (to.stores?.[f] ?? 0));
+      const over = ENERGY_FORMS.filter((f) => s[f] > free(f) + 1e-6);
+      return over.length ? `${to.name}'s store has room for only ${over.map((f) => `${fmtEnergy(free(f))} more ${f}`).join(' and ')}: the rest stays in ${t.name}.` : null;
+    }
+    const c = KINDS[to.kind].charge;
+    if (!c) return null;
+    const lacks = (1 - (to.charge ?? 0)) * c.full, has = s[c.form];
+    if (lacks <= 1e-6) return null;
+    if (has <= 1e-6) return `${t.name} carries no ${c.form}: it has nothing to top up ${to.name}'s charge with.`;
+    return has < lacks - 1e-6 ? `${t.name} carries ${fmtEnergy(has)} ${c.form}, and ${to.name}'s charge lacks ${fmtEnergy(lacks)}: it fills ${Math.round((has / lacks) * 100)}% of what is missing.` : null;
+  }
+
+  /** Roughly what a tow takes of the Anchor's charge, from the player's weighing (step 11e; TOW_COST). */
+  private towCost(an: AnomalyRuntime, target: Vec3, weighed: number): number {
+    const gap = an.def.radius + ANCHOR.closest;
+    const strain = Math.max(TOW_COST.least, (this.laws.G * Math.abs(weighed)) / (gap * gap) / UNIT_STATS.anchor.accel + TOW_COST.extra);
+    return (strain * (TOW_COST.seconds + dist3(target, an.pos) / TOW.speed)) / ANCHOR.placeSeconds;
+  }
+
+  /** How near a tow may put a sighting in orbit round a core weighed at `weighed`: where the core pulls `share` of the tractor's strongest pull on it. */
+  private orbitLeast(an: AnomalyRuntime, core: AnomalyRuntime, weighed: number, share: number): number {
+    const near = an.def.radius + ANCHOR.closest;
+    const most = (share * UNIT_STATS.anchor.mass) / (near * near);
+    return Math.max(core.def.radius + an.def.radius, Math.sqrt(weighed / most));
+  }
+
+  /** Where an Anchor's charge comes back: docked, from the Mothership's rhythm, in a world with an economy. */
+  private anchorRefills(): string {
+    return this.player.economy ? 'it refills docked in the Mothership, from its rhythm' : 'it refills while not holding';
+  }
+
+  private applyOrder(cmd: Command): void {
     this.log.push({ tick: this.tick, type: 'command', data: cmd });
     switch (cmd.type) {
       case 'move': {
@@ -1041,8 +1169,15 @@ export class World {
       }
       case 'stop': {
         const units = cmd.unitIds.map((id) => this.unit(id)!);
-        for (const u of units) this.cancel(u);
-        this.emit('order_issued', `${names(units)}: hold position.`, { unitIds: cmd.unitIds });
+        // A miner at work stops drawing; beside a heavy sighting it backs out first (step 11e).
+        const mining = units.filter((u) => u.order?.type === 'mine' && (u.order.phase === 'tuning' || u.order.phase === 'working'));
+        const held = units.filter((u) => !mining.includes(u));
+        for (const u of held) this.cancel(u);
+        if (held.length) this.emit('order_issued', `${names(held)}: hold position.`, { unitIds: held.map((u) => u.id) });
+        for (const u of mining) {
+          const o = u.order as MineOrder;
+          this.stopMining(u, this.anomaly(o.anomalyId)!, o, 'told to stop');
+        }
         return;
       }
       case 'scan':
@@ -1220,9 +1355,10 @@ export class World {
         const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
         this.cancel(u);
         u.stores ??= noStores();
-        // As close as its engines hold against the sighting's pull: it feels the pull, as any ship does.
+        // As close as its engines hold against the pull, with a quarter to spare: it feels the pull, as
+        // any ship does. Its own engines, not a beam's boost, which can end.
         const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
-        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, engines(u), this.laws.G));
+        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, UNIT_STATS[u.kind].accel, this.laws.G));
         const form = formOf(an.def.generator)!;
         u.order = { type: 'mine', anomalyId: an.def.id, station: add3(an.pos, offset), offset, axis: circleAxis(dir, an.vel), phase: 'travel', ticks: 0, form, gathered: 0 };
         this.emit('order_issued', `${u.name}: to mine ${an.designation} for its ${form}.`, { unitIds: [u.id], anomalyId: an.def.id });
@@ -2473,6 +2609,8 @@ export class World {
   private mineStep(u: Unit, an: AnomalyRuntime, o: MineOrder, tick: number): void {
     // It circles as it works: its pull turns, so the sighting only wobbles about where it was.
     o.offset = rotateAbout(o.offset, o.axis, this.mineSpin(an, o) * TICK_DT);
+    if (o.phase === 'clearing') return this.clearStep(u, an, o, tick);
+    o.spun = (o.spun ?? 0) + TICK_DT * tick;
     if (o.phase === 'tuning') {
       o.ticks += tick;
       if (o.ticks >= Math.round(MINING.tuneSeconds * TICK_HZ)) {
@@ -2481,10 +2619,7 @@ export class World {
       }
       return;
     }
-    const stop = (why: string) => {
-      u.order = null;
-      this.emit('order_completed', `${u.name} stops mining ${an.designation}: ${why}. It gathered ${fmtEnergy(o.gathered)} ${o.form}.`, { unitIds: [u.id], anomalyId: an.def.id });
-    };
+    const stop = (why: string) => this.stopMining(u, an, o, why);
     if (!(an.mass > 0)) return stop('it weighs below zero, so its motion gives nothing to draw');
     const s = (u.stores ??= noStores());
     const room = (KINDS[u.kind].carry ?? 0) - storeTotal(s);
@@ -2509,7 +2644,66 @@ export class World {
   private mineSpin(an: AnomalyRuntime, o: MineOrder): number {
     const r = Math.max(1, len3(o.offset));
     const v = Math.min(Math.sqrt((this.laws.G * Math.abs(an.mass)) / r), 0.8 * UNIT_STATS.miner.maxSpeed);
-    return v / r;
+    // It speeds up by at most MINING.spinUp u/s² (step 11e): beside a heavy sighting most of its thrust
+    // holds it in place, and a circle at full speed at once dragged it in.
+    return Math.min(v, MINING.spinUp * (o.spun ?? 0)) / r;
+  }
+
+  /** How a miner's station moves: with the sighting, round its circle, and outward while it backs out (step 11e). */
+  private mineStationVel(an: AnomalyRuntime, o: MineOrder): Vec3 {
+    const v = add3(an.vel, scale3(cross3(o.axis, o.offset), this.mineSpin(an, o)));
+    const r = len3(o.offset);
+    return o.phase === 'clearing' && r < (o.clearTo ?? r) ? add3(v, scale3(o.offset, MINING.clearRate / Math.max(r, 1e-9))) : v;
+  }
+
+  /**
+   * A miner stops drawing (build order step 11b): its store full, its draw too slow, nothing to draw, or
+   * told to stop. Beside a sighting whose pull set its working range it backs out first (step 11e): let
+   * go where it worked, it fell in.
+   */
+  private stopMining(u: Unit, an: AnomalyRuntime, o: MineOrder, why: string): void {
+    const gathered = `It gathered ${fmtEnergy(o.gathered)} ${o.form}.`;
+    const clearTo = clearRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, UNIT_STATS[u.kind].accel, this.laws.G);
+    if (clearTo <= len3(o.offset) + 1) {
+      u.order = null;
+      this.emit('order_completed', `${u.name} stops mining ${an.designation}: ${why}. ${gathered}${this.drawsBack(u, an)}`, { unitIds: [u.id], anomalyId: an.def.id });
+      return;
+    }
+    o.phase = 'clearing';
+    o.clearTo = clearTo;
+    o.turned = 0;
+    o.rate = 0;
+    this.emit('mining', `${u.name} stops mining ${an.designation}: ${why}. ${gathered} It backs out clear of its pull before it lets go.`, { unitIds: [u.id], anomalyId: an.def.id });
+  }
+
+  /**
+   * Backing out (step 11e): its circle widens at MINING.clearRate to `clearTo`, then it lets go once it is
+   * behind the sighting as it goes (or after a full turn there, or at once beside one that hardly moves),
+   * so the sighting coasts away from it.
+   */
+  private clearStep(u: Unit, an: AnomalyRuntime, o: MineOrder, tick: number): void {
+    const r = len3(o.offset), to = o.clearTo ?? r;
+    if (r < to) {
+      o.offset = scale3(o.offset, Math.min(to, r + MINING.clearRate * TICK_DT * tick) / Math.max(r, 1e-9));
+      return;
+    }
+    o.turned = (o.turned ?? 0) + this.mineSpin(an, o) * TICK_DT * tick;
+    if (dist3(u.pos, o.station) > OFF_STATION) return;
+    const speed = len3(an.vel);
+    const behind = speed < 0.05 || dot3(o.offset, an.vel) <= -0.5 * r * speed;
+    if (!behind && o.turned < 2 * Math.PI) return;
+    u.order = null;
+    this.emit('order_completed', `${u.name} is clear of ${an.designation}, ${Math.round(dist3(u.pos, an.pos))} from it${behind && speed >= 0.05 ? ', behind it as it goes' : ''}: it lets go there.${this.drawsBack(u, an)}`, { unitIds: [u.id], anomalyId: an.def.id });
+  }
+
+  /**
+   * A warning as a miner lets go (step 11e): held still by its engines, its own weight pulls the
+   * sighting toward it, as the Anchor's gravity tractor does. Too slow to get away from that pull, the
+   * sighting comes back to it, in time.
+   */
+  private drawsBack(u: Unit, an: AnomalyRuntime): string {
+    const r = Math.max(dist3(u.pos, an.pos), 1), v = len3(an.vel);
+    return v * v < (2 * this.laws.G * this.massOf(u)) / r ? ` Held still, its own weight draws ${an.designation} back to it, slowly: move it on before long.` : '';
   }
 
   /**
@@ -2952,7 +3146,7 @@ export class World {
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
     // The station moves with the sighting; the ship matches its pace (a miner on station circling it too).
-    const stationVel = o.type === 'mine' && o.phase !== 'travel' ? add3(an.vel, scale3(cross3(o.axis, o.offset), this.mineSpin(an, o))) : an.vel;
+    const stationVel = o.type === 'mine' && o.phase !== 'travel' ? this.mineStationVel(an, o) : an.vel;
     const need = Math.round((o.type === 'scan' ? o.seconds : UNIT_STATS[u.kind].duration) * TICK_HZ);
     // Weighing: engines off, it falls and orbits free.
     if (o.type === 'weigh' && (o.phase === 'falling' || o.phase === 'orbiting')) {
@@ -3204,8 +3398,9 @@ export class World {
   /**
    * Why a tow can't put `id` in orbit round `coreId` as far out as `target` (null: it can). The
    * orbit's speed comes from the player's own weighing of the core, so an unweighed one is refused,
-   * and so is a place nearer than where the core, at that weight, pulls harder than TOW.orbitShare of the
-   * tractor's strongest pull on this sighting. Nothing here reads a hidden weight.
+   * and so is a place nearer than where the core, at that weight, pulls harder than the tractor's
+   * strongest pull on this sighting (step 11e; nearer than where it pulls TOW.orbitShare of it, the order
+   * goes ahead with a warning). Nothing here reads a hidden weight.
    */
   private orbitProblem(id: string, coreId: string, target: Vec3): string | null {
     const an = this.anomaly(id)!;
@@ -3218,9 +3413,7 @@ export class World {
     const m = core.evidence.mass;
     if (!m) return `weigh ${core.designation} first: an orbit's speed comes from its weight`;
     if (!(m.value > 0)) return `${core.designation} weighs below zero: nothing orbits a push`;
-    const near = an.def.radius + ANCHOR.closest;
-    const most = (TOW.orbitShare * UNIT_STATS.anchor.mass) / (near * near);
-    const least = Math.max(core.def.radius + an.def.radius, Math.sqrt(m.value / most));
+    const least = this.orbitLeast(an, core, m.value, 1);
     return dist3(target, core.pos) < least ? `too close to ${core.designation}: at the weight you measured it pulls harder there than the Anchor can; aim at least ${Math.ceil(least)} from it` : null;
   }
 

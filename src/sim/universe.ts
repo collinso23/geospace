@@ -219,16 +219,18 @@ export class Universe {
         const r = w.submit(cmd, plan);
         // Its words as the chronicle will give them, at once: an agent needn't wait for a tick (the step 10 playtest).
         const coming = r.ok ? w.notAboard(cmd.unitId) : null;
-        return r.ok ? { ok: true, note: `${m.name}: to ride ${an.designation} to the point chosen${plan.words}${coming ? ' ' + coming : ''}` } : r;
+        return r.ok ? { ok: true, note: `${m.name}: to ride ${an.designation} to the point chosen${plan.words}${coming ? ' ' + coming : ''}${r.note ? ' ' + r.note : ''}` } : r;
       }
     }
     // Converting says at once what it gives (build order step 11a), as the chronicle will.
     const note = cmd.type === 'convert' ? w.convertNote(cmd) : null;
     const r = w.submit(cmd);
-    if (r.ok && note) return { ok: true, note };
-    // A ride with ships still on their way to dock says so at once (step 11), as the chronicle will.
-    const coming = r.ok && cmd.type === 'ride' ? w.notAboard(cmd.unitId) : null;
-    return coming ? { ok: true, note: coming } : r;
+    if (!r.ok) return r;
+    // A ride with ships still on their way to dock says so at once (step 11), as the chronicle will;
+    // then any warning the order goes ahead with (step 11e).
+    const coming = cmd.type === 'ride' ? w.notAboard(cmd.unitId) : null;
+    const said = [note, coming, r.note].filter((x): x is string => !!x).join(' ');
+    return said ? { ok: true, note: said } : { ok: true };
   }
 
   /** What is to be sent to the player: one outbox for every galaxy. */
@@ -434,8 +436,9 @@ export class Universe {
    * the straight line from its partner that the crossing carries to the goal (found by rounds:
    * where the line gets as far out as H decides how far the crossing shifts it). Refused if that
    * way is outside the cone. From inside a galaxy, a rim sounding near the way out says where the
-   * rim begins and the speed that leaves there: refused if the pair, at its push from here, would
-   * meet it short of that by the margin. With no sounding near, the order says the rim is unsounded.
+   * rim begins and the speed that leaves there: if the pair, at its push from here, would meet it short
+   * of that by the margin, or run out of charge in the gap, the order goes ahead and says so (step 11e).
+   * With no sounding near, the order says the rim is unsounded.
    */
   private planCrossing(w: World, m: Unit, an: AnomalyRuntime, galaxy: string, goal: Vec3): RidePlan | string {
     const F = this.galaxy(w.frameId), H = this.galaxy(galaxy);
@@ -458,9 +461,9 @@ export class Universe {
     const weighed = an.evidence.mass?.value;
     if (weighed !== undefined && weighed < 0) {
       const need = w.rideEstimate(m, an, target, weighed).charge + 2 * RIDE.perRim, has = m.charge ?? 0;
-      if (need > has)
-        return `holding the gap to ${an.designation} all the way across would take about ${Math.round(need * 100)}% of ${m.name}’s charge (by your weighing), and it has ${Math.round(has * 100)}%: it would run out in the gap`;
-      words += ` Holding the gap across takes about ${Math.round(need * 100)}% of its charge.`;
+      // Short of it, the ride goes ahead with a warning (refuse the impossible, warn the uncertain: step 11e).
+      if (need > has) words += ` Holding the gap to ${an.designation} all the way across would take about ${Math.round(need * 100)}% of ${m.name}’s charge (by your weighing), and it has ${Math.round(has * 100)}%: it may run out in the gap, and then the pair parts.`;
+      else words += ` Holding the gap across takes about ${Math.round(need * 100)}% of its charge.`;
     }
     if (w === F.world) {
       // The rim on the way out, as far as the player's soundings say.
@@ -470,9 +473,8 @@ export class Universe {
         const g = 1 + (push * best.run) / (Number.isFinite(c) ? c * c : Infinity);
         const speed = Number.isFinite(c) ? c * Math.sqrt(1 - 1 / (g * g)) : Math.sqrt(2 * push * best.run);
         const need = best.escape + UNIVERSE.margin;
-        if (speed < need)
-          return `from here the pair would meet the rim, where it was sounded that way, at about ${speed.toFixed(0)} units/s, short of the ${need.toFixed(0)} it needs to get out: start the ride farther back`;
-        words += ` By the rim sounded that way, the pair meets it at about ${speed.toFixed(0)} units/s, enough to get out.`;
+        if (speed < need) words += ` From here the pair would meet the rim, where it was sounded that way, at about ${speed.toFixed(0)} units/s, short of the ${need.toFixed(0)} it needs to get out: it may turn back, and the pair part. Starting the ride farther back gives it more speed.`;
+        else words += ` By the rim sounded that way, the pair meets it at about ${speed.toFixed(0)} units/s, enough to get out.`;
       } else {
         // The nearest sounding, if any, and how far off the way out it is (the playtest: one 14° off read as "not sounded that way").
         const off = way.nearestOut !== undefined ? ` (the nearest sounding is ${Math.round(way.nearestOut)}° off; within ${UNIVERSE.sounded}° counts)` : '';

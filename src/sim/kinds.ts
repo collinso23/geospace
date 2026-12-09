@@ -6,7 +6,7 @@ import type { Command, EnergyForm, InstrumentKind, UnitKind } from '../shared/pr
 // its own behaviour. This file imports nothing from the rest of the sim but types, so nothing loops.
 
 export interface UnitStats {
-  /** Its top speed under its own power, units a second: what pilots won't exceed so they can still stop. Gravity can carry it faster, never to light speed (Laws.c). */
+  /** How fast it closes on where it is going under its own power, units a second, on top of that place's own speed when it moves (a ship it follows): what pilots won't exceed so they can still stop. Gravity can carry it faster, never to light speed (Laws.c). */
   maxSpeed: number;
   /** Thrust ÷ mass: the most its engines can change its velocity, units/s². Gravity stronger than this, it can't hold. */
   accel: number;
@@ -193,7 +193,9 @@ export const KINDS: Record<UnitKind, KindDef> = {
     buildable: true,
   },
   // The second structure (build order step 11c, Part 4): a cheap picket that hears arrivals by bearing,
-  // as the Witness Frame does at half its range, and resolves nothing (detection 0). A radioisotope
+  // as the Witness Frame does, and resolves nothing (detection 0). It hears to 1,000 (step 11e, the
+  // operator, 2026-12-09): arrivals keep 500 from every ship and structure, so at 475 it heard nothing;
+  // a bearing with no distance is only a hint. A radioisotope
   // source keeps it listening, so it has no charge (the operator, 2026-12-07). Its engines (8) fly it
   // away from a Mothership at its 3,800 maximum, whose pull at its docking reach is 6.1.
   listening_buoy: {
@@ -202,7 +204,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
     role: 'Listening',
     category: 'structure',
     stats: {
-      maxSpeed: 20, accel: 8, mass: 2, detectRange: 0, faintRange: 475,
+      maxSpeed: 20, accel: 8, mass: 2, detectRange: 0, faintRange: 1000,
       instrument: null, instrumentRange: 0, duration: 0, radius: 3,
     },
     orders: [],
