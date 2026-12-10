@@ -146,8 +146,10 @@ describe('heavier lasts longer (build order step 10a, Part 3)', () => {
     expect(Number.isInteger(lifeByWeight(480, 37, 0.1) * 10)).toBe(true);
   });
 
-  it('in the game, every sighting’s life is its draw (8 minutes ±15%) stretched by its weight: the heavy flows last 1.3 to 1.7 times as long', () => {
+  it('in the game, every sighting’s life is its draw (10 minutes ±15%, step 11f) stretched by its weight: the heavy flows last 1.3 to 1.7 times as long', () => {
     expect(SECTOR_01.life!.lifeWeight).toBe(0.1);
+    const LIFE = SECTOR_01.life!.lifetime;
+    expect(LIFE).toBe(600);
     const w = new World(SECTOR_01);
     run(w, 36000);
     const born = w.anomalies.filter((a) => a.spawned && a.def.layer !== 'null');
@@ -155,9 +157,9 @@ describe('heavier lasts longer (build order step 10a, Part 3)', () => {
     const light: number[] = [], heavy: number[] = [];
     for (const a of born) {
       const drawn = a.lifeMax / (Math.abs(a.restMass) / LIFE_WEIGHT_REF) ** 0.1;
-      expect(drawn, a.def.id).toBeGreaterThanOrEqual(480 * 0.85 - 0.2);
-      expect(drawn, a.def.id).toBeLessThanOrEqual(480 * 1.15 + 0.2);
-      (Math.abs(a.restMass) > 1000 ? heavy : light).push(a.lifeMax / 480);
+      expect(drawn, a.def.id).toBeGreaterThanOrEqual(LIFE * 0.85 - 0.2);
+      expect(drawn, a.def.id).toBeLessThanOrEqual(LIFE * 1.15 + 0.2);
+      (Math.abs(a.restMass) > 1000 ? heavy : light).push(a.lifeMax / LIFE);
     }
     expect(heavy.length).toBeGreaterThan(3);
     const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;

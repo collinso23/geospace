@@ -277,7 +277,7 @@ export function applyEdit(w: World, e: LabEdit): string | null {
       w.labClear();
       return null;
     case 'spawning':
-      // The lab's own settings, or the sector's: 3–5 alive, one about every 2 minutes, each lasting about 8.
+      // The lab's own settings, or the sector's: 3 to 6 alive, one about every 2 minutes, each lasting about 10.
       w.labSetSpawning(e.on ? (w.labSpawnSettings ? lifeOf(w.labSpawnSettings) : SECTOR_01.life!) : null);
       return null;
     case 'spawnSettings': {

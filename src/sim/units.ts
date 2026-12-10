@@ -247,7 +247,10 @@ export interface Unit {
   dockedIn?: string;
   /** A structure in place (build order step 11c, Part 1): its engines are off for good, and it drifts under gravity. */
   placed?: boolean;
-  /** A Mothership: the weight of the ships docked in it, worked out every tick (build order step 10c). */
+  /**
+   * What it carries beyond its hull, worked out every tick: a Mothership's docked ships and ballast (build
+   * order step 10c), and any ship's store and charge, which weigh E/c² (step 11f). Its engines move it too.
+   */
   carried?: number;
   pos: Vec3;
   vel: Vec3;
@@ -296,15 +299,18 @@ export interface Unit {
   beamDrawing?: number;
 }
 
-/** The most a ship's engines can give now: their own, plus any beamed power. */
 /**
- * What a ship's engines give, units/s²: their thrust over everything they move, so a Mothership with
- * ships docked in it speeds up and brakes more slowly (build order step 10c), plus a Tender's boost.
+ * What a ship's own engines give, units/s²: their thrust over everything they move, so a Mothership with
+ * ships docked in it (build order step 10c), or any ship with a full store (step 11f: energy weighs),
+ * speeds up and brakes more slowly.
  */
-export const engines = (u: Unit): number => {
+export const ownEngines = (u: Unit): number => {
   const s = UNIT_STATS[u.kind];
-  return (s.accel * s.mass) / (s.mass + (u.carried ?? 0)) + (u.boost ?? 0);
+  return (s.accel * s.mass) / (s.mass + (u.carried ?? 0));
 };
+
+/** The most a ship's engines can give now: their own, plus a Tender's beamed power. */
+export const engines = (u: Unit): number => ownEngines(u) + (u.boost ?? 0);
 
 /** A ship farther than this from its station is off it: the work there suffers. */
 export const OFF_STATION = 3;

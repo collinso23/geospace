@@ -183,7 +183,7 @@ export interface Scenario {
     life?: number;
     /** What its clock began with, if it has run since (a world picked up again). */
     lifeMax?: number;
-    /** The spawner made it (it counts toward the 3–5 alive). */
+    /** The spawner made it (it counts toward the 3 to 6 alive). */
     spawned?: boolean;
     /** Tides changed how fast its own motion runs: from each step of its motion on, its pace (AnomalyDef.paces). */
     paces?: { step: number; pace: number }[];

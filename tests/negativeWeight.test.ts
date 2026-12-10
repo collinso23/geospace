@@ -144,8 +144,8 @@ const FLEET: Scenario['units'] = [
   { id: 'gm-1', kind: 'gravimeter', pos: [18, -6, 170] },
 ];
 /** A lab world: a heavy negative weight, a light positive sighting far off, and one of every ship. */
-const world = () => {
-  const w = new World(scenarioSector({ name: 'negative', laws: { G: 1, massScale: 0.15, c: 100 }, anomalies: [{ id: 'an-neg', ...ring, pos: [0, 0, 0], negative: true }, { id: 'an-pos', ...tess, pos: [600, 0, 0] }], units: FLEET }));
+const world = (units = FLEET) => {
+  const w = new World(scenarioSector({ name: 'negative', laws: { G: 1, massScale: 0.15, c: 100 }, anomalies: [{ id: 'an-neg', ...ring, pos: [0, 0, 0], negative: true }, { id: 'an-pos', ...tess, pos: [600, 0, 0] }], units }));
   w.step();
   return w;
 };
@@ -228,7 +228,9 @@ describe('a negative weight in a world', () => {
 
   it('an Anchor may hold its place (step 10a, Part 4), from the start or switched to from its clock or a follow, and brings it to rest', () => {
     for (const start of ['place', 'time', 'follow'] as const) {
-      const w = world();
+      // No Tender: built heavy for its load (step 11f), held still 160 away it draws the negative weight after
+      // it (the runaway pair), and the Anchor's hold, circling, can't settle it below 0.1.
+      const w = world(FLEET.filter((u) => u.kind !== 'tender'));
       applyEdit(w, { kind: 'velocity', id: 'an-neg', vel: [0.75, 0, 0] });
       expect(w.submit({ type: 'stabilize', unitId: 'anc-1', anomalyId: 'an-neg', time: start === 'time', place: start === 'place' }).ok, start).toBe(true);
       run(w, 300);

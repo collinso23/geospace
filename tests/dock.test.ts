@@ -7,9 +7,16 @@ import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
 import { runSession, replay } from '../src/sim/session';
 import { scenarioSector } from '../src/sim/scenario';
+import { KINDS } from '../src/sim/kinds';
 import { DOCK, UNIT_STATS } from '../src/sim/units';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World } from '../src/sim/world';
+
+/** What a ship's charge weighs: its energy over c², light speed 100 (build order step 11f). */
+const chargeOf = (w: World, id: string) => {
+  const u = w.unit(id)!, c = KINDS[u.kind].charge;
+  return c ? ((u.charge ?? 0) * c.full) / 10_000 : 0;
+};
 
 const laws = { G: 1, massScale: 0.15, c: 100 };
 const d = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -42,7 +49,7 @@ function dock(w: World, ids: string[]): void {
 describe('docking in the Mothership', () => {
   it('each ship flies alongside and docks, leaves space, and adds its weight', () => {
     const w = world();
-    expect(w.massOf(w.unit('ms-1')!)).toBe(UNIT_STATS.mothership.mass);
+    expect(w.massOf(w.unit('ms-1')!)).toBeCloseTo(UNIT_STATS.mothership.mass + chargeOf(w, 'ms-1'), 9);
     expect(w.submit({ type: 'dock', unitIds: ['wf-1', 'tnd-1'], mothershipId: 'ms-1' })).toEqual({ ok: true });
     w.step();
     expect(buildSnapshot(w, 1).units.find((u) => u.id === 'wf-1')!.order).toMatchObject({ type: 'dock', targetId: 'ms-1' });
@@ -52,9 +59,9 @@ describe('docking in the Mothership', () => {
     expect(w.events.filter((e) => /docked in/.test(e.text)).map((e) => e.text).sort()).toEqual(['Tender docked in Mothership.', 'Witness Frame docked in Mothership.']);
     // Out of space: no body of its own; its weight is the Mothership's now.
     expect(w.unitBodies().map((b) => b.id).sort()).toEqual(['anc-1', 'ms-1']);
-    const weight = UNIT_STATS.mothership.mass + UNIT_STATS.witness_frame.mass + UNIT_STATS.tender.mass;
-    expect(w.unitBodies().find((b) => b.id === 'ms-1')!.mass).toBe(weight);
-    expect(w.massOf(w.unit('ms-1')!)).toBe(weight);
+    const weight = UNIT_STATS.mothership.mass + UNIT_STATS.witness_frame.mass + UNIT_STATS.tender.mass + chargeOf(w, 'ms-1') + chargeOf(w, 'tnd-1');
+    expect(w.unitBodies().find((b) => b.id === 'ms-1')!.mass).toBeCloseTo(weight, 9);
+    expect(w.massOf(w.unit('ms-1')!)).toBeCloseTo(weight, 9);
     // The view says where it is; it has no order.
     const v = buildSnapshot(w, 1).units.find((u) => u.id === 'wf-1')!;
     expect(v.dockedIn).toBe('ms-1');
@@ -118,7 +125,7 @@ describe('docking in the Mothership', () => {
     }
     expect(d(w.unit('wf-1')!.pos, w.unit('tnd-1')!.pos)).toBeGreaterThan(UNIT_STATS.witness_frame.radius + UNIT_STATS.tender.radius);
     expect(w.events.some((e) => e.text === 'Witness Frame, Tender: undocked from Mothership.')).toBe(true);
-    expect(w.massOf(ms)).toBe(UNIT_STATS.mothership.mass);
+    expect(w.massOf(ms)).toBeCloseTo(UNIT_STATS.mothership.mass + chargeOf(w, 'ms-1'), 9);
     expect(w.unitBodies()).toHaveLength(4);
   });
 

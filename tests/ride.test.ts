@@ -153,12 +153,13 @@ describe('the Mothership’s ride', () => {
     const w = world(tess, { units: [{ id: 'ms-1', kind: 'mothership', pos: [-150, 0, 40] }, { id: 'anc-1', kind: 'anchor', pos: [-200, 0, 0] }] });
     const ms = w.unit('ms-1')!;
     expect(UNIT_STATS.mothership.mass).toBe(1500);
-    expect(engines(ms)).toBe(4);
+    // Its full charge weighs 0.03 (energy weighs, step 11f).
+    expect(engines(ms)).toBeCloseTo((4 * 1500) / 1500.03, 9);
     expect(w.submit({ type: 'dock', unitIds: ['anc-1'], mothershipId: 'ms-1' })).toEqual({ ok: true });
     until(w, 1500, () => w.unit('anc-1')!.dockedIn === 'ms-1');
     w.step();
-    expect(w.massOf(ms)).toBe(1750);
-    expect(engines(ms)).toBeCloseTo((4 * 1500) / 1750, 9);
+    expect(w.massOf(ms)).toBeCloseTo(1750, 0);
+    expect(engines(ms)).toBeCloseTo((4 * 1500) / 1750, 2);
   });
 
   it('holding the gap costs charge by the mismatch: a heavy partner several times a light one, and it refills after', () => {
@@ -192,7 +193,7 @@ describe('the Mothership’s ride', () => {
       an.evidence = { ...an.evidence, mass: { ...an.evidence.mass!, value: -(share * engines(m) * gap * gap + w.massOf(m)) } };
       return w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] });
     };
-    expect(at(0.95)).toMatchObject({ ok: true, note: expect.stringMatching(/^Anomaly α pushes nearly as hard as Mothership's engines can hold the gap \(about [\d.]+ u\/s² by your weighing, against engines of 4\): if it weighs more than you measured, the gap may not hold\./) });
+    expect(at(0.95)).toMatchObject({ ok: true, note: expect.stringMatching(/^Anomaly α pushes nearly as hard as Mothership's engines can hold the gap \(about [\d.]+ u\/s² by your weighing, against engines of 4\.0\): if it weighs more than you measured, the gap may not hold\./) });
     expect(at(0.8)).not.toMatchObject({ note: expect.stringMatching(/pushes nearly as hard/) });
     expect(at(1.05)).toMatchObject({ ok: false, error: expect.stringMatching(/pushes too hard to hold the gap/) });
   });

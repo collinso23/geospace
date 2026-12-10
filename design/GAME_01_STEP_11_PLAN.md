@@ -3,7 +3,7 @@
 > **Status (2026-12-07): approved by the operator the day it was drafted; this is the only copy.**
 > It is the map for step 11: each part below gets its own small plan, written from this outline in
 > plan mode, approved, and copied into `design/`. Progress notes for every part are in *Progress*,
-> at the end. Next: 11f, the economy retuned.
+> at the end. Next: 11g, vision.
 > Background: the brainstorm's *Building and the economy, step 11* (points 1 to 27, agreed
 > 2026-12-06 to 07), *Energy as a resource* (leanings, 2026-11-13), and the charter in `CLAUDE.md`.
 
@@ -292,7 +292,7 @@ From the brainstorm's *Step 11d session* (its point numbers):
 - **11f, the economy retuned:** converting heat keeps 5%, and light families give about ten times more
   (1); chaos's draw slowed (2); lifetimes and places, chosen from headless runs (6); research's flat
   step (19); energy weighs and slows whatever holds it, with store sizes, hull weights and engines
-  (22).
+  (22). Built: [done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md).
 - **11g, vision** (the client only): coverage and the path ahead drawn off, for the selected body, or
   for everything, each with a key (12, 17); every visual aid switchable in Settings; a ward's coverage
   drawn (20).
@@ -322,6 +322,7 @@ playtest after 11h*.
 | 11b | `physics.ts` (the tidal draw), `weight.ts`, `lifecycle.ts`, `evidence.ts`, `units.ts`, `world.ts`, `sector01.ts`, render files, `shipGuide.ts` |
 | 11c | the new kinds registry, plus everything now keyed by kind (see Part 1), `CLAUDE.md` (the yard) |
 | 11e | `world.ts` (`warnOf`, the miner's stop and backing out), `mining.ts`, `units.ts` (`TOW_COST`), `universe.ts`, `kinds.ts`, `sector01.ts`, `protocol.ts` (the `warning` event) |
+| 11f | `world.ts` (`massOf`, `carried`, the Tender's place and moving off, a built ship's charge), `units.ts` (`ownEngines`), `kinds.ts` (`fullEngines`, the Tender, charges), `mining.ts`, `economy.ts`, `research.ts`, `sector01.ts`, `visibility.ts` and `protocol.ts` (`engines`) |
 
 ## Verification (the whole step)
 
@@ -359,8 +360,13 @@ playtest after 11h*.
   are in `done/` ([done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md)). Phases A and
   C were played; the discussion after agreed 22 points and four more parts (11e to 11h, above), and
   the lab run moved into step 11's playtest. Next: 11e, the fixes.
-- **2026-12-09:** 11e, the fixes, built (rules v60 to v62), not yet committed; its plan is in `done/`
+- **2026-12-09:** 11e, the fixes, built (rules v60 to v62), commit 7157c22; its plan is in `done/`
   ([done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md)). The buoy hears to 1,000 and the
   starting scouts are 1 and 2; the Miner keeps clear of a heavy flow (it fell in while working, not
   when it stopped); orders refuse only the impossible and warn of the uncertain. Next: 11f, the economy
   retuned.
+- **2026-12-09:** 11f, the economy retuned, built (rules v63 to v65), not yet committed; its plan and
+  measurements are in `done/` ([done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md)).
+  Loads slow every ship and the Tender is built for its load; spin and rhythm are a tenth, so mining earns
+  them (converting heat keeps 0.5%, at 100 a second); research rises by a flat step; lives are 600 s with
+  six places. A chaotic flow now gives about 0.8 million heat over its life. Next: 11g, vision.

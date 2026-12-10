@@ -2,6 +2,8 @@ import { frameOf, type ClientMessage, type Command, type SaveSlot } from '../sha
 import { matchDiscovery, type FacetFilter } from '../shared/facets';
 import { UNIT_STATS } from '../sim/units';
 import { KINDS, KIND_LIST } from '../sim/kinds';
+import { ENERGY, fmtEnergy, fmtKeep } from '../sim/economy';
+import { UPGRADES } from '../sim/research';
 import { KIND_CLIENT } from './kinds';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
@@ -123,7 +125,9 @@ Act (all orders are high-level and take game time):
   refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
   Gravity: everything with mass pulls everything else; nothing slows for free, so ships brake
   and hold position by thrust. A ship's engines give at most stats.accel units/s² (thrust ÷
-  mass); unit.strain (0..1) is the share it spent last tick, against gravity and to steer. Pulled
+  mass), less while it carries a load: energy weighs (10,000 a unit of weight), so a full store
+  slows it, and unit.engines says what they give then. unit.strain (0..1) is the share it spent
+  last tick, against gravity and to steer. Pulled
   harder than its engines can give, a ship slides off its station: readings taken while off
   station are weaker and say why. Light speed (getView().lightSpeed, 100) limits everything: a
   push adds momentum, and speed only nears it; stats.maxSpeed is how fast a ship closes on where it
@@ -275,18 +279,20 @@ sent to you; opening the game picks up its autosave, taken every minute, if ther
 
 Energy (build order step 11a; a new game has an economy, the lab's worlds only if set):
   The Mothership's store holds energy in three forms (getView: its unit's stores {spin, rhythm,
-  heat}): spin up to 20,000, rhythm up to 20,000, heat up to 3,000,000; a new game starts with
-  4,000 / 4,000 / 500,000. Its reactor makes 50 heat a second. Stored energy weighs E/c² (10,000 a
-  unit of weight), so it counts in the Mothership's pull and its ride. The fleet's charges are drawn
-  from it: the Anchor's (600 rhythm a full charge) and the Tender's (300 rhythm) refill while docked
-  in the Mothership, the Mothership's ride charge (3,000 spin) while it isn't riding; an empty store
+  heat}): spin up to ${fmtEnergy(ENERGY.capacity.spin)}, rhythm up to ${fmtEnergy(ENERGY.capacity.rhythm)}, heat up to ${fmtEnergy(ENERGY.capacity.heat)}; a new game starts
+  with ${fmtEnergy(ENERGY.start.spin)} / ${fmtEnergy(ENERGY.start.rhythm)} / ${fmtEnergy(ENERGY.start.heat)}. Its reactor makes ${ENERGY.reactor} heat a second. Spin and rhythm come
+  mainly from mining light sightings (a shape gives hundreds of spin over its life, a torus hundreds
+  of rhythm); heat from chaos and the reactor. Stored energy weighs E/c² (10,000 a unit of weight),
+  so it counts in the Mothership's pull and its ride. The fleet's charges are drawn from it: the
+  Anchor's (${KINDS.anchor.charge!.full} rhythm a full charge) and the Tender's (${KINDS.tender.charge!.full} rhythm) refill while docked in the
+  Mothership, the Mothership's ride charge (${KINDS.mothership.charge!.full} spin) while it isn't riding; an empty store
   refills nothing. Out in the field a Tender refills its own charge from the rhythm it carries, and
   tops up others (transfer below).
   order({type:'convert', unitId, from, to, amount})   from one form to another, over time, at a loss
-                   (unit.converting {from, to, left, done} while under way): it takes in at most 500
-                   heat, or 20 spin or rhythm, a second; spin ↔ rhythm keeps 90%, either → heat
-                   keeps all, heat → either keeps 40%; the rest is radiated away; it stops when the
-                   store it fills is full; a new one replaces one under way
+                   (unit.converting {from, to, left, done} while under way): it takes in at most ${ENERGY.convertRate.heat}
+                   heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second; spin ↔ rhythm keeps ${fmtKeep(ENERGY.keep.spin.rhythm)}, either → heat
+                   keeps all, heat → either keeps ${fmtKeep(ENERGY.keep.heat.spin)}; the rest is radiated away; it stops when
+                   the store it fills is full; a new one replaces one under way
   order({type:'mine', unitId, anomalyId})   the miner (build order step 11b), on a sighting you
                    have confirmed (refused otherwise, and for one you weighed below zero): to its
                    working range (as close as its engines hold against the pull, a quarter to
@@ -327,7 +333,8 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
   (signals from it, and a signal_detected event in its name), resolves nothing and scans nothing.
   The Research Station (research_station, a structure; build order step 11c, Part 3): the yard
   builds it (300,000 heat, 60 s); undock it and move it once, and there it is in place (unit.placed),
-  engines off for good, drifting under gravity. It has a charge of 4,000 rhythm.
+  engines off for good, drifting under gravity. It has a charge of ${fmtEnergy(KINDS.research_station.charge!.full)} rhythm; a level
+  costs ${UPGRADES.fleet.levels.map((l) => l.points).join(', ')} points, ${UPGRADES.fleet.levels.map((l) => l.rhythm).join(', ')} rhythm and ${UPGRADES.fleet.levels.map((l) => l.seconds / 60).join(', ')} minutes, level by level.
   order({type:'research', unitId, upgrade})   a station in place researches an upgrade's next level
                    (getView().upgrades: id, label, level of levels, now, next {points, rhythm,
                    seconds, value}): its points paid now, its rhythm drawn from its charge over its
@@ -429,6 +436,7 @@ export function installAgentApi(deps: AgentDeps): void {
           const st = UNIT_STATS[u.kind];
           return {
             id: u.id, kind: u.kind, name: u.name, galaxy: u.galaxy, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
+            ...(u.engines !== undefined ? { engines: u.engines } : {}),
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
             ...(u.stores ? { stores: u.stores } : {}),
             ...(u.boost ? { boost: u.boost } : {}),

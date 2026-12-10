@@ -1,6 +1,6 @@
 {
   "name": "mining-heavy",
-  "note": "The miner beside a heavy chaotic flow (build order step 11e). A Lorenz-96 ring of 5 weighing about 10,900 coasts slowly through the centre, under the sector's laws (light speed 100), with the economy on. Its script confirms it about a minute in: the Witness Frame deep-scans it, the Parallax Scouts deep-survey it and the Flow Probe probes it. Once it is confirmed, order the miner to mine it: it works where the pull takes three quarters of its engines, a quarter to spare, and its circle speeds up gently, over about 16 seconds, so it keeps its station. When its store is full, or you stop it, it backs out to where the pull takes a quarter of its engines and lets go once it is behind the flow as it goes. Send the Tender to take its store there.",
+  "note": "The miner beside a heavy chaotic flow (build order step 11e). A Lorenz-96 ring of 5 weighing about 10,900 coasts slowly through the centre, under the sector's laws (light speed 100), with the economy on. Its script confirms it about a minute in: the Witness Frame deep-scans it, the Parallax Scouts deep-survey it and the Flow Probe probes it. Once it is confirmed, order the miner to mine it: it works where the pull takes three quarters of its engines as a full store leaves them (energy weighs, step 11f), a quarter to spare, and its circle speeds up gently, over about 16 seconds, so it keeps its station. When its store is full, or you stop it, it backs out to where the pull takes a quarter of its engines and lets go once it is behind the flow as it goes. Send the Tender to take its store there.",
   "laws": {
     "G": 1,
     "massScale": 0.15,
@@ -26,7 +26,7 @@
     { "id": "fp-1", "kind": "flow_probe", "pos": [-380, 0, -80] },
     { "id": "mn-1", "kind": "miner", "pos": [-300, 0, 120] },
     { "id": "tnd-1", "kind": "tender", "pos": [-320, 0, -120] },
-    { "id": "ms-1", "kind": "mothership", "pos": [-1500, 0, 0], "stores": { "spin": 4000, "rhythm": 4000, "heat": 500000 } }
+    { "id": "ms-1", "kind": "mothership", "pos": [-1500, 0, 0], "stores": { "spin": 400, "rhythm": 400, "heat": 500000 } }
   ],
   "commands": [
     { "tick": 1, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an", "depth": "deep" } },

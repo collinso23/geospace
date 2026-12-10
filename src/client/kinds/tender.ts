@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ENERGY, fmtEnergy } from '../../sim/economy';
-import { KINDS } from '../../sim/kinds';
-import { TENDER } from '../../sim/units';
+import { KINDS, fullEngines } from '../../sim/kinds';
+import { TENDER, UNIT_STATS } from '../../sim/units';
 import { carriedWords } from '../ui/economy';
 import { button, tip } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, LENS, cone, facts, h, pct, type KindClient } from './parts';
@@ -15,6 +15,7 @@ export const tender: KindClient = {
       `Wide: shared among every ship within ${TENDER.wideRange} of it · Narrow: all to one ship up to ${TENDER.narrowRange} away`,
       `A full charge gives about ${Math.round(TENDER.drainSeconds)} s at full output; it refills while nothing draws`,
       `With an economy (a new game): a full charge is ${fmtEnergy(KINDS.tender.charge!.full)} rhythm. It carries up to ${fmtEnergy(KINDS.tender.carry!)} in all, and refills its charge from the rhythm it carries, or docked in the Mothership`,
+      `Built for its load: energy weighs, and a full store weighs ${fmtEnergy(KINDS.tender.carry! / 10_000)}, as much as its hull, so full its engines give ${fullEngines('tender', 100).toFixed(1)} of their ${UNIT_STATS.tender.accel} units/s²`,
     ]),
     how: [
       'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first, or press Narrow and right-click that ship. On Narrow, right-click another ship to switch.',
@@ -54,7 +55,8 @@ export const tender: KindClient = {
     tip(bar, () => {
       const now = ctx.latest()?.charge ?? 0;
       const s = ctx.latest()?.stores;
-      const carries = s ? ` · carries ${carriedWords(s)}` : '';
+      const own = ctx.latest()?.engines;
+      const carries = s ? ` · carries ${carriedWords(s)}${own !== undefined ? `, which slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.tender.accel}` : ''}` : '';
       return `Charge ${pct(now)} · drains as ships draw its power, ${ctx.refillWords('refills while nothing draws')}${carries}`;
     });
     const modes = h('div', 'tender-beam');

@@ -55,7 +55,8 @@ export interface KindDef {
   home?: true;
   /**
    * It has a charge (its card's bar). With an economy (build order step 11a) a full one holds `full` of
-   * `form`, drawn from the store; an empty one refills in `seconds`.
+   * `form`, drawn from the store; an empty one refills in `seconds`. A tenth of 11a's amounts since step
+   * 11f, as every spin and rhythm amount is (sim/economy.ts).
    */
   charge?: { form: EnergyForm; full: number; seconds: number };
   /** It carries a store of energy, at most this much in all (build order step 11b). */
@@ -113,7 +114,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
       instrument: null, instrumentRange: 0, duration: 0, radius: 10,
     },
     orders: ['stabilize', 'setAnchor', 'tow'],
-    charge: { form: 'rhythm', full: 600, seconds: 240 },
+    charge: { form: 'rhythm', full: 60, seconds: 240 },
     buildable: true,
   },
   tender: {
@@ -121,12 +122,15 @@ export const KINDS: Record<UnitKind, KindDef> = {
     tag: 'tnd',
     role: 'Power tender',
     category: 'unit',
+    // Built for its load (build order step 11f): a full store weighs 30 (energy weighs, E/c²), so its hull
+    // weighs as much, with engines to match. Full, it keeps half its push, enough to hold beside a Miner at
+    // a heavy flow; at 8 it kept a fifth.
     stats: {
-      maxSpeed: 16, accel: 7, mass: 8, detectRange: 120, faintRange: 0,
+      maxSpeed: 16, accel: 7, mass: 30, detectRange: 120, faintRange: 0,
       instrument: null, instrumentRange: 0, duration: 0, radius: 6,
     },
     orders: ['beam', 'transfer'],
-    charge: { form: 'rhythm', full: 300, seconds: 240 },
+    charge: { form: 'rhythm', full: 30, seconds: 240 },
     carry: 300_000,
     buildable: true,
   },
@@ -173,7 +177,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
     },
     orders: ['ride', 'stopRide', 'convert', 'build', 'ballast', 'cancelBuild'],
     home: true,
-    charge: { form: 'spin', full: 3_000, seconds: 240 },
+    charge: { form: 'spin', full: 300, seconds: 240 },
     buildable: false,
   },
   // The first structure (build order step 11c, Part 3): built by the yard, flown out once, then at work
@@ -189,7 +193,7 @@ export const KINDS: Record<UnitKind, KindDef> = {
       instrument: null, instrumentRange: 0, duration: 0, radius: 8,
     },
     orders: ['research', 'cancelResearch'],
-    charge: { form: 'rhythm', full: 4_000, seconds: 240 },
+    charge: { form: 'rhythm', full: 400, seconds: 240 },
     buildable: true,
   },
   // The second structure (build order step 11c, Part 4): a cheap picket that hears arrivals by bearing,
@@ -237,6 +241,16 @@ export function takes(u: { kind: UnitKind; placed?: boolean }, order: UnitOrder 
 /** The first kind that takes this order of its own (for a refusal's words: "needs a gravimeter"). */
 export function takerOf(order: KindOrder): UnitKind | undefined {
   return KIND_LIST.find((k) => KINDS[k].orders.includes(order));
+}
+
+/**
+ * What its own engines give with everything it can hold aboard, its store and its charge full, units/s²
+ * (build order step 11f: energy weighs E/c², and slows whatever holds it). With no light speed, its own.
+ */
+export function fullEngines(kind: UnitKind, c: number): number {
+  const k = KINDS[kind], s = k.stats;
+  const load = Number.isFinite(c) && c > 0 ? ((k.carry ?? 0) + (k.charge?.full ?? 0)) / (c * c) : 0;
+  return (s.accel * s.mass) / (s.mass + load);
 }
 
 /** What the yard asks to build one (step 11's point 20): its weight × c², in heat. With no light speed, nothing. */

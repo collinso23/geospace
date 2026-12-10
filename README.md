@@ -31,8 +31,8 @@ npm run build
 ## What's in it
 
 - **A seeded 3D sector.** Fourteen hidden objects in a 1,400-unit ball, plus distant landmarks for
-  orientation. Sightings come and go: three to five places taken at a time (a sighting and all it
-  holds in a true orbit take one place, so a system leaves room for arrivals), each lasting about eight minutes
+  orientation. Sightings come and go: three to six places taken at a time (a sighting and all it
+  holds in a true orbit take one place, so a system leaves room for arrivals), each lasting about ten minutes
   unwatched (the heavy ones up to about half as long again) and drifting slowly; ships at work on
   one slow its clock, and so does each sighting it holds in a true orbit (with three, its clock runs
   back up), and when it runs out it
@@ -162,27 +162,31 @@ weighing.
   (J) and click where to go there.
 - **Energy** (build order steps 11a and 11b): the Mothership's store holds energy in three forms,
   spin, rhythm and heat (the Economy panel; `getView()` for agents). Spin and rhythm pay for the
-  fleet's charges and are counted in hundreds and thousands; heat pays for building and is counted
-  in millions. A new game starts with 4,000 / 4,000 / 500,000; its reactor makes 50 heat a second.
-  The Anchor's charge (600 rhythm) and the Tender's (300 rhythm) refill docked, and the Mothership's
-  ride charge (3,000 spin) while it isn't riding. Converting changes one form into another over
-  time, at a loss: its converter takes in at most 500 heat, or 20 spin or rhythm, a second; spin and
-  rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping 40%. Stored
-  energy weighs E/c², so it counts in the Mothership's pull. A confirmed sighting earns research
+  fleet's charges and are counted in tens and hundreds, earned mainly by mining light sightings; heat
+  pays for building and is counted in millions. A new game starts with 400 / 400 / 500,000 (at most
+  2,000 / 2,000 / 3,000,000); its reactor makes 50 heat a second. The Anchor's charge (60 rhythm) and
+  the Tender's (30 rhythm) refill docked, and the Mothership's ride charge (300 spin) while it isn't
+  riding. Converting changes one form into another over time, at a loss: its converter takes in at
+  most 100 heat, or 20 spin or rhythm, a second; spin and rhythm keep 90% either way, either becomes
+  heat whole, heat becomes either keeping 0.5% (step 11f: an hour of it gives 1,800, under half what a
+  Miner earns from light sightings). Stored
+  energy weighs E/c² (10,000 a unit of weight), in a store or a charge: it counts in a ship's pull, and
+  its engines move it too, so a full store slows a ship (step 11f; a ship's card says so, and
+  `getView()` gives `engines`). A confirmed sighting earns research
   points (100 for the first of a kind, 20 after, and 10 for each dimension past three), to be spent
   on upgrades later in step 11. The lab's worlds have no economy unless set (its *Stores* section).
 - **Miner** (build order step 11b): drains a sighting you have confirmed by tides into its store
   (right-click the sighting, or Mine on its card): spin from shapes and clouds, rhythm from tori and
-  the loop, heat from chaos. It works up close, as close as its engines hold with a quarter to spare,
-  circling the sighting so its own pull doesn't tow it away, tunes to the motion, then draws: a light
-  sighting gives a few spin a second, falling as its motion slows; a chaotic one 400 to 2,600 heat a
-  second. The sighting slows, weighs a little less and lasts a little less, and readings after the
+  the loop, heat from chaos. It works up close, as close as its engines, slowed by a full store (3.3 of
+  their 5), hold with a quarter to spare, circling the sighting so its own pull doesn't tow it away,
+  tunes to the motion, then draws: a light sighting gives a few spin a second, falling as its motion
+  slows; a chaotic one fills its 200,000 in 1.6 to 10 minutes (a median 4; step 11f). The sighting slows, weighs a little less and lasts a little less, and readings after the
   change are marked. Stopping beside a heavy flow, it backs out clear of the pull before it lets go
   (step 11e). Docked, it unloads.
 - **The yard** (build order step 11c, Part 2): the Mothership builds ships from heat in the Economy
   panel's Yard, one at a time, for each one's weight × c² (10,000 heat a unit of weight: a Witness
-  Frame 60,000, a Miner 400,000, an Anchor 2.5 million), at 5,000 heat a second and at least 30 s; the
-  new ship comes out docked with its charge full. Ballast is dead weight built into its hold the same
+  Frame 60,000, a Tender 300,000, a Miner 400,000, an Anchor 2.5 million), at 5,000 heat a second and
+  at least 30 s; the new ship comes out docked, its charge filled from the store. Ballast is dead weight built into its hold the same
   way, to balance a partner weighing well below zero, and cleared back to heat. The fleet holds at most
   16 ships and structures; the hull and hold weigh at most 3,000. It can't ride while building.
 - **Listening Buoy** (build order step 11c, Part 4): a cheap picket, the second structure. The
@@ -193,7 +197,8 @@ weighing.
   by the yard (300,000 heat), undocked and flown once to its place, where its engines are off for
   good and it drifts under gravity. There it turns research points, rhythm from its charge and time
   into upgrades (the Economy panel's Research section): the fleet limit (20, 24, 28) and the
-  Mothership's maximum (3,400, 3,800). A Tender keeps its charge up: Load in the Energy section takes
+  Mothership's maximum (3,400, 3,800), each level 100, 200 or 300 points, 100, 200 or 300 rhythm, and
+  1, 2 or 3 minutes. Its charge holds 400 rhythm. A Tender keeps its charge up: Load in the Energy section takes
   rhythm from the Mothership's store, and Transfer carries it to the station.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
@@ -201,7 +206,10 @@ weighing.
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow). It carries energy
   (build order step 11b): Transfer on its card (C) takes a miner's store, unloads into the Mothership,
   or tops up an Anchor's or a Tender's charge out in the field; it refills its own charge from the
-  rhythm it carries.
+  rhythm it carries. Built for its load (step 11f): its hull weighs 30, as much as a full store, so full
+  it keeps half its push. Beside a ship at work at a sighting (a miner) it takes its place on the far
+  side from the sighting, where the pull is weakest, and once it has the load it moves off out of the
+  sighting's path; held still there, its own weight draws a slow sighting to it, so send it on.
 - **Gravimeter:** sounds the galaxy's rim (U: out until it feels it, then a throw outward: where it
   begins that way and how deep, a thin place shallower), weighs a sighting by a short fall and one
   timed orbit (one that weighs below zero

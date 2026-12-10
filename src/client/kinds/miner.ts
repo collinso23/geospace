@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ENERGY, fmtEnergy } from '../../sim/economy';
-import { KINDS } from '../../sim/kinds';
+import { KINDS, fullEngines } from '../../sim/kinds';
 import { UNIT_STATS } from '../../sim/units';
 import { carriedWords } from '../ui/economy';
 import { button, tip } from '../ui/framework/tooltips';
@@ -13,11 +13,12 @@ export const miner: KindClient = {
     purpose: 'Drains a confirmed sighting’s motion by tides into its store: the energy the fleet runs on. A turning sighting raises a tide that turns with it, and the miner’s resonator, tuned to that rhythm, takes the energy, as the Moon slowly slows the Earth’s spin.',
     facts: facts('miner', [
       `Carries up to ${fmtEnergy(KINDS.miner.carry!)} in all; docked in the Mothership, it unloads at ${fmtEnergy(ENERGY.transferRate)} a second`,
+      `Energy weighs: full, its store weighs ${fmtEnergy(KINDS.miner.carry! / 10_000)}, and its engines give ${fullEngines('miner', 100).toFixed(1)} of their ${UNIT_STATS.miner.accel} units/s²`,
       'Spin from shapes and clouds, rhythm from tori and the loop, heat from chaos (only part of a chaotic motion’s energy can be kept: the rest is radiated away)',
     ]),
     how: [
       'Select a sighting you have confirmed and press Mine on its card, or right-click the sighting with the miner selected.',
-      'It flies to its working range, as close as its engines can hold against the pull with a quarter to spare, tunes to the motion for a few seconds, then draws. Its circle there speeds up gently, so it keeps its place.',
+      'It flies to its working range, as close as its engines, slowed by a full store, can hold against the pull with a quarter to spare, tunes to the motion for a few seconds, then draws. Its circle there speeds up gently, so it keeps its place.',
       'It stops when its store is full, when the motion has slowed too far to be worth drawing, or when you stop it. Beside a heavy sighting it first backs out clear of its pull, and lets go behind it as it goes. Dock it, or send a Tender, to unload.',
     ],
     mind: [
@@ -53,7 +54,9 @@ export const miner: KindClient = {
     const bar = c.querySelector('.bar') as HTMLElement;
     tip(bar, () => {
       const s = ctx.latest()?.stores;
-      return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(KINDS.miner.carry ?? 0)} at most · dock it, or send a Tender, to unload`;
+      const own = ctx.latest()?.engines;
+      const slowed = own !== undefined ? ` · its load slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.miner.accel}` : '';
+      return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(KINDS.miner.carry ?? 0)} at most${slowed} · dock it, or send a Tender, to unload`;
     });
     const row = h('div', 'miner-mine');
     const mine = button('hold', 'Mine', 'Mine the selected sighting (or right-click a sighting with the miner selected): one you have confirmed. It works up close and drains its motion by tides into its store: spin from shapes and clouds, rhythm from tori and the loop, heat from chaos. The sighting slows, and lasts a little less');

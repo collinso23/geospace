@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SECTOR_01, sectorById } from '../src/content/sector01';
 import type { Stores } from '../src/shared/protocol';
-import { ENERGY, convertResult, researchFor, storeWeight } from '../src/sim/economy';
+import { ENERGY, convertResult, fmtKeep, researchFor, storeWeight } from '../src/sim/economy';
+import { KINDS } from '../src/sim/kinds';
 import { applyEdit } from '../src/sim/labView';
 import { loadSnapshotSave, snapshotSave, takeSnapshot } from '../src/sim/saves';
 import { scenarioFromWorld, scenarioSector } from '../src/sim/scenario';
@@ -60,9 +61,10 @@ describe('the store and the reactor', () => {
     expect(ms(w).stores!.heat).toBe(ENERGY.capacity.heat);
   });
 
-  it('stored energy weighs E/c²: the starting stock adds 50.8; with no light speed, nothing', () => {
+  it('stored energy weighs E/c²: the starting stock adds 50.08 and a full charge 0.03 (step 11f); with no light speed, nothing', () => {
     const w = fleet();
-    expect(w.massOf(ms(w))).toBeCloseTo(UNIT_STATS.mothership.mass + 50.8, 9);
+    expect(ms(w).charge).toBe(1);
+    expect(w.massOf(ms(w))).toBeCloseTo(UNIT_STATS.mothership.mass + 50.08 + 0.03, 9);
     expect(storeWeight(ENERGY.start, Infinity)).toBe(0);
   });
 });
@@ -81,7 +83,7 @@ describe('charges drawn from the store', () => {
     run(w, 240 * SECONDS + 1);
     expect(w.unit('anc-1')!.charge).toBeCloseTo(1, 9);
     expect(w.unit('tnd-1')!.charge).toBeCloseTo(1, 9);
-    expect(before - ms(w).stores!.rhythm).toBeCloseTo(600 + 300, 6);
+    expect(before - ms(w).stores!.rhythm).toBeCloseTo(60 + 30, 6);
   });
 
   it('the Mothership’s ride charge refills from spin while it isn’t riding', () => {
@@ -89,11 +91,11 @@ describe('charges drawn from the store', () => {
     ms(w).charge = 0;
     run(w, 240 * SECONDS + 1);
     expect(ms(w).charge).toBeCloseTo(1, 9);
-    expect(ENERGY.start.spin - ms(w).stores!.spin).toBeCloseTo(3_000, 6);
+    expect(ENERGY.start.spin - ms(w).stores!.spin).toBeCloseTo(300, 6);
   });
 
   it('refilling stops where the store runs dry', () => {
-    const w = fleet({ start: { spin: 0, rhythm: 60, heat: 0 } });
+    const w = fleet({ start: { spin: 0, rhythm: 6, heat: 0 } });
     w.unit('anc-1')!.charge = 0;
     dockAt(w, 'anc-1');
     run(w, 240 * SECONDS);
@@ -111,21 +113,37 @@ describe('charges drawn from the store', () => {
   });
 });
 
+describe('the balance (step 11f): spin and rhythm come mainly from mining', () => {
+  // Measured (design/done/GAME_01_11F_MEASUREMENTS.md, and 11d's): a mined shape gives a median 477 spin over its
+  // life; one Miner working light sightings earns a median 4,600 spin and rhythm an hour (8 worlds).
+  const SHAPE = 477, MINER_HOUR = 4_600;
+
+  it('a mined shape buys more than a Mothership charge; an hour of converting gives under half a Miner hour', () => {
+    expect(SHAPE).toBeGreaterThan(KINDS.mothership.charge!.full);
+    expect(ENERGY.convertRate.heat * 3600 * ENERGY.keep.heat.spin).toBeLessThanOrEqual(MINER_HOUR / 2);
+    expect(ENERGY.convertRate.heat * 3600 * ENERGY.keep.heat.rhythm).toBeLessThanOrEqual(MINER_HOUR / 2);
+  });
+
+  it('what a conversion keeps reads as the player reads it', () => {
+    expect([fmtKeep(1), fmtKeep(0.9), fmtKeep(0.005)]).toEqual(['100%', '90%', '0.5%']);
+  });
+});
+
 describe('converting', () => {
-  it('takes time (no conversion is instant): heat to rhythm keeps 40%, 500 heat in a second, said as it starts and as it ends', () => {
+  it('takes time (no conversion is instant): heat to rhythm keeps 0.5%, 100 heat in a second, said as it starts and as it ends (step 11f)', () => {
     const w = fleet();
-    const cmd = { type: 'convert', unitId: 'ms-1', from: 'heat', to: 'rhythm', amount: 1_000 } as const;
-    expect(w.convertNote(cmd)).toBe('Mothership: converting 1,000 heat to rhythm, keeping 40%: about 2 s.');
+    const cmd = { type: 'convert', unitId: 'ms-1', from: 'heat', to: 'rhythm', amount: 10_000 } as const;
+    expect(w.convertNote(cmd)).toBe('Mothership: converting 10,000 heat to rhythm, keeping 0.5%: about 1 min 40 s.');
     expect(w.submit(cmd).ok).toBe(true);
     w.step();
     // Under way: a tick in, a tick's worth gone in, and the view says so.
-    expect(ms(w).stores!.rhythm).toBeCloseTo(ENERGY.start.rhythm + 50 * 0.4, 6);
-    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'ms-1')!.converting).toEqual({ from: 'heat', to: 'rhythm', left: 950, done: 50 });
-    run(w, 2 * SECONDS);
+    expect(ms(w).stores!.rhythm).toBeCloseTo(ENERGY.start.rhythm + 10 * 0.005, 6);
+    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'ms-1')!.converting).toEqual({ from: 'heat', to: 'rhythm', left: 9_990, done: 10 });
+    run(w, 100 * SECONDS);
     expect(ms(w).converting).toBeUndefined();
-    expect(ms(w).stores!.rhythm).toBeCloseTo(ENERGY.start.rhythm + 400, 6);
-    expect(ms(w).stores!.heat).toBeCloseTo(ENERGY.start.heat - 1_000 + 2.1 * ENERGY.reactor, 6);
-    expect(w.events.filter((e) => e.type === 'converted').map((e) => e.text)).toEqual(['Mothership: converting 1,000 heat to rhythm, keeping 40%: about 2 s.', 'Mothership: 1,000 heat converted to 400 rhythm; 600 radiated away as waste heat.']);
+    expect(ms(w).stores!.rhythm).toBeCloseTo(ENERGY.start.rhythm + 50, 6);
+    expect(ms(w).stores!.heat).toBeCloseTo(ENERGY.start.heat - 10_000 + 100.1 * ENERGY.reactor, 6);
+    expect(w.events.filter((e) => e.type === 'converted').map((e) => e.text)).toEqual(['Mothership: converting 10,000 heat to rhythm, keeping 0.5%: about 1 min 40 s.', 'Mothership: 10,000 heat converted to 50 rhythm; 9,950 radiated away as waste heat.']);
     expect(convertResult(ENERGY.start, 'spin', 'rhythm', 1000).added).toBe(900);
     expect(convertResult(ENERGY.start, 'rhythm', 'heat', 1000).added).toBe(1000);
   });
@@ -140,12 +158,12 @@ describe('converting', () => {
     expect(w.events.at(-1)!.text).toMatch(/\(the rhythm store is full\)\.$/);
     expect(w.submit({ type: 'convert', unitId: 'ms-1', from: 'spin', to: 'heat', amount: 1_000 }).ok).toBe(true);
     run(w, 1 * SECONDS);
-    expect(w.submit({ type: 'convert', unitId: 'ms-1', from: 'heat', to: 'spin', amount: 10 }).ok).toBe(true);
-    w.step();
+    expect(w.submit({ type: 'convert', unitId: 'ms-1', from: 'heat', to: 'spin', amount: 400 }).ok).toBe(true);
+    run(w, 4 * SECONDS + 1);
     expect(w.events.filter((e) => e.type === 'converted').map((e) => e.text).slice(-3)).toEqual([
       'Mothership: 20 spin converted to 20 heat (replaced by a new one).',
-      'Mothership: converting 10 heat to spin, keeping 40%: in under a second.',
-      'Mothership: 10 heat converted to 4 spin; 6 radiated away as waste heat.',
+      'Mothership: converting 400 heat to spin, keeping 0.5%: about 4 s.',
+      'Mothership: 400 heat converted to 2 spin; 398 radiated away as waste heat.',
     ]);
   });
 

@@ -161,14 +161,14 @@ describe('unloading and the Tender', () => {
     run(w, 1800);
     expect(ms.stores!.spin - spin).toBeCloseTo(800, 6);
     expect(said(w, /^Tender unloaded 800 spin into Mothership\.$/)).toHaveLength(1);
-    t.stores = { spin: 0, rhythm: 500, heat: 0 };
+    t.stores = { spin: 0, rhythm: 50, heat: 0 };
     anc.charge = 0.2;
     expect(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'anc-1' }).ok).toBe(true);
     run(w, 1500);
-    // A full charge is 600 rhythm: 480 tops it up from a fifth, and the rest stays with the Tender.
+    // A full charge is 60 rhythm: 48 tops it up from a fifth, and the rest stays with the Tender.
     expect(anc.charge).toBeCloseTo(1, 6);
-    expect(t.stores!.rhythm).toBeCloseTo(20, 6);
-    expect(said(w, /^Tender topped up Anchor's charge with 480 rhythm \(100%\)\.$/)).toHaveLength(1);
+    expect(t.stores!.rhythm).toBeCloseTo(2, 6);
+    expect(said(w, /^Tender topped up Anchor's charge with 48 rhythm \(100%\)\.$/)).toHaveLength(1);
   });
 
   it('refuses what has nothing to transfer, or no economy; out in the field it refills its own charge from its rhythm', () => {
@@ -176,7 +176,7 @@ describe('unloading and the Tender', () => {
     expect(err(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'wf-1' }))).toMatch(/has nothing to transfer/);
     expect(err(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'tnd-1' }))).toMatch(/another ship/);
     const t = w.unit('tnd-1')!;
-    t.stores = { ...noStores(), rhythm: 300 };
+    t.stores = { ...noStores(), rhythm: 30 };
     t.charge = 0;
     run(w, 2401);
     expect(t.charge).toBeCloseTo(1, 6);

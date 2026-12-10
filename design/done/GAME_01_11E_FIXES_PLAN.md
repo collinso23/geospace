@@ -244,4 +244,4 @@ The code search changed three of the agreed points:
   short of heat and a load past the store each came back with a note and a warning line in the
   chronicle, and following itself was refused; the `mining-heavy` Miner held 53.8 out, showed "Backing
   out from Anomaly α, clear of its pull", and let go 93 out. No console errors.
-- **2026-12-09, closed:** 941 tests. Not committed.
+- **2026-12-09, closed:** 941 tests. Committed as 7157c22, with 11d's records.

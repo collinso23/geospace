@@ -90,8 +90,14 @@ fields of pull shown. Then:
   into the Mothership, or top up the Anchor.
 - **The `mining-heavy` scenario** (build order step 11e): a chaotic flow of about 10,900 coasting slowly,
   confirmed by its own script about a minute in, with a miner, a Tender and the Mothership. Mine it: the
-  miner keeps its station with a quarter of its thrust to spare as its circle speeds up. Stop it, or let
-  its store fill: it backs out clear of the pull and lets go behind the flow as it goes.
+  miner keeps its station with a quarter of its thrust, as a full store leaves it, to spare as its
+  circle speeds up. Stop it, or let its store fill: it backs out clear of the pull and lets go behind the
+  flow as it goes.
+- **The `tender-heavy` scenario** (build order step 11f): the heaviest chaotic flow (about 18,100), a
+  miner already holding 150,000 heat and a Tender carrying 100,000, under the sector's laws. Its script
+  confirms the flow, sets the miner mining and sends the Tender to take its store: the Tender takes its
+  place on the miner's far side from the flow, fills to 300,000 (half its push left) while the miner
+  keeps drawing, then moves off out of the flow's path.
 - **Stores** (build order step 11a; folded at first): the Mothership's store (**Spin**, **Rhythm**,
   **Heat**) and the research points. **Set store** sets the first Mothership's store, within its
   limits, and turns the economy on for the world: its charges are then drawn from the store, as in

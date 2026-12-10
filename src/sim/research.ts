@@ -33,10 +33,12 @@ export interface Upgrade {
   requires?: string;
 }
 
+// A flat step per level for now (step 11d's point 19, the operator: scaled later if too easy): each level
+// costs the first's price times its number. Rhythm is a tenth of 11d's figures since step 11f.
 const COSTS = [
-  { points: 100, rhythm: 1_000, seconds: 60 },
-  { points: 200, rhythm: 2_000, seconds: 120 },
-  { points: 400, rhythm: 4_000, seconds: 240 },
+  { points: 100, rhythm: 100, seconds: 60 },
+  { points: 200, rhythm: 200, seconds: 120 },
+  { points: 300, rhythm: 300, seconds: 180 },
 ] as const;
 
 export const UPGRADES: Record<UpgradeId, Upgrade> = {

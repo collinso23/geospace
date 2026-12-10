@@ -558,8 +558,10 @@ export class Hud {
         tip(c.querySelector('.strain') as HTMLElement, () => {
           const now = this.deps.store.latest?.units.find((x) => x.id === u.id)?.strain ?? 0;
           const boost = this.deps.store.latest?.units.find((x) => x.id === u.id)?.boost ?? 0;
-          const more = boost > 0 ? ` · a Tender's beam adds ${boost.toFixed(1)} units/s² to its ${UNIT_STATS[u.kind].accel}` : '';
-          return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}${more}`;
+          const own = this.deps.store.latest?.units.find((x) => x.id === u.id)?.engines;
+          const load = own !== undefined ? ` · what it carries slows it: its engines give ${own.toFixed(1)} of their ${UNIT_STATS[u.kind].accel} units/s²` : '';
+          const more = boost > 0 ? ` · a Tender's beam adds ${boost.toFixed(1)} units/s² to its ${own !== undefined ? own.toFixed(1) : UNIT_STATS[u.kind].accel}` : '';
+          return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}${load}${more}`;
         });
         // Its own controls (build order step 11c, Part 1: its file in src/client/kinds/).
         KIND_CLIENT[u.kind].card?.(c, u, this.cardContext(u.id));

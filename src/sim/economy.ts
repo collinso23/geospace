@@ -19,8 +19,15 @@ import { ENERGY_FORMS } from '../shared/protocol';
  *
  * Re-tuned for step 11b (Part 0, measured 2026-12-07): a light sighting's motion holds only about
  * 1,000 (a shape) to 2,000 (a torus), a chaotic flow's millions, so spin and rhythm, which pay for
- * charges, are counted in hundreds and thousands, and heat, which pays for building (weight × c²),
- * in millions.
+ * charges, are counted in tens and hundreds, and heat, which pays for building (weight × c²), in
+ * millions.
+ *
+ * Re-tuned for step 11f (design/done/GAME_01_11F_ECONOMY_PLAN.md): spin and rhythm are earned by mining. A
+ * light sighting's motion can't give more than it holds, so every spin and rhythm amount became a tenth
+ * (a mined shape now buys ten times what it did), heat keeps 0.5% converted to either (what 5% was
+ * against the old prices), and the converter takes in at most 100 heat a second: an hour of it gives
+ * 1,800 spin or rhythm, under half what one Miner earns from light sightings in an hour (a median 4,600,
+ * measured in 8 worlds).
  */
 export const ENERGY: {
   capacity: Stores;
@@ -30,15 +37,15 @@ export const ENERGY: {
   convertRate: Record<EnergyForm, number>;
   transferRate: number;
 } = {
-  capacity: { spin: 20_000, rhythm: 20_000, heat: 3_000_000 },
-  start: { spin: 4_000, rhythm: 4_000, heat: 500_000 },
+  capacity: { spin: 2_000, rhythm: 2_000, heat: 3_000_000 },
+  start: { spin: 400, rhythm: 400, heat: 500_000 },
   reactor: 50,
-  convertRate: { spin: 20, rhythm: 20, heat: 500 },
+  convertRate: { spin: 20, rhythm: 20, heat: 100 },
   transferRate: 5_000,
   keep: {
     spin: { spin: 1, rhythm: 0.9, heat: 1 },
     rhythm: { spin: 0.9, rhythm: 1, heat: 1 },
-    heat: { spin: 0.4, rhythm: 0.4, heat: 1 },
+    heat: { spin: 0.005, rhythm: 0.005, heat: 1 },
   },
 };
 
@@ -64,6 +71,12 @@ export function convertResult(s: Stores, from: EnergyForm, to: EnergyForm, amoun
   return { taken: amount, added, lost: amount - added, capped: added < kept };
 }
 
+/** What a conversion keeps, as the player reads it: "90%", "0.5%". */
+export function fmtKeep(keep: number): string {
+  const p = keep * 100;
+  return `${p >= 1 ? Math.round(p) : Math.round(p * 10) / 10}%`;
+}
+
 /** An amount of energy as the player reads it: whole units, with thousands marked (no locale: the sim reads the same everywhere). */
 export const fmtEnergy = (x: number): string => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -85,7 +98,7 @@ export function fmtDuration(seconds: number): string {
 /** What a conversion says as it starts, in the chronicle and in the order's note: how long it takes, and what it keeps. */
 export function convertStartWords(name: string, from: EnergyForm, to: EnergyForm, amount: number): string {
   const seconds = amount / ENERGY.convertRate[from];
-  return `${name}: converting ${fmtEnergy(amount)} ${from} to ${to}, keeping ${Math.round(ENERGY.keep[from][to] * 100)}%: ${seconds < 1 ? 'in under a second' : `about ${fmtDuration(seconds)}`}.`;
+  return `${name}: converting ${fmtEnergy(amount)} ${from} to ${to}, keeping ${fmtKeep(ENERGY.keep[from][to])}: ${seconds < 1 ? 'in under a second' : `about ${fmtDuration(seconds)}`}.`;
 }
 
 /** The research points a confirmed discovery earns, and why (its own facts only: first of its kind, its dimensions). */

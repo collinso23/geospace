@@ -61,8 +61,8 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, restPoint, steer, type Order, type Tow, type Unit } from './units';
-import { KINDS, KIND_LIST, buildCost, isUnitKind, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
+import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, ownEngines, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { KINDS, KIND_LIST, buildCost, fullEngines, isUnitKind, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { YARD, buildSeconds } from './yard';
 import { UPGRADES, UPGRADE_IDS, available, isUpgradeId, levelOf, type UpgradeId } from './research';
@@ -246,7 +246,7 @@ export interface AnomalyRuntime {
    * `def.phase` + (tick − born) × 0.1 s into its own motion (the lab saves that, to pick it up again).
    */
   born: number;
-  /** The spawner made it (a lab world counts only these toward its 3–5 alive). */
+  /** The spawner made it (a lab world counts only these toward its 3 to 6 alive). */
   spawned?: boolean;
 }
 
@@ -809,7 +809,7 @@ export class World {
         const gap = this.rideGap(m, an);
         const brakeNeeded = (this.laws.G * (-w.value - this.massOf(m))) / (gap * gap);
         if (brakeNeeded > engines(m))
-          return `${an.designation} pushes too hard to hold the gap (about ${brakeNeeded.toFixed(1)} u/s² by your weighing, against engines of ${engines(m)})`;
+          return `${an.designation} pushes too hard to hold the gap (about ${brakeNeeded.toFixed(1)} u/s² by your weighing, against engines of ${engines(m).toFixed(1)})`;
         return null;
       }
       case 'mine': {
@@ -1017,7 +1017,7 @@ export class World {
         const said: string[] = [];
         const gap = this.rideGap(m, an), brake = (this.laws.G * (-w - this.massOf(m))) / (gap * gap);
         if (brake > RIDE.most * engines(m))
-          said.push(`${an.designation} pushes nearly as hard as ${m.name}'s engines can hold the gap (about ${brake.toFixed(1)} u/s² by your weighing, against engines of ${engines(m)}): if it weighs more than you measured, the gap may not hold.`);
+          said.push(`${an.designation} pushes nearly as hard as ${m.name}'s engines can hold the gap (about ${brake.toFixed(1)} u/s² by your weighing, against engines of ${engines(m).toFixed(1)}): if it weighs more than you measured, the gap may not hold.`);
         // Its partner should last the ride (the step 10 playtest). Its clock shows how long it has: the
         // share left, and how fast that drains. Getting round to it, its clock runs as it runs now;
         // riding, the Mothership and each ship docked in it (or on its way to dock) count as at work
@@ -1356,9 +1356,10 @@ export class World {
         this.cancel(u);
         u.stores ??= noStores();
         // As close as its engines hold against the pull, with a quarter to spare: it feels the pull, as
-        // any ship does. Its own engines, not a beam's boost, which can end.
+        // any ship does. Its own engines, not a beam's boost, which can end, and as a full store leaves
+        // them (step 11f: energy weighs), so the place holds as it fills.
         const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
-        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, UNIT_STATS[u.kind].accel, this.laws.G));
+        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, fullEngines(u.kind, this.laws.c), this.laws.G));
         const form = formOf(an.def.generator)!;
         u.order = { type: 'mine', anomalyId: an.def.id, station: add3(an.pos, offset), offset, axis: circleAxis(dir, an.vel), phase: 'travel', ticks: 0, form, gathered: 0 };
         this.emit('order_issued', `${u.name}: to mine ${an.designation} for its ${form}.`, { unitIds: [u.id], anomalyId: an.def.id });
@@ -1514,7 +1515,8 @@ export class World {
     this.moveSightings();
     // Every ship feels the pull of everything else, where things stood at the start of this phase.
     const bodies = [...this.sightingBodies(), ...this.unitBodies()];
-    for (const u of this.units) if (KINDS[u.kind].home) u.carried = this.massOf(u) - UNIT_STATS[u.kind].mass;
+    // What each carries beyond its hull slows its engines: docked ships, ballast, and energy, which weighs (step 11f).
+    for (const u of this.units) u.carried = this.massOf(u) - UNIT_STATS[u.kind].mass;
     this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
@@ -2316,7 +2318,7 @@ export class World {
       let drawn = 0;
       for (const id of t.beamTo ?? []) {
         const u = this.unit(id)!;
-        const extra = Math.max(0, (u.thrustUsed ?? 0) - UNIT_STATS[u.kind].accel);
+        const extra = Math.max(0, (u.thrustUsed ?? 0) - ownEngines(u));
         const mine = TENDER.thrust / (t.beamTo!.length * this.massOf(u));
         drawn += extra * this.massOf(u) * (mine / Math.max(u.boost ?? 0, 1e-9));
       }
@@ -2475,6 +2477,13 @@ export class World {
     delete m.yard;
     const ship = this.makeUnit({ id: y.id, kind: y.kind, name: y.name, pos: [...m.pos] as Vec3, vel: [...m.vel] as Vec3 });
     ship.dockedIn = m.id;
+    // Its charge comes from the store, as far as the store holds it (step 11f: a charge weighs, so it can't come from nothing).
+    const ch = KINDS[ship.kind].charge;
+    if (ch) {
+      const paid = Math.min(ch.full, s[ch.form]);
+      s[ch.form] -= paid;
+      ship.charge = paid / ch.full;
+    }
     this.emit('yard', `${m.name} built ${y.name}: it is docked in ${m.name}.`, { unitIds: [m.id, y.id] });
     return ship;
   }
@@ -2663,7 +2672,7 @@ export class World {
    */
   private stopMining(u: Unit, an: AnomalyRuntime, o: MineOrder, why: string): void {
     const gathered = `It gathered ${fmtEnergy(o.gathered)} ${o.form}.`;
-    const clearTo = clearRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, UNIT_STATS[u.kind].accel, this.laws.G);
+    const clearTo = clearRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, ownEngines(u), this.laws.G);
     if (clearTo <= len3(o.offset) + 1) {
       u.order = null;
       this.emit('order_completed', `${u.name} stops mining ${an.designation}: ${why}. ${gathered}${this.drawsBack(u, an)}`, { unitIds: [u.id], anomalyId: an.def.id });
@@ -2697,13 +2706,38 @@ export class World {
   }
 
   /**
+   * Where a ship that worked beside a sighting moves off to (build order step 11f): out of the sighting's
+   * path, square to the way it coasts, to where its pull takes at most a quarter of the ship's own engines
+   * as they are now (where a miner backs out to). The sighting then passes alongside no nearer than that.
+   * Never inward. Null when it is that far out already.
+   */
+  private clearOf(u: Unit, an: AnomalyRuntime): Vec3 | null {
+    const r = clearRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, ownEngines(u), this.laws.G);
+    const out = sub3(u.pos, an.pos);
+    if (len3(out) >= r) return null;
+    const speed = len3(an.vel);
+    let way = out;
+    if (speed >= 0.05) {
+      const v = scale3(an.vel, 1 / speed);
+      way = sub3(out, scale3(v, dot3(out, v)));
+      if (len3(way) < 1e-6 * len3(out)) way = cross3(v, Math.abs(v[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    }
+    return add3(an.pos, scale3(norm3(way, [1, 0, 0]), r));
+  }
+
+  /**
    * A warning as a miner lets go (step 11e): held still by its engines, its own weight pulls the
    * sighting toward it, as the Anchor's gravity tractor does. Too slow to get away from that pull, the
    * sighting comes back to it, in time.
    */
   private drawsBack(u: Unit, an: AnomalyRuntime): string {
-    const r = Math.max(dist3(u.pos, an.pos), 1), v = len3(an.vel);
-    return v * v < (2 * this.laws.G * this.massOf(u)) / r ? ` Held still, its own weight draws ${an.designation} back to it, slowly: move it on before long.` : '';
+    return this.draws(u, an, u.pos) ? ` Held still, its own weight draws ${an.designation} back to it, slowly: move it on before long.` : '';
+  }
+
+  /** Whether a ship held still at `at` draws the sighting to it: the sighting too slow to get away from its pull there. */
+  private draws(u: Unit, an: AnomalyRuntime, at: Vec3): boolean {
+    const r = Math.max(dist3(at, an.pos), 1), v = len3(an.vel);
+    return v * v < (2 * this.laws.G * this.massOf(u)) / r;
   }
 
   /**
@@ -2788,12 +2822,15 @@ export class World {
 
   /**
    * What a ship weighs: its own, and a Mothership's with every ship docked in it (build order step
-   * 10b) and the energy in its store, which weighs E/c² as any energy does (step 11a).
+   * 10b), and the energy in its store and its charge, which weighs E/c² as any energy does (steps 11a
+   * and 11f).
    */
   massOf(u: Unit): number {
     let m = UNIT_STATS[u.kind].mass;
-    if (KINDS[u.kind].home) for (const d of this.units) if (d.dockedIn === u.id) m += UNIT_STATS[d.kind].mass;
+    if (KINDS[u.kind].home) for (const d of this.units) if (d.dockedIn === u.id) m += this.massOf(d);
     if (u.stores) m += storeWeight(u.stores, this.laws.c);
+    const charge = KINDS[u.kind].charge;
+    if (charge && u.charge && Number.isFinite(this.laws.c) && this.laws.c > 0) m += (u.charge * charge.full) / (this.laws.c * this.laws.c);
     // Its ballast, and the heat a ship being built has taken so far, which weighs what it did in the store (build order step 11c, Part 2).
     if (u.ballast) m += u.ballast;
     if (u.yard?.job === 'ship') m += u.yard.done / (this.laws.c * this.laws.c);
@@ -3127,15 +3164,24 @@ export class World {
         return;
       }
       const reach = UNIT_STATS[to.kind].radius + UNIT_STATS[u.kind].radius;
-      o.station = add3(to.pos, scale3(norm3(sub3(u.pos, to.pos), [1, 0, 0]), reach + 4));
+      // Beside a ship at work at a sighting (a miner, say), on its far side from it, where the pull is
+      // weakest (build order step 11f): a loaded Tender's engines move its load too.
+      const site = to.order && 'anomalyId' in to.order ? this.anomaly(to.order.anomalyId) : undefined;
+      const side = site && !site.faded ? sub3(to.pos, site.pos) : sub3(u.pos, to.pos);
+      o.station = add3(to.pos, scale3(norm3(side, [1, 0, 0]), reach + 4));
       const thereStation = there(o.station);
       this.fly(u, g, (h, gNow) => steer(u, o.station, h, to.vel, gNow, thereStation, c));
       if (dist3(u.pos, to.pos) <= reach + 8 && len3(sub3(u.vel, to.vel)) < DOCK.speed) {
         o.phase = 'transferring';
         // Done once next to nothing moves: a miner still at work keeps a trickle coming.
         if (this.exchange(u, to, o.moved, ENERGY.transferRate * dt * tick, o.load) < 0.5) {
-          u.order = null;
-          this.emit('order_completed', transferDone(u, to, o.moved, o.load), { unitIds: [u.id, to.id] });
+          // Beside a sighting it moves off clear of its pull first (step 11f), as a miner backs out: held
+          // still there, loaded, the sighting drifted onto it.
+          const away = site && !site.faded ? this.clearOf(u, site) : null;
+          u.order = away ? { type: 'move', target: away } : null;
+          const done = transferDone(u, to, o.moved, o.load);
+          const drawn = away && this.draws(u, site!, away) ? ` Held still there, its own weight draws ${site!.designation} to it, slowly: move it on before long.` : '';
+          this.emit('order_completed', away ? `${done} It moves off out of ${site!.designation}'s path, clear of its pull.${drawn}` : done, { unitIds: [u.id, to.id] });
         }
       } else if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${to.name}: something drags it back harder than its engines can push.`);
       return;

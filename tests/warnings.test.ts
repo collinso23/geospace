@@ -90,18 +90,18 @@ describe('what may fall short', () => {
     const w = new World(scenarioSector(scenario('research')));
     w.step();
     w.unit('rs-1')!.charge = 0.1;
-    expect(noteOf(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'fleet' }))).toBe('Research Station holds 400 rhythm, and Fleet limit 1 draws 1,000 as it goes: once its charge is spent it stops, and waits for a Tender to top it up.');
+    expect(noteOf(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'fleet' }))).toBe('Research Station holds 40 rhythm, and Fleet limit 1 draws 100 as it goes: once its charge is spent it stops, and waits for a Tender to top it up.');
   });
 
   it('a transfer larger than the room, or than what there is, moves what it can', () => {
     const w = new World(scenarioSector(scenario('research')));
     w.step();
-    expect(noteOf(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'ms-1', load: { form: 'rhythm', amount: 10_000 } }))).toBe("Tender can load only 4,000 rhythm of the 10,000 asked: Mothership's store holds 4,000.");
+    expect(noteOf(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'ms-1', load: { form: 'rhythm', amount: 10_000 } }))).toBe("Tender can load only 400 rhythm of the 10,000 asked: Mothership's store holds 400.");
     w.unit('rs-1')!.charge = 0.5;
     expect(noteOf(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'rs-1' }))).toBe("Tender carries no rhythm: it has nothing to top up Research Station's charge with.");
-    w.unit('tnd-1')!.stores = { spin: 10_000, rhythm: 0, heat: 0 };
-    w.unit('ms-1')!.stores!.spin = 15_000;
-    expect(noteOf(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'ms-1' }))).toBe("Mothership's store has room for only 5,000 more spin: the rest stays in Tender.");
+    w.unit('tnd-1')!.stores = { spin: 1_000, rhythm: 0, heat: 0 };
+    w.unit('ms-1')!.stores!.spin = 1_500;
+    expect(noteOf(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'ms-1' }))).toBe("Mothership's store has room for only 500 more spin: the rest stays in Tender.");
     const m = mining();
     m.unit('tnd-1')!.stores = { spin: 0, rhythm: 0, heat: 290_000 };
     m.unit('mn-1')!.stores = { spin: 50_000, rhythm: 0, heat: 0 };

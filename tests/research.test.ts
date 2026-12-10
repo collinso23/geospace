@@ -104,7 +104,7 @@ describe('a level researched', () => {
     expect(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'fleet' }).ok).toBe(true);
     w.step();
     expect(w.player.research).toBe(900);
-    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'rs-1')!.researching).toMatchObject({ upgrade: 'fleet', label: 'Fleet limit', level: 1, need: 1_000 });
+    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'rs-1')!.researching).toMatchObject({ upgrade: 'fleet', label: 'Fleet limit', level: 1, need: 100 });
     run(w, 590);
     expect(w.player.fleetLimit).toBe(16);
     run(w, 10);
@@ -136,15 +136,15 @@ describe('a level researched', () => {
     expect(rs.researching!.waiting).toBe(true);
     expect(said(w, /^Research Station waits for rhythm/)).toHaveLength(1);
     const rhythm = ms.stores!.rhythm;
-    expect(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'ms-1', load: { form: 'rhythm', amount: 1_000 } }).ok).toBe(true);
+    expect(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'ms-1', load: { form: 'rhythm', amount: 100 } }).ok).toBe(true);
     run(w, 600);
     expect(t.order).toBeNull();
-    expect(t.stores!.rhythm).toBeCloseTo(1_000, 6);
-    expect(ms.stores!.rhythm).toBeCloseTo(rhythm - 1_000, 6);
-    expect(said(w, /^Tender loaded 1,000 rhythm from Mothership\.$/)).toHaveLength(1);
+    expect(t.stores!.rhythm).toBeCloseTo(100, 6);
+    expect(ms.stores!.rhythm).toBeCloseTo(rhythm - 100, 6);
+    expect(said(w, /^Tender loaded 100 rhythm from Mothership\.$/)).toHaveLength(1);
     expect(w.submit({ type: 'transfer', unitId: 'tnd-1', targetId: 'rs-1' }).ok).toBe(true);
     run(w, 900);
-    expect(said(w, /^Tender topped up Research Station's charge with 1,000 rhythm/)).toHaveLength(1);
+    expect(said(w, /^Tender topped up Research Station's charge with 100 rhythm/)).toHaveLength(1);
     run(w, 700);
     expect(w.player.fleetLimit).toBe(20);
     // A load from anything but a home is refused.

@@ -91,16 +91,16 @@ matches. A save file (`requestSave`) is still the seed and every order, now with
 **Energy** (build order step 11a; `src/sim/economy.ts`). A world whose sector has `economy` (a new
 game does; the fixtures and the lab's scenarios don't, unless set) gives each Mothership a store:
 `UnitView.stores` `{ spin, rhythm, heat }` (`EnergyForm`), the player's own; a miner and a Tender carry
-one too (step 11b). The limits are 20,000 / 20,000 / 3,000,000 (re-tuned at step 11b: spin and rhythm
-pay for charges, heat for building), a new game starts with 4,000 / 4,000 / 500,000, and the
-reactor makes 50 heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of
+one too (step 11b). The limits are 2,000 / 2,000 / 3,000,000 (re-tuned at step 11b: spin and rhythm
+pay for charges, heat for building; spin and rhythm a tenth since step 11f, earned mainly by mining), a
+new game starts with 400 / 400 / 500,000, and the reactor makes 50 heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of
 weight) and counts in the Mothership's weight. The fleet's charges are drawn from it: the Anchor's
-(a full charge 600 rhythm) and the Tender's (300 rhythm) refill while docked in a Mothership, its
-own ride charge (3,000 spin) while it isn't riding; an empty store refills nothing. Out in the field
+(a full charge 60 rhythm) and the Tender's (30 rhythm) refill while docked in a Mothership, its
+own ride charge (300 spin) while it isn't riding; an empty store refills nothing. Out in the field
 a Tender refills its own charge from the rhythm it carries. Without an economy charges refill on
 their own, as before. `convert` runs over time (`UnitView.converting` `{ from, to, left, done }`):
-the converter takes in at most 500 heat, or 20 spin or rhythm, a second, and keeps
-`ENERGY.keep[from][to]` (spin ↔ rhythm 0.9, either → heat 1, heat → either 0.4), the rest radiated
+the converter takes in at most 100 heat, or 20 spin or rhythm, a second, and keeps
+`ENERGY.keep[from][to]` (spin ↔ rhythm 0.9, either → heat 1, heat → either 0.005), the rest radiated
 away; it stops when the store it fills is full; a new one replaces one under way; `converted`
 events say when it starts and ends. **The miner** (`mine`, step 11b; `src/sim/mining.ts`): refused
 unless the sighting is confirmed, and for one weighed below zero. It flies to its working range (as
@@ -134,14 +134,14 @@ structure in every galaxy, counting one being built) and `maximum` (3,000: the h
 ballast and a build under way, not the store); docking past the maximum is refused. **Research** (step 11c,
 Part 3; `src/sim/research.ts`): the Research Station (`research_station`, a structure, built by the yard for
 300,000 heat) researches once it is in place. `research` pays the next level's points at once and draws its
-rhythm from the station's charge (4,000 full) over its seconds; short of charge it waits, and a Tender's
+rhythm from the station's charge (400 full) over its seconds; short of charge it waits, and a Tender's
 `transfer` tops it up. Refused with no economy, while it isn't in place, while it is busy or has research
 ordered this moment, at the last level, while another station researches the same upgrade, or short of points;
 an upgrade not yet available is refused in an unknown one's words (pillar 5). Done, the level takes effect at
 once, with a `research` event. `Snapshot.economy.upgrades` lists the available ones (`UpgradeView`: `id`,
 `label`, `what`, `level` of `levels`, `now`, `next { points, rhythm, seconds, value }`): the fleet limit (20,
-24, 28) and the Mothership's maximum (3,400, 3,800), each level 100, 200 or 400 points, 1,000, 2,000 or 4,000
-rhythm, 1, 2 or 4 minutes. `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
+24, 28) and the Mothership's maximum (3,400, 3,800), each level 100, 200 or 300 points, 100, 200 or 300
+rhythm, 1, 2 or 3 minutes (a flat step, step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
 Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
 **The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds for 20,000 heat. Its
 faint range is 1,000 (step 11e) and its detection range 0: it hears a sighting within 1,000 of its surface as the
@@ -178,7 +178,9 @@ savedAt }`.
   one that left are refused ("has faded", "has left the galaxy"); the logbook keeps both.
 - **Forces (real vacuum gravity, `src/sim/physics.ts`):** every unit has `strain` (0..1, how
   much of its engines' thrust it spent last tick) and, when a Tender beams to it, `boost`
-  (extra units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
+  (extra units/s²). Energy weighs (E/c², 10,000 a unit of weight; build order step 11f), so what a
+  ship carries (a store, a charge, a Mothership's docked ships and ballast) slows its engines; while
+  that is 1% or more, it has `engines` (what its own engines give now, units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
   `holds {time, place}`. Sightings carry `vel`. Never sent: masses (only a Gravimeter's
   weighing, as evidence `mass {value, sigma, orbits}`). Now and then a sighting weighs below zero (build
   order step 10a): it pushes the Gravimeter away, nothing orbits a push, and it is weighed by its fall

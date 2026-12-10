@@ -40,8 +40,8 @@ export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 
 export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: 100 };
 
 /**
- * Sightings come and go: about 8 minutes each unwatched (the heavy flows 1.3 to 1.7 times as long:
- * lifeByWeight, build order step 10a), 3 to 5 alive, a new one about every 2 minutes, coasting in
+ * Sightings come and go: about 10 minutes each unwatched (the heavy flows 1.3 to 1.7 times as long:
+ * lifeByWeight, build order step 10a), 3 to 6 alive, a new one about every 2 minutes, coasting in
  * slowly (in a vacuum nothing slows them: faster arrivals mostly coasted out of the sector before
  * their clocks ran out). Tuning numbers, to be adjusted after playtesting. Some weigh below zero
  * (build order step 10a, Part 4): 25% of arrivals, about one every 10 minutes, at most two alive,
@@ -50,11 +50,14 @@ export const LAWS_01: Laws = { G: 1, massScale: 0.15, c: 100 };
  */
 const LIFE_01: SectorLife = {
   recipe: SECTOR_01_RECIPE,
-  lifetime: 480,
+  // 600 s and six places since step 11f (the operator asked for longer lives): measured over 32 game hours,
+  // about 28 arrivals an hour (29.7 at 480 s and five), 5.75 alive at once (4.85), a rhythm source alive 68%
+  // of the time (60%). Longer lives with five places alone gave fewer arrivals (25 an hour).
+  lifetime: 600,
   lifeWeight: 0.1,
   startAlive: 3,
   minAlive: 3,
-  maxAlive: 5,
+  maxAlive: 6,
   spawnEvery: 120,
   arrival: [0.5, 1],
   clearOfShips: 500,

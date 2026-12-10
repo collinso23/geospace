@@ -29,8 +29,8 @@ function game(): World {
 const reactor = (ticks: number) => (ENERGY.reactor * ticks * 0.1) / 1e4;
 
 describe('the yard’s numbers', () => {
-  it('builds at 5,000 heat a second, at least 30 s: small ships 30 s, a Miner 80 s, an Anchor about 8 minutes', () => {
-    expect([buildSeconds('gravimeter', 100), buildSeconds('witness_frame', 100), buildSeconds('tender', 100), buildSeconds('miner', 100), buildSeconds('anchor', 100)]).toEqual([30, 30, 30, 80, 500]);
+  it('builds at 5,000 heat a second, at least 30 s: small ships 30 s, a Tender 60 s, a Miner 80 s, an Anchor about 8 minutes', () => {
+    expect([buildSeconds('gravimeter', 100), buildSeconds('witness_frame', 100), buildSeconds('tender', 100), buildSeconds('miner', 100), buildSeconds('anchor', 100)]).toEqual([30, 30, 60, 80, 500]);
     expect(YARD.fleetLimit).toBe(16);
     expect(YARD.maximum).toBe(3_000);
   });
@@ -60,7 +60,7 @@ describe('what it refuses', () => {
     v.player.maximum = 1_600;
     v.unit('ms-1')!.stores!.heat = 2_000_000;
     expect(v.submit({ type: 'ballast', unitId: 'ms-1', amount: 95 }).ok).toBe(true);
-    expect(err(v.submit({ type: 'dock', unitIds: ['tnd-1'], mothershipId: 'ms-1' }))).toMatch(/^Mothership's hold is full: its hull and hold would weigh 1,603/);
+    expect(err(v.submit({ type: 'dock', unitIds: ['tnd-1'], mothershipId: 'ms-1' }))).toMatch(/^Mothership's hold is full: its hull and hold would weigh 1,625/);
   });
 
   it('one job at a time; no ride while building, and no building while riding', () => {
@@ -104,13 +104,13 @@ describe('a ship built', () => {
     const ms = w.unit('ms-1')!;
     const start = w.massOf(ms), heat = ms.stores!.heat;
     expect(w.submit({ type: 'build', unitId: 'ms-1', kind: 'tender' }).ok).toBe(true);
-    for (let t = 1; t <= 295; t++) {
+    for (let t = 1; t <= 595; t++) {
       w.step();
       // Only the reactor's heat adds weight: the build's heat weighs what it did in the store.
       expect(w.massOf(ms)).toBeCloseTo(start + reactor(t), 9);
     }
     expect(w.unit('tnd-2')).toBeUndefined();
-    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'ms-1')!.yard).toMatchObject({ job: 'ship', kind: 'tender', name: 'Tender 2', need: 80_000 });
+    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'ms-1')!.yard).toMatchObject({ job: 'ship', kind: 'tender', name: 'Tender 2', need: 300_000 });
     run(w, 10);
     const t2 = w.unit('tnd-2')!;
     expect(t2.name).toBe('Tender 2');
@@ -118,8 +118,8 @@ describe('a ship built', () => {
     expect(t2.charge).toBe(1);
     expect(t2.stores).toEqual({ spin: 0, rhythm: 0, heat: 0 });
     expect(ms.yard).toBeUndefined();
-    expect(w.massOf(ms)).toBeCloseTo(start + reactor(305), 9);
-    expect(ms.stores!.heat).toBeCloseTo(heat - 80_000 + ENERGY.reactor * 30.5, 6);
+    expect(w.massOf(ms)).toBeCloseTo(start + reactor(605), 9);
+    expect(ms.stores!.heat).toBeCloseTo(heat - 300_000 + ENERGY.reactor * 60.5, 6);
     expect(said(w, /^Mothership built Tender 2: it is docked in Mothership\.$/)).toHaveLength(1);
     // Out, it takes orders.
     expect(w.submit({ type: 'undock', unitIds: ['tnd-2'] }).ok).toBe(true);

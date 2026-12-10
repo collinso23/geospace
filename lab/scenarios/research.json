@@ -11,7 +11,7 @@
   "research": 1000,
   "anomalies": [],
   "units": [
-    { "id": "ms-1", "kind": "mothership", "pos": [0, 0, 0], "stores": { "spin": 4000, "rhythm": 4000, "heat": 500000 } },
+    { "id": "ms-1", "kind": "mothership", "pos": [0, 0, 0], "stores": { "spin": 400, "rhythm": 400, "heat": 500000 } },
     { "id": "rs-1", "kind": "research_station", "pos": [400, 0, 0], "placed": true },
     { "id": "tnd-1", "kind": "tender", "pos": [-60, 0, 40] }
   ],

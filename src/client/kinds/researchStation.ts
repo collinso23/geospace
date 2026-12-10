@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { fmtEnergy } from '../../sim/economy';
 import { KINDS, buildCost } from '../../sim/kinds';
+import { UPGRADES } from '../../sim/research';
 import { tip } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type KindClient } from './parts';
+
+const LEVELS = UPGRADES.fleet.levels;
+/** "1, 2 or 3". */
+const or = (xs: string[]) => `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`;
 
 /** The Research Station (build order step 11c, Part 3): the first structure; it turns research points into upgrades. */
 export const researchStation: KindClient = {
@@ -10,9 +15,9 @@ export const researchStation: KindClient = {
     title: 'Research Station',
     purpose: 'Turns research points into upgrades: each level costs points, rhythm and time. A structure: flown out once to its place, it works there with its engines off for good.',
     facts: facts('research_station', [
-      `Built by the Mothership’s yard for ${fmtEnergy(buildCost('research_station', 100))} heat; it comes out docked, its charge full`,
+      `Built by the Mothership’s yard for ${fmtEnergy(buildCost('research_station', 100))} heat; it comes out docked, its charge filled from the store`,
       `A charge of ${fmtEnergy(KINDS.research_station.charge!.full)} rhythm, drawn while it researches; a Tender tops it up`,
-      'Upgrades so far: the fleet limit (to 20, 24, 28) and the Mothership’s maximum (to 3,400, 3,800). A level costs 100, 200 or 400 points, 1,000, 2,000 or 4,000 rhythm, and 1, 2 or 4 minutes',
+      `Upgrades so far: the fleet limit (to 20, 24, 28) and the Mothership’s maximum (to 3,400, 3,800). A level costs ${or(LEVELS.map((l) => fmtEnergy(l.points)))} points, ${or(LEVELS.map((l) => fmtEnergy(l.rhythm)))} rhythm, and ${or(LEVELS.map((l) => String(l.seconds / 60)))} minutes`,
     ]),
     how: [
       'Build it in the Economy panel’s Yard; it comes out docked in the Mothership.',

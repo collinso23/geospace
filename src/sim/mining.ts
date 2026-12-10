@@ -15,7 +15,9 @@ import { powInt } from './math/strict';
 /**
  * `coupling`: k₂/Q, how strongly a sighting answers the miner's tide, one chosen constant (Part 0,
  * 2026-12-07: a typical shape at its working range would give 1,000 a second without the cap per
- * turn). `resonator`: the miner's weight that raises the tide. `perTurn`: the most of a sighting's
+ * turn). Raised from 439 to 1,200 in step 11f, once a full store's weight set the working range farther
+ * out: a chaotic flow fills a Miner in a median 4 minutes (1.6 to 10), and the light families, held to
+ * `perTurn`, draw the same as before. `resonator`: the miner's weight that raises the tide. `perTurn`: the most of a sighting's
  * motion energy it takes in one turn of that motion. `share`: what of the drawn energy reaches its
  * store in each form (orderly motion converts cleanly, jumbled motion only in part, as any heat
  * engine); the rest is radiated away. It works `gap` beyond its own hull and the sighting's
@@ -29,7 +31,7 @@ import { powInt } from './math/strict';
  * motion is lowered in steps of `step` of its energy, recorded as tides' changes are.
  */
 export const MINING = {
-  coupling: 439,
+  coupling: 1200,
   resonator: 40,
   perTurn: 0.05,
   share: { spin: 0.9, rhythm: 0.75, heat: 0.3 } as Record<EnergyForm, number>,

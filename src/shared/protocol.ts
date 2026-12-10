@@ -102,8 +102,9 @@ export type Command =
   /**
    * Convert energy in a Mothership's store from one form to another (build order step 11a), over
    * time and at a loss (the operator, 2026-12-07: no conversion is instant). Its converter takes in
-   * at most 500 heat, or 20 spin or rhythm, a second; spin and rhythm swap keeping 90%, either
-   * becomes heat whole, heat becomes either keeping 40%. What is lost is radiated away as waste
+   * at most 100 heat, or 20 spin or rhythm, a second; spin and rhythm swap keeping 90%, either
+   * becomes heat whole, heat becomes either keeping 0.5% (step 11f: spin and rhythm come mainly from
+   * mining). What is lost is radiated away as waste
    * heat; it stops when the store it fills is full. A new conversion replaces one under way.
    */
   | { type: 'convert'; unitId: string; from: EnergyForm; to: EnergyForm; amount: number }
@@ -280,6 +281,12 @@ export interface UnitView {
   researching?: { upgrade: string; label: string; level: number; done: number; need: number; left: number; waiting?: true };
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
+  /**
+   * What its own engines give now, units/s², when what it carries slows them by 1% or more (build order
+   * step 11f): energy weighs, so a full store, docked ships or ballast add to what its thrust must move.
+   * Absent: its kind's `accel`.
+   */
+  engines?: number;
   /** Extra acceleration its engines can give from a Tender's beamed power, units/s² (absent: none). */
   boost?: number;
   /** A Tender's beam: its mode, the ships it reaches now, and the share of its output they draw (0..1). */

@@ -9,7 +9,7 @@ import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightin
 import { SURVEY } from './instruments/survey';
 import { entryState, pooledEvidence, pooledFacets, pooledVerdict } from './logbook';
 import { dist3, len3, norm3, round, sub3 } from './math/vec';
-import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, type Unit } from './units';
+import { CALIBRATE_SECONDS, GRAVIMETER, UNIT_STATS, ownEngines, type Unit } from './units';
 import type { Universe } from './universe';
 import type { AnomalyRuntime, World } from './world';
 import { hypot } from './math/strict';
@@ -157,6 +157,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.stores ? { stores: { spin: round(u.stores.spin, 0), rhythm: round(u.stores.rhythm, 0), heat: round(u.stores.heat, 0) } } : {}),
     ...(u.converting ? { converting: { from: u.converting.from, to: u.converting.to, left: round(u.converting.left, 0), done: round(u.converting.taken, 0) } } : {}),
     strain: round(u.strain ?? 0, 3),
+    // What its own engines give now, when its load slows them by 1% or more (step 11f: energy weighs).
+    ...(ownEngines(u) <= 0.99 * UNIT_STATS[u.kind].accel ? { engines: round(ownEngines(u), 2) } : {}),
     ...(u.boost ? { boost: round(u.boost, 3) } : {}),
     // Its own clock, when 1% off or more: slow deep in a pull or moving fast, fast where something pushes it away.
     ...(u.clock !== undefined && (u.clock <= 0.99 || u.clock >= 1.01) ? { clock: round(u.clock, 3) } : {}),

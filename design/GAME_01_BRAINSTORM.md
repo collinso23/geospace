@@ -2018,7 +2018,8 @@ run, moved into the playtest at the end of step 11 (below). 11d closed on 2026-1
 **Agreed (the operator, 2026-12-08):**
 1. **Spin and rhythm are earned by mining,** as designed: heat converts badly (keep 5%, not 40%) and
    light sightings give about ten times more. Today converting heat outdoes mining every light
-   family (Phase C, finding 1).
+   family (Phase C, finding 1). The same balance is reached through prices (*Decided while drafting
+   11f*, 1, below).
 2. **Heat stays the bulk resource:** storage upgrades for the Miner and the Tender, and the Miner's
    draw on chaos slowed so it fills in minutes, not seconds.
 3. **Quiet places and the foundation, tabled:** most pairs are stretched and short-lived. Lifetimes
@@ -2183,6 +2184,43 @@ Every point of the session is agreed and recorded.
    more any distance (its charge runs out in 95 to 135 s), so its bigger charge (15) bears on the tow
    too, not only the clock hold.
 6. Saved worlds keep the scouts' old names, A and B; new worlds have 1 and 2.
+
+**Decided while drafting 11f (the operator, 2026-12-09):** plan
+[done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md).
+1. **Point 1's balance comes from prices, not from more yield.** A light sighting's motion can't give
+   ten times more: a shape's whole motion holds about 1,060, the Miner already takes about half before
+   it fades, and taking more would make energy from nothing (Claude's ten-times recommendation in 11d
+   missed this). So every spin and rhythm amount becomes a tenth (charges, stores, the starting store,
+   research's rhythm), and a mined light sighting buys ten times what it did. Converting heat keeps
+   0.5%, the agreed 5% against the old prices. Durations and heat amounts stay.
+2. **The converter takes heat in more slowly,** its pace set by measuring: converting gives at most
+   about half of what one Miner earns from light sightings in an hour. At its old pace (500 heat a
+   second), converting mined chaos heat would still have beaten mining.
+3. **The Tender gets a heavier hull, with engines to match** (about 30, up from 8): as quick as before
+   empty, about half its push full (300,000), where it would otherwise keep a fifth. It costs about
+   300,000 heat to build instead of 80,000, and 11h's storage upgrade trades room for speed.
+
+**Decided while building 11f (2026-12-09):** the numbers in
+[done/GAME_01_11F_MEASUREMENTS.md](done/GAME_01_11F_MEASUREMENTS.md).
+1. **Lives of 600 s with six places** (point 6): about 28 arrivals an hour (29.7 before), 5.8 alive at once
+   (4.8). Arrivals are held by the spawner's pace as much as by the places.
+2. **The tide's coupling 1,200** (from 439): from the working range a full store sets, a chaotic flow
+   fills a Miner in a median 4 minutes (1.6 to 10). The light families draw the same (each turn's cap holds
+   them). A chaotic flow now gives about 0.8 million heat over its life (4 Miner loads), not 6.7 million:
+   it fades before a Miner can take most of its motion.
+3. **The converter takes in 100 heat a second:** 1,800 spin or rhythm an hour at most, against a median
+   4,600 (at 480 s lives) or 8,200 (at 600 s) that one Miner earns from light sightings.
+4. **The Tender's place:** beside a ship at work at a sighting it takes its place on the far side from the
+   sighting; once it has the load it moves off out of the sighting's path, to where the pull takes a
+   quarter of its engines, and warns that its own weight draws a slow sighting to it (real physics, as
+   with the Miner in 11e). Held still beside a heavy flow, a full Tender was overrun in minutes.
+5. **A built ship's charge comes from the store,** as far as the store holds it: a charge weighs, so it
+   can't come from nothing.
+6. **A light sighting heated by a close pass is a find:** its motion holds pace² times as much (a shape at
+   pace 3.2 gave a Miner 23,000 spin). Real physics, kept.
+7. **For 11h:** a bigger store weighs more full, so the storage upgrades trade room for speed (a Tender
+   storing 600,000 would keep a third of its push); the Anchor's tow of a chaotic flow still runs dry
+   (128 s), so its bigger charge bears on the tow.
 
 ## Open — must be decided together
 

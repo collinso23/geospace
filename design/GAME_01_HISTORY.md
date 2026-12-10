@@ -808,8 +808,8 @@ Rules v59. Commit: b1e5c63. Plan: [done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_
 
 ## 2026-12-09: step 11d, the playtest session
 
-Rules v59 (unchanged). Commit: ee36fd8 (before play); the session's records and a wording fix are not
-yet committed. Plan: [done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md).
+Rules v59 (unchanged). Commits: ee36fd8 (before play); 7157c22 (the session's records and a wording
+fix, with step 11e). Plan: [done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md).
 
 - **Phase A** (Claude through the agent API, a fresh world, the operator watching): every milestone by
   23 game minutes (the first confirmation at 8.6, the station posted at 16.0, the first upgrade at
@@ -831,7 +831,7 @@ yet committed. Plan: [done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION
 
 ## 2026-12-09: step 11e, the fixes
 
-Rules v60 to v62. Commits: not yet made. Plan: [done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md).
+Rules v60 to v62. Commit: 7157c22 (with 11d's records). Plan: [done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md).
 
 - **The listening buoy hears to 1,000** (v60), and the starting scouts are Parallax Scout 1 and 2.
 - **The Miner keeps clear of a heavy flow** (v61): a quarter of its thrust to spare, a circle that speeds
@@ -847,3 +847,24 @@ Rules v60 to v62. Commits: not yet made. Plan: [done/GAME_01_11E_FIXES_PLAN.md](
 - **Fixed in passing:** with an economy, the Anchor's charge refills docked (it said "while not
   holding").
 - 941 tests.
+
+## 2026-12-09: step 11f, the economy retuned
+
+Rules v63 to v65. Not committed yet. Plan: [done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md);
+its numbers: [done/GAME_01_11F_MEASUREMENTS.md](done/GAME_01_11F_MEASUREMENTS.md).
+
+- **Energy weighs, and slows whatever holds it** (v63): a store and a charge weigh E/c², and every ship's
+  engines move what it carries, not only the Mothership's; `getView()` gives `engines` and the cards say
+  so. The Tender is built for its load (hull 30, half its push full), takes its place on a working Miner's
+  far side from the sighting, and moves off out of the sighting's path once it has the load. The Miner
+  works where its engines, slowed by a full store, hold with a quarter to spare; the tide's coupling went
+  from 439 to 1,200, so a chaotic flow fills it in a median 4 minutes. A built ship's charge is paid from
+  the store. The lab's `tender-heavy` scenario.
+- **Spin and rhythm earned by mining** (v64): every spin and rhythm amount a tenth (a mined shape buys
+  1.8 Mothership charges, not a sixth of one); heat keeps 0.5% converted, at 100 a second; research rises
+  by a flat step (100, 200 and 300 points and rhythm; 1, 2 and 3 minutes).
+- **Lifetimes** (v65): 600 s, six places: about 28 arrivals an hour, 5.8 alive at once.
+- **Measured:** 11d's Phase C again, and the Miner's income hour (a median 8,200 spin and rhythm from
+  light sightings, against the converter's 1,800). A chaotic flow now gives about 0.8 million heat over its
+  life.
+- 950 tests.

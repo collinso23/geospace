@@ -1,6 +1,6 @@
 import type { Command, Discovery, EnergyForm, Snapshot, UnitKind, UnitView, UpgradeView } from '../../shared/protocol';
 import { ENERGY_FORMS } from '../../shared/protocol';
-import { ENERGY, convertResult, fmtDuration, fmtEnergy, storeTotal, storeWeight } from '../../sim/economy';
+import { ENERGY, convertResult, fmtDuration, fmtEnergy, fmtKeep, storeTotal, storeWeight } from '../../sim/economy';
 import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
 import { KINDS, KIND_LIST, buildCost } from '../../sim/kinds';
@@ -16,7 +16,7 @@ const NAME: Record<EnergyForm, string> = { spin: 'Spin', rhythm: 'Rhythm', heat:
 const WHAT: Record<EnergyForm, string> = {
   spin: 'Spin: orderly turning, as a flywheel holds it. The Mothership’s ride runs on it, refilling its charge from here while it isn’t riding.',
   rhythm: 'Rhythm: steady pulses. The Anchor’s and the Tender’s charges run on it: they refill from here only while docked in the Mothership.',
-  heat: 'Heat: jumbled motion, the hardest form to use. The Mothership’s reactor makes it; converted to spin or rhythm, it keeps only 40%.',
+  heat: `Heat: jumbled motion, the hardest form to use. The Mothership’s reactor makes it; converted to spin or rhythm, it keeps only ${fmtKeep(ENERGY.keep.heat.spin)}.`,
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -103,7 +103,7 @@ export class EconomyPanel {
       this.bars.set(f, { fill, amount });
     }
     this.reactor = tip(el('p', 'muted econ-note'), 'The reactor runs all the time, docked or riding, until the heat store is full. What the store weighs counts in the Mothership’s pull and its ride');
-    this.converting = tip(el('p', 'muted econ-note'), 'Its converter, at work: no conversion is instant. It takes in at most 500 heat, or 20 spin or rhythm, a second');
+    this.converting = tip(el('p', 'muted econ-note'), `Its converter, at work: no conversion is instant. It takes in at most ${fmtEnergy(ENERGY.convertRate.heat)} heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second`);
     this.carried = tip(el('p', 'muted econ-note'), 'What the miners and Tenders carry: a miner unloads when it docks, a Tender when it docks or transfers into the Mothership');
     // Loading a Tender from the store (build order step 11c, Part 3): to carry to a station or an Anchor in the field.
     this.loadAmount = tip(el('input', 'econ-input'), 'How much to load, in units of energy');
@@ -118,7 +118,7 @@ export class EconomyPanel {
     loadRow.append(el('span', 'muted', 'Load a Tender:'), this.loadAmount, this.loadForm, load);
     energy.body.append(this.reactor, this.converting, this.carried, loadRow);
 
-    const convert = panel.section('convert', 'Convert', { tip: 'Turn one form into another, over time and at a loss: spin and rhythm keep 90% either way, either becomes heat whole, heat becomes either keeping 40%. The converter takes in at most 500 heat, or 20 spin or rhythm, a second. The rest is radiated away' });
+    const convert = panel.section('convert', 'Convert', { tip: `Turn one form into another, over time and at a loss: spin and rhythm keep ${fmtKeep(ENERGY.keep.spin.rhythm)} either way, either becomes heat whole, heat becomes either keeping ${fmtKeep(ENERGY.keep.heat.spin)}. The converter takes in at most ${fmtEnergy(ENERGY.convertRate.heat)} heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second. The rest is radiated away. Spin and rhythm come mainly from mining` });
     this.from = pick('heat', 'The form to convert from');
     this.to = pick('rhythm', 'The form to convert to');
     this.amount = tip(el('input', 'econ-input'), 'How much to convert, in units of energy');
@@ -312,7 +312,7 @@ export class EconomyPanel {
     if (!(n > 0)) return setText(this.preview, 'Give an amount above 0.');
     const r = convertResult(st, from, to, Math.min(n, st[from]));
     const short = n > st[from] ? ` The store holds only ${fmtEnergy(st[from])} ${from}.` : '';
-    setText(this.preview, `Keeps ${Math.round(ENERGY.keep[from][to] * 100)}%: ${fmtEnergy(r.taken)} ${from} → ${fmtEnergy(r.added)} ${to}${r.capped ? ` (the ${to} store fills)` : ''}, about ${fmtDuration(r.taken / ENERGY.convertRate[from])}.${short}`);
+    setText(this.preview, `Keeps ${fmtKeep(ENERGY.keep[from][to])}: ${fmtEnergy(r.taken)} ${from} → ${fmtEnergy(r.added)} ${to}${r.capped ? ` (the ${to} store fills)` : ''}, about ${fmtDuration(r.taken / ENERGY.convertRate[from])}.${short}`);
   }
 
   private async convert(): Promise<void> {

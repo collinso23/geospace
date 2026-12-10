@@ -33,7 +33,7 @@
     { "id": "mn-1", "kind": "miner", "pos": [-200, 0, 60] },
     { "id": "tnd-1", "kind": "tender", "pos": [-220, 0, -60] },
     { "id": "anc-1", "kind": "anchor", "pos": [-600, 60, 0] },
-    { "id": "ms-1", "kind": "mothership", "pos": [-1200, 0, 0], "stores": { "spin": 4000, "rhythm": 4000, "heat": 500000 } }
+    { "id": "ms-1", "kind": "mothership", "pos": [-1200, 0, 0], "stores": { "spin": 400, "rhythm": 400, "heat": 500000 } }
   ],
   "commands": [
     { "tick": 1, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an" } },

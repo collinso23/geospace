@@ -1,0 +1,39 @@
+{
+  "name": "tender-heavy",
+  "note": "A Tender takes a Miner's store beside the heaviest chaotic flow (build order step 11f: energy weighs, and slows whatever holds it). A Lorenz-96 ring of 5 weighing about 18,100 coasts slowly through the centre, under the sector's laws (light speed 100), with the economy on. Its script confirms it about a minute in, orders the Miner, already holding 150,000 heat, to mine it, then sends the Tender, already carrying 100,000, to take the Miner's store. The Miner works where its engines, slowed by a full store, hold against the pull with a quarter to spare. The Tender, built for its load (hull 30), takes its place on the Miner's far side from the flow, where the pull is weakest, and stays there while the Miner keeps drawing, until it is full (300,000, half its push left). Then it stops there, and holds.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "edge": 20000,
+  "economy": true,
+  "anomalies": [
+    {
+      "id": "an",
+      "generator": "ringFlow",
+      "params": { "N": 5, "F": 8.7 },
+      "radius": 36.77,
+      "size": 36.77,
+      "pos": [0, 0, 0],
+      "vel": [0.5, 0, 0.3]
+    }
+  ],
+  "units": [
+    { "id": "wf-1", "kind": "witness_frame", "pos": [-400, 0, 0] },
+    { "id": "ps-1", "kind": "parallax_scout", "name": "Parallax Scout 1", "pos": [-360, 40, 80] },
+    { "id": "ps-2", "kind": "parallax_scout", "name": "Parallax Scout 2", "pos": [-360, -40, 80] },
+    { "id": "fp-1", "kind": "flow_probe", "pos": [-380, 0, -80] },
+    { "id": "mn-1", "kind": "miner", "pos": [-120, 0, 30], "stores": { "spin": 0, "rhythm": 0, "heat": 150000 } },
+    { "id": "tnd-1", "kind": "tender", "pos": [-220, 0, -60], "stores": { "spin": 0, "rhythm": 0, "heat": 100000 } },
+    { "id": "ms-1", "kind": "mothership", "pos": [-1500, 0, 0], "stores": { "spin": 400, "rhythm": 400, "heat": 500000 } }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "scan", "unitId": "wf-1", "anomalyId": "an", "depth": "deep" } },
+    { "tick": 1, "command": { "type": "projectionScan", "unitIds": ["ps-1", "ps-2"], "anomalyId": "an", "depth": "deep" } },
+    { "tick": 1, "command": { "type": "probe", "unitId": "fp-1", "anomalyId": "an" } },
+    { "tick": 700, "command": { "type": "mine", "unitId": "mn-1", "anomalyId": "an" } },
+    { "tick": 950, "command": { "type": "transfer", "unitId": "tnd-1", "targetId": "mn-1" } }
+  ],
+  "ticks": 3600
+}
