@@ -2,7 +2,7 @@
 // a store and a charge weigh E/c², and every ship's engines move what it carries, as the Mothership's
 // already moved its docked ships. The Miner works where its engines, slowed by a full store, hold with a
 // quarter to spare; the Tender is built for its load, takes its place on a working Miner's far side from
-// the sighting, and once it has the load moves off out of the sighting's path.
+// the sighting, and once it has the load moves off straight out from it (step 11h; out of its path before).
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -75,7 +75,7 @@ describe('beside the heaviest flow (the tender-heavy scenario)', () => {
     expect(an.mass / (want * want)).toBeCloseTo(0.75 * fullEngines('miner', 100), 6);
   });
 
-  it('a Tender takes the load on the far side, holds while it fills, then moves off out of the path', () => {
+  it('a Tender takes the load on the far side, holds while it fills, then moves off straight out', () => {
     const w = new World(scenarioSector(scenario('tender-heavy')));
     const t = w.unit('tnd-1')!, an = w.anomaly('an')!;
     let worst = Infinity, done = -1;
@@ -91,6 +91,6 @@ describe('beside the heaviest flow (the tender-heavy scenario)', () => {
     expect(total).toBeCloseTo(KINDS.tender.carry!, 0);
     expect(worst).toBeGreaterThan(1.2);
     expect(said(w, /^Tender can't/)).toHaveLength(0);
-    expect(said(w, /^Tender took 200,000 heat from Miner\. It moves off out of Anomaly α's path, clear of its pull\. Held still there, its own weight draws Anomaly α to it, slowly: move it on before long\.$/)).toHaveLength(1);
+    expect(said(w, /^Tender took 200,000 heat from Miner\. It moves off straight out from Anomaly α, clear of its pull\. Held still there, its own weight draws Anomaly α to it, slowly: move it on before long\.$/)).toHaveLength(1);
   });
 });

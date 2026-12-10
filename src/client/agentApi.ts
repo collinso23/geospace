@@ -340,7 +340,10 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    seconds, value}): its points paid now, its rhythm drawn from its charge over its
                    time (unit.researching {upgrade, label, level, done, need, left, waiting}); it
                    waits when its charge is spent. The fleet limit: 20, 24, 28; the Mothership's
-                   maximum: 3,400, 3,800. One level at a time per station
+                   maximum: 3,400, 3,800; the Miner's store: 300,000, 400,000 and the Tender's:
+                   450,000, 600,000, each with engines to move its weight (unit.carry: a store's
+                   limit now); the Anchor's charge: 120, 180 rhythm, its holds and tows lasting
+                   longer in step. One level at a time per station
   order({type:'cancelResearch', unitId})   stops it: the points come back, the rhythm spent doesn't
   Research points (getView().research): a confirmed sighting earns them once, the first of its kind
   100, each later one 20, and 10 for each dimension past three (its discovery's research says how
@@ -437,6 +440,7 @@ export function installAgentApi(deps: AgentDeps): void {
           return {
             id: u.id, kind: u.kind, name: u.name, galaxy: u.galaxy, instrument: u.instrument, pos: u.pos, vel: u.vel, order: u.order, strain: u.strain,
             ...(u.engines !== undefined ? { engines: u.engines } : {}),
+            ...(u.carry !== undefined ? { carry: u.carry } : {}),
             ...(u.charge !== undefined ? { charge: u.charge } : {}),
             ...(u.stores ? { stores: u.stores } : {}),
             ...(u.boost ? { boost: u.boost } : {}),

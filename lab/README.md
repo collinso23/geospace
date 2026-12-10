@@ -97,7 +97,7 @@ fields of pull shown. Then:
   miner already holding 150,000 heat and a Tender carrying 100,000, under the sector's laws. Its script
   confirms the flow, sets the miner mining and sends the Tender to take its store: the Tender takes its
   place on the miner's far side from the flow, fills to 300,000 (half its push left) while the miner
-  keeps drawing, then moves off out of the flow's path.
+  keeps drawing, then moves off straight out from the flow.
 - **Stores** (build order step 11a; folded at first): the Mothership's store (**Spin**, **Rhythm**,
   **Heat**) and the research points. **Set store** sets the first Mothership's store, within its
   limits, and turns the economy on for the world: its charges are then drawn from the store, as in

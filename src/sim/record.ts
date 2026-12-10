@@ -1,4 +1,4 @@
-import type { Command, Discovery, FieldNote, GameEvent, Observation, RimSounding, ServerMessage, Sounding } from '../shared/protocol';
+import type { Command, Discovery, FieldNote, GameEvent, Observation, RimSounding, ServerMessage, Sounding, UnitKind } from '../shared/protocol';
 import { Logbook } from './logbook';
 import type { Unit } from './units';
 import type { AnomalyRuntime } from './world';
@@ -47,6 +47,10 @@ export class PlayerRecord {
   maximum: number = YARD.maximum;
   /** Each upgrade's level reached so far (build order step 11c, Part 3). */
   upgrades: Record<string, number> = {};
+  /** What a kind's store holds at most, where research has raised it (build order step 11h); else its kind's. */
+  carry: Partial<Record<UnitKind, number>> = {};
+  /** A kind's full charge, where research has raised it (build order step 11h); else its kind's. */
+  chargeFull: Partial<Record<UnitKind, number>> = {};
   /** Every ship and structure of the player's, in every galaxy (a universe sets it; a lone world counts its own). */
   fleet: (() => readonly Unit[]) | null = null;
   reportedContradictions = new Set<string>();

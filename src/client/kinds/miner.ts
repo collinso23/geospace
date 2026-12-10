@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ENERGY, fmtEnergy } from '../../sim/economy';
 import { KINDS, fullEngines } from '../../sim/kinds';
+import { UPGRADES } from '../../sim/research';
 import { UNIT_STATS } from '../../sim/units';
 import { carriedWords } from '../ui/economy';
 import { button, tip } from '../ui/framework/tooltips';
@@ -14,6 +15,7 @@ export const miner: KindClient = {
     facts: facts('miner', [
       `Carries up to ${fmtEnergy(KINDS.miner.carry!)} in all; docked in the Mothership, it unloads at ${fmtEnergy(ENERGY.transferRate)} a second`,
       `Energy weighs: full, its store weighs ${fmtEnergy(KINDS.miner.carry! / 10_000)}, and its engines give ${fullEngines('miner', 100).toFixed(1)} of their ${UNIT_STATS.miner.accel} units/s²`,
+      `Research at a Research Station gives its store more room (${UPGRADES.minerStore.levels.map((l) => fmtEnergy(l.value)).join(', then ')}), with engines to move its weight: full, it works where it did`,
       'Spin from shapes and clouds, rhythm from tori and the loop, heat from chaos (only part of a chaotic motion’s energy can be kept: the rest is radiated away)',
     ]),
     how: [
@@ -56,7 +58,7 @@ export const miner: KindClient = {
       const s = ctx.latest()?.stores;
       const own = ctx.latest()?.engines;
       const slowed = own !== undefined ? ` · its load slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.miner.accel}` : '';
-      return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(KINDS.miner.carry ?? 0)} at most${slowed} · dock it, or send a Tender, to unload`;
+      return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(ctx.latest()?.carry ?? KINDS.miner.carry ?? 0)} at most${slowed} · dock it, or send a Tender, to unload`;
     });
     const row = h('div', 'miner-mine');
     const mine = button('hold', 'Mine', 'Mine the selected sighting (or right-click a sighting with the miner selected): one you have confirmed. It works up close and drains its motion by tides into its store: spin from shapes and clouds, rhythm from tori and the loop, heat from chaos. The sighting slows, and lasts a little less');

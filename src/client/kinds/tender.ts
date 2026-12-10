@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ENERGY, fmtEnergy } from '../../sim/economy';
 import { KINDS, fullEngines } from '../../sim/kinds';
+import { UPGRADES } from '../../sim/research';
 import { TENDER, UNIT_STATS } from '../../sim/units';
 import { carriedWords } from '../ui/economy';
 import { button, tip } from '../ui/framework/tooltips';
@@ -16,6 +17,7 @@ export const tender: KindClient = {
       `A full charge gives about ${Math.round(TENDER.drainSeconds)} s at full output; it refills while nothing draws`,
       `With an economy (a new game): a full charge is ${fmtEnergy(KINDS.tender.charge!.full)} rhythm. It carries up to ${fmtEnergy(KINDS.tender.carry!)} in all, and refills its charge from the rhythm it carries, or docked in the Mothership`,
       `Built for its load: energy weighs, and a full store weighs ${fmtEnergy(KINDS.tender.carry! / 10_000)}, as much as its hull, so full its engines give ${fullEngines('tender', 100).toFixed(1)} of their ${UNIT_STATS.tender.accel} units/s²`,
+      `Research at a Research Station gives its store more room (${UPGRADES.tenderStore.levels.map((l) => fmtEnergy(l.value)).join(', then ')}), with engines to move its weight`,
     ]),
     how: [
       'Off, Wide and Narrow are on its card. For Narrow, select the ship to beam to first, or press Narrow and right-click that ship. On Narrow, right-click another ship to switch.',
@@ -56,7 +58,7 @@ export const tender: KindClient = {
       const now = ctx.latest()?.charge ?? 0;
       const s = ctx.latest()?.stores;
       const own = ctx.latest()?.engines;
-      const carries = s ? ` · carries ${carriedWords(s)}${own !== undefined ? `, which slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.tender.accel}` : ''}` : '';
+      const carries = s ? ` · carries ${carriedWords(s)} of ${fmtEnergy(ctx.latest()?.carry ?? KINDS.tender.carry ?? 0)} at most${own !== undefined ? `, which slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.tender.accel}` : ''}` : '';
       return `Charge ${pct(now)} · drains as ships draw its power, ${ctx.refillWords('refills while nothing draws')}${carries}`;
     });
     const modes = h('div', 'tender-beam');

@@ -281,6 +281,8 @@ export interface UnitView {
   researching?: { upgrade: string; label: string; level: number; done: number; need: number; left: number; waiting?: true };
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
+  /** A ship that carries a store (a Miner, a Tender): the most it holds now; research raises it (build order step 11h). */
+  carry?: number;
   /**
    * What its own engines give now, units/s², when what it carries slows them by 1% or more (build order
    * step 11f): energy weighs, so a full store, docked ships or ballast add to what its thrust must move.

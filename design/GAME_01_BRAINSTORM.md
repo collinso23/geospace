@@ -2242,6 +2242,29 @@ Every point of the session is agreed and recorded.
 5. **Not switchable:** the selection ring and the move preview (how input answers), the map icons (the ships
    zoomed out), the landmarks and the galaxies in the sky (scenery, and needed for a crossing).
 
+**Decided while drafting 11h (the operator, 2026-12-09):** plan
+[done/GAME_01_11H_UPGRADES_PLAN.md](done/GAME_01_11H_UPGRADES_PLAN.md).
+1. **The storage upgrades add room with engines to match:** each level adds room and engines able to move
+   its weight, so full a Miner works where it does now and a Tender keeps about half its push. The cost is
+   the research (engines stay free in step 11, point 26). Room alone would have left a Miner at 400,000 half
+   its push, working farther out and filling from a heavy flow in about 19 minutes instead of 4.
+2. **Two levels each, at the flat step:** the Miner's store 300,000 then 400,000; the Tender's 450,000 then
+   600,000; the Anchor's charge 120 then 180 rhythm (its clock hold 4, then 6 minutes), level 2 to tow the
+   heaviest flow about 1,000 units, confirmed by measuring.
+
+**Decided while building 11h (2026-12-09):** the numbers in
+[done/GAME_01_11H_MEASUREMENTS.md](done/GAME_01_11H_MEASUREMENTS.md).
+1. **Engines to match are sized so a full ship keeps exactly the push it had** (empty, it is quicker: a
+   Miner at 400,000 gives 6.7 against 5). Thrust moving the added room at the hull's own push would have
+   left a full Miner quicker, working closer in than before.
+2. **A Tender moves off straight out from a sighting** after a transfer beside it, no longer square to the
+   sighting's path (11f's decision 4): that straight line could cut close past a heavy flow, and a full
+   Tender was dragged in 9 of 36 transfers; straight out, in none. Its own weight still draws a slow sighting
+   to it, and its line still says so.
+3. **The Anchor's level 2 stays 180:** it tows the heaviest flow (18,200) 1,000 units on 92% of its charge.
+4. **Storage costs time to fill:** a Miner's fill time grows with its room (a median 3.8, 5.9 and 7.6
+   minutes on a chaotic flow), while Tender trips per flow fall (2.6, 1.8, 1.3).
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

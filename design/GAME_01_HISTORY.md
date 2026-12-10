@@ -871,7 +871,7 @@ its numbers: [done/GAME_01_11F_MEASUREMENTS.md](done/GAME_01_11F_MEASUREMENTS.md
 
 ## 2026-12-09: step 11g, vision
 
-No rules bump (v65). Not committed yet. Plan: [done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md).
+No rules bump (v65). Commit: 09189d7. Plan: [done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md).
 
 - **Coverage drawn:** each ship's and structure's resolving reach (violet) and, for the Witness Frame and
   the listening buoys (the wards), its hearing reach (amber), as faint spheres, for the selected or for
@@ -883,3 +883,21 @@ No rules bump (v65). Not committed yet. Plan: [done/GAME_01_11G_VISION_PLAN.md](
   choices, unbound until the player binds them.
 - **Fixed:** a key press with no key code no longer binds nothing while saying it did.
 - 959 tests.
+
+## 2026-12-09: step 11h, upgrades
+
+Rules v66. Not committed yet. Plan: [done/GAME_01_11H_UPGRADES_PLAN.md](done/GAME_01_11H_UPGRADES_PLAN.md); its
+numbers: [done/GAME_01_11H_MEASUREMENTS.md](done/GAME_01_11H_MEASUREMENTS.md).
+
+- **Three upgrades to research,** two levels each at the flat step: the Miner's store (300,000, 400,000) and
+  the Tender's (450,000, 600,000), each with engines to match so a full ship keeps its push (a Miner works
+  where it did; empty, both are quicker); the Anchor's charge (120, 180 rhythm), its holds and tows spending
+  the standard charge's amounts, so they last two and three times as long. At 180 an Anchor tows the
+  heaviest flow 1,000 units.
+- **A Tender moves off straight out from a sighting** after a transfer beside it (measured: dragged in none
+  of 36 cases, against 9 moving off square to its path).
+- **Seen alike:** `UnitView.carry`; the Miner's and the Tender's cards; the Ships pages; the agent help; the
+  README; `docs/PROTOCOL.md`.
+- **Fixed:** a research level finished said the Mothership's maximum's words for every upgrade but the
+  fleet limit.
+- 967 tests.

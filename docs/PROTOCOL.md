@@ -140,8 +140,11 @@ ordered this moment, at the last level, while another station researches the sam
 an upgrade not yet available is refused in an unknown one's words (pillar 5). Done, the level takes effect at
 once, with a `research` event. `Snapshot.economy.upgrades` lists the available ones (`UpgradeView`: `id`,
 `label`, `what`, `level` of `levels`, `now`, `next { points, rhythm, seconds, value }`): the fleet limit (20,
-24, 28) and the Mothership's maximum (3,400, 3,800), each level 100, 200 or 300 points, 100, 200 or 300
-rhythm, 1, 2 or 3 minutes (a flat step, step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
+24, 28), the Mothership's maximum (3,400, 3,800), and since step 11h `minerStore` (300,000, 400,000) and
+`tenderStore` (450,000, 600,000), each with engines to move the room's weight (`UnitView.carry`: a store's
+limit now), and `anchorCharge` (120, 180 rhythm: the holds and tows spend the standard charge's amounts,
+so they last two and three times as long); each level 100, 200 or 300 points, 100, 200 or 300 rhythm, 1, 2
+or 3 minutes (a flat step, step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
 Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
 **The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds for 20,000 heat. Its
 faint range is 1,000 (step 11e) and its detection range 0: it hears a sighting within 1,000 of its surface as the

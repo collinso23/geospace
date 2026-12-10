@@ -82,12 +82,13 @@ describe('what research refuses', () => {
     UPGRADES.fleet = { ...real, requires: 'a kind not yet confirmed' };
     try {
       const w = lab();
-      expect(buildSnapshot(w, 1).economy!.upgrades.map((u) => u.id)).toEqual(['maximum']);
+      // The rest (step 11h's three among them) name ships, not sightings: none waits on a kind.
+      expect(buildSnapshot(w, 1).economy!.upgrades.map((u) => u.id)).toEqual(['maximum', 'minerStore', 'tenderStore', 'anchorCharge']);
       const unknown = err(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'warp' }));
-      expect(unknown).toBe('unknown upgrade (known: maximum)');
+      expect(unknown).toBe('unknown upgrade (known: maximum, minerStore, tenderStore, anchorCharge)');
       expect(err(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'fleet' }))).toBe(unknown);
       w.player.firstKinds.add('a kind not yet confirmed');
-      expect(buildSnapshot(w, 1).economy!.upgrades.map((u) => u.id)).toEqual(['fleet', 'maximum']);
+      expect(buildSnapshot(w, 1).economy!.upgrades.map((u) => u.id)).toEqual(['fleet', 'maximum', 'minerStore', 'tenderStore', 'anchorCharge']);
     } finally {
       UPGRADES.fleet = real;
     }

@@ -189,4 +189,4 @@ hash is the proof.
   Frame's two spheres); the View tab; names off and on; F9 bound to the coverage action cycles it with its
   toast; the lab's `research` station drifts toward the Mothership on its path, its card tip saying so;
   the `buoy` scenario's ward sphere; every path and every coverage at once in the lab's sandbox at 82 to
-  83 frames a second (1× and 16×); no console errors. **11g is built.**
+  83 frames a second (1× and 16×); no console errors. **11g is built.** Committed as 09189d7.

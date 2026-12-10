@@ -20,7 +20,7 @@ import { hypot } from './math/strict';
 
 const r3 = (v: Vec3): Vec3 => [round(v[0], 3), round(v[1], 3), round(v[2], 3)];
 
-function orderView(u: Unit, tick: number): OrderView | null {
+function orderView(u: Unit, tick: number, carry = KINDS[u.kind].carry ?? 0): OrderView | null {
   const o = u.order;
   if (!o) return null;
   if (o.type === 'move') return { type: 'move', phase: 'travel', target: r3(o.target), restAt: r3(o.target), progress: 0 };
@@ -44,7 +44,7 @@ function orderView(u: Unit, tick: number): OrderView | null {
   if (o.type === 'mine') {
     const progress =
       o.phase === 'tuning' ? Math.min(1, o.ticks / (MINING.tuneSeconds * TICK_HZ))
-      : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / (KINDS[u.kind].carry ?? 0))
+      : o.phase === 'working' ? Math.min(1, storeTotal(u.stores ?? noStores()) / carry)
       : o.phase === 'clearing' ? Math.min(1, len3(o.offset) / (o.clearTo ?? 1))
       : 0;
     return { type: 'mine', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: round(progress, 3), mine: { form: o.form, rate: round(o.rate ?? 0, 2), gathered: round(o.gathered, 0) } };
@@ -151,7 +151,9 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     pos: r3(u.pos),
     vel: r3(u.vel),
     forward: r3(u.forward),
-    order: orderView(u, world.tick),
+    order: orderView(u, world.tick, world.carryOf(u)),
+    // What its store holds at most now (build order step 11h: research raises a Miner's and a Tender's).
+    ...(KINDS[u.kind].carry ? { carry: world.carryOf(u) } : {}),
     ...(u.charge !== undefined ? { charge: round(u.charge, 3) } : {}),
     // A Mothership's store (build order step 11a): the player's own.
     ...(u.stores ? { stores: { spin: round(u.stores.spin, 0), rhythm: round(u.stores.rhythm, 0), heat: round(u.stores.heat, 0) } } : {}),

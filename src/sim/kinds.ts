@@ -245,12 +245,24 @@ export function takerOf(order: KindOrder): UnitKind | undefined {
 
 /**
  * What its own engines give with everything it can hold aboard, its store and its charge full, units/s²
- * (build order step 11f: energy weighs E/c², and slows whatever holds it). With no light speed, its own.
+ * (build order step 11f: energy weighs E/c², and slows whatever holds it). A store researched bigger
+ * (step 11h) brings engines to match (thrustMass, below), so full it keeps the push it had. With no light speed, its own.
  */
-export function fullEngines(kind: UnitKind, c: number): number {
-  const k = KINDS[kind], s = k.stats;
-  const load = Number.isFinite(c) && c > 0 ? ((k.carry ?? 0) + (k.charge?.full ?? 0)) / (c * c) : 0;
-  return (s.accel * s.mass) / (s.mass + load);
+export function fullEngines(kind: UnitKind, c: number, carry = KINDS[kind].carry ?? 0, chargeFull = KINDS[kind].charge?.full ?? 0): number {
+  const s = KINDS[kind].stats;
+  const perEnergy = Number.isFinite(c) && c > 0 ? 1 / (c * c) : 0;
+  return (s.accel * thrustMass(kind, c, carry)) / (s.mass + (carry + chargeFull) * perEnergy);
+}
+
+/**
+ * The weight a ship's thrust is sized for (build order step 11h): its hull's, or with a store researched
+ * bigger, engines to match: enough that, full, it keeps the push it had full before (empty, it is quicker).
+ */
+export function thrustMass(kind: UnitKind, c: number, carry: number): number {
+  const k = KINDS[kind], s = k.stats, base = k.carry ?? 0;
+  if (!(carry > base) || !(Number.isFinite(c) && c > 0)) return s.mass;
+  const e = 1 / (c * c);
+  return (s.mass * (s.mass + carry * e)) / (s.mass + base * e);
 }
 
 /** What the yard asks to build one (step 11's point 20): its weight × c², in heat. With no light speed, nothing. */

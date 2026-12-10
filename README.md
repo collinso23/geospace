@@ -201,9 +201,11 @@ weighing.
 - **Research** (build order step 11c, Part 3): the Research Station, the first structure, is built
   by the yard (300,000 heat), undocked and flown once to its place, where its engines are off for
   good and it drifts under gravity. There it turns research points, rhythm from its charge and time
-  into upgrades (the Economy panel's Research section): the fleet limit (20, 24, 28) and the
-  Mothership's maximum (3,400, 3,800), each level 100, 200 or 300 points, 100, 200 or 300 rhythm, and
-  1, 2 or 3 minutes. Its charge holds 400 rhythm. A Tender keeps its charge up: Load in the Energy section takes
+  into upgrades (the Economy panel's Research section): the fleet limit (20, 24, 28), the
+  Mothership's maximum (3,400, 3,800), the Miner's store (300,000, 400,000) and the Tender's (450,000,
+  600,000), each with engines to move its weight so a full ship keeps its push, and the Anchor's charge
+  (120, 180 rhythm: its holds and tows last two and three times as long); each level 100, 200 or 300
+  points, 100, 200 or 300 rhythm, and 1, 2 or 3 minutes. Its charge holds 400 rhythm. A Tender keeps its charge up: Load in the Energy section takes
   rhythm from the Mothership's store, and Transfer carries it to the station.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
@@ -213,8 +215,8 @@ weighing.
   or tops up an Anchor's or a Tender's charge out in the field; it refills its own charge from the
   rhythm it carries. Built for its load (step 11f): its hull weighs 30, as much as a full store, so full
   it keeps half its push. Beside a ship at work at a sighting (a miner) it takes its place on the far
-  side from the sighting, where the pull is weakest, and once it has the load it moves off out of the
-  sighting's path; held still there, its own weight draws a slow sighting to it, so send it on.
+  side from the sighting, where the pull is weakest, and once it has the load it moves off straight out
+  from the sighting; held still there, its own weight draws a slow sighting to it, so send it on.
 - **Gravimeter:** sounds the galaxy's rim (U: out until it feels it, then a throw outward: where it
   begins that way and how deep, a thin place shallower), weighs a sighting by a short fall and one
   timed orbit (one that weighs below zero

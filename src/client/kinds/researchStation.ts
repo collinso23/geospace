@@ -17,7 +17,7 @@ export const researchStation: KindClient = {
     facts: facts('research_station', [
       `Built by the Mothership’s yard for ${fmtEnergy(buildCost('research_station', 100))} heat; it comes out docked, its charge filled from the store`,
       `A charge of ${fmtEnergy(KINDS.research_station.charge!.full)} rhythm, drawn while it researches; a Tender tops it up`,
-      `Upgrades so far: the fleet limit (to 20, 24, 28) and the Mothership’s maximum (to 3,400, 3,800). A level costs ${or(LEVELS.map((l) => fmtEnergy(l.points)))} points, ${or(LEVELS.map((l) => fmtEnergy(l.rhythm)))} rhythm, and ${or(LEVELS.map((l) => String(l.seconds / 60)))} minutes`,
+      `Upgrades so far: the fleet limit (to 20, 24, 28), the Mothership’s maximum (to 3,400, 3,800), the Miner’s and the Tender’s stores (to ${UPGRADES.minerStore.levels.map((l) => fmtEnergy(l.value)).join(', ')}; ${UPGRADES.tenderStore.levels.map((l) => fmtEnergy(l.value)).join(', ')}) and the Anchor’s charge (to ${UPGRADES.anchorCharge.levels.map((l) => l.value).join(', ')} rhythm). A level costs ${or(LEVELS.map((l) => fmtEnergy(l.points)))} points, ${or(LEVELS.map((l) => fmtEnergy(l.rhythm)))} rhythm, and ${or(LEVELS.map((l) => String(l.seconds / 60)))} minutes`,
     ]),
     how: [
       'Build it in the Economy panel’s Yard; it comes out docked in the Mothership.',

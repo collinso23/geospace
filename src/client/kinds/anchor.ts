@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fmtEnergy } from '../../sim/economy';
 import { KINDS } from '../../sim/kinds';
+import { UPGRADES } from '../../sim/research';
 import { ANCHOR, TOW, UNIT_STATS } from '../../sim/units';
 import { button, tip } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, cone, facts, h, pct, type KindClient } from './parts';
@@ -13,6 +14,7 @@ export const anchor: KindClient = {
     facts: facts('anchor', [
       `A full charge holds a clock about ${Math.round(ANCHOR.drainSeconds / 60)} minutes, or about ${Math.round(ANCHOR.placeSeconds / 60)} minute of full thrust holding place; it refills in about ${Math.round(KINDS.anchor.charge!.seconds / 60)} minutes`,
       `With an economy (a new game): a full charge is ${fmtEnergy(KINDS.anchor.charge!.full)} rhythm, refilled while docked in the Mothership, from its store, or topped up by a Tender out in the field`,
+      `Research at a Research Station gives every Anchor a bigger charge (${UPGRADES.anchorCharge.levels.map((l) => l.value).join(', then ')} rhythm): its holds and tows spend the same, so they last two and three times as long, and a heavy flow can be towed farther`,
     ]),
     how: [
       'Stabilize sends it beside a sighting holding both.',

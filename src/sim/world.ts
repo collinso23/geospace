@@ -62,7 +62,7 @@ import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, ownEngines, restPoint, steer, type Order, type Tow, type Unit } from './units';
-import { KINDS, KIND_LIST, buildCost, fullEngines, isUnitKind, takerOf, takes, type KindOrder, type UnitOrder } from './kinds';
+import { KINDS, KIND_LIST, buildCost, fullEngines, isUnitKind, takerOf, takes, thrustMass, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { YARD, buildSeconds } from './yard';
 import { UPGRADES, UPGRADE_IDS, available, isUpgradeId, levelOf, type UpgradeId } from './research';
@@ -1042,7 +1042,7 @@ export class World {
       }
       case 'mine': {
         const u = this.unit(cmd.unitId)!;
-        return u.stores && storeTotal(u.stores) >= (KINDS[u.kind].carry ?? 0) ? `${u.name}'s store is full: once tuned it stops at once, unless it is emptied first (dock it, or send a Tender).` : null;
+        return u.stores && storeTotal(u.stores) >= this.carryOf(u) ? `${u.name}'s store is full: once tuned it stops at once, unless it is emptied first (dock it, or send a Tender).` : null;
       }
       case 'transfer':
         return this.transferWarning(cmd);
@@ -1060,7 +1060,7 @@ export class World {
         return cmd.amount > have ? `${m.name}'s store holds only ${Math.floor(have)} ${cmd.from}: it converts what there is, and stops when its ${cmd.from} runs out.` : null;
       }
       case 'research': {
-        const st = this.unit(cmd.unitId)!, c = KINDS[st.kind].charge, id = cmd.upgrade as UpgradeId;
+        const st = this.unit(cmd.unitId)!, c = this.chargeOf(st), id = cmd.upgrade as UpgradeId;
         const level = levelOf(this.player, id), lv = UPGRADES[id].levels[level], has = (st.charge ?? 0) * (c?.full ?? 0);
         return c && lv.rhythm > has + 1e-6 ? `${st.name} holds ${fmtEnergy(has)} rhythm, and ${UPGRADES[id].label} ${level + 1} draws ${fmtEnergy(lv.rhythm)} as it goes: once its charge is spent it stops, and waits for a Tender to top it up.` : null;
       }
@@ -1069,7 +1069,7 @@ export class World {
         const said: string[] = [];
         if (!w) said.push(`${an.designation} isn't weighed, so what the tow takes of ${u.name}'s charge can't be told: a heavy sighting can run it dry before it gets there, and out of charge it lets go.`);
         else {
-          const need = this.towCost(an, cmd.target, w.value), has = u.charge ?? 0;
+          const need = this.towCost(an, cmd.target, w.value) * this.chargeScale(u), has = u.charge ?? 0;
           if (need >= has) said.push(`${u.name} may run out of charge before it gets ${an.designation} there: by your weighing the tow takes roughly ${pct(need)} of a full charge, and it has ${pct(has)}. Out of charge, it lets go, and ${an.designation} coasts on.`);
         }
         if (cmd.orbit !== undefined) {
@@ -1086,7 +1086,7 @@ export class World {
   /** A transfer that moves less than it might (step 11e): what fits, or what there is, from the stores as they are now. */
   private transferWarning(cmd: Extract<Command, { type: 'transfer' }>): string | null {
     const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId)!, s = t.stores ?? noStores();
-    const room = Math.max(0, (KINDS[t.kind].carry ?? 0) - storeTotal(s));
+    const room = Math.max(0, this.carryOf(t) - storeTotal(s));
     if (cmd.load) {
       const have = to.stores?.[cmd.load.form] ?? 0, can = Math.min(have, room);
       if (cmd.load.amount <= can + 1e-6) return null;
@@ -1102,7 +1102,7 @@ export class World {
       const over = ENERGY_FORMS.filter((f) => s[f] > free(f) + 1e-6);
       return over.length ? `${to.name}'s store has room for only ${over.map((f) => `${fmtEnergy(free(f))} more ${f}`).join(' and ')}: the rest stays in ${t.name}.` : null;
     }
-    const c = KINDS[to.kind].charge;
+    const c = this.chargeOf(to);
     if (!c) return null;
     const lacks = (1 - (to.charge ?? 0)) * c.full, has = s[c.form];
     if (lacks <= 1e-6) return null;
@@ -1359,7 +1359,7 @@ export class World {
         // any ship does. Its own engines, not a beam's boost, which can end, and as a full store leaves
         // them (step 11f: energy weighs), so the place holds as it fills.
         const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
-        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, fullEngines(u.kind, this.laws.c), this.laws.G));
+        const offset = scale3(dir, workingRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, fullEngines(u.kind, this.laws.c, this.carryOf(u), this.chargeOf(u)?.full), this.laws.G));
         const form = formOf(an.def.generator)!;
         u.order = { type: 'mine', anomalyId: an.def.id, station: add3(an.pos, offset), offset, axis: circleAxis(dir, an.vel), phase: 'travel', ticks: 0, form, gathered: 0 };
         this.emit('order_issued', `${u.name}: to mine ${an.designation} for its ${form}.`, { unitIds: [u.id], anomalyId: an.def.id });
@@ -1516,7 +1516,13 @@ export class World {
     // Every ship feels the pull of everything else, where things stood at the start of this phase.
     const bodies = [...this.sightingBodies(), ...this.unitBodies()];
     // What each carries beyond its hull slows its engines: docked ships, ballast, and energy, which weighs (step 11f).
-    for (const u of this.units) u.carried = this.massOf(u) - UNIT_STATS[u.kind].mass;
+    // A store researched bigger brings engines to match: full, it keeps the push it had (step 11h).
+    for (const u of this.units) {
+      u.carried = this.massOf(u) - UNIT_STATS[u.kind].mass;
+      const tm = thrustMass(u.kind, this.laws.c, this.carryOf(u));
+      if (tm > UNIT_STATS[u.kind].mass) u.thrustMass = tm;
+      else delete u.thrustMass;
+    }
     this.beamPower();
     for (const u of this.units) this.updateUnit(u, bodies);
     this.drawPower();
@@ -2478,7 +2484,7 @@ export class World {
     const ship = this.makeUnit({ id: y.id, kind: y.kind, name: y.name, pos: [...m.pos] as Vec3, vel: [...m.vel] as Vec3 });
     ship.dockedIn = m.id;
     // Its charge comes from the store, as far as the store holds it (step 11f: a charge weighs, so it can't come from nothing).
-    const ch = KINDS[ship.kind].charge;
+    const ch = this.chargeOf(ship);
     if (ch) {
       const paid = Math.min(ch.full, s[ch.form]);
       s[ch.form] -= paid;
@@ -2527,7 +2533,7 @@ export class World {
    * level's pace, waiting while the charge is spent; the level reached takes effect at once.
    */
   private researchStep(u: Unit, dt: number): void {
-    const r = u.researching!, up = UPGRADES[r.upgrade], lv = up.levels[r.level - 1], c = KINDS[u.kind].charge;
+    const r = u.researching!, up = UPGRADES[r.upgrade], lv = up.levels[r.level - 1], c = this.chargeOf(u);
     if (!c) return;
     const want = Math.min((lv.rhythm / lv.seconds) * dt, r.need - r.done);
     const take = Math.min(want, (u.charge ?? 0) * c.full);
@@ -2590,14 +2596,14 @@ export class World {
     };
     // A load (build order step 11c, Part 3): from the home's store, up to the amount and the Tender's room.
     if (load) {
-      take((to.stores ??= noStores()), s, load.form, Math.min(load.amount - moved[load.form], (KINDS[t.kind].carry ?? 0) - storeTotal(s)));
+      take((to.stores ??= noStores()), s, load.form, Math.min(load.amount - moved[load.form], this.carryOf(t) - storeTotal(s)));
       return budget - left;
     }
     const way = transferWay(to);
-    if (way === 'take') for (const f of ENERGY_FORMS) take((to.stores ??= noStores()), s, f, (KINDS[t.kind].carry ?? 0) - storeTotal(s));
+    if (way === 'take') for (const f of ENERGY_FORMS) take((to.stores ??= noStores()), s, f, this.carryOf(t) - storeTotal(s));
     else if (way === 'unload') for (const f of ENERGY_FORMS) take(s, (to.stores ??= noStores()), f, ENERGY.capacity[f] - (to.stores?.[f] ?? 0));
     else {
-      const c = KINDS[to.kind].charge;
+      const c = this.chargeOf(to);
       const a = c ? Math.min((1 - (to.charge ?? 0)) * c.full, s[c.form], left) : 0;
       if (c && a > 1e-6) {
         s[c.form] -= a;
@@ -2631,7 +2637,7 @@ export class World {
     const stop = (why: string) => this.stopMining(u, an, o, why);
     if (!(an.mass > 0)) return stop('it weighs below zero, so its motion gives nothing to draw');
     const s = (u.stores ??= noStores());
-    const room = (KINDS[u.kind].carry ?? 0) - storeTotal(s);
+    const room = this.carryOf(u) - storeTotal(s);
     if (room <= 0) return stop('its store is full');
     const E = internalEnergy({ mass: an.mass, size: an.def.size ?? an.def.radius, energy: an.meanEnergy, pace: an.pace, rest: an.restMass });
     const left = Math.max(0, E - (an.drainPending ?? 0));
@@ -2706,23 +2712,17 @@ export class World {
   }
 
   /**
-   * Where a ship that worked beside a sighting moves off to (build order step 11f): out of the sighting's
-   * path, square to the way it coasts, to where its pull takes at most a quarter of the ship's own engines
-   * as they are now (where a miner backs out to). The sighting then passes alongside no nearer than that.
-   * Never inward. Null when it is that far out already.
+   * Where a ship that worked beside a sighting moves off to (build order step 11f): straight out from it, to
+   * where its pull takes at most a quarter of the ship's own engines as they are now (where a miner backs out
+   * to), so the pull falls all the way. Step 11h measured it: moving off square to the sighting's path, the
+   * straight line could cut close past a heavy flow, and a full Tender was dragged in 9 of 36 cases; straight
+   * out, in none. Null when it is that far out already.
    */
   private clearOf(u: Unit, an: AnomalyRuntime): Vec3 | null {
     const r = clearRange(an.def.radius, an.mass, UNIT_STATS[u.kind].radius, ownEngines(u), this.laws.G);
     const out = sub3(u.pos, an.pos);
     if (len3(out) >= r) return null;
-    const speed = len3(an.vel);
-    let way = out;
-    if (speed >= 0.05) {
-      const v = scale3(an.vel, 1 / speed);
-      way = sub3(out, scale3(v, dot3(out, v)));
-      if (len3(way) < 1e-6 * len3(out)) way = cross3(v, Math.abs(v[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
-    }
-    return add3(an.pos, scale3(norm3(way, [1, 0, 0]), r));
+    return add3(an.pos, scale3(norm3(out, [1, 0, 0]), r));
   }
 
   /**
@@ -2788,7 +2788,7 @@ export class World {
 
   /** A ship's charge refilled from a store: full in its kind's `charge.seconds`, as far as the store holds out (build order step 11a). */
   private refillFrom(u: Unit, s: Stores, dt: number): void {
-    const c = KINDS[u.kind].charge;
+    const c = this.chargeOf(u);
     const now = u.charge ?? 0;
     if (!c || now >= 1) return;
     const take = Math.min((1 - now) * c.full, (c.full * dt) / c.seconds, s[c.form]);
@@ -2820,6 +2820,23 @@ export class World {
     return an.def.radius + RIDE.standoff + UNIT_STATS[m.kind].radius;
   }
 
+  /** What a ship's store holds at most: its kind's, or more where research has raised it (build order step 11h). */
+  carryOf(u: { kind: UnitKind }): number {
+    return this.player.carry[u.kind] ?? KINDS[u.kind].carry ?? 0;
+  }
+
+  /** A ship's charge: its kind's, with a bigger full charge where research has raised it (build order step 11h). */
+  chargeOf(u: { kind: UnitKind }): { form: EnergyForm; full: number; seconds: number } | undefined {
+    const c = KINDS[u.kind].charge, full = this.player.chargeFull[u.kind];
+    return c && full !== undefined ? { ...c, full } : c;
+  }
+
+  /** The standard charge over this ship's: what share of its charge a standard charge's worth of drain takes (build order step 11h). */
+  chargeScale(u: { kind: UnitKind }): number {
+    const base = KINDS[u.kind].charge?.full, now = this.chargeOf(u)?.full;
+    return base && now ? base / now : 1;
+  }
+
   /**
    * What a ship weighs: its own, and a Mothership's with every ship docked in it (build order step
    * 10b), and the energy in its store and its charge, which weighs E/c² as any energy does (steps 11a
@@ -2829,7 +2846,7 @@ export class World {
     let m = UNIT_STATS[u.kind].mass;
     if (KINDS[u.kind].home) for (const d of this.units) if (d.dockedIn === u.id) m += this.massOf(d);
     if (u.stores) m += storeWeight(u.stores, this.laws.c);
-    const charge = KINDS[u.kind].charge;
+    const charge = this.chargeOf(u);
     if (charge && u.charge && Number.isFinite(this.laws.c) && this.laws.c > 0) m += (u.charge * charge.full) / (this.laws.c * this.laws.c);
     // Its ballast, and the heat a ship being built has taken so far, which weighs what it did in the store (build order step 11c, Part 2).
     if (u.ballast) m += u.ballast;
@@ -3181,7 +3198,7 @@ export class World {
           u.order = away ? { type: 'move', target: away } : null;
           const done = transferDone(u, to, o.moved, o.load);
           const drawn = away && this.draws(u, site!, away) ? ` Held still there, its own weight draws ${site!.designation} to it, slowly: move it on before long.` : '';
-          this.emit('order_completed', away ? `${done} It moves off out of ${site!.designation}'s path, clear of its pull.${drawn}` : done, { unitIds: [u.id, to.id] });
+          this.emit('order_completed', away ? `${done} It moves off straight out from ${site!.designation}, clear of its pull.${drawn}` : done, { unitIds: [u.id, to.id] });
         }
       } else if (this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${to.name}: something drags it back harder than its engines can push.`);
       return;
@@ -3247,7 +3264,8 @@ export class World {
     if (o.type === 'stabilize') {
       if (o.phase === 'following') return;
       // Holding its clock costs a steady drain; holding its place costs the thrust spent hovering.
-      const drain = (o.time ? dt / ANCHOR.drainSeconds : 0) + (o.place ? ((u.strain ?? 0) * dt) / ANCHOR.placeSeconds : 0);
+      // A bigger charge (build order step 11h) lasts longer: the holds spend the standard charge's amounts.
+      const drain = ((o.time ? dt / ANCHOR.drainSeconds : 0) + (o.place ? ((u.strain ?? 0) * dt) / ANCHOR.placeSeconds : 0)) * this.chargeScale(u);
       u.charge = Math.max(0, (u.charge ?? 0) - drain);
       if (u.charge === 0) {
         u.order = null;
@@ -4517,7 +4535,19 @@ function researchWords(r: NonNullable<Unit['researching']>): string {
 
 /** What a level reached gives, in words. */
 function upgradeWords(id: keyof typeof UPGRADES, value: number): string {
-  return id === 'fleet' ? `the fleet may have ${value} ships and structures` : `the Mothership's hull and hold may weigh ${fmtEnergy(value)}`;
+  switch (id) {
+    case 'fleet':
+      return `the fleet may have ${value} ships and structures`;
+    case 'maximum':
+      return `the Mothership's hull and hold may weigh ${fmtEnergy(value)}`;
+    // Build order step 11h.
+    case 'minerStore':
+      return `every Miner's store holds ${fmtEnergy(value)}, with engines to move its weight`;
+    case 'tenderStore':
+      return `every Tender's store holds ${fmtEnergy(value)}, with engines to move its weight`;
+    case 'anchorCharge':
+      return `every Anchor's charge holds ${fmtEnergy(value)} rhythm, so its holds and tows last longer`;
+  }
 }
 
 /** What a yard is doing, in words (build order step 11c, Part 2). */

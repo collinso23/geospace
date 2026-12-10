@@ -1,4 +1,5 @@
 import type { UpgradeView } from '../shared/protocol';
+import { KINDS } from './kinds';
 import type { PlayerRecord } from './record';
 
 // Research (build order step 11c, Part 3; design/GAME_01_RESEARCH_PLAN.md): a Research Station turns
@@ -7,7 +8,7 @@ import type { PlayerRecord } from './record';
 // upgrades (the operator, 2026-12-07) raise the fleet limit and the Mothership's maximum; the rest come
 // from 11d. Each level costs points (paid when it starts), rhythm (drawn over its seconds) and time.
 
-export type UpgradeId = 'fleet' | 'maximum';
+export type UpgradeId = 'fleet' | 'maximum' | 'minerStore' | 'tenderStore' | 'anchorCharge';
 
 export interface UpgradeLevel {
   points: number;
@@ -57,6 +58,30 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
     levels: [3_400, 3_800].map((value, i) => ({ ...COSTS[i], value })),
     now: (p) => p.maximum,
     apply: (p, value) => void (p.maximum = value),
+  },
+  // Build order step 11h (the operator, 2026-12-09): the stores grow with engines to match, so a full ship
+  // keeps its push and a Miner works where it did; the Anchor's bigger charge lasts longer in every hold
+  // and tow. They name ships, not sightings, so none waits on a kind being found.
+  minerStore: {
+    label: 'Miner’s store',
+    what: 'More room in every Miner’s store, with engines to move its weight',
+    levels: [300_000, 400_000].map((value, i) => ({ ...COSTS[i], value })),
+    now: (p) => p.carry.miner ?? KINDS.miner.carry!,
+    apply: (p, value) => void (p.carry.miner = value),
+  },
+  tenderStore: {
+    label: 'Tender’s store',
+    what: 'More room in every Tender’s store, with engines to move its weight',
+    levels: [450_000, 600_000].map((value, i) => ({ ...COSTS[i], value })),
+    now: (p) => p.carry.tender ?? KINDS.tender.carry!,
+    apply: (p, value) => void (p.carry.tender = value),
+  },
+  anchorCharge: {
+    label: 'Anchor’s charge',
+    what: 'A bigger charge for every Anchor: its holds and tows last longer',
+    levels: [120, 180].map((value, i) => ({ ...COSTS[i], value })),
+    now: (p) => p.chargeFull.anchor ?? KINDS.anchor.charge!.full,
+    apply: (p, value) => void (p.chargeFull.anchor = value),
   },
 };
 

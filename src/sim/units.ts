@@ -252,6 +252,8 @@ export interface Unit {
    * order step 10c), and any ship's store and charge, which weigh E/c² (step 11f). Its engines move it too.
    */
   carried?: number;
+  /** The weight its thrust is sized for (build order step 11h, kinds.ts `thrustMass`): with a store researched bigger, enough that full it keeps its push. Absent: its hull's. */
+  thrustMass?: number;
   pos: Vec3;
   vel: Vec3;
   forward: Vec3;
@@ -306,7 +308,7 @@ export interface Unit {
  */
 export const ownEngines = (u: Unit): number => {
   const s = UNIT_STATS[u.kind];
-  return (s.accel * s.mass) / (s.mass + (u.carried ?? 0));
+  return (s.accel * (u.thrustMass ?? s.mass)) / (s.mass + (u.carried ?? 0));
 };
 
 /** The most a ship's engines can give now: their own, plus a Tender's beamed power. */
