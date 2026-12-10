@@ -19,7 +19,7 @@ export class Labels {
     return e;
   }
 
-  update(frame: Frame, view: GameView, selection: Set<string>, discoveries: Map<string, Discovery>, groupsOf: (unitId: string) => number[], galaxies: readonly { id: string; name: string; pos: Vec3 }[] = []): void {
+  update(frame: Frame, view: GameView, selection: Set<string>, discoveries: Map<string, Discovery>, groupsOf: (unitId: string) => number[], galaxies: readonly { id: string; name: string; pos: Vec3 }[] = [], names = true): void {
     const live = new Set<string>();
     // Each other galaxy's name under its smudge in the sky (build order step 10c).
     for (const g of galaxies) {
@@ -32,7 +32,8 @@ export class Labels {
       live.add(id);
     }
     const blend = view.rig.mapBlend;
-    for (const u of frame.units) {
+    // Ships' and sightings' names are a setting (build order step 11g); the galaxies' stay.
+    for (const u of names ? frame.units : []) {
       const show = blend > 0.35 || selection.has(u.id);
       if (!show) continue;
       const s = view.toScreen(u.ipos);
@@ -43,7 +44,7 @@ export class Labels {
       e.style.transform = `translate(${Math.round(s.x + 12)}px, ${Math.round(s.y - 8)}px)`;
       live.add(u.id);
     }
-    for (const a of frame.anomalies.filter((x) => !goneFromSpace(x))) {
+    for (const a of names ? frame.anomalies.filter((x) => !goneFromSpace(x)) : []) {
       const s = view.toScreen(a.pos);
       if (!s.visible) continue;
       const d = a.discoveryId ? discoveries.get(a.discoveryId) : undefined;

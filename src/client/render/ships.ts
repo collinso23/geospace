@@ -99,7 +99,7 @@ export class ShipLayer {
     return v;
   }
 
-  update(units: InterpUnit[], selection: Set<string>, camera: THREE.Camera, dt: number, time: number): void {
+  update(units: InterpUnit[], selection: Set<string>, camera: THREE.Camera, dt: number, time: number, trails = true): void {
     const seen = new Set<string>();
     for (const u of units) {
       seen.add(u.id);
@@ -117,6 +117,7 @@ export class ShipLayer {
         v.ring.quaternion.copy(camera.quaternion);
       }
       v.trail.update(v.root.position, speed > 0.5, dt);
+      v.trail.line.visible = trails;
     }
     // A ship no longer in the world (a lab world loaded or edited) takes its model with it.
     for (const [id, v] of this.ships) {

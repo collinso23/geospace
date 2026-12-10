@@ -12,7 +12,7 @@ export type GroupAction = `group${GroupDigit}`;
 export type Action =
   | 'panForward' | 'panBack' | 'panLeft' | 'panRight'
   | 'rise' | 'sink' | 'turnLeft' | 'turnRight' | 'zoomIn' | 'zoomOut'
-  | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid' | 'nextGalaxy'
+  | 'focus' | 'topDown' | 'sideOn' | 'toggleGrid' | 'cycleCoverage' | 'cyclePathAhead' | 'nextGalaxy'
   | 'moveMode' | 'matchHeight' | 'stop' | 'sense' | 'soundRim' | 'tow' | 'transfer' | 'dock' | 'ride' | 'stopRide' | 'clear'
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
@@ -43,6 +43,9 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'topDown', group: 'Camera', label: 'View from above · again: back', defaults: ['KeyT'] },
   { id: 'sideOn', group: 'Camera', label: 'View from the side · again: back', defaults: ['KeyG'] },
   { id: 'toggleGrid', group: 'Camera', label: 'Show or hide the 3D grid', defaults: [] },
+  // Build order step 11g: no default keys (every letter is taken; the operator, 2026-12-09).
+  { id: 'cycleCoverage', group: 'Camera', label: 'Coverage drawn: off, the selected, everything, in turn', defaults: [] },
+  { id: 'cyclePathAhead', group: 'Camera', label: 'Path ahead drawn: off, the selected, everything, in turn', defaults: [] },
   { id: 'nextGalaxy', group: 'Camera', label: 'Put the next galaxy in view, then any ships in the gap', defaults: ['KeyJ'] },
   { id: 'moveMode', group: 'Orders', label: '3D move', defaults: ['KeyM'] },
   { id: 'matchHeight', group: 'Orders', label: "Move: match the anomaly's height", defaults: ['KeyZ'] },

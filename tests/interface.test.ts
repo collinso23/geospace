@@ -104,7 +104,25 @@ describe('settings', () => {
       expect(st.get(d.id)).toBe(d.default);
       if (d.kind === 'range') expect(d.min! <= (d.default as number) && (d.default as number) <= d.max!).toBe(true);
     }
-    expect(st.sections()).toEqual(['Interface', 'Lens', 'Camera', 'Mouse']);
+    expect(st.sections()).toEqual(['Interface', 'View', 'Lens', 'Camera', 'Mouse']);
+  });
+
+  it('the View tab (step 11g): coverage and the path ahead start at the selected; every visual aid is a setting there', () => {
+    const st = new Settings(SETTINGS, memory());
+    expect([st.choice('view.coverage'), st.choice('view.pathAhead')]).toEqual(['selected', 'selected']);
+    const view = SETTINGS.filter((d) => d.section === 'View').map((d) => d.id);
+    for (const id of ['view.spaceGrid', 'view.mapGrid', 'view.orderLines', 'view.tethers', 'view.slotLines', 'view.trails', 'view.bearings', 'view.soundings', 'view.clockRings', 'view.labels']) {
+      expect(view).toContain(id);
+      expect(st.flag(id)).toBe(true);
+    }
+    // The path ahead was a toggle: a value saved then falls back to the default.
+    const old = memory();
+    old.setItem('geometrica.settings', JSON.stringify({ v: 1, values: { 'view.pathAhead': false, 'view.spaceGrid': false } }));
+    const back = new Settings(SETTINGS, old);
+    expect([back.choice('view.pathAhead'), back.flag('view.spaceGrid')]).toEqual(['selected', false]);
+    back.set('view.coverage', 'all');
+    back.set('view.coverage', 'sometimes');
+    expect(back.choice('view.coverage')).toBe('all');
   });
 
   it('save, clamp, ignore wrong types, and reset one tab at a time', () => {
@@ -157,6 +175,11 @@ describe('mouse and keys', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('the two view choices (step 11g) have actions but no default keys: every letter is taken', () => {
+    const k = new Keymap();
+    expect([k.label('cycleCoverage'), k.label('cyclePathAhead')]).toEqual(['unbound', 'unbound']);
   });
 
   it('Transfer has a key, C; a key added since the player saved leaves alone one they gave another action', () => {

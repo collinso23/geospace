@@ -17,6 +17,7 @@ export const listeningBuoy: KindClient = {
       'Build it in the Economy panel’s Yard; it comes out docked in the Mothership.',
       'Undock it, then send it to its post with a move: there it is in place, its engines off for good, listening.',
       'Its bearings show as lines on the map and in the chronicle, as the Witness Frame’s do. Send a ship along a bearing to find what it heard.',
+      'Selected, its coverage shows: a faint amber sphere as far as it hears. A buoy is a ward: an arrival inside it is heard at once. Settings › View draws every ward’s coverage, or none.',
     ],
     mind: [
       'Post it toward the rim, where sightings arrive and the Witness Frame can’t hear, and away from heavy sightings: in place it drifts toward whatever is heavy near it, and its post wanders.',

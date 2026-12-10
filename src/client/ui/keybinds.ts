@@ -145,6 +145,8 @@ export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
+    // A key press with no key code (some synthetic or unusual keys) names no key: keep listening.
+    if (!e.code) return;
     if (e.code === 'Escape') {
       listening = null;
       status.textContent = '';

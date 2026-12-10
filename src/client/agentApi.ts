@@ -33,7 +33,7 @@ Read:
   soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
   rimSoundings()       → its rim soundings, oldest first: direction, begins (distance from the
                          centre), at, escape ± sigma (units/s), thin, speed, climbed
-  pathAhead(id)        → a sighting's path ahead (or a riding Mothership's pair's), from your view
+  pathAhead(id)        → a sighting's path ahead, a structure's in place, or a riding pair's, from your view
                          alone, as the HUD draws it: kind ('coast': three minutes, a point a
                          second; 'ride': its straight course to the point; 'held': an Anchor has
                          it), points, notes (what it shows and leaves out), unweighed (found near

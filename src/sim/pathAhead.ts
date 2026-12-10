@@ -3,6 +3,7 @@ import { UNIVERSE } from './crossingRules';
 import { add3, dot3, len3, scale3, sub3 } from './math/vec';
 import { cos } from './math/strict';
 import { RIM, rimDepth, stepFree, type Body, type Laws, type Rim } from './physics';
+import { KINDS } from './kinds';
 import { UNIT_STATS } from './units';
 
 /**
@@ -33,7 +34,7 @@ export interface PathView {
   galaxies?: readonly GalaxyInfo[];
 }
 
-/** The path ahead of a sighting, or of a riding pair. */
+/** The path ahead of a sighting, a structure in place (build order step 11g), or a riding pair. */
 export interface PathAhead {
   id: string;
   /** coast: falling freely; ride: a pair's course to the point chosen; held: an Anchor has it. */
@@ -50,9 +51,19 @@ const RIDING = new Set<OrderView['phase']>(['riding', 'flipping', 'slowing']);
 const weighed = (a: AnomalyView): number | undefined => a.evidence.mass?.value;
 const listed = (xs: string[]): string => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-/** A ship's weight as stated (its kind's), a Mothership's with every ship docked in it. */
-function shipWeight(u: UnitView, units: readonly UnitView[]): number {
-  return UNIT_STATS[u.kind].mass + units.filter((d) => d.dockedIn === u.id).reduce((s, d) => s + UNIT_STATS[d.kind].mass, 0);
+/**
+ * A ship's weight as the player's view states it: its kind's, the energy in its store and charge over c²
+ * (energy weighs, build order step 11f), its ballast and a ship being built, and a Mothership's every
+ * docked ship whole.
+ */
+function shipWeight(u: UnitView, units: readonly UnitView[], c: number): number {
+  const perEnergy = Number.isFinite(c) && c > 0 ? 1 / (c * c) : 0;
+  const stored = u.stores ? u.stores.spin + u.stores.rhythm + u.stores.heat : 0;
+  const ch = KINDS[u.kind].charge;
+  const charge = ch && u.charge ? u.charge * ch.full : 0;
+  const building = u.yard?.job === 'ship' ? u.yard.done : 0;
+  const docked = units.filter((d) => d.dockedIn === u.id).reduce((s, d) => s + shipWeight(d, units, c), 0);
+  return UNIT_STATS[u.kind].mass + (stored + charge + building) * perEnergy + (u.ballast ?? 0) + docked;
 }
 
 /** Distance from a point to the segment a→b. */
@@ -64,8 +75,9 @@ function toSegment(p: Vec3, a: Vec3, b: Vec3): number {
 
 /**
  * The path ahead of a sighting or ship (by id) from the player's view alone: a sighting coasting under
- * the pulls the player knows of, a riding pair's course to the point chosen, a sighting an Anchor
- * holds or tows. A string says why there is none (a ship under its own orders, a sighting gone).
+ * the pulls the player knows of, a structure in place drifting the same way (build order step 11g), a
+ * riding pair's course to the point chosen, a sighting an Anchor holds or tows. A string says why there
+ * is none (a ship under its own orders, a sighting gone).
  */
 export function pathAhead(id: string, v: PathView): PathAhead | string {
   const u = v.units.find((x) => x.id === id);
@@ -73,6 +85,8 @@ export function pathAhead(id: string, v: PathView): PathAhead | string {
     const o = u.order;
     const partner = o?.type === 'ride' && RIDING.has(o.phase) ? v.anomalies.find((a) => a.id === o.anomalyId) : undefined;
     if (partner) return ridePath(u, partner, v);
+    if (u.placed && !u.dockedIn) return coastPath({ id: u.id, pos: u.pos, vel: u.vel, radius: UNIT_STATS[u.kind].radius, mass: shipWeight(u, v.units, v.c), structure: u.name }, v);
+    if (u.dockedIn) return `${u.name} is docked: it goes where its Mothership goes`;
     return `${u.name} goes where its orders take it: its engines keep it on its way`;
   }
   const a = v.anomalies.find((x) => x.id === id);
@@ -92,7 +106,19 @@ export function pathAhead(id: string, v: PathView): PathAhead | string {
       unweighed: [],
     };
   }
-  return coastPath(a, v);
+  return coastPath({ id: a.id, pos: a.pos, vel: a.vel, radius: a.radius, mass: weighed(a) ?? 0, sighting: a }, v);
+}
+
+/** What coasts: a sighting (at its weighing, or pulling nothing unweighed), or a structure in place (at its stated weight). */
+interface Coasting {
+  id: string;
+  pos: Vec3;
+  vel: Vec3;
+  radius: number;
+  mass: number;
+  sighting?: AnomalyView;
+  /** A structure's name. */
+  structure?: string;
 }
 
 /** The rim where the player has sounded it toward a point: the nearest sounding within UNIVERSE.sounded degrees, as the physics sees a rim. */
@@ -117,18 +143,18 @@ function unweighedNear(points: readonly Vec3[], self: string | null, v: PathView
 }
 
 /**
- * A sighting coasting: stepped as the sim steps sightings (stepFree), among the sightings the player
- * has weighed (at the weight weighed, each moving as seen) and every ship (at its stated weight,
- * moving on as it moves now), with the rim where it was sounded. Its own weight doesn't change how it
- * falls; unweighed, it is taken as pulling nothing.
+ * A sighting or a structure in place coasting: stepped as the sim steps sightings (stepFree), among the
+ * sightings the player has weighed (at the weight weighed, each moving as seen) and every other ship (at
+ * its stated weight, moving on as it moves now), with the rim where it was sounded. Its own weight
+ * doesn't change how it falls; a sighting unweighed is taken as pulling nothing.
  */
-function coastPath(a: AnomalyView, v: PathView): PathAhead {
+function coastPath(a: Coasting, v: PathView): PathAhead {
   const laws: Laws = { G: v.G, massScale: 0, c: v.c };
-  const body = (x: AnomalyView, mass: number): Body => ({ id: x.id, pos: [...x.pos] as Vec3, vel: [...x.vel] as Vec3, mass, radius: x.radius });
-  const self = body(a, weighed(a) ?? 0);
+  const body = (x: { id: string; pos: Vec3; vel: Vec3; radius: number }, mass: number): Body => ({ id: x.id, pos: [...x.pos] as Vec3, vel: [...x.vel] as Vec3, mass, radius: x.radius });
+  const self = body(a, a.mass);
   const known = v.anomalies.filter((x) => x.id !== a.id && !goneFromSpace(x) && weighed(x) !== undefined);
   const bodies = [self, ...known.map((x) => body(x, weighed(x)!))];
-  const ships: Body[] = v.units.filter((u) => !u.dockedIn).map((u) => ({ id: u.id, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, mass: shipWeight(u, v.units), radius: UNIT_STATS[u.kind].radius }));
+  const ships: Body[] = v.units.filter((u) => !u.dockedIn && u.id !== a.id).map((u) => ({ id: u.id, pos: [...u.pos] as Vec3, vel: [...u.vel] as Vec3, mass: shipWeight(u, v.units, v.c), radius: UNIT_STATS[u.kind].radius }));
   const per = Math.round(1 / PATH_AHEAD.dt);
   const points: Vec3[] = [[...self.pos] as Vec3];
   let leaves = false, turned = false, inRim = false, unsounded = false;
@@ -145,13 +171,14 @@ function coastPath(a: AnomalyView, v: PathView): PathAhead {
     if (!rim && r > PATH_AHEAD.farOut * v.radius && out) unsounded = true;
   }
   const notes: string[] = [];
+  if (a.structure) notes.push(`${a.structure} is in place, its engines off for good: it drifts.`);
   if (leaves) notes.push('Out past the rim where it was sounded, faster than it lets out: it leaves the galaxy for good.');
   else if (turned) notes.push('The rim turns it back, where it was sounded.');
   if (unsounded && !leaves) notes.push('It goes far out where the rim hasn’t been sounded: the rim may turn it back there, or let it go.');
   const unweighed = unweighedNear(points, a.id, v);
   if (unweighed.length) notes.push(`Not weighed, so their pull is left out: ${listed(unweighed)}.`);
-  if (weighed(a) === undefined && known.length) notes.push(`${a.designation} isn’t weighed: how it pulls the others is left out.`);
-  if (!notes.length) notes.push(known.length ? 'Coasting among the sightings you have weighed and your ships.' : 'Coasting: nothing you have weighed pulls it, only your ships.');
+  if (a.sighting && weighed(a.sighting) === undefined && known.length) notes.push(`${a.sighting.designation} isn’t weighed: how it pulls the others is left out.`);
+  if (notes.length === (a.structure ? 1 : 0)) notes.push(known.length ? 'Coasting among the sightings you have weighed and your ships.' : 'Coasting: nothing you have weighed pulls it, only your ships.');
   return { id: a.id, kind: 'coast', points, notes, unweighed };
 }
 

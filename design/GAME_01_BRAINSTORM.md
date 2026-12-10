@@ -2222,6 +2222,26 @@ Every point of the session is agreed and recorded.
    storing 600,000 would keep a third of its push); the Anchor's tow of a chaotic flow still runs dry
    (128 s), so its bigger charge bears on the tow.
 
+**Decided while drafting 11g (the operator, 2026-12-09):** plan
+[done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md).
+1. **Coverage and the path ahead both start at "the selected":** selecting a ship, structure or sighting
+   shows its coverage or path, and nothing else crowds the view. The Witness Frame's always-on sphere
+   (zoomed out) goes.
+2. **The two keys that cycle them have no default** (every letter is taken): they are bound in Settings,
+   as the 3D grid's key is; Settings switches either way.
+
+**Decided while building 11g (2026-12-09):**
+1. **Coverage is drawn as faint wire spheres at every zoom,** brighter zoomed out: the resolving reach in
+   violet, the hearing reach fainter in amber. The hearing sphere is quiet by design; whether it reads well
+   is the playtest's (item 12).
+2. **Many paths cost little:** one worked out a frame, each at most four times a second. Nine paths and
+   every ship's coverage drew at 82 to 83 frames a second in the lab's sandbox, at 1× and 16×.
+3. **The path ahead counts what ships carry** (step 11f's loads): their store and charge, ballast, a ship
+   being built and docked ships whole, so it still agrees with the sim beside a loaded Mothership.
+4. **With names off, the other galaxies' names in the sky stay:** a crossing is aimed by them.
+5. **Not switchable:** the selection ring and the move preview (how input answers), the map icons (the ships
+   zoomed out), the landmarks and the galaxies in the sky (scenery, and needed for a crossing).
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›

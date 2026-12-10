@@ -5,11 +5,10 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 11g, vision (step 11's outline, *11e to 11h*). Its plan is drafted next,
-in plan mode. It changes only the client (no rules bump):
-- coverage and the path ahead each drawn off, for the selected body, or for everything, with a key;
-- the path ahead for anything drifting, structures included;
-- every visual aid switchable in Settings; a ward's (a buoy's) coverage drawn.
+**The one next priority:** step 11h, upgrades (step 11's outline, *11e to 11h*). Its plan is drafted next,
+in plan mode, researched at 11f's flat-step costs:
+- the Miner's and the Tender's storage: a bigger store weighs more full, so each trades room for speed;
+- the Anchor's bigger charge: a longer clock hold, and a tow of a chaotic flow that doesn't run dry.
 
 **Where we are:** step 11 is under way (its outline:
 [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md)).
@@ -18,21 +17,19 @@ in plan mode. It changes only the client (no rules bump):
 - **11d** was a playtest session, closed on 2026-12-09, which set the parts 11e to 11h.
 - **11e** (rules v62), commit 7157c22: the buoy at 1,000, scouts 1 and 2, the Miner clear of heavy
   flows, orders refusing only the impossible.
-- **11f** is built (rules v65), not yet committed:
-  - loads slow every ship, and the Tender is built for its load;
-  - spin and rhythm are a tenth, so mining earns them; research rises by a flat step;
-  - lives are 600 s, with six places.
+- **11f** (rules v65), commit 1e1e4d5: loads slow every ship; spin and rhythm earned by mining;
+  research's flat step; lives of 600 s with six places.
+- **11g** is built (no rules bump), not yet committed: coverage and the path ahead drawn off, for the
+  selected or for everything; every visual aid a switch in Settings › View.
 - Steps 1 to 10 and the refill are built and closed. Nothing is pushed.
 
 **Waiting on you:**
-- the commits: 11e's four record edits, and 11f (one commit a part if you want them apart);
-- the go-ahead to draft 11g's plan.
+- the commit: 11g (with 11f's four record edits);
+- the go-ahead to draft 11h's plan.
 
 **After that, in order** (details in step 11's outline and the brainstorm's *Build order*):
-- **11. Building and the economy:**
-  - 11h, upgrades: the Miner's and the Tender's storage (a bigger store weighs more full), and the
-    Anchor's charge (its tow of a chaotic flow still runs dry);
-  - step 11's close, then the playtest, which carries 11d's lab run and its list of checks.
+- **11. Building and the economy:** step 11's close, then the playtest, which carries 11d's lab run and
+  its list of checks.
 - 12. Multiplayer elements.
 - 13. The wider universe (the galaxy map and the telescope).
 - 14. Technology to discover (tabled).
@@ -52,7 +49,7 @@ in plan mode. It changes only the client (no rules bump):
   12 predate the reshape).
 
 Finished plans are in `done/`, listed in [GAME_01_HISTORY.md](GAME_01_HISTORY.md); the latest is
-[done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md).
+[done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md).
 
 **Known, left alone:** from a near-level side view, a right-click or Shift aim lands nowhere or
 very far. A crossing that comes in through a thin place in the far rim stops short of its point (that

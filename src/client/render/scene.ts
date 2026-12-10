@@ -3,8 +3,11 @@ import { goneFromSpace, type GalaxyInfo, type SectorLayout, type RimSounding, ty
 import { CameraRig } from '../input/camera';
 import type { Frame } from '../store';
 import { AnomalyLayer, SignalLayer } from './anomalies';
+import { CoverageLayer } from './coverage';
+import { coverageOf } from '../coverage';
+import type { ViewChoice } from '../ui/framework/settings';
 import { GalaxySmudges } from './galaxies';
-import { PathLine } from './pathLine';
+import { PathLines } from './pathLine';
 import type { PathAhead } from '../../sim/pathAhead';
 import { LandmarkLayer } from './landmarks';
 import { MapOverlay, OrderFx, SpaceGrid, type MoveGizmo } from './overlays';
@@ -18,6 +21,10 @@ export interface ViewState {
   gizmo: MoveGizmo | null;
   /** Draw the 3D grid in front of the camera. */
   grid: boolean;
+  /** Whose coverage is drawn: none, the selected ships and structures, or all (build order step 11g). */
+  coverage: ViewChoice;
+  /** The other visual aids, each a setting (build order step 11g): the floor grid and stalks, order lines, tethers and beams, trails, bearings, soundings, clock rings. */
+  aids: { mapGrid: boolean; orderLines: boolean; tethers: boolean; trails: boolean; bearings: boolean; soundings: boolean; clockRings: boolean };
   /** Lines from each ship to its place while aiming a group move. */
   slotLines: boolean;
   /** How big a cloud's points are drawn, a multiple of their standard size. */
@@ -39,11 +46,12 @@ export class GameView {
   readonly rig = new CameraRig(this.camera);
   private readonly sky = new Sky();
   private readonly galaxies = new GalaxySmudges();
-  private readonly path = new PathLine();
+  private readonly path = new PathLines();
   private readonly ships = new ShipLayer();
   private readonly anomalies = new AnomalyLayer();
   private readonly signals = new SignalLayer();
   private readonly map = new MapOverlay();
+  private readonly coverage = new CoverageLayer();
   private readonly orders = new OrderFx();
   private readonly space = new SpaceGrid();
   private readonly landmarks = new LandmarkLayer();
@@ -65,6 +73,7 @@ export class GameView {
       this.anomalies.group,
       this.signals.group,
       this.map.group,
+      this.coverage.group,
       this.space.group,
       this.orders.group,
       this.soundings.group,
@@ -89,9 +98,9 @@ export class GameView {
     this.galaxies.set(galaxies, viewId);
   }
 
-  /** The path ahead of the selected sighting or riding pair, or none (build order step 10c, Part 5). */
-  setPath(path: PathAhead | null): void {
-    this.path.set(path?.points ?? null, path?.kind);
+  /** The paths ahead drawn now (build order step 10c, Part 5; many since step 11g). */
+  setPaths(paths: readonly PathAhead[]): void {
+    this.path.set(paths);
   }
 
   /** Where each galaxy's smudge is drawn, for its label. */
@@ -127,14 +136,18 @@ export class GameView {
     this.rig.update(dt, follow ? new THREE.Vector3(...follow) : null);
     this.sky.follow(this.camera);
     this.galaxies.update(this.camera);
-    this.ships.update(frame.units, state.selection, this.camera, dt, this.time);
-    this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time, state.cloudPointSize);
-    this.signals.update(frame.signals, frame.units, this.time);
+    const aids = state.aids;
+    this.ships.update(frame.units, state.selection, this.camera, dt, this.time, aids.trails);
+    this.anomalies.update(frame.anomalies, state.selectedAnomaly, this.camera, this.time, state.cloudPointSize, aids.clockRings);
+    this.signals.group.visible = aids.bearings;
+    if (aids.bearings) this.signals.update(frame.signals, frame.units, this.time);
     this.landmarks.update(dt);
-    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance, state.edgeBrightness);
+    this.map.update(frame.units, frame.anomalies, state.selection, state.selectedAnomaly, this.rig.mapBlend, this.rig.distance, state.edgeBrightness, aids.mapGrid);
+    this.coverage.update(coverageOf(frame.units, state.selection, state.coverage), this.rig.mapBlend);
     this.space.update(state.grid, this.rig.target, this.camera, this.rig.distance, this.rig.mapBlend);
-    this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines);
-    this.soundings.update(state.soundings, state.unseen, frame.tick, this.camera, state.rimSoundings);
+    this.orders.update(state.gizmo, frame.units, frame.anomalies, state.selection, this.time, state.slotLines, aids.orderLines, aids.tethers);
+    this.soundings.group.visible = aids.soundings;
+    if (aids.soundings) this.soundings.update(state.soundings, state.unseen, frame.tick, this.camera, state.rimSoundings);
     this.renderer.render(this.scene, this.camera);
   }
 

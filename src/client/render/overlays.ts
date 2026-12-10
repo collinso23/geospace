@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { goneFromSpace, type AnomalyView, type Vec3 } from '../../shared/protocol';
-import { UNIT_STATS } from '../../sim/units';
 import type { InterpUnit } from '../store';
 import { iconTexture, type IconKind } from './textures';
 import { KIND_CLIENT } from '../kinds';
@@ -38,8 +37,8 @@ function segments(capacity: number, color: number): THREE.LineSegments {
 
 /**
  * The zoomed-out tactical layer: sector grid and boundary (the rim's edge where it is known: the force lab only), height stalks with tick marks
- * down to the plane, the Witness Frame's detection sphere, and constant-size icons.
- * Fades in as the camera pulls back.
+ * down to the plane, and constant-size icons. Fades in as the camera pulls back. (What each ship senses is
+ * the coverage layer's since build order step 11g.)
  */
 export class MapOverlay {
   readonly group = new THREE.Group();
@@ -47,7 +46,6 @@ export class MapOverlay {
   private readonly stalks = segments(MAX_STALKS, 0x6f86b8);
   private readonly ticks = segments(MAX_TICKS, 0x6f86b8);
   private readonly boundary = wireSphere(0x3a4f78);
-  private readonly detection = wireSphere(0xb59cff);
   private readonly icons = new Map<string, THREE.Sprite>();
   private radius: number | null = null;
 
@@ -56,7 +54,7 @@ export class MapOverlay {
     const gm = this.grid.material as THREE.Material;
     gm.transparent = true;
     gm.depthWrite = false;
-    this.group.add(this.grid, this.stalks, this.ticks, this.boundary, this.detection);
+    this.group.add(this.grid, this.stalks, this.ticks, this.boundary);
   }
 
   /** The boundary's radius, or null for none (the game never shows the rim). */
@@ -89,23 +87,18 @@ export class MapOverlay {
     blend: number,
     cameraDistance: number,
     edgeBrightness = 1,
+    mapGrid = true,
   ): void {
     this.group.visible = blend > 0.01;
     if (!this.group.visible) return;
+    // The floor grid and height stalks are a setting (build order step 11g); the icons always show.
+    this.grid.visible = this.stalks.visible = this.ticks.visible = mapGrid;
     (this.grid.material as THREE.Material).opacity = 0.75 * blend;
     (this.stalks.material as THREE.LineBasicMaterial).opacity = 0.55 * blend;
     (this.ticks.material as THREE.LineBasicMaterial).opacity = 0.7 * blend;
     this.boundary.visible = this.radius !== null && edgeBrightness > 0;
     (this.boundary.material as THREE.LineBasicMaterial).opacity = Math.min(1, EDGE_OPACITY * edgeBrightness) * blend;
     if (this.radius !== null) this.boundary.scale.setScalar(this.radius);
-    // The reach of the first ship that hears faint bearings and resolves too (the Witness Frame, not a buoy).
-    const witness = units.find((u) => UNIT_STATS[u.kind].faintRange > 0 && UNIT_STATS[u.kind].detectRange > 0);
-    this.detection.visible = !!witness;
-    if (witness) {
-      this.detection.position.set(...witness.ipos);
-      this.detection.scale.setScalar(UNIT_STATS[witness.kind].detectRange);
-      (this.detection.material as THREE.LineBasicMaterial).opacity = 0.1 * blend;
-    }
     const pos = this.stalks.geometry.attributes.position as THREE.BufferAttribute;
     const tickPos = this.ticks.geometry.attributes.position as THREE.BufferAttribute;
     const half = cameraDistance * 0.005;
@@ -338,8 +331,13 @@ export class OrderFx {
     selection: Set<string>,
     time: number,
     slotLines: boolean,
+    orderLines = true,
+    tethers = true,
   ): void {
     const on = !!gizmo;
+    // Order lines, tethers and beams are settings (build order step 11g).
+    this.orderLines.visible = orderLines;
+    this.tethers.visible = tethers;
     for (const o of [this.disc, this.fill, this.radial, this.vertical, this.slant, this.arc, this.marker]) o.visible = on;
     if (gizmo) {
       const [cx, cy, cz] = gizmo.center;

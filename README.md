@@ -52,11 +52,16 @@ npm run build
   the gap between them; each is its own space, so what you select and order is in the galaxy in
   view, and the fleet panel groups ships by where they are (click one elsewhere to go to it). The
   other galaxy shows in the sky as a lit smudge with its name, and a ship in the gap says the galaxy
-  it is closing on, how far its middle is and how long at that speed. A selected sighting shows its
-  path ahead as a dashed line (where it will coast over the next three minutes, or where a riding
-  pair is going), worked out from what you know; the Anomaly panel names what it leaves out. Every key can be
-  rebound and the mouse's back and forward buttons can stand in for keys (Settings, or K); the
-  other mouse buttons are fixed.
+  it is closing on, how far its middle is and how long at that speed. A selected sighting, structure
+  in place or riding pair shows its path ahead as a dashed line (where it will coast or drift over the
+  next three minutes, or where a riding pair is going), worked out from what you know; the Anomaly panel,
+  or a structure's card, names what it leaves out. A selected ship or structure shows its coverage (build
+  order step 11g): its resolving reach as a faint violet sphere, and for the Witness Frame and the
+  listening buoys (the wards) its hearing reach, fainter, in amber. Each of the two can be drawn off, for
+  the selected, or for everything (Settings › View, or a key you bind there), and every other visual aid
+  (the grids, order lines, tethers and beams, trails, bearings, soundings, clock rings, names) can be
+  switched off there too. Every key can be rebound and the mouse's back and forward buttons can stand in
+  for keys (Settings, or K); the other mouse buttons are fixed.
 - **A configurable interface.** Every panel and window can be dragged by its title bar, resized
   from any edge or corner and folded (double-click the title); the layout is remembered in this
   browser. The Panels menu shows or hides panels, locks the layout or resets it. Settings holds

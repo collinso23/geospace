@@ -220,6 +220,8 @@ export interface HudDeps {
   lab?: boolean;
   /** The path ahead drawn now, if any (build order step 10c, Part 5). */
   pathAhead?(): PathAhead | null;
+  /** The path drawn for a ship or structure, if one is (build order step 11g). */
+  pathOf?(id: string): PathAhead | null;
   /** Watching another tab's game (?watch): whether one is found, and whether its camera is followed. */
   watch?: { watching(): boolean; following(): boolean; setFollowing(on: boolean): void };
 }
@@ -563,6 +565,8 @@ export class Hud {
           const more = boost > 0 ? ` · a Tender's beam adds ${boost.toFixed(1)} units/s² to its ${own !== undefined ? own.toFixed(1) : UNIT_STATS[u.kind].accel}` : '';
           return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}${load}${more}`;
         });
+        // A structure in place drifts: its status's tip gives its path ahead's words, while one is drawn (build order step 11g).
+        if (KINDS[u.kind].category === 'structure') tip(c.querySelector('.status') as HTMLElement, () => this.deps.pathOf?.(u.id)?.notes.join(' ') ?? null);
         // Its own controls (build order step 11c, Part 1: its file in src/client/kinds/).
         KIND_CLIENT[u.kind].card?.(c, u, this.cardContext(u.id));
         c.onclick = (e) => {

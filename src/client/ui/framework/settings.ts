@@ -23,16 +23,36 @@ export interface SettingDef {
   help?: string;
 }
 
+/** What a view choice draws (build order step 11g): nothing, what is selected, or everything. */
+export type ViewChoice = 'off' | 'selected' | 'all';
+const VIEW_CHOICES: { value: ViewChoice; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'selected', label: 'The selected' },
+  { value: 'all', label: 'Everything' },
+];
+/** The choice after this one, in turn: off, the selected, everything, off. */
+export const nextViewChoice = (c: ViewChoice): ViewChoice => (c === 'off' ? 'selected' : c === 'selected' ? 'all' : 'off');
+
 export const SETTINGS: readonly SettingDef[] = [
   { id: 'ui.scale', section: 'Interface', label: 'Interface scale', kind: 'range', default: 1, min: 0.7, max: 1.5, step: 0.05, unit: '%' },
   { id: 'ui.lockLayout', section: 'Interface', label: 'Lock panel layout', kind: 'toggle', default: false, help: 'Panels stop moving and resizing until you unlock them.' },
   { id: 'ui.tooltips', section: 'Interface', label: 'Tooltips', kind: 'toggle', default: true, help: 'Hover over a control, a ship or an anomaly to read what it is.' },
   { id: 'ui.tooltipDelay', section: 'Interface', label: 'Tooltips appear after', kind: 'range', default: 350, min: 0, max: 1500, step: 50, unit: 'ms' },
-  { id: 'view.spaceGrid', section: 'Interface', label: '3D grid', kind: 'toggle', default: true, help: 'Faint lines through space in front of the camera, for judging depth and diagonal moves.' },
-  { id: 'view.pathAhead', section: 'Interface', label: 'Path ahead of the selected sighting or riding pair', kind: 'toggle', default: true, help: 'A dashed line where it goes over the next three minutes, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded.' },
-  { id: 'view.slotLines', section: 'Interface', label: 'Lines to each ship’s place while aiming a group move', kind: 'toggle', default: true, help: 'For groups of up to 12 ships. The markers at each place show either way.' },
-  { id: 'view.edgeBrightness', section: 'Interface', label: 'Map edge brightness (force lab)', kind: 'range', default: 1, min: 0, max: 3, step: 0.1, unit: '×', help: 'How brightly the force lab draws where its rim begins when zoomed out. The game never shows where its rim is. 0 hides it.' },
-  { id: 'view.cloudPointSize', section: 'Interface', label: 'Cloud point size', kind: 'range', default: 1, min: 0.4, max: 3, step: 0.1, unit: '×', help: 'How big each point of a cloud’s shadow is drawn.' },
+  // The View tab (build order step 11g): every visual aid, each switchable; what a ship senses works whether it is drawn or not.
+  { id: 'view.coverage', section: 'View', label: 'Coverage: what each ship and structure senses', kind: 'choice', default: 'selected', options: VIEW_CHOICES, help: 'Its resolving reach, a faint violet sphere (a sighting is resolved once any part of it comes inside), and for the Witness Frame and the listening buoys, the wards, its hearing reach, a fainter amber sphere (bearings only). A key can switch it (unbound at first: bind it below).' },
+  { id: 'view.pathAhead', section: 'View', label: 'Path ahead of what drifts', kind: 'choice', default: 'selected', options: VIEW_CHOICES, help: 'A dashed line where a sighting, a structure in place or a riding pair goes over the next three minutes, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. A key can switch it (unbound at first: bind it below).' },
+  { id: 'view.spaceGrid', section: 'View', label: '3D grid', kind: 'toggle', default: true, help: 'Faint lines through space in front of the camera, for judging depth and diagonal moves.' },
+  { id: 'view.mapGrid', section: 'View', label: 'Floor grid and height stalks, zoomed out', kind: 'toggle', default: true, help: 'The grid on the plane, and a line from each ship and sighting down to it with a cross every 50 units of height.' },
+  { id: 'view.orderLines', section: 'View', label: 'Lines from the selected ships to their orders', kind: 'toggle', default: true, help: 'Each ship’s card says where it is going either way.' },
+  { id: 'view.tethers', section: 'View', label: 'Lines to the sighting each ship works on, and a Tender’s beams', kind: 'toggle', default: true, help: 'The Fleet panel says what each ship is doing, and a Tender’s card whom it powers, either way.' },
+  { id: 'view.slotLines', section: 'View', label: 'Lines to each ship’s place while aiming a group move', kind: 'toggle', default: true, help: 'For groups of up to 12 ships. The markers at each place show either way.' },
+  { id: 'view.trails', section: 'View', label: 'Ship trails', kind: 'toggle', default: true, help: 'A fading line behind each ship that is moving.' },
+  { id: 'view.bearings', section: 'View', label: 'Bearing lines to what is heard', kind: 'toggle', default: true, help: 'Dashed rays from a listening ship toward a sighting it hears but can’t resolve. The chronicle says when one is first heard either way.' },
+  { id: 'view.soundings', section: 'View', label: 'The Gravimeter’s soundings and rim marks', kind: 'toggle', default: true, help: 'Its arrows, rings and fixes where each sounding was, and where the rim begins each way it was sounded. The logbook’s Unseen tab lists them either way.' },
+  { id: 'view.clockRings', section: 'View', label: 'A sighting’s clock ring', kind: 'toggle', default: true, help: 'How much of its life is left, round it. The Anomaly panel’s clock bar shows it either way.' },
+  { id: 'view.labels', section: 'View', label: 'Names of ships and sightings', kind: 'toggle', default: true, help: 'Over the view: sightings always, ships when zoomed out or selected. The other galaxies’ names in the sky stay.' },
+  { id: 'view.edgeBrightness', section: 'View', label: 'Map edge brightness (force lab)', kind: 'range', default: 1, min: 0, max: 3, step: 0.1, unit: '×', help: 'How brightly the force lab draws where its rim begins when zoomed out. The game never shows where its rim is. 0 hides it.' },
+  { id: 'view.cloudPointSize', section: 'View', label: 'Cloud point size', kind: 'range', default: 1, min: 0.4, max: 3, step: 0.1, unit: '×', help: 'How big each point of a cloud’s shadow is drawn.' },
   { id: 'lens.speed', section: 'Lens', label: 'Typing speed', kind: 'range', default: 28, min: 10, max: 120, step: 2, unit: 'characters a second' },
   { id: 'lens.hold', section: 'Lens', label: 'Each line stays for', kind: 'range', default: 9, min: 3, max: 30, step: 1, unit: 's', help: 'A little shorter while more lines are waiting.' },
   { id: 'lens.history', section: 'Lens', label: 'Lines kept to scroll back through', kind: 'range', default: 80, min: 20, max: 300, step: 10, unit: 'lines' },
@@ -93,6 +113,11 @@ export class Settings {
 
   flag(id: string): boolean {
     return this.get(id) === true;
+  }
+
+  /** A view choice's value (build order step 11g). */
+  choice(id: string): ViewChoice {
+    return this.get(id) as ViewChoice;
   }
 
   /** Set a value; out-of-range numbers are clamped and wrong types ignored. */

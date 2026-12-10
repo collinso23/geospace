@@ -151,7 +151,7 @@ export class AnomalyLayer {
   }
 
   /** `cloudPointSize`: the player's setting, a multiple of a cloud point's standard size. */
-  update(list: AnomalyView[], selectedId: string | null, camera: THREE.Camera, time: number, cloudPointSize = 1): void {
+  update(list: AnomalyView[], selectedId: string | null, camera: THREE.Camera, time: number, cloudPointSize = 1, clockRings = true): void {
     const seen = new Set<string>();
     for (const a of list) {
       seen.add(a.id);
@@ -174,8 +174,8 @@ export class AnomalyLayer {
       sm.opacity = (a.state === 'detected' ? 0.2 + 0.08 * Math.sin(time * 2.3) : 0.05) + (ghost ? 0.25 : 0);
       v.ring.visible = a.id === selectedId;
       if (v.ring.visible) v.ring.quaternion.copy(camera.quaternion);
-      v.clock.visible = !!a.clock;
-      if (a.clock) {
+      v.clock.visible = clockRings && !!a.clock;
+      if (v.clock.visible && a.clock) {
         v.clock.quaternion.copy(camera.quaternion);
         v.clockArc.geometry.setDrawRange(0, Math.max(2, Math.round(a.clock.left * CLOCK_STEPS) + 1));
         const m = v.clockArc.material as THREE.LineBasicMaterial;

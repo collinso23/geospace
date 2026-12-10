@@ -8,7 +8,7 @@ import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
 import type { GameView } from '../render/scene';
 import type { ClientStore, Frame } from '../store';
-import { settings } from '../ui/framework/settings';
+import { nextViewChoice, settings } from '../ui/framework/settings';
 import { climbLabel, closestOnVertical } from './aim';
 import { keyPanSpeed } from './camera';
 import { pairFor } from './dispatch';
@@ -1103,6 +1103,18 @@ export class Controls {
         const on = !settings.flag('view.spaceGrid');
         settings.set('view.spaceGrid', on);
         this.hooks.toast(on ? '3D grid on.' : '3D grid off.');
+        break;
+      }
+      case 'cycleCoverage': {
+        const c = nextViewChoice(settings.choice('view.coverage'));
+        settings.set('view.coverage', c);
+        this.hooks.toast(c === 'off' ? 'Coverage drawn: off.' : c === 'selected' ? 'Coverage drawn: the selected ships and structures.' : 'Coverage drawn: every ship and structure.');
+        break;
+      }
+      case 'cyclePathAhead': {
+        const c = nextViewChoice(settings.choice('view.pathAhead'));
+        settings.set('view.pathAhead', c);
+        this.hooks.toast(c === 'off' ? 'Path ahead drawn: off.' : c === 'selected' ? 'Path ahead drawn: the selected sighting or structure.' : 'Path ahead drawn: everything that drifts.');
         break;
       }
       case 'matchHeight':

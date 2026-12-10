@@ -850,7 +850,7 @@ Rules v60 to v62. Commit: 7157c22 (with 11d's records). Plan: [done/GAME_01_11E_
 
 ## 2026-12-09: step 11f, the economy retuned
 
-Rules v63 to v65. Not committed yet. Plan: [done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md);
+Rules v63 to v65. Commit: 1e1e4d5. Plan: [done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md);
 its numbers: [done/GAME_01_11F_MEASUREMENTS.md](done/GAME_01_11F_MEASUREMENTS.md).
 
 - **Energy weighs, and slows whatever holds it** (v63): a store and a charge weigh E/c², and every ship's
@@ -868,3 +868,18 @@ its numbers: [done/GAME_01_11F_MEASUREMENTS.md](done/GAME_01_11F_MEASUREMENTS.md
   light sightings, against the converter's 1,800). A chaotic flow now gives about 0.8 million heat over its
   life.
 - 950 tests.
+
+## 2026-12-09: step 11g, vision
+
+No rules bump (v65). Not committed yet. Plan: [done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md).
+
+- **Coverage drawn:** each ship's and structure's resolving reach (violet) and, for the Witness Frame and
+  the listening buoys (the wards), its hearing reach (amber), as faint spheres, for the selected or for
+  everything.
+- **The path ahead for anything drifting:** structures in place too, for the selected or for everything
+  at once; ships' weights in it count their loads.
+- **Settings › View:** every visual aid switchable (coverage, the path ahead, the grids, order lines,
+  tethers and beams, slot lines, trails, bearings, soundings, clock rings, names); two actions to cycle the
+  choices, unbound until the player binds them.
+- **Fixed:** a key press with no key code no longer binds nothing while saying it did.
+- 959 tests.

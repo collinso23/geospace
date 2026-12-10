@@ -232,4 +232,4 @@ scripts. Their results go in `design/done/GAME_01_11F_MEASUREMENTS.md`, the desi
   most 1,800. A chaotic flow now gives about 0.8 million heat over its life, not 6.7 million. Checked on
   `game-test`: a fresh world's store (400, 400), the conversion note (0.5%, 10 s), research's costs, the
   help text, a loaded Miner's card and `getView().engines`, the Tender's lines in the chronicle.
-  **11f is built.**
+  **11f is built.** Committed as 1e1e4d5.

@@ -143,3 +143,71 @@ describe('the path ahead', () => {
     expect(pathAheadFor(store, 'nobody')).toBe('not one of your ships or sightings');
   });
 });
+
+// Build order step 11g: the path ahead for anything drifting, and ships' loads in it.
+describe('the path ahead of what drifts (step 11g)', () => {
+  /** A world with these sightings (weighed unless named) and these ships, the economy on. */
+  function fleetWorld(anomalies: Anomaly[], units: Parameters<typeof scenarioSector>[0]['units'], unweighed: string[] = []): World {
+    const w = new World({ ...scenarioSector({ name: 'p', laws, edge: 3500, economy: true, anomalies, units }), rim: { thin: false } });
+    w.step();
+    for (const a of w.anomalies) {
+      a.life = a.lifeMax = Infinity;
+      if (!unweighed.includes(a.def.id)) a.evidence = { ...a.evidence, mass: { value: a.mass, sigma: 1, orbits: 1, observationId: 'o', confidence: 1, grade: 'good', reasons: [] } };
+    }
+    return w;
+  }
+  /** The farthest the sim's ship strays from its path, a point a second. */
+  function shipStrays(w: World, id: string, p: PathAhead): number {
+    let worst = 0;
+    for (let i = 1; i < p.points.length; i++) {
+      for (let k = 0; k < 10; k++) w.step();
+      const u = w.unit(id)!;
+      worst = Math.max(worst, Math.hypot(...u.pos.map((x, j) => x - p.points[i][j])));
+    }
+    return worst;
+  }
+
+  it('a structure in place drifts as the sim moves it, says so, and names a sighting near its way it hasn’t weighed', () => {
+    const w = fleetWorld(
+      [{ id: 'heavy', ...ring, pos: [0, 0, 0] }, { id: 'near', ...tess, pos: [800, 0, 400] }],
+      [{ id: 'lb-1', kind: 'listening_buoy', pos: [800, 0, 0], vel: [0, 0, 2], placed: true }],
+      ['near'],
+    );
+    const p = path('lb-1', viewOf(w));
+    expect(p.kind).toBe('coast');
+    expect(p.id).toBe('lb-1');
+    expect(p.points).toHaveLength(181);
+    expect(p.notes[0]).toBe('Listening Buoy is in place, its engines off for good: it drifts.');
+    expect(p.unweighed).toEqual([w.anomaly('near')!.designation]);
+    expect(p.notes).toContain(`Not weighed, so their pull is left out: ${w.anomaly('near')!.designation}.`);
+    // The heavy flow pulls it in, off the straight line it coasts on.
+    const fell = Math.hypot(...p.points[180].map((x, j) => x - [800, 0, 360][j]));
+    expect(fell).toBeGreaterThan(50);
+    // It drifts toward the unweighed one, whose pull the line leaves out; weighed, the line agrees with the sim.
+    const near = w.anomaly('near')!;
+    near.evidence = { ...near.evidence, mass: { value: near.mass, sigma: 1, orbits: 1, observationId: 'o', confidence: 1, grade: 'good', reasons: [] } };
+    expect(shipStrays(w, 'lb-1', path('lb-1', viewOf(w)))).toBeLessThan(1);
+  });
+
+  it('a ship under its own orders, or docked, has none', () => {
+    const w = fleetWorld([{ id: 'heavy', ...ring, pos: [0, 0, 0] }], [
+      { id: 'ms-1', kind: 'mothership', pos: [-600, 0, 0] },
+      { id: 'gm-1', kind: 'gravimeter', pos: [-500, 0, 0] },
+    ]);
+    w.submit({ type: 'dock', unitIds: ['gm-1'], mothershipId: 'ms-1' });
+    for (let i = 0; i < 1200 && !w.unit('gm-1')!.dockedIn; i++) w.step();
+    expect(pathAhead('ms-1', viewOf(w))).toMatch(/goes where its orders take it/);
+    expect(pathAhead('gm-1', viewOf(w))).toMatch(/is docked: it goes where its Mothership goes/);
+  });
+
+  it('counts what a ship carries: a sighting coasting past a Mothership with a full store agrees with the sim', () => {
+    const w = fleetWorld(
+      [{ id: 'light', ...tess, pos: [260, 0, 0], vel: [0, 0, 3] }],
+      [{ id: 'ms-1', kind: 'mothership', pos: [0, 0, 0], stores: { spin: 2_000, rhythm: 2_000, heat: 3_000_000 } }],
+    );
+    // A full store weighs 300.4 on its hull's 1,500: left out, the line would stray by tens of units.
+    expect(w.massOf(w.unit('ms-1')!)).toBeGreaterThan(1_800);
+    const p = path('light', viewOf(w));
+    expect(strays(w, 'light', p)).toBeLessThan(1);
+  });
+});

@@ -78,7 +78,7 @@ const controls = new Controls(canvas, view, store, {
 // Watching: follow the player's camera (and what they select) until told otherwise.
 let following = true;
 hud = new Hud(document.getElementById('hud')!, {
-  store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current,
+  store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current, pathOf: (id) => paths.of(id),
   ...(watcher ? { watch: { watching: () => watcher.watching, following: () => following, setFollowing: (on: boolean) => (following = on) } } : {}),
 });
 // Playing: a watching tab, if any, sees this world, this camera and this selection. The camera as it
@@ -232,15 +232,15 @@ function loop(now: number): void {
   if (frame) {
     controls.tick(frame, dt);
     followPlayer();
-    paths.update(store, controls, settings.flag('view.pathAhead'));
-    view.setPath(paths.current);
+    paths.update(store, controls, settings.choice('view.pathAhead'));
+    view.setPaths(paths.drawn());
     view.render(
       frame,
-      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness'), soundings: [...store.soundings.values()].filter((s) => store.inView(s.galaxy)), rimSoundings: [...store.rimSoundings.values()].filter((s) => store.inView(s.galaxy)), unseen: (store.latest?.unseen ?? []).filter((x) => store.inView(x.galaxy)) },
+      { selection: controls.selection, selectedAnomaly: controls.selectedAnomaly, gizmo: controls.gizmo, grid: settings.flag('view.spaceGrid'), coverage: settings.choice('view.coverage'), aids: { mapGrid: settings.flag('view.mapGrid'), orderLines: settings.flag('view.orderLines'), tethers: settings.flag('view.tethers'), trails: settings.flag('view.trails'), bearings: settings.flag('view.bearings'), soundings: settings.flag('view.soundings'), clockRings: settings.flag('view.clockRings') }, slotLines: settings.flag('view.slotLines'), cloudPointSize: settings.num('view.cloudPointSize'), edgeBrightness: settings.num('view.edgeBrightness'), soundings: [...store.soundings.values()].filter((s) => store.inView(s.galaxy)), rimSoundings: [...store.rimSoundings.values()].filter((s) => store.inView(s.galaxy)), unseen: (store.latest?.unseen ?? []).filter((x) => store.inView(x.galaxy)) },
       dt,
     );
     recorder.sample(now, view.rig, controls.heldInput());
-    labels.update(frame, view, controls.selection, store.discoveries, (id) => controls.groups.groupsOf(id), view.galaxyLabels());
+    labels.update(frame, view, controls.selection, store.discoveries, (id) => controls.groups.groupsOf(id), view.galaxyLabels(), settings.flag('view.labels'));
     hud.update(frame, dt);
   }
   companion.tick(dt);
