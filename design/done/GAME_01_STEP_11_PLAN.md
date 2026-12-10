@@ -1,9 +1,8 @@
 # Build order step 11: building and the economy, the outline (rules v54 onward)
 
-> **Status (2026-12-07): approved by the operator the day it was drafted; this is the only copy.**
-> It is the map for step 11: each part below gets its own small plan, written from this outline in
-> plan mode, approved, and copied into `design/`. Progress notes for every part are in *Progress*,
-> at the end. Next: step 11's close, then its playtest.
+> **Status (2026-12-10): step 11 is built (rules v54 to v66) and closed.** Approved on 2026-12-07, the
+> day it was drafted. Each part had its own plan, now in `done/`; progress notes for every part are in
+> *Progress*, at the end. Step 11's playtest follows with a plan of its own.
 > Background: the brainstorm's *Building and the economy, step 11* (points 1 to 27, agreed
 > 2026-12-06 to 07), *Energy as a resource* (leanings, 2026-11-13), and the charter in `CLAUDE.md`.
 
@@ -67,7 +66,7 @@ small plans, so each can be drafted, built and checked on its own.
 ## How each part runs
 
 Everything in `CLAUDE.md` and the technical guide's *How every step runs*
-([GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md)) applies. For step 11 in particular:
+([GAME_01_BUILD_ORDER_PLAN.md](../GAME_01_BUILD_ORDER_PLAN.md)) applies. For step 11 in particular:
 
 1. **A small plan per part,** drafted in plan mode from its section below, with its own *Part 0*
    where numbers must be measured first. Once approved, it is copied to `design/` under the name
@@ -288,16 +287,16 @@ structure, after the research structure (Part 3).
 From the brainstorm's *Step 11d session* (its point numbers):
 - **11e, fixes:** the Miner keeps clear of a heavy flow (5); refuse the impossible, warn the
   uncertain, through every order (13); the buoy hears to 1,000 (14); the starting scouts become 1 and
-  2 (7). Built: [done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md).
+  2 (7). Built: [done/GAME_01_11E_FIXES_PLAN.md](GAME_01_11E_FIXES_PLAN.md).
 - **11f, the economy retuned:** converting heat keeps 5%, and light families give about ten times more
   (1); chaos's draw slowed (2); lifetimes and places, chosen from headless runs (6); research's flat
   step (19); energy weighs and slows whatever holds it, with store sizes, hull weights and engines
-  (22). Built: [done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md).
+  (22). Built: [done/GAME_01_11F_ECONOMY_PLAN.md](GAME_01_11F_ECONOMY_PLAN.md).
 - **11g, vision** (the client only): coverage and the path ahead drawn off, for the selected body, or
   for everything, each with a key (12, 17); every visual aid switchable in Settings; a ward's coverage
-  drawn (20). Built: [done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md).
+  drawn (20). Built: [done/GAME_01_11G_VISION_PLAN.md](GAME_01_11G_VISION_PLAN.md).
 - **11h, upgrades:** the Miner's and the Tender's storage (2), and the Anchor's bigger charge (15).
-  Built: [done/GAME_01_11H_UPGRADES_PLAN.md](done/GAME_01_11H_UPGRADES_PLAN.md).
+  Built: [done/GAME_01_11H_UPGRADES_PLAN.md](GAME_01_11H_UPGRADES_PLAN.md).
 
 ## Step 11's close
 
@@ -342,43 +341,48 @@ playtest after 11h*.
 
 - **2026-12-07:** the outline approved and copied here.
 - **2026-12-07:** the small pieces built (rules v54), commit c3a2b80; their plan is in `done/`
-  ([done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md)).
+  ([done/GAME_01_SMALL_PIECES_PLAN.md](GAME_01_SMALL_PIECES_PLAN.md)).
 - **2026-12-07:** 11a, energy, built (rules v55), commit 3a1f2b1; its plan is in `done/`
-  ([done/GAME_01_ENERGY_PLAN.md](done/GAME_01_ENERGY_PLAN.md)).
+  ([done/GAME_01_ENERGY_PLAN.md](GAME_01_ENERGY_PLAN.md)).
 - **2026-12-07:** 11b, the miner and the Tender's overhaul, built (rules v56), commit 0f98c7a; its
-  plan is in `done/` ([done/GAME_01_MINER_PLAN.md](done/GAME_01_MINER_PLAN.md)). 11a was re-tuned
+  plan is in `done/` ([done/GAME_01_MINER_PLAN.md](GAME_01_MINER_PLAN.md)). 11a was re-tuned
   with it (amounts by what each form buys; no instant conversions).
 - **2026-12-07:** 11c Part 1, the framework, built with no rules bump, commit dc14ab5; its plan is
-  in `done/` ([done/GAME_01_FRAMEWORK_PLAN.md](done/GAME_01_FRAMEWORK_PLAN.md)).
+  in `done/` ([done/GAME_01_FRAMEWORK_PLAN.md](GAME_01_FRAMEWORK_PLAN.md)).
 - **2026-12-07:** 11c Part 2, the yard, built (rules v57), commit 7080fa0; its plan is in `done/`
-  ([done/GAME_01_YARD_PLAN.md](done/GAME_01_YARD_PLAN.md)). The maximum is 3,000, after Part 0's
+  ([done/GAME_01_YARD_PLAN.md](GAME_01_YARD_PLAN.md)). The maximum is 3,000, after Part 0's
   measurements.
 - **2026-12-07:** 11c Part 3, research and the Research Station (the first structure), built (rules
-  v58), commit 629ddf3; its plan is in `done/` ([done/GAME_01_RESEARCH_PLAN.md](done/GAME_01_RESEARCH_PLAN.md)).
+  v58), commit 629ddf3; its plan is in `done/` ([done/GAME_01_RESEARCH_PLAN.md](GAME_01_RESEARCH_PLAN.md)).
   A Tender now loads from the Mothership's store.
 - **2026-12-07:** 11c Part 4, the listening buoy, built (rules v59), commit b1e5c63; its plan is in
-  `done/` ([done/GAME_01_BUOY_PLAN.md](done/GAME_01_BUOY_PLAN.md)). **11c is complete.** Next: 11d, a
+  `done/` ([done/GAME_01_BUOY_PLAN.md](GAME_01_BUOY_PLAN.md)). **11c is complete.** Next: 11d, a
   session to play what 11a to 11c built and plan the upgrades.
 - **2026-12-09:** 11d, the playtest session, closed (rules v59, unchanged); its plan and measurements
-  are in `done/` ([done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md)). Phases A and
+  are in `done/` ([done/GAME_01_11D_SESSION_PLAN.md](GAME_01_11D_SESSION_PLAN.md)). Phases A and
   C were played; the discussion after agreed 22 points and four more parts (11e to 11h, above), and
   the lab run moved into step 11's playtest. Next: 11e, the fixes.
 - **2026-12-09:** 11e, the fixes, built (rules v60 to v62), commit 7157c22; its plan is in `done/`
-  ([done/GAME_01_11E_FIXES_PLAN.md](done/GAME_01_11E_FIXES_PLAN.md)). The buoy hears to 1,000 and the
+  ([done/GAME_01_11E_FIXES_PLAN.md](GAME_01_11E_FIXES_PLAN.md)). The buoy hears to 1,000 and the
   starting scouts are 1 and 2; the Miner keeps clear of a heavy flow (it fell in while working, not
   when it stopped); orders refuse only the impossible and warn of the uncertain. Next: 11f, the economy
   retuned.
 - **2026-12-09:** 11f, the economy retuned, built (rules v63 to v65), commit 1e1e4d5; its plan and
-  measurements are in `done/` ([done/GAME_01_11F_ECONOMY_PLAN.md](done/GAME_01_11F_ECONOMY_PLAN.md)).
+  measurements are in `done/` ([done/GAME_01_11F_ECONOMY_PLAN.md](GAME_01_11F_ECONOMY_PLAN.md)).
   Loads slow every ship and the Tender is built for its load; spin and rhythm are a tenth, so mining earns
   them (converting heat keeps 0.5%, at 100 a second); research rises by a flat step; lives are 600 s with
   six places. A chaotic flow now gives about 0.8 million heat over its life. Next: 11g, vision.
 - **2026-12-09:** 11g, vision, built (no rules bump), commit 09189d7; its plan is in `done/`
-  ([done/GAME_01_11G_VISION_PLAN.md](done/GAME_01_11G_VISION_PLAN.md)). Coverage and the path ahead are
+  ([done/GAME_01_11G_VISION_PLAN.md](GAME_01_11G_VISION_PLAN.md)). Coverage and the path ahead are
   drawn off, for the selected or for everything (structures in place drift on it), and every visual aid
   is a switch in Settings › View. Next: 11h, upgrades.
-- **2026-12-09:** 11h, upgrades, built (rules v66), not yet committed; its plan and measurements are in
-  `done/` ([done/GAME_01_11H_UPGRADES_PLAN.md](done/GAME_01_11H_UPGRADES_PLAN.md)). The Miner's and the
+- **2026-12-09:** 11h, upgrades, built (rules v66), commit c2c59a1; its plan and measurements are in
+  `done/` ([done/GAME_01_11H_UPGRADES_PLAN.md](GAME_01_11H_UPGRADES_PLAN.md)). The Miner's and the
   Tender's stores, with engines to match, and the Anchor's bigger charge, two levels each at the flat step;
   a Tender now moves off straight out from a sighting. **The parts of step 11 are all built.** Next: step
   11's close, then its playtest.
+- **2026-12-10:** step 11 closed (the `close-step` skill for the whole step), and this outline moved to
+  `done/`. Built in eight parts and three small pieces, rules v54 to v66, 967 tests: energy and the
+  store, the miner and the Tender's carrying, the framework of kinds, the yard, research and the Research
+  Station, the listening buoy; then, after the 11d session, the fixes, the economy retuned, vision and
+  the upgrades. The playtest after it carries 11d's lab run and the brainstorm's list of checks.

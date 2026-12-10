@@ -4,7 +4,7 @@
 > was drafted; this is the only copy. What was built: the history's entry for step 11e; choices made
 > while building: the brainstorm's *Step 11d session* › *Decided while building 11e*.
 > Background: the brainstorm's *Step 11d session (2026-12-08 to 2026-12-09)* (agreed points 5, 7, 13,
-> 14 and *The order of the parts*); step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md),
+> 14 and *The order of the parts*); step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md),
 > *How each part runs*); the 11d measurements (finding 3, the tow that ran dry).
 
 ## Context
@@ -43,7 +43,7 @@ The code search changed three of the agreed points:
   - *The order of the parts*: 11e loses the beam; 11f gains point 22.
   - The test list: item 8 (the beam and the Anchor) goes. Item 2 reads "keeps clear of the flow".
   - *Build order*, step 11's entry: 11d's outcome and the parts 11e to 11h.
-- **Step 11's outline** ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md)):
+- **Step 11's outline** ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md)):
   - Its status line says "Next: 11e", and *The order* gains 11e to 11h.
   - A short section for each of 11e to 11h, naming its agreed points and pointing to the brainstorm.
   - An 11d progress entry.

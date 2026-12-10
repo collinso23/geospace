@@ -695,7 +695,7 @@ opening, agent saves, small fixes). No plan: the record is the brainstorm's *Ste
 
 Rules v54. Commit: c3a2b80 (with step 11's design round and outline). Plan: [done/GAME_01_SMALL_PIECES_PLAN.md](done/GAME_01_SMALL_PIECES_PLAN.md).
 Before them, step 11's design round (brainstorm › *Building and the economy, step 11*, points 1 to
-27) and its outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md)).
+27) and its outline ([GAME_01_STEP_11_PLAN.md](done/GAME_01_STEP_11_PLAN.md)).
 
 - **A system takes one place (v54):** the spawner counts places, a sighting no one holds in orbit
   with whatever it holds, in both layers. In worlds left alone, arrivals went from 33 to 36 an hour,
@@ -886,7 +886,7 @@ No rules bump (v65). Commit: 09189d7. Plan: [done/GAME_01_11G_VISION_PLAN.md](do
 
 ## 2026-12-09: step 11h, upgrades
 
-Rules v66. Not committed yet. Plan: [done/GAME_01_11H_UPGRADES_PLAN.md](done/GAME_01_11H_UPGRADES_PLAN.md); its
+Rules v66. Commit: c2c59a1. Plan: [done/GAME_01_11H_UPGRADES_PLAN.md](done/GAME_01_11H_UPGRADES_PLAN.md); its
 numbers: [done/GAME_01_11H_MEASUREMENTS.md](done/GAME_01_11H_MEASUREMENTS.md).
 
 - **Three upgrades to research,** two levels each at the flat step: the Miner's store (300,000, 400,000) and
@@ -901,3 +901,25 @@ numbers: [done/GAME_01_11H_MEASUREMENTS.md](done/GAME_01_11H_MEASUREMENTS.md).
 - **Fixed:** a research level finished said the Mothership's maximum's words for every upgrade but the
   fleet limit.
 - 967 tests.
+
+## 2026-12-10: step 11, building and the economy (closed)
+
+Rules v54 to v66. Commits: c3a2b80 (the small pieces), 3a1f2b1 (11a), 0f98c7a (11b), dc14ab5, 7080fa0,
+629ddf3 and b1e5c63 (11c's four parts), ee36fd8 (before 11d's play), 7157c22 (11d's records and 11e),
+1e1e4d5 (11f), 09189d7 (11g), c2c59a1 (11h). Outline: [done/GAME_01_STEP_11_PLAN.md](done/GAME_01_STEP_11_PLAN.md).
+
+- **The loop it built:** confirm a sighting for research points and the right to mine it; a Miner drains
+  its motion by tides into spin, rhythm or heat; a Tender carries the energy home; the Mothership's store
+  pays for charges, and its yard turns heat into ships and structures (E = mc²); a Research Station turns
+  points and rhythm into upgrades that extend reach.
+- **The economy after its retune:** energy weighs and slows whatever holds it; spin and rhythm come mainly
+  from mining; heat is the bulk resource; research rises by a flat step; lives of 600 s, six places.
+- **The kinds it added:** the Miner, the Research Station and the listening buoy (the wards), each from
+  one definition (the framework of kinds).
+- **How orders answer:** they refuse only the impossible, and warn of the uncertain in their reply and
+  the chronicle.
+- **What the player sees:** coverage and the path ahead, off, for the selected or for everything; every
+  visual aid a switch in Settings › View.
+- **Upgrades:** the fleet limit, the Mothership's maximum, the Miner's and the Tender's stores (with
+  engines to match) and the Anchor's charge.
+- 967 tests. Each part's own entry is above.

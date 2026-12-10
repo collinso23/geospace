@@ -4,7 +4,7 @@
 > drafted; this is the only copy. What was built: the history's entry for step 11a; choices made
 > while building: the brainstorm's *Decided while building 11a*.
 > Background:
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11a*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11a*);
 > - the brainstorm's *Building and the economy, step 11*, points 10, 18 (D), 19, 21, 26 and 27;
 > - *Energy as a resource* (leanings, 2026-11-13).
 

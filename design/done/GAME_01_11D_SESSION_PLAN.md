@@ -3,7 +3,7 @@
 > **Status (2026-12-09): closed** (rules v59, unchanged). Approved by the operator the day it was
 > drafted; this is the only copy. The session's record: the brainstorm's *Step 11d session*, and the
 > history's entry for step 11d.
-> Background: step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11d*); the
+> Background: step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11d*); the
 > brainstorm's *Building and the economy, step 11* (points 3, 13 to 16, and each part's *Decided while
 > building*); *Step 10 playtest* (how a session runs and is recorded).
 

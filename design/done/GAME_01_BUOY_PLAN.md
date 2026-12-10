@@ -4,7 +4,7 @@
 > drafted; this is the only copy. What was built: the history's entry for step 11c, Part 4; choices
 > made while building: the brainstorm's *Decided while building 11c Part 4*.
 > Background:
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11c, Part 4*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c, Part 4*);
 > - the brainstorm's *Building and the economy, step 11*, point 13 (the buoy is a structure), and the
 >   operator's first idea in that round: "static scouts in the sector to catch anomalies as they spawn";
 > - the framework ([GAME_01_FRAMEWORK_PLAN.md](GAME_01_FRAMEWORK_PLAN.md)) and research

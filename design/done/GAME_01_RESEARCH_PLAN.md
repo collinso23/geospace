@@ -4,7 +4,7 @@
 > drafted; this is the only copy. What was built: the history's entry for step 11c, Part 3; choices
 > made while building: the brainstorm's *Decided while building 11c Part 3*.
 > Background:
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11c, Part 3*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c, Part 3*);
 > - the brainstorm's *Building and the economy, step 11*: points 3, 21 and 24 (the research structure
 >   passes the charter), and *Decided while building 11c Part 2* (the maximum, and Part 0's warning);
 > - the yard ([GAME_01_YARD_PLAN.md](GAME_01_YARD_PLAN.md)) and the framework

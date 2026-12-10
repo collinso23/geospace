@@ -93,9 +93,10 @@ plan before it is built.
   battery, slingshots as the real harvest); the Mothership builds units; upgrades that extend reach.
   The signal tower moved to step 12 (2026-12-07). Its parts (2026-12-07): energy first, then the
   miner and what carries and stores it, then a framework for new builds (the buoy first), then a
-  session on upgrades. Its outline: [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md). The session,
+  session on upgrades. Its outline: [GAME_01_STEP_11_PLAN.md](done/GAME_01_STEP_11_PLAN.md). The session,
   11d (2026-12-08 to 09, *Step 11d session*), set four parts after it: 11e fixes, 11f the economy
-  retuned, 11g vision, 11h upgrades; then step 11 closes with a playtest.
+  retuned, 11g vision, 11h upgrades; then step 11 closes with a playtest. All built by 2026-12-09
+  (rules v54 to v66); step 11 closed on 2026-12-10, and its playtest follows.
 - **12. Multiplayer elements** (in place of the shared world): the ledger (append-only, first
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
@@ -2264,6 +2265,136 @@ Every point of the session is agreed and recorded.
 3. **The Anchor's level 2 stays 180:** it tows the heaviest flow (18,200) 1,000 units on 92% of its charge.
 4. **Storage costs time to fill:** a Miner's fill time grows with its room (a median 3.8, 5.9 and 7.6
    minutes on a chaotic flow), while Tender trips per flow fall (2.6, 1.8, 1.3).
+
+## Step 11 playtest (2026-12-10)
+
+Plan: [GAME_01_STEP11_PLAYTEST_PLAN.md](GAME_01_STEP11_PLAYTEST_PLAN.md). Played by Claude through
+`window.geometrica` on rules v66, the operator watching; no code changed. **Phase A:** a fresh world
+(a hidden seed), 34 game minutes of honest play from the view alone. **Phase B:** the lab's `game`
+scenario, with points, energy, a Research Station and sightings granted as lab edits, said as such.
+
+**The pace (item 13):**
+
+| Milestone | This run (game minutes) | 11d |
+|---|---|---|
+| The first confirmation | 3.4 | 8.6 |
+| The Research Station in place | 8.2 | 16.0 |
+| The first upgrade (the Miner's store) | 10.2 | 21.6 |
+| A buoy in place | 10.2 | 23.0 |
+| The Tender's store researched | 27.0 | — |
+| The first chaos load home | 27.4 | — |
+
+Some of it is luck (a sighting resolved 54 s in) and some practice.
+
+**The numbers:**
+
+| What | Measured |
+|---|---|
+| Phase A, 34 minutes | 8 sightings resolved, 4 confirmed, all firsts of their kind: 480 points |
+| The store at 34 minutes | spin 400 (never used), rhythm 896 (mined from a loop), heat 581,000, with 300,000 more in the Tender |
+| A chaos fill, 300,000 from a fast flow (λ 1.65) | about 70 s, twice (4,100 to 4,400 heat a second) |
+| Research levels 1, 2, 3 | 63 s, 120 s, about 180 s; one 400-rhythm charge buys levels 1 and 2 and a third of 3 |
+| Builds | an Anchor 2.5 million heat, 8 min 20 s; a Witness Frame, a scout, a buoy 30 s each |
+| Ballast to 3,800 | 2,260 of ballast: 22.6 million heat, about 75 minutes in the yard |
+| The Anchor's clock hold, levels 0, 1, 2 | about 125, 250 and 360 s; a refill while docked about 190 s at level 2 |
+| A ride, matched weights (−3,900 against about 3,820), twice | the charge never below 87%, the flip about 7%, top speed 44 to 49 u/s; came to rest 741 to 787 short of a point about 2,500 off |
+| The frame rate, everything drawn | 20 to 41 fps, noisy, not like for like (a 2,556 × 1,235 pane, a second tab open; 11g: 82 to 83) |
+
+**Worked:**
+- **The whole loop through `window.geometrica` alone** (item 15): find, confirm, mine spin, rhythm and
+  heat, carry it home, build, post structures, research; every reply and warning met read true.
+- **Research and the maximum** (item 3): costs and times as designed; the station waits for rhythm, and
+  its words and the Tender's top-up note ("fills 75% of what is missing") are true. The maximum went to
+  3,400, then 3,800, and the ballast refusal names the room left.
+- **The builds** (item 5): the Anchor's charge is paid from the store; the 17th build is refused at 16.
+- **A built scout surveys with a starting one** (item 6): a clear view in 56 s.
+- **The Anchor's bigger charge** (item 11): 2, 4 and 6 minutes of clock hold, as 11h measured.
+- **A chaos haul** (item 2): the Miner filled, backed out to 84, "behind it as it goes", and let go
+  clear; the Tender took the load and came home with no trouble.
+- **The path ahead gives nothing away** (item 14): a drifting structure's path says it coasts "among the
+  sightings you have weighed and your ships", and where the rim hasn't been sounded.
+- **The warnings met were true** (item 8): research waiting for rhythm, a top-up short, ballast waiting
+  for heat, a tow of an unweighed sighting ("can't be told").
+
+**Findings (not yet decided):**
+1. **Structures are carried off without a word.** In Phase A the Research Station posted at
+   (−450, 0, −400) was 2,250 from the centre at 34 minutes, moving at 8 u/s toward a rim not yet
+   sounded; the buoy, posted at (900, 0, 700), was 2,600 out. The likely cause is the first sighting, a
+   heavy flow below zero (about −16,900), pushing everything away as it passed. In Phase B a ring of
+   three buoys 1,000 out drifted 1,000 to 2,750 in ten minutes, one at 10.5 u/s. The chronicle says
+   nothing, the path ahead shows it only for what is selected (the default), and nothing in the fleet
+   can hold or fetch a structure: a drifting station's path seen in time (item 12) can't be acted on.
+2. **Sightings are still found late** (step 10's finding 1): three of eight were resolved with under a
+   tenth of their life left; the loop was found at 41%, 1,600 out, and faded while the Miner drew on it.
+3. **A heavy flow below zero pushes ships off their places beside it:** three ships "can't hold" beside
+   it in the first four minutes. It is weighed honestly ("it pushes") and can't be mined.
+4. **The Tender's bigger store moved no more a trip:** a full Miner stops, so each trip carried one
+   Miner load (300,000). Its room pays only with a Miner store as large, or by taking from the Miner
+   twice before unloading.
+5. **Ballast near the maximum is out of reach in play:** 3,800 by ballast takes 22.6 million heat
+   (about 75 Miner loads of chaos heat; the store holds 3 million) and about 75 minutes in the yard, and
+   the Mothership's engines fall from 4 to 1.6. The order's note says so honestly.
+6. **The undocking trap at 3,800:** an empty Miner comes out 30 from the Mothership, holding at 85% of
+   its engines. A move whose line crosses the Mothership drops it to the centre, where it gives up ("can't
+   go further") and stays. Docking again frees it at once; flying straight out works. The move gives no
+   warning.
+7. **A ride with matched weights stops short,** twice about 770 short of a point about 2,500 off (a
+   third of the way). Its last words ("slowed almost to rest, 2,459 units on") don't say it fell short.
+   The pair sped up at about 1 u/s² and slowed at about 1.5: slowing harder than it sped up, it came
+   to rest early.
+8. **A ride with a light partner while heavy goes wrong, unwarned:** with 2,260 of ballast and a
+   partner weighing −1,230, the Mothership couldn't get round to its place: the partner fell toward it
+   and the pair ran off at up to 51 u/s. The partner left the galaxy, and the Mothership was flung 570
+   past the map's edge before its weakened engines stopped it, 21 s later. Nothing crossed the rim (item
+   17), by luck. The order said nothing, and with no order its path ahead said only "its engines keep it
+   on its way" while it coasted out at 30 u/s.
+9. **Clearing the ballast shown is refused:** a cancelled job left 2,259.95, shown as 2,260, so clearing
+   2,260 is refused with "carries 2,260 of ballast". The clearing order doesn't say that most of the
+   heat is lost (the store had room for 2.4 million of 22.6).
+10. **The fleet limit's refusal doesn't say research raises it.**
+11. **The tow's estimate leaves out the sighting's own motion:** weighed at 19,000, a flow already
+    moving at 11 u/s took the Anchor's whole charge at level 2 ("roughly 109% of a full charge, and it
+    has 100%") and ended farther from the point than it began (713 to go, then 766). Unweighed, the first
+    tow said truly that it couldn't tell, and moved it 315 of 1,000.
+12. **Something kept speeding that flow up** in the lab's busy world (11 u/s each time it was let go);
+    the view doesn't show why. For a probe run.
+13. **Orders replace each other:** a Tender told to load rhythm and then, straight away, to top up a
+    station dropped the load, and the note said truly that it carried none. As designed; agents should
+    know.
+14. **The frame rate wasn't measured like for like** (the table).
+
+**The 18 items:** 1 lifetimes and places: findings 2 and 3; 480 points in 34 minutes, all from firsts.
+2 a chaos haul: worked. 3 research and the maximum: worked. 4 ballast and undocking at 3,800, the
+flip's cost: findings 5 to 9 (the flip about 7% of the charge). 5 the fleet limit and the big builds:
+worked, and finding 10. 6 a built scout: worked. 7 the buoy at 1,000: it heard its first distortion
+about 1.6 minutes after it was in place, then drifted off (finding 1); how much sooner than the
+Witness Frame wasn't measured. 8 the warnings: worked, but findings 6, 8, 9 and 11 lack one. 9 the
+economy: spin was never needed in 34 minutes, rhythm came from mining and the starting store, heat
+piled up for building, and nothing needed converting. 10 storage: finding 4. 11 the Anchor's charge:
+worked; worth its price for the clock hold (finding 2), less for towing (finding 11). 12 vision: the
+three choices were switched while measuring the frame rate, with a picture only of everything drawn:
+busy but readable, the operator to judge in play; finding 1 for the drifting station. 13 the pace: the table. 14 the path ahead: worked,
+and finding 8 for a ship with no order. 15 the whole loop: worked. 16 several buoys: finding 1;
+each buoy heard one new distortion in ten minutes, as each Witness Frame did, and ships did all the
+resolving, so finding isn't trivial and the Witness Frame earns its place. 17 the rim: finding 8;
+followers not tried. 18 the frame rate: finding 14.
+
+**Recommendations (Claude's):**
+1. **Structures adrift first** (findings 1 and 2): a warning when a structure in place is on its way off
+   (by its path ahead, from the player's view), and a way to bring one back. The Anchor's tow taking a
+   structure is the same verb on a new target (the charter's rule 2), to be put to the charter first.
+2. **Rides** (7 and 8): measure matched and mismatched weights in the lab and fix the flip; warn at the
+   order when the partner is too light for the Mothership to get round to (from the weighing); the last
+   words say how far from the point it came to rest.
+3. **The undocking trap** (6): a ship coming out flies straight out before turning to its order, and
+   "can't go further" beside a Mothership suggests docking again.
+4. **True statements** (9, 10, 11): clearing all the ballast shown is accepted; the fleet limit's
+   refusal names its research; the clearing order says how much heat is lost; the tow's estimate counts
+   the sighting's own speed, or says it leaves it out.
+5. **A probe run on finding 12** before deciding anything.
+6. **No change:** 3 (real physics, weighed honestly), 4 (taking two loads is the player's choice), 5
+   (ballast is priced by E = mc²; the maximum mostly serves docked ships), 13 (as designed).
+7. **The frame rate measured again** at 11g's pane size, with no other tab open (14).
 
 ## Open — must be decided together
 

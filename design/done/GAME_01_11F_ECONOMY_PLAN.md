@@ -6,7 +6,7 @@
 > **Background:**
 > - the brainstorm's *Step 11d session*: points 1, 2, 6, 19 and 22, and *Decided while building 11e*
 >   (2 and 5);
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11e to 11h*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11e to 11h*);
 > - the 11d measurements ([done/GAME_01_11D_MEASUREMENTS.md](GAME_01_11D_MEASUREMENTS.md)).
 
 ## Context

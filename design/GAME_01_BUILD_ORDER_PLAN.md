@@ -669,7 +669,7 @@ Each part below gets its own plan, in this order.
 ## Step 11: The shared world (very large; its own design round)
 
 > **Replaced on 2026-12-07:** step 11 is now *Building and the economy*, and its outline is
-> [GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md). The shared world below became step 12's
+> [GAME_01_STEP_11_PLAN.md](done/GAME_01_STEP_11_PLAN.md). The shared world below became step 12's
 > multiplayer elements in the reshape of 2026-11-14. Kept as first written, for history.
 
 1. **Real servers:**

@@ -5,7 +5,7 @@
 >
 > **Background:**
 > - the brainstorm's *Step 11d session*, points 12, 17 and 20;
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11e to 11h*).
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11e to 11h*).
 
 ## Context
 

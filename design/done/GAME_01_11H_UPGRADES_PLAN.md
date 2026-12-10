@@ -7,7 +7,7 @@
 > - the brainstorm's *Step 11d session*, points 2 and 15;
 > - *Decided while building 11e*, 5 (the tow of a heavy flow runs dry);
 > - *Decided while building 11f*, 7;
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11e to 11h*).
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11e to 11h*).
 
 ## Context
 
@@ -153,4 +153,4 @@ applied by hand. Results go in `design/done/GAME_01_11H_MEASUREMENTS.md`. (Built
   upgrades at the flat step; the Miner's store researched to level 1; a Miner added after it says "300,000
   at most" and `getView()` gives `carry` 300,000; no console errors. **Found and fixed:** a level finished
   said "the Mothership's hull and hold may weigh 300,000" for every upgrade but the fleet limit; each now
-  says its own (a test pins the Miner's store's). **11h is built.**
+  says its own (a test pins the Miner's store's). **11h is built.** Committed as c2c59a1.

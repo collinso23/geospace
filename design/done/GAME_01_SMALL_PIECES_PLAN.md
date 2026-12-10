@@ -5,7 +5,7 @@
 > history's entry for step 11's small pieces; choices made while building: the brainstorm's
 > *Decided while building the small pieces*.
 > Background:
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *Before 11a*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *Before 11a*);
 > - the brainstorm's *Building and the economy, step 11*, points 7, 22 and 25;
 > - *Step 10 playtest* › *Answered*, point 2.
 

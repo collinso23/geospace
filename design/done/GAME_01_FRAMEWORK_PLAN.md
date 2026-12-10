@@ -3,7 +3,7 @@
 > **Status (2026-12-07): built and closed** (no rules bump; the golden hash unmoved). Approved by the
 > operator the day it was drafted; this is the only copy. What was built: the history's entry for step
 > 11c, Part 1; choices made while building: the brainstorm's *Decided while building 11c Part 1*.
-> Background: step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11c, Part 1*);
+> Background: step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c, Part 1*);
 > the brainstorm's *Building and the economy, step 11*, points 13 and 17; the charter in `CLAUDE.md`
 > (point 7: unit or structure).
 

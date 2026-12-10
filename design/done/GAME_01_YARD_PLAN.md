@@ -4,7 +4,7 @@
 > drafted; this is the only copy. What was built: the history's entry for step 11c, Part 2; choices
 > made while building: the brainstorm's *Decided while building 11c Part 2*.
 > Background:
-> - step 11's outline ([GAME_01_STEP_11_PLAN.md](../GAME_01_STEP_11_PLAN.md), *11c, Part 2*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *11c, Part 2*);
 > - the brainstorm's *Building and the economy, step 11*: points 2, 3, 8, 18 (flag A, the yard as a
 >   world rule) and 20 (costs);
 > - the brainstorm's *Agreed after 10b*, points 3 and 8 (the Mothership's weight and its maximum);
