@@ -1,4 +1,4 @@
-import type { EnergyForm, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
+import type { Command, EnergyForm, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
 import { UNIT_STATS } from './kinds';
 import type { UpgradeId } from './research';
 import type { SurveyState } from './instruments/survey';
@@ -15,6 +15,15 @@ export const RIDING: ReadonlySet<OrderPhase> = new Set<OrderPhase>(['riding', 'f
 
 /** Docking (build order step 10b): alongside, within `reach` of the Mothership's hull and slower than `speed` against it, a ship docks. */
 export const DOCK = { reach: 4, speed: 3 } as const;
+
+/**
+ * Launching (step 11's playtest, finding 6): a ship coming out of a Mothership flies straight out from
+ * it until its pull takes no more than `share` of the ship's engines (the Miner's rule for backing out,
+ * step 11e), and at least `hull` clear of both hulls, aiming `past` beyond that; its order waits. At
+ * the Mothership's maximum (3,800) a Miner comes out to about 55 (it came out at 30 and, sent across
+ * the Mothership, fell to its centre and gave up).
+ */
+export const LAUNCH = { share: 0.25, hull: 3, past: 5 } as const;
 
 /**
  * The Mothership's charge (build order step 10b): a full one gives `rideSeconds` of full thrust
@@ -41,11 +50,30 @@ export const MOTHERSHIP = { rideSeconds: 300, minCharge: 0.1 } as const;
  * at `steer` near the end, gentler (to `steerLeast`) while the pair has far to go to rest, settling
  * in `settle` times the time it takes to stop; its bearing never turns so fast that its place swings
  * round the sighting faster than `swing`. Its order's estimate (World.rideEstimate) allows
- * `gettingRound` seconds to get round to its partner, `slack` more for the corrections on the way,
- * and `perRim` of a charge for each rim a crossing climbs through (the step 10 playtest, measured
- * in the lab's `cross`).
+ * `gettingRound` seconds to get round to its partner, `slack` more for the corrections on the way
+ * (and never less than `strainLeast` of its engines holding the gap), `slowStrain` of the strain at
+ * least while it slows, and `perRim` of a charge for each rim a crossing climbs through (the step 10
+ * playtest, measured in the lab's `cross`).
+ *
+ * Step 11's playtest (each measured in the ride sweep, npm run sweep -- ride):
+ * - **It checks its stop as it slows.** It flips when it would come to rest at the point braking at
+ *   (1 − `reserve`) of its pull, and slowing it lets the gap widen to brake no harder than it needs, to
+ *   `widest` gaps at most, the gap's pace of change at most `widen` u/s, speeding up and slowing down no
+ *   harder than `widenBend` of its engines; the last stretch, below `ease` times the speed it lets go
+ *   at, at the full gap. Needing more than that, it says how far past it stops; done, how far from the
+ *   point it came to rest (at it within `near`; still drifting past `drifting` u/s). Crossing, it reaches
+ *   the far rim no slower than `rimSpeed`.
+ * - **The flip goes as fast as its engines hold.** Round a heavy partner the half circle goes slower,
+ *   spending `flipShare` of what `most` of its engines leave over the partner's push (never under
+ *   `flipLeast` u/s), less near light speed; it flips early at `topShare` of the fastest the gap can be
+ *   held round its slowest flip, and glides from there.
+ * - **A light partner** is held farther out, where its fall toward the Mothership takes `lightShare` of
+ *   its engines; going round to its place, the Mothership keeps out where a partner's fall is
+ *   `roundShare` of its engines, and within `closeIn` gaps on its side it closes in as it will ride.
+ * - **Warned:** a heavy partner pushing past `heavyShare` of `most` of its engines; a flip throwing the
+ *   pair sideways at `throwShare` of its speed or more.
  */
-export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost: 0.3, lostSeconds: 3, flipSpeed: 5, clear: 400, most: 0.9, steer: 0.1, steerLeast: 0.01, settle: 8, lean: 0.5, turn: 0.1, swing: 3, ease: 3, gettingRound: 15, slack: 0.012, perRim: 0.015 } as const;
+export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost: 0.3, lostSeconds: 3, flipSpeed: 5, clear: 400, most: 0.9, steer: 0.1, steerLeast: 0.01, settle: 8, lean: 0.5, turn: 0.1, swing: 6, ease: 3, gettingRound: 15, slack: 0.021, perRim: 0.015, reserve: 0.15, widest: 6, widen: 6, widenBend: 0.2, flipLeast: 1, topShare: 0.95, closeIn: 4, roundShare: 0.1, lightShare: 0.5, flipShare: 0.5, near: 50, drifting: 0.5, heavyShare: 0.8, throwShare: 0.55, rimSpeed: 10, slowStrain: 0.5, strainLeast: 0.07 } as const;
 
 /**
  * The Gravimeter weighs a sighting the way astronomers weigh a planet by its moon. From
@@ -169,7 +197,7 @@ export type Order =
    * its card shows. `goal`: a crossing ride's (build order step 10c), the point in the other galaxy,
    * in its frame; `target` is then the point in this frame the crossing carries there.
    */
-  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; offBy?: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number }; goal?: { galaxy: string; target: Vec3 } }
+  | { type: 'ride'; anomalyId: string; target: Vec3; stopped?: boolean; dir: Vec3; station: Vec3; phase: OrderPhase; off: number; offBy?: number; start?: Vec3; last?: Vec3; side?: Vec3; angle?: number; release?: number; away?: Vec3; aim?: Vec3; flipFrom?: Vec3; flipTo?: number; seen?: { speed: number; gap: number; from: number; toGo: number; flipIn?: number }; goal?: { galaxy: string; target: Vec3 }; flipSpeed?: number; slide?: number; span?: number; spanRate?: number; past?: boolean }
   /**
    * Following another ship: `station` is that ship's position plus `offset`, every tick.
    * `byBeam`: a Tender's narrow beam started it, and turning the beam off or wide ends it.
@@ -184,9 +212,11 @@ export type Order =
    * (`time`) and its motion (`place`) while its charge lasts, or following it with both off.
    * `circling`: holding place with nothing left to correct, it circles the sighting about `axis`.
    * `want`: holding place, the pull it means to give the sighting, smoothed over a few seconds;
-   * `outside`: the pull of other masses on the sighting, averaged.
+   * `outside`: the pull of other masses on the sighting, averaged. `structure` (step 11's playtest):
+   * what it holds is a structure in place, not a sighting, and `anomalyId` is that structure's id; it
+   * tows and holds it the same way (its place only: a structure has no clock to hold).
    */
-  | { type: 'stabilize'; anomalyId: string; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 }; want?: Vec3; outside?: Vec3; tow?: Tow }
+  | { type: 'stabilize'; anomalyId: string; structure?: boolean; station: Vec3; offset: Vec3; phase: OrderPhase; pushedTicks?: number; time: boolean; place: boolean; circling?: { axis: Vec3 }; want?: Vec3; outside?: Vec3; tow?: Tow }
   /**
    * The miner (build order step 11b): to its working range beside a confirmed sighting (`offset`),
    * `tuning` to its motion, then `working`: drawing it into its store in `form`. On station it circles
@@ -245,6 +275,10 @@ export interface Unit {
   name: string;
   /** Docked in this Mothership (build order step 10b): it follows it, does nothing, and adds its weight. */
   dockedIn?: string;
+  /** Launching from this Mothership (step 11's playtest): flying straight out until clear of its pull, its order waiting. */
+  launch?: string;
+  /** Orders queued (step 11's playtest), next first, each started once it has nothing left to do (World.startQueued). */
+  queue?: Command[];
   /** A structure in place (build order step 11c, Part 1): its engines are off for good, and it drifts under gravity. */
   placed?: boolean;
   /**
@@ -341,18 +375,23 @@ export const STALL = { seconds: 3, headway: 0.5, against: 0.9, holdSeconds: 1, r
  * heavyweight at 600, and would throw the new orbit off as the sighting left it), the orbit still
  * within twice `within`. An orbit is refused nearer than where the core, at its weighed weight,
  * pulls harder than `orbitShare` of the tractor's strongest pull (about 530 units from a 13,000
- * core; at 500 a charge runs out before it settles, measured).
+ * core; at 500 a charge runs out before it settles, measured). A structure in place (step 11's
+ * playtest) is towed from no nearer than a sighting of `structureRadius` would be, about the smallest
+ * sighting's size: hovering closer to a small hull, its pull is stronger than its corrections are tuned
+ * for (measured: a buoy towed into orbit never settled, and its charge ran dry; from 24 out, a buoy and a
+ * Research Station each settled with over half the charge left, and came to rest within a unit of a point).
  */
-export const TOW = { speed: 6, margin: 0.6, lag: 4, arrive: 6, rest: 1, within: 0.05, settle: 5, letGo: 0.9, orbitShare: 0.45 } as const;
+export const TOW = { speed: 6, margin: 0.6, lag: 4, arrive: 6, rest: 1, within: 0.05, settle: 5, letGo: 0.9, orbitShare: 0.45, structureRadius: 24 } as const;
 
 /**
  * A rough guess at what a tow costs the Anchor's charge (build order step 11e), for the warning at the
  * order, from the player's weighing: it hovers about as near as it may (the sighting's radius +
  * ANCHOR.closest), holding against the sighting's pull there, plus `extra` of its engines to fly the
  * tow, and never under `least`, for about `seconds` plus the distance at TOW.speed. Measured on 18
- * tows (light sightings to 18,000, 300 to 1,200 units): it errs high, by up to half again.
+ * tows (light sightings to 18,000, 300 to 1,200 units): it errs high, by up to half again. Since step
+ * 11's playtest it counts the target's own motion too, and the warning names it from `moving` u/s.
  */
-export const TOW_COST = { least: 0.2, extra: 0.05, seconds: 100 } as const;
+export const TOW_COST = { least: 0.2, extra: 0.05, seconds: 100, moving: 0.5 } as const;
 
 /** A tow under way: its target; into orbit, the core, the distance and the weighed weight it uses, and the orbit's plane. */
 export interface Tow {

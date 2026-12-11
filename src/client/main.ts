@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LAB_SPEEDS } from '../shared/lab';
 import { SPEEDS, type ClientMessage, type Command, type SaveFile } from '../shared/protocol';
+import { QUEUEABLE } from '../shared/queue';
 import { installAgentApi } from './agentApi';
 import { CameraRecorder } from './debug/cameraRecorder';
 import { Controls } from './input/controls';
@@ -38,6 +39,8 @@ function issue(command: Command): Promise<{ ok: boolean; error?: string; note?: 
     hud?.toast(error, 'error');
     return Promise.resolve({ ok: false, error });
   }
+  // Holding the queue modifier (Shift, by default), an order waits its turn (step 11's playtest).
+  if (QUEUEABLE.has(command.type) && controls.queueHeld()) command = { ...command, queue: true } as Command;
   const { requestId, result } = store.track();
   send({ kind: 'command', requestId, command });
   return result;

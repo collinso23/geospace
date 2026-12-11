@@ -1,0 +1,24 @@
+{
+  "name": "tow-structure",
+  "note": "The Anchor tows a structure back (step 11's playtest). A Research Station in place is drifting away at 3 units a second, its engines off for good, as a heavy flow passing by might have left it. Its script sends the Anchor beside it to tow it back to the centre: the Anchor hovers on the side the station should go and lets its own weight pull, at up to 6 units a second, slows it there and holds it in place. A structure's weight is stated, so nothing needs weighing, and a light one costs little charge. To try it by hand: select the Anchor and the station together, press Tow (Y) and click where to take it. With a sighting you have weighed selected as well, it puts the station in orbit round that one instead, and lets go.",
+  "laws": {
+    "G": 1,
+    "massScale": 0.15,
+    "c": 100
+  },
+  "edge": 20000,
+  "anomalies": [],
+  "units": [
+    { "id": "ms-1", "kind": "mothership", "pos": [-900, 0, 0] },
+    { "id": "rs-1", "kind": "research_station", "pos": [300, 0, 0], "vel": [3, 0, 0], "placed": true },
+    { "id": "anc-1", "kind": "anchor", "pos": [260, 0, 40] }
+  ],
+  "commands": [
+    { "tick": 1, "command": { "type": "tow", "unitId": "anc-1", "structureId": "rs-1", "target": [0, 0, 0] } }
+  ],
+  "ticks": 1900,
+  "expect": [
+    { "type": "endsNear", "body": "rs-1", "at": [0, 0, 0], "within": 15 },
+    { "type": "holds", "unit": "anc-1" }
+  ]
+}

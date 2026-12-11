@@ -32,7 +32,7 @@ const CLASSES: Record<string, { prototype: object }> = {
 const NAMES = new Map<object, string>(Object.entries(CLASSES).map(([name, c]) => [c.prototype, name]));
 
 /** The functions a universe holds, by class and field: made again on reading, never written. */
-const REMADE: Record<string, readonly string[]> = { PlayerRecord: ['find', 'fleet'], World: ['rimAhead'], Lorenz96: ['f'], CoupledRhythms: ['f'], TriadFlow: ['f'] };
+const REMADE: Record<string, readonly string[]> = { PlayerRecord: ['find', 'fleet'], World: ['rimAhead', 'rimIn'], Lorenz96: ['f'], CoupledRhythms: ['f'], TriadFlow: ['f'] };
 
 /** Each class's own repairs once read (after every object is back). */
 const REPAIR: Record<string, (o: Record<string, unknown>) => void> = {

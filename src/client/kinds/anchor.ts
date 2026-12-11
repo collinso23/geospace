@@ -10,7 +10,7 @@ import { ACCENT, DARK, HULL, cone, facts, h, pct, type KindClient } from './part
 export const anchor: KindClient = {
   page: {
     title: 'Anchor',
-    purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull, then circles it far out, where its pull keeps turning and mostly cancels.',
+    purpose: 'Holds a sighting. Time slows its clock, so it lasts longer. Place slows its motion as a gravity tractor: the Anchor hovers on the side the sighting should go and lets its own mass pull, then circles it far out, where its pull keeps turning and mostly cancels. It tows structures in place too, to bring back one that has drifted.',
     facts: facts('anchor', [
       `A full charge holds a clock about ${Math.round(ANCHOR.drainSeconds / 60)} minutes, or about ${Math.round(ANCHOR.placeSeconds / 60)} minute of full thrust holding place; it refills in about ${Math.round(KINDS.anchor.charge!.seconds / 60)} minutes`,
       `With an economy (a new game): a full charge is ${fmtEnergy(KINDS.anchor.charge!.full)} rhythm, refilled while docked in the Mothership, from its store, or topped up by a Tender out in the field`,
@@ -20,6 +20,7 @@ export const anchor: KindClient = {
       'Stabilize sends it beside a sighting holding both.',
       'Time and Place on its card switch each hold; with both off it just follows the sighting, free, and recharges.',
       `Tow on its card, or the Tow key, with the Anchor at a sighting: click where to take it, and it pulls it there by gravity at up to ${TOW.speed} units/s and holds it. With another sighting you have weighed selected, it puts it in orbit round that one instead, as far out as you click, and lets go.`,
+      'A structure in place (a Research Station, a buoy) drifts under every pull. Select it with the Anchor and Tow: click where to take it, and the Anchor brings it there by gravity and holds it. Its weight is stated, so nothing needs weighing, and a light structure costs little charge. Time does nothing for a structure: it has no clock to hold.',
     ],
     mind: [
       'It can only pull, so a sighting held in place wobbles a little and is pulled back.',
@@ -78,7 +79,7 @@ export const anchor: KindClient = {
     hold('time', 'Time', 'Hold its clock: it runs slower while held (×0.4). Drains the charge steadily.');
     hold('place', 'Place', 'Hold it in place: the Anchor hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.');
     // The tow (build order step 10b): aim where to take the sighting it is with.
-    const tow = button('hold', 'Tow', 'Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.');
+    const tow = button('hold', 'Tow', 'Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select a structure in place with the Anchor, and it tows that instead. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.');
     tow.onclick = (e) => {
       e.stopPropagation();
       ctx.controls.startTow(u.id);

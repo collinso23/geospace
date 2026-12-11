@@ -36,7 +36,7 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 | `npm run probe -- <scenario>` | one world headless, each body's truth over time as JSON lines (a name, a scenario, spec or save file; `--seconds`, `--every`, `--only`, `--events`) |
 | `npm run build` | typecheck, then a Vite build (the lab is left out) |
 | `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
-| `npm run sweep` | 256 headless worlds over the gravity laws → `lab/sweeps/gravity.{json,csv,html}` |
+| `npm run sweep` | 256 headless worlds over the gravity laws → `lab/sweeps/gravity.{json,csv,html}`; `-- ride`: 36 rides to their points → `lab/sweeps/ride.*` |
 | `npm run headless -- <script.json>` | a scripted session, printing the chronicle and the log hash |
 
 On Windows:
@@ -179,11 +179,15 @@ before step 10c are in localStorage). So:
   the operator's tab, and never copy storage values into it.
 - The operator starts their server from the Browser pane's **Dev servers** menu (the pane must
   be open: Ctrl+Shift+B). Closing a pane's last tab closes the pane.
-- **The operator watches** (agreed 2026-12-03): open the test tab in front and keep it there while
-  working, so they can follow along; when the work is done, close it and bring the operator's tab
-  back to the front. They can also watch with a camera of their own: a tab at
-  `http://test.localhost:5174/?watch` shows the test tab's world live, read-only, and can follow
-  its camera. Leave a watching tab alone: it is theirs.
+- **The operator watches** (agreed 2026-12-03, changed 2026-12-10): open the test tab behind
+  whatever is in front, and leave their tab there. They watch from a tab at
+  `http://test.localhost:5174/?watch`: it shows the test tab's world live and read-only, with a
+  camera of its own or following the test tab's, and their clicks there give no orders. Behind,
+  the test tab runs as it does in front (the world, timers, waits, the HUD, screenshots) and only
+  draws slower: about 21 frames a second against 60 (measured 2026-12-10). Bring it to the front
+  only to measure the frame rate, over their tab, then put theirs back; with no other tab open it
+  is in front anyway. Leave a watching tab alone: it is theirs, and never ask them to close it or
+  any tab of theirs. When the work is done, close the test tab.
 - Drive checks through `window.geometrica` and `window.__lab`; read text before taking
   screenshots. Each script call stops at 45 s, so split long waits. A real mouse move over the
   pane cancels a synthetic drag.

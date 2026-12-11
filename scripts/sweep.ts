@@ -1,6 +1,7 @@
 // Sweep the laws of gravity over the real sector, headless, and write what happens.
 //   npm run sweep                 the full grid (256 fifteen-minute worlds, under a minute)
 //   npm run sweep -- quick        one seed, three strengths (a smoke test)
+//   npm run sweep -- ride         the ride sweep instead (scripts/rideSweep.ts)
 // Writes lab/sweeps/<name>.json, .csv (one row per run) and .html (charts, open it on the dev
 // server at /lab/sweeps/<name>.html). Only G × mass scale matters for gravity between sightings
 // and ships, so G stays 1 and the mass scale is swept.
@@ -17,6 +18,12 @@ import { SCAN_MODES } from '../src/sim/instruments/spatialAnalyzer';
 import { ANCHOR, UNIT_STATS } from '../src/sim/units';
 import { World } from '../src/sim/world';
 import { report, type SweepResult } from './sweepReport';
+import { rideSweep } from './rideSweep';
+
+if (process.argv.includes('ride')) {
+  rideSweep();
+  process.exit(0);
+}
 
 const quick = process.argv.includes('quick');
 const name = process.argv.slice(2).find((a) => a !== 'quick') ?? (quick ? 'quick' : 'gravity');

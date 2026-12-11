@@ -1,4 +1,5 @@
 import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitView } from '../../shared/protocol';
+import { queuedWords } from '../../shared/queue';
 import { LAB_SPEEDS } from '../../shared/lab';
 import { SPEEDS, goneFromSpace } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
@@ -14,7 +15,7 @@ import type { LabTruth } from '../../shared/lab';
 import type { Controls } from '../input/controls';
 import { pairFor, shipsFor, type ShipPick } from '../input/dispatch';
 import { MAX_GROUP_SIZE } from '../input/groups';
-import { keymap, modifierLabel, type ModifierRole } from '../input/keymap';
+import { keymap, modifierLabel, type ModifierRole, IN_FIREFOX } from '../input/keymap';
 import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
@@ -108,8 +109,17 @@ function surveyWords(s: NonNullable<OrderView['survey']>, phase: OrderView['phas
   return s.clearest === null ? where : `${where} · clearest ${pct(s.clearest)}`;
 }
 
-/** What a ship is doing, in plain words: its fleet card and its tooltip. */
+/** What a ship is doing, in plain words, and what it will do next if orders are queued (step 11's playtest): its fleet card and its tooltip. */
 function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): string {
+  const now = orderStatus(u, anomalies, units);
+  if (!u.queue?.length) return now;
+  const name = (id: string) => anomalies.find((a) => a.id === id)?.designation ?? units.find((x) => x.id === id)?.name ?? '';
+  const next = queuedWords(u.queue[0], name);
+  return `${now} · then ${next}${u.queue.length > 1 ? `, and ${u.queue.length - 1} more` : ''}`;
+}
+
+/** What a ship is doing now, in plain words. */
+function orderStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): string {
   const des = (id?: string) => anomalies.find((a) => a.id === id)?.designation ?? '';
   const ship = (id?: string) => units.find((x) => x.id === id)?.name ?? '';
   const o = u.order;
@@ -120,6 +130,7 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
+  if (u.launching) return o ? 'Launching: clear of the Mothership’s pull first, then its order' : 'Launching: clear of the Mothership’s pull';
   if (!o) return u.researching ? researchStatus(u.researching) : u.placed ? (UNIT_STATS[u.kind].faintRange > 0 ? 'In place · listening, engines off' : 'In place · drifting, engines off') : u.yard ? yardStatus(u.yard) : 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'ride') {
@@ -147,15 +158,17 @@ function unitStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): s
   if (o.type === 'soundRim') return o.phase === 'measuring' ? 'Sounding the rim · climbing' : 'Sounding the rim · out to it';
   if (o.type === 'sense') return o.phase === 'drifting' ? `Sensing the pull · drifting · ${Math.round(o.progress * 100)}%` : 'Sensing the pull · en route';
   if (o.survey) return `${o.survey.depth === 'deep' ? 'Deep survey of' : 'Surveying'} ${des(o.anomalyId)} · ${surveyWords(o.survey, o.phase)}`;
-  if (o.type === 'tow') return o.phase === 'travel' ? `En route to tow ${des(o.anomalyId)}` : o.orbitOf ? `Towing ${des(o.anomalyId)} into orbit round ${des(o.orbitOf)}` : `Towing ${des(o.anomalyId)}`;
+  // What an Anchor holds: a sighting, or a structure in place (step 11's playtest).
+  const held = o.targetId ? ship(o.targetId) : des(o.anomalyId);
+  if (o.type === 'tow') return o.phase === 'travel' ? `En route to tow ${held}` : o.orbitOf ? `Towing ${held} into orbit round ${des(o.orbitOf)}` : `Towing ${held}`;
   if (o.phase === 'travel') return `En route · ${des(o.anomalyId)}`;
   if (o.phase === 'positioning') return `Waiting for partner · ${des(o.anomalyId)}`;
   if (o.phase === 'calibrating') return `Calibrating · ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
   if (o.phase === 'live') return `Holding a view of ${des(o.anomalyId)}`;
   if (o.phase === 'holding' && o.holds)
-    return `Holding ${des(o.anomalyId)}: ${[o.holds.time && 'its clock', o.holds.place && 'its place'].filter(Boolean).join(' and ')}`;
+    return `Holding ${held}: ${[o.holds.time && 'its clock', o.holds.place && 'its place'].filter(Boolean).join(' and ')}`;
   if (o.phase === 'holding') return `Holding ${des(o.anomalyId)} steady`;
-  if (o.phase === 'following') return `Following ${des(o.anomalyId)}`;
+  if (o.phase === 'following') return `Following ${held}`;
   if (o.phase === 'falling') return `Weighing ${des(o.anomalyId)} · falling`;
   if (o.phase === 'orbiting') return `Weighing ${des(o.anomalyId)} · in orbit`;
   return `${VERB[o.type] ?? 'Working on'} ${des(o.anomalyId)} · ${Math.round(o.progress * 100)}%`;
@@ -464,7 +477,7 @@ export class Hud {
           : controls.gizmo
           ? 'Move: aim on the disc · hold {pmod:movePreview} and move the mouse for height · the wheel raises or lowers the spot · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
           : controls.selection.size > 0
-            ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
+            ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · hold {pmod:queue}: queue the order · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : '{Mouse:select} or {mouse:boxSelect} to select ships · {mouse:orbit}: turn · {mouse:pan}: pan · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
     );
     if (this.hint.body.textContent !== hint) this.hint.body.textContent = hint;
@@ -1386,6 +1399,7 @@ export class Hud {
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
         <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, hold {pmod:movePreview} and move the mouse for height (or turn the wheel: the spot rises or falls in place), ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit, {mouse:order} cancels`)}</td></tr>
         <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments · on a ship: follow it (a Tender on Narrow beams to it instead)</td></tr>
+        <tr><td>${f('Hold {pmod:queue} with an order')}</td><td>${f(`queue it: it waits its turn after what each selected ship is doing, and starts once that ends, checked again then (impossible by then, it is skipped, and says so). An order given without it replaces what they do and clears their queues, as ${k('stop')} does. Hold {pmod:queue} and {pmod:movePreview} together for a queued move with height. The card says what comes next, and with order lines on the map draws each leg.${IN_FIREFOX ? ' In Firefox, Shift with the right button opens the browser\u2019s own menu, which no page can stop: bind Queue to another key in Settings \u203A Keys, or set dom.event.contextmenu.shift_suppresses_event the other way in about:config.' : ''}`)}</td></tr>
         <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · or turn the wheel: the spot rises or falls in place until you move the mouse on · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
@@ -1400,7 +1414,7 @@ export class Hud {
         <tr><td>Mothership · Ride (${k('ride')})</td><td>with a sighting selected that you have weighed below zero, click where to go: it parks beyond it, and the two speed up together that way (a weight below zero falls toward one above zero, which it pushes away). It flips by itself, the pair slows, and it lets go at the point. Its engines hold the gap, spending charge; the riding Mothership and every ship docked in it keep its partner's clock slow</td></tr>
         <tr><td>Mothership · Stop (${k('stopRide')})</td><td>stop a ride early: it flips at once, and the pair slows to rest wherever that takes it</td></tr>
         <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
-        <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
+        <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a structure in place with the Anchor, and it tows that instead, to bring one back that has drifted. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
         <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
         <tr><td>Tender · Transfer (${k('transfer')})</td><td>flies alongside another ship and moves energy: it takes a miner's store, unloads into the Mothership, or tops up an Anchor's or a Tender's charge from the rhythm it carries. Select that ship as well first, or press Transfer and right-click it</td></tr>
         <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>

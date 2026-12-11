@@ -5,6 +5,8 @@ import { iconTexture, type IconKind } from './textures';
 import { KIND_CLIENT } from '../kinds';
 
 const MAX_STALKS = 64;
+/** The most queued legs drawn at once (step 11's playtest). */
+const MAX_QUEUE_LEGS = 64;
 /** Points along the move preview's angle arc. */
 const ARC_POINTS = 25;
 /** Slot markers a move preview can show, and the most ships that also get a line to theirs. */
@@ -274,6 +276,8 @@ export class OrderFx {
   private readonly arc: THREE.Line;
   private readonly marker: THREE.Mesh;
   private readonly orderLines: THREE.LineSegments;
+  /** Each selected ship's queued orders (step 11's playtest): a fainter leg from each one's place to the next. */
+  private readonly queueLines: THREE.LineSegments;
   private readonly slotMarks: THREE.InstancedMesh;
   private readonly slotLines = segments(MAX_SLOT_LINES, 0xffd27a);
   /** Faint lines from each ship at work on a sighting to it; brighter for the Anchor holding one. */
@@ -310,6 +314,11 @@ export class OrderFx {
     );
     this.orderLines.frustumCulled = false;
     this.group.add(this.orderLines);
+    const qg = new THREE.BufferGeometry();
+    qg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_QUEUE_LEGS * 6), 3));
+    this.queueLines = new THREE.LineSegments(qg, new THREE.LineBasicMaterial({ color: 0x9fb8e8, transparent: true, opacity: 0.18, depthWrite: false }));
+    this.queueLines.frustumCulled = false;
+    this.group.add(this.queueLines);
     this.slotMarks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1.4, 0), gold(0.65), MAX_SLOTS);
     this.slotMarks.count = 0;
     this.slotMarks.frustumCulled = false;
@@ -337,6 +346,7 @@ export class OrderFx {
     const on = !!gizmo;
     // Order lines, tethers and beams are settings (build order step 11g).
     this.orderLines.visible = orderLines;
+    this.queueLines.visible = orderLines;
     this.tethers.visible = tethers;
     for (const o of [this.disc, this.fill, this.radial, this.vertical, this.slant, this.arc, this.marker]) o.visible = on;
     if (gizmo) {
@@ -436,5 +446,23 @@ export class OrderFx {
       pos.setXYZ(i * 2 + 1, 0, 0, 0);
     }
     pos.needsUpdate = true;
+    // The queued legs: from where the current order takes it (or where it is) to each queued order's place in turn.
+    const qpos = this.queueLines.geometry.attributes.position as THREE.BufferAttribute;
+    const at = (o: { target?: Vec3; anomalyId?: string; targetId?: string }): Vec3 | undefined => o.target ?? (o.anomalyId ? byAnomaly.get(o.anomalyId)?.pos : o.targetId ? byUnit.get(o.targetId)?.ipos : undefined);
+    let q = 0;
+    for (const u of units) {
+      if (!selection.has(u.id) || !u.queue?.length) continue;
+      let from: Vec3 = (u.order && at(u.order)) ?? u.ipos;
+      for (const next of u.queue) {
+        const to = at(next);
+        if (!to || q >= MAX_QUEUE_LEGS) continue;
+        qpos.setXYZ(q * 2, ...from);
+        qpos.setXYZ(q * 2 + 1, ...to);
+        q++;
+        from = to;
+      }
+    }
+    this.queueLines.geometry.setDrawRange(0, q * 2);
+    qpos.needsUpdate = true;
   }
 }

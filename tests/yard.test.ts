@@ -94,7 +94,7 @@ describe('what it refuses', () => {
     u.player.fleetLimit = 10;
     u.galaxies[1].world.labAddShip({ id: 'gm-9', kind: 'gravimeter', name: 'Gravimeter 9', pos: [0, 0, 0] });
     u.step();
-    expect(err(u.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }))).toBe('the fleet is at its limit: 10 ships and structures, counting any being built');
+    expect(err(u.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }))).toBe('the fleet is at its limit: 10 ships and structures, counting any being built; research the Fleet limit at a Research Station to raise it');
   });
 });
 
@@ -204,6 +204,30 @@ describe('ballast', () => {
     expect(ms.ballast).toBeUndefined();
     expect(ms.stores!.heat).toBe(ENERGY.capacity.heat);
     expect(said(w, /^Mothership cleared its ballast: it carries 0 now, and .* heat came back to its store; .* radiated away \(the store was full\)\.$/)).toHaveLength(1);
+  });
+
+  it('clearing the ballast it shows is accepted, and clears all of it, warned of the heat that radiates away (step 11’s playtest)', () => {
+    const w = game();
+    const ms = w.unit('ms-1')!;
+    // A cancelled job left 2,259.95, shown as 2,260.
+    ms.ballast = 2259.95;
+    expect(err(w.submit({ type: 'ballast', unitId: 'ms-1', amount: -2261 }))).toBe('Mothership carries 2,260 of ballast');
+    const r = w.submit({ type: 'ballast', unitId: 'ms-1', amount: -2260 });
+    expect(r).toMatchObject({ ok: true, note: expect.stringMatching(/^Mothership's store has room for about [\d,]+ more heat, and clearing 2,260 of ballast gives back 22,599,500: about [\d,]+ radiates away\.$/) });
+    w.step();
+    expect(ms.yard).toMatchObject({ job: 'clear', to: 0 });
+    // Clearing a little, with room for it, says nothing.
+    const w2 = game();
+    w2.unit('ms-1')!.ballast = 10;
+    expect(w2.submit({ type: 'ballast', unitId: 'ms-1', amount: -10 })).toEqual({ ok: true });
+  });
+
+  it('a build that brings the fleet to its limit says so, and how to raise it (step 11’s playtest)', () => {
+    const w = game();
+    w.player.fleetLimit = w.units.length + 1;
+    expect(w.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }).ok).toBe(true);
+    w.step();
+    expect(said(w, /^The fleet is at its limit/)).toEqual([`The fleet is at its limit: ${w.player.fleetLimit} ships and structures, counting Gravimeter 2; research the Fleet limit at a Research Station to raise it.`]);
   });
 });
 

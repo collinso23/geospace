@@ -54,6 +54,17 @@ Read:
   fieldGuide()         → field-guide pages (how many notes each) and the notes you unlocked
 
 Act (all orders are high-level and take game time):
+  Queues (step 11's playtest): every order that gives a ship something to do takes queue: true,
+  which adds it to the end of each named ship's queue (getView().units[].queue: each one's type, and
+  its target, anomalyId or targetId); it starts once the ship has nothing left to do, the order
+  before it ended for any reason, checked again then: impossible by then, it is skipped with a line
+  (event order_cancelled) and the next starts. Without queue, an order replaces what the ship does
+  and clears its queue, as stop does. Checked when given, a queued order is refused only for what
+  can't change (the ship's state now, such as docked or its charge, waits for its start); its reply
+  says where it is in the queue, and whether the order before it ends by itself (a hold, a follow
+  don't). A docked or launching ship's queue waits; an order naming two or more ships starts once
+  each has it next and nothing to do. Orders that act at once (build, convert, research...) aren't
+  queued, nor is a crossing ride.
   order({type:'move', unitIds:[...], target:[x,y,z], formation:'even'})   formation is optional
                                                  (even spacing is the default): several ships spread
                                                  round the target as close as their hulls allow without
@@ -168,6 +179,10 @@ Act (all orders are high-level and take game time):
                                                  fuller hold speeds up and brakes more slowly).
   order({type:'undock', unitIds})                                 docked ships come out beside it,
                                                  moving with it.
+                                                 Each then launches (unit.launching): straight out
+                                                 until the Mothership's pull takes a quarter of its
+                                                 engines or less (step 11's playtest); an order given
+                                                 meanwhile waits, and its reply says so.
   order({type:'ride', unitId:'ms-1', anomalyId, target, galaxy?}) The Mothership rides a sighting
                                                  you have weighed below zero to target: it parks
                                                  beyond it that way (hull 10 out from its surface),
@@ -179,17 +194,30 @@ Act (all orders are high-level and take game time):
                                                  order.ride: speed, gap, from (along the way since it
                                                  began), toGo (to the point, along the way), flipIn
                                                  (riding: how much farther before it flips by itself,
-                                                 a half circle round its partner at 5 u/s; then the
-                                                 pair slows, and it lets go at the point and backs
-                                                 away 400). The riding Mothership and every ship
-                                                 docked in it count as at work on its partner.
-                                                 Refused if its push at the gap passes its engines
-                                                 (by your weighing). Warned (its note, and a warning
-                                                 line) if its partner may fade first: its clock (the
-                                                 share left, and how fast that drains, slower riding
-                                                 and at speed) against the ride's time; if holding
-                                                 the gap may take more charge than it has; or if its
-                                                 push passes 0.9 of its engines.
+                                                 a half circle round its partner at up to 5 u/s,
+                                                 slower round a heavy one; then the pair slows, and it
+                                                 lets go at the point and backs away 400). Slowing,
+                                                 it checks every tick where the pair would come to
+                                                 rest, and eases off (lets the gap widen) when it
+                                                 would stop short; its last words say how far from
+                                                 the point the partner came to rest. A light partner
+                                                 is held farther out. The riding Mothership and every
+                                                 ship docked in it count as at work on its partner.
+                                                 Refused if its push at the gap passes its engines, or
+                                                 the slowest flip couldn't be held (by your weighing:
+                                                 the pair could never be brought to rest). Warned
+                                                 (its note, and a warning line) if its partner may
+                                                 fade first: its clock (the share left, and how fast
+                                                 that drains, slower riding and at speed) against the
+                                                 ride's time; if holding the gap may take more charge
+                                                 than it has; if its push passes 0.72 of its engines;
+                                                 if the pair can be held only below the speed it
+                                                 would reach (it flips early and glides); or if the
+                                                 flip throws the pair sideways at more than half its
+                                                 speed (short rides beside a heavy Mothership): it may
+                                                 come to rest short of the point, or off to one side.
+                                                 A move order ends a ride, warned: its partner flies
+                                                 on at the pair's speed.
                                                  galaxy (the other one's id): target is a point in
                                                  it, and the ride crosses (order.goal); refused
                                                  outside the 30° cone; warned short of charge for the
@@ -213,6 +241,12 @@ Act (all orders are high-level and take game time):
                                                  it can't tell, unweighed.
                                                  The tractor pulls about 0.1 u/s² whatever it
                                                  weighs; a heavy one costs far more charge.
+  order({type:'tow', unitId:'anc-1', structureId, target, orbit?}) Anchor · tows a structure in place
+                                                 (placed: true) the same way, to bring one that has
+                                                 drifted back, and holds it (the order's targetId
+                                                 names it). Its weight is stated, so nothing needs
+                                                 weighing. Refused for a ship, or a structure still
+                                                 docked or on its way to its place.
   order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
                                                  a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than
@@ -316,10 +350,13 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    charge full. One job at a time; short of heat it goes ahead, warned, and waits for
                    heat; refused while riding, or at the
                    fleet limit (getView().fleetLimit, 16: every ship and structure in every
-                   galaxy, counting one being built). It can't ride while building
+                   galaxy, counting one being built; its refusal, and a chronicle line when a
+                   build brings the fleet to it, name the research that raises it). It can't
+                   ride while building
   order({type:'ballast', unitId, amount})   above 0 builds that much dead weight into the hold
                    from heat (10,000 a unit, half a unit a second), below 0 clears it back to heat
-                   (what the store has no room for radiates away); unit.ballast. The hull and hold
+                   (what the store has no room for radiates away, and the order warns how
+                   much); clearing what unit.ballast shows clears all of it. unit.ballast. The hull and hold
                    (docked ships, ballast, a build; not the store) weigh at most getView().maximum
                    (3,000), and docking past it is refused. Ballast balances a heavy partner below
                    zero, but its engines push the whole weight
@@ -446,6 +483,9 @@ export function installAgentApi(deps: AgentDeps): void {
             ...(u.boost ? { boost: u.boost } : {}),
             ...(u.beam ? { beam: u.beam } : {}),
             ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
+            // Launching out of its Mothership, and its queued orders (step 11's playtest).
+            ...(u.launching ? { launching: true } : {}),
+            ...(u.queue?.length ? { queue: u.queue } : {}),
             ...(u.clock !== undefined ? { clock: u.clock } : {}),
             ...(u.converting ? { converting: u.converting } : {}),
             ...(u.placed ? { placed: u.placed } : {}),

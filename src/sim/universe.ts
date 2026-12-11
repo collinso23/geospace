@@ -105,6 +105,11 @@ export class Universe {
         g.world.crossing = true;
         g.world.rimAhead = (goal, from, target) => (goal !== id ? this.depthOf(goal) - this.depthOf(id) : within(from, target));
         g.gap!.rimAhead = (goal, from, target) => (goal !== id ? this.depthOf(goal) : within(from, target));
+        // In the gap (its frame is its galaxy's), the far galaxy's rim begins this far from the centre.
+        g.gap!.rimIn = (goal) => {
+          const H = this.galaxy(goal);
+          return H && H !== g ? len3(sub3(H.at, g.at)) - this.shell(H.world) : null;
+        };
       }
   }
 
@@ -202,7 +207,7 @@ export class Universe {
   worldOf(cmd: Command): World {
     const unit = 'unitId' in cmd ? cmd.unitId : 'unitIds' in cmd && Array.isArray(cmd.unitIds) ? cmd.unitIds[0] : undefined;
     if (unit !== undefined) return this.worlds().find((w) => w.unit(unit)) ?? this.home;
-    if ('anomalyId' in cmd) return this.worlds().find((w) => w.anomaly(cmd.anomalyId)) ?? this.home;
+    if ('anomalyId' in cmd && cmd.anomalyId !== undefined) return this.worlds().find((w) => w.anomaly(cmd.anomalyId!)) ?? this.home;
     return this.home;
   }
 
@@ -211,6 +216,8 @@ export class Universe {
     this.catchUp(w);
     // A ride to a point in another galaxy is a crossing: the universe plans it (the world checks the rest).
     if (cmd.type === 'ride' && cmd.galaxy !== undefined && cmd.galaxy !== w.frameId) {
+      // A crossing ride isn't queued (step 11's playtest): its route is worked out when it is given.
+      if (cmd.queue) return { ok: false, error: "a crossing ride can't be queued: its route is worked out when it is given, so give it when the Mothership is ready" };
       const m = w.unit(cmd.unitId), an = w.anomaly(cmd.anomalyId);
       const fine = !!m && takes(m, 'ride') && !m.dockedIn && an?.detected && !an.faded && an.def.layer !== 'null' && Array.isArray(cmd.target) && cmd.target.length === 3 && cmd.target.every((x) => Number.isFinite(x));
       if (fine) {

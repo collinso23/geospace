@@ -96,7 +96,9 @@ plan before it is built.
   session on upgrades. Its outline: [GAME_01_STEP_11_PLAN.md](done/GAME_01_STEP_11_PLAN.md). The session,
   11d (2026-12-08 to 09, *Step 11d session*), set four parts after it: 11e fixes, 11f the economy
   retuned, 11g vision, 11h upgrades; then step 11 closes with a playtest. All built by 2026-12-09
-  (rules v54 to v66); step 11 closed on 2026-12-10, and its playtest follows.
+  (rules v54 to v66); step 11 closed on 2026-12-10. Its playtest was played and answered the same day
+  (*Step 11 playtest (2026-12-10)*), and its fixes were built the same day (rules v67 to v69):
+  [GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md).
 - **12. Multiplayer elements** (in place of the shared world): the ledger (append-only, first
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
@@ -2268,7 +2270,7 @@ Every point of the session is agreed and recorded.
 
 ## Step 11 playtest (2026-12-10)
 
-Plan: [GAME_01_STEP11_PLAYTEST_PLAN.md](GAME_01_STEP11_PLAYTEST_PLAN.md). Played by Claude through
+Plan: [GAME_01_STEP11_PLAYTEST_PLAN.md](done/GAME_01_STEP11_PLAYTEST_PLAN.md). Played by Claude through
 `window.geometrica` on rules v66, the operator watching; no code changed. **Phase A:** a fresh world
 (a hidden seed), 34 game minutes of honest play from the view alone. **Phase B:** the lab's `game`
 scenario, with points, energy, a Research Station and sightings granted as lab edits, said as such.
@@ -2316,7 +2318,7 @@ Some of it is luck (a sighting resolved 54 s in) and some practice.
 - **The warnings met were true** (item 8): research waiting for rhythm, a top-up short, ballast waiting
   for heat, a tow of an unweighed sighting ("can't be told").
 
-**Findings (not yet decided):**
+**Findings (answered below, *Answered*):**
 1. **Structures are carried off without a word.** In Phase A the Research Station posted at
    (−450, 0, −400) was 2,250 from the centre at 34 minutes, moving at 8 u/s toward a rim not yet
    sounded; the buoy, posted at (900, 0, 700), was 2,600 out. The likely cause is the first sighting, a
@@ -2394,7 +2396,120 @@ followers not tried. 18 the frame rate: finding 14.
 5. **A probe run on finding 12** before deciding anything.
 6. **No change:** 3 (real physics, weighed honestly), 4 (taking two loads is the player's choice), 5
    (ballast is priced by E = mc²; the maximum mostly serves docked ships), 13 (as designed).
-7. **The frame rate measured again** at 11g's pane size, with no other tab open (14).
+7. **The frame rate measured again** at 11g's pane size, with my tab in front; a watching tab may stay
+   open behind it, and the record says so (14; the operator, 2026-12-10: never ask them to close one).
+
+**Answered (the operator, 2026-12-10), finding by finding.** Where an answer differs from the
+recommendations above, the answer stands. The fixes are a plan of their own, rules bumps as usual,
+with order queues as its last part: [GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md)
+(approved 2026-12-10, with five choices made while drafting it).
+1. **Structures adrift: no warning.** Players see a structure drift and work out the cause themselves.
+   **The Anchor's tow takes structures** as well as sightings (the same verb on a new target; the
+   operator: "a fine change"), so a drifting structure can be brought back.
+2. **Sightings found late: no change for now.** 11f already raised lifetimes to 600 s and up to six
+   alive at once, and finding 1's drift muddies this run's numbers, so Claude advised against raising
+   them yet. Looked at again in the next playtest.
+3. **A heavy flow below zero pushing ships off their places: no change** (real physics, weighed
+   honestly).
+4. **The Tender's bigger store: no change.** It can take 450,000, but a Miner holds 300,000 and stops
+   when full, so a Tender that wants more waits about 70 s for the Miner to refill and takes a second
+   load. Taking two loads is the player's choice; order queues (13) make it one instruction.
+5. **Ballast near the maximum: no change.**
+6. **Leaving the Mothership:** a ship coming out flies straight out until it is clear of the
+   Mothership's pull, then turns to its order. With that, "can't go further" no longer needs to suggest
+   docking again (Claude's proposal; recommendation 3's hint is dropped).
+7. **The ride keeps its flip, and checks its stop as it slows.** The flip is cheap (about 7% of the
+   charge) and leaves the partner at rest where it was taken. Letting go and braking on the
+   Mothership's engines instead was weighed and turned down: the partner chases the Mothership and
+   pushes harder as it closes, and once free it flies on at 44 to 49 u/s, faster than the rim holds back
+   (40), so it would leave the galaxy (step 10's *Decided after measuring*, 1: nothing leaves by
+   accident) and be lost as a partner.
+   The operator noted the stop has been tuned before (step 10's crossing ended 1,100 past its point,
+   brought to about 135 in v53; now 770 short) and asked what keeps a fix at one weight from failing at
+   another. The cause: the flip's timing is one prediction, made before the flip, of everything that
+   carries the pair on (the half circle's throw, the steering, the rims, light speed, the weights); each
+   fix taught it one more thing. **Agreed fix:**
+   - the Mothership flips a little early on purpose, keeping some of its braking in reserve (about a
+     tenth);
+   - while slowing it checks every tick where the pair would come to rest at the braking it has now,
+     and eases off by letting the gap widen when it would stop short (a weight's pull weakens with
+     distance, as a gravity tractor's does: it sets its pull by how close it hovers). It can always brake
+     less, never more than at its closest gap; the reserve covers the other way, and if even that isn't
+     enough it says how far past the point it will stop;
+   - checked with a sweep across weights (light partners to heavy, with and without ballast, short and
+     long rides, across a rim), each passing only if it comes to rest near its point; the sweep becomes a
+     test;
+   - the last words say how far from the point the pair came to rest.
+
+   Answered along the way: a ride that never flips never stops; a partner fading mid-ride ends the ride,
+   and the pair keeps its speed; no crossing on engines alone (about 42 minutes at 12 u/s, and it would
+   take away the ride's purpose). A move order mid-ride already ends the ride (a new order replaces the
+   current one); what the partner does then is measured in the lab with the fix, and if it is dangerous,
+   the move's note warns that the partner is chasing and will fly on at speed.
+8. **The light partner, agreed:** the fix in 7; a warning at the order when the partner is too light for
+   the Mothership to get round to its place (from the weighing); and with no order, the path ahead stops
+   saying "its engines keep it on its way" when they can't.
+9. **Clearing the ballast shown is accepted,** with a warning that the heat the store has no room for is
+   lost, and how much.
+10. **The fleet limit:** a chronicle line when the fleet reaches it, and a refused build says to research
+    the *Fleet limit*.
+11. **The tow's estimate counts the sighting's own speed.**
+12. **A probe run** on what kept speeding the flow up, before deciding anything.
+13. **Order queues** (the operator's idea; most RTS games have them): go here, mine this, come back,
+    with no idle time between.
+    - **Shift + an order adds it to the selected ships' queues;** agents add `queue: true`. Without it,
+      a new order replaces the current one and clears the queue, as now.
+    - The next order starts when the one before ends, for any reason (done, refused, given up). An order
+      queued after one that never ends by itself (a hold, a follow) says so in its note.
+    - Each order is checked when given (refused only if impossible, as now) and again when it starts:
+      impossible by then, it is skipped with a chronicle line and the queue goes on.
+    - The ship's card lists its queue, and the map draws its legs. A repeat option comes later.
+    - **The keys:** Shift queues and still adds to the selection. **Ctrl is the height move** (hold
+      Ctrl and right-drag for height; a right-click sends) and still sets groups. Ctrl + Shift queues a
+      move with height. The move preview starts on the first mouse move or right press with Ctrl held,
+      not on the key alone, so Ctrl + a number doesn't flash a move. Every modifier stays rebindable;
+      the help, the tooltips and the docs change with it.
+    - **Firefox:** Shift + right-click always opens Firefox's own menu, on purpose, and no page can stop
+      it (the menu is blocked everywhere else in the game; since Firefox 117 a player can change it with
+      `dom.event.contextmenu.shift_suppresses_event` in `about:config`). In Firefox the keys settings
+      and the help say so once, with the two ways round it: that setting, or binding the queue to
+      another key. Claude can't test Firefox; the operator checks it. Taking the mouse with pointer
+      lock (Esc gives it back) would avoid it but is a large change: tabled below.
+14. **The frame rate** is measured again at 11g's pane size with Claude's tab in front. Part of this
+    run's 20 to 41 fps is explained: measured 2026-12-10, a test tab behind another tab draws only about
+    21 frames a second (60 in front), while the world, timers, waits, the HUD and screenshots run as in
+    front, and the playtest's tab was behind the watching tab for a while.
+
+**Watching (the operator, 2026-12-10, in `CLAUDE.md` › *The operator watches*):** Claude's test tab
+works behind the operator's, who watches from a `?watch` tab; it comes to the front only to measure the
+frame rate. Claude never asks them to close a tab of theirs. No change to the test helpers.
+
+**Decided while building the fixes (2026-12-10; the plan's *Progress* has the measurements):**
+1. **The five choices made in drafting** were approved with the plan: the checks first; a light partner
+   refused past the engines and warned near them, as a heavy one is; no queued crossing ride; a docked
+   ship's queue waits; launching is a state of its own.
+2. **Finding 12 is real physics:** the flow fell toward the ballasted Mothership's own weight (14 u/s
+   within 40 s from 140 out). No change; the tow's estimate now counts a target's motion.
+3. **Finding 14:** drawing every path and coverage costs nothing measurable (the same frame rate with them
+   off); the rate measured was the machine's load. Like for like against 11g needs an unloaded machine.
+4. **A structure is towed from no nearer than beside a sighting of 24** (`TOW.structureRadius`): closer
+   to a small hull the tractor overshot and a buoy towed into orbit never settled.
+5. **The ride**, beyond the plan's closed loop: the release counts the partner's push; the flip goes as
+   fast as the engines hold round the partner and the pair flips early, then glides, near the fastest the
+   gap can be held; a light partner is held farther out and gone round wider; a crossing reaches the far
+   rim still moving (the gap says where it is), and the rim's kick isn't parting. **Refused:** a partner
+   pushing so hard that even the slowest flip can't be held (the pair could never be brought to rest).
+   **Warned:** a push past 0.72 of the engines; a pair held below its speed; a flip throwing the pair
+   sideways at over half its speed (short rides beside a heavy Mothership, which may stop short or off to
+   one side); a move during a ride. Tried and dropped: a two-way guided slowing, and a flip swinging out
+   wide. The ride sweep (`npm run sweep -- ride`) is the check: 36 of 36.
+6. **No rules bump for Parts 2 and 6:** nothing an existing save does changes (a refused order never
+   enters the log; with no queue, nothing differs). Rules v67 (the ride), v68 (the launch), v69 (truer
+   words).
+7. **The heavy crossing:** with a partner of about −13,000 the gap can be held round the flip only to
+   about 36 u/s, slower than the rim lets out; the order says so, and that the pair would turn back at the
+   rim. Faster, the flip parts the pair.
+8. **Left as before:** after a ride an idle Mothership 400 away still draws its partner back slowly.
 
 ## Open — must be decided together
 
@@ -2508,3 +2623,11 @@ followers not tried. 18 the frame rate: finding 14.
   time, overstates it (the push now uses its per-tick ranging instead). It touches only light
   sightings that can't orbit and lost orbits, both already weak; the same fix would take a rules
   bump.
+
+**Tabled 2026-12-10 (from step 11's playtest, finding 13):**
+- **Taking the mouse (pointer lock).** The game hides the browser's cursor and draws its own, and Esc
+  gives the mouse back. It would stop Firefox's Shift + right-click menu (Firefox shows no menus while
+  the mouse is locked; Shift + right-click itself untested) and allow edge scrolling. Large: the panels
+  are page elements a locked mouse can't reach, so the game would carry its own cursor's clicks, hovers,
+  drags and tooltips to them; the browser shows a banner each time, and Esc goes to the browser first.
+  To weigh with the camera work.

@@ -1,13 +1,14 @@
 # Step 11's playtest: the plan
 
-> **Status (2026-12-10): approved by the operator the day it was drafted; this is the only copy.**
-> Progress notes are in *Progress*, at the end. Played and recorded (2026-12-10); waiting on the operator's answers to the findings.
+> **Status (2026-12-10): closed.** Approved by the operator the day it was drafted; this is the only
+> copy. Played, recorded and answered (2026-12-10); the fixes are their own plan
+> ([GAME_01_STEP11_FIXES_PLAN.md](GAME_01_STEP11_FIXES_PLAN.md)).
 >
 > **Background:**
-> - step 11's outline ([done/GAME_01_STEP_11_PLAN.md](done/GAME_01_STEP_11_PLAN.md), *Step 11's close*);
+> - step 11's outline ([GAME_01_STEP_11_PLAN.md](GAME_01_STEP_11_PLAN.md), *Step 11's close*);
 > - the brainstorm's *Step 11d session* › *To test in the playtest after 11h* (18 items);
 > - the 11d session's plan, whose shape this follows
->   ([done/GAME_01_11D_SESSION_PLAN.md](done/GAME_01_11D_SESSION_PLAN.md));
+>   ([GAME_01_11D_SESSION_PLAN.md](GAME_01_11D_SESSION_PLAN.md));
 > - *Step 10 playtest* (how a session runs and is recorded).
 
 ## Context
@@ -151,3 +152,8 @@ For what two hours of honest play can't reach, the lab grants points, energy or 
   the numbers, what worked, 14 findings, each of the 18 items answered, and seven recommendations. Next:
   the operator answers the findings; then the records (this plan into `done/`, history, status, the build
   order's line).
+- **2026-12-10, answered and closed:** the operator answered every finding, and reviewed the answers
+  the same day (the brainstorm's *Step 11 playtest (2026-12-10)* › *Answered*). The fixes became
+  [GAME_01_STEP11_FIXES_PLAN.md](GAME_01_STEP11_FIXES_PLAN.md). Also decided: the test tab works behind
+  the operator's tab, who watches from a `?watch` tab (`CLAUDE.md` › *The operator watches*). This plan
+  moved to `done/`.

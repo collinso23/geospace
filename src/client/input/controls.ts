@@ -180,12 +180,19 @@ export class Controls {
     window.addEventListener('mousedown', navButton);
     window.addEventListener('mouseup', navButton);
     window.addEventListener('pointerup', navButton);
+    // The modifiers held, as the last key or pointer event had them: an order given holding the queue
+    // modifier is queued (step 11's playtest; main.ts issue).
+    for (const type of ['keydown', 'keyup', 'pointerdown', 'pointermove', 'pointerup'] as const)
+      window.addEventListener(type, (e) => (this.mods = { ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey }), true);
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('keyup', (e) => {
       if (e.key === keymap.pointerModifier('movePreview') && this.move?.preview) this.endMoveMode();
       if (this.keys.delete(e.code)) this.log('keyup', codeLabel(e.code));
     });
-    window.addEventListener('blur', () => this.resetHeld('window blur'));
+    window.addEventListener('blur', () => {
+      this.mods = { ctrlKey: false, shiftKey: false, altKey: false };
+      this.resetHeld('window blur');
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.resetHeld('page hidden');
     });
@@ -586,17 +593,29 @@ export class Controls {
   /**
    * The Anchor's tow (build order step 10b): aim where to take the sighting it is with (or, if it is
    * with none, the selected one). With another sighting selected, the tow puts it in orbit round that
-   * one, as far out as the click is from it.
+   * one, as far out as the click is from it. A structure in place (step 11's playtest), selected with
+   * the Anchor or the one it already holds, is towed the same way.
    */
   startTow(anchorId: string): void {
     const frame = this.lastFrame;
     const anchor = frame?.units.find((u) => u.id === anchorId);
     const o = anchor?.order;
-    const withId = o && (o.type === 'stabilize' || o.type === 'tow') ? o.anomalyId : undefined;
+    const holding = o && (o.type === 'stabilize' || o.type === 'tow') ? o : undefined;
+    const structure = frame?.units.find((u) => u.id === holding?.targetId) ?? this.selectedUnits().find((u) => u.placed && !u.dockedIn && KINDS[u.kind].category === 'structure');
+    if (anchor && structure) {
+      const core = this.selectedAnomaly ? frame?.anomalies.find((a) => a.id === this.selectedAnomaly) : undefined;
+      this.aimPoint({
+        from: core ? core.pos : structure.ipos,
+        label: core ? `Tow ${structure.name} into orbit round ${core.designation}: click how far out` : `Tow ${structure.name}: click where to take it`,
+        onPick: (p) => this.hooks.issue({ type: 'tow', unitId: anchorId, structureId: structure.id, target: p, ...(core ? { orbit: core.id } : {}) }),
+      });
+      return;
+    }
+    const withId = holding?.anomalyId;
     const towed = withId ?? this.selectedAnomaly ?? undefined;
     const an = frame?.anomalies.find((a) => a.id === towed);
     if (!anchor || !an || !towed) {
-      this.hooks.toast('Send the Anchor to a sighting first (or select one): it tows that one.', 'error');
+      this.hooks.toast('Send the Anchor to a sighting first (or select one, or a structure in place with it): it tows that one.', 'error');
       return;
     }
     const coreId = withId && this.selectedAnomaly && this.selectedAnomaly !== withId ? this.selectedAnomaly : undefined;
@@ -606,6 +625,14 @@ export class Controls {
       label: core ? `Tow ${an.designation} into orbit round ${core.designation}: click how far out` : `Tow ${an.designation}: click where to take it`,
       onPick: (p) => this.hooks.issue({ type: 'tow', unitId: anchorId, anomalyId: towed, target: p, ...(core ? { orbit: core.id } : {}) }),
     });
+  }
+
+  /** The modifiers last seen held (any key or pointer event). */
+  private mods = { ctrlKey: false, shiftKey: false, altKey: false };
+
+  /** Whether the queue modifier is held: an order given now waits its turn (step 11's playtest). */
+  queueHeld(): boolean {
+    return keymap.pointerHeld('queue', this.mods);
   }
 
   awaitBeamTarget(tenderId: string | null): void {
@@ -1034,7 +1061,8 @@ export class Controls {
   private onKey(e: KeyboardEvent): void {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (e.key === keymap.pointerModifier('movePreview') && !this.move && !this.down && this.overCanvas) this.startShiftPreview();
+    // The move preview starts on the first mouse move or press with its modifier held (onMove, onDown),
+    // not on the key alone: on Ctrl, setting a group (Ctrl + number) would flash it (step 11's playtest).
     // Esc always lets go of held keys and closes menus, whatever it is bound to.
     if (e.code === 'Escape') {
       this.resetHeld('escape');

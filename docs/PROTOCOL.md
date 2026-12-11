@@ -41,8 +41,9 @@ is (it moves what it can).
 { type: 'probe', unitId, anomalyId }                   // flow_probe
 { type: 'stabilize', unitId, anomalyId, time?, place? } // anchor: time (its clock), place (a gravity tractor); both false: follow
 { type: 'tow', unitId, anomalyId, target, orbit? }     // anchor: pull it to target and hold it there; orbit: onto a round orbit about a weighed sighting, then let go (not for one weighed below zero)
+{ type: 'tow', unitId, structureId, target, orbit? }   // anchor: the same for a structure in place (placed: true), to bring one adrift back
 { type: 'dock', unitIds, mothershipId }                // ships dock in the Mothership: docked (unit.dockedIn) they do nothing and add their weight
-{ type: 'undock', unitIds }                            // docked ships come out beside it
+{ type: 'undock', unitIds }                            // docked ships come out beside it, and launch: straight out until clear of its pull (UnitView.launching), an order given meanwhile waiting
 { type: 'ride', unitId, anomalyId, target, galaxy? }   // mothership: ride a sighting weighed below zero to target (in galaxy, if another: a crossing): the pair speeds up, it flips by itself, and it lets go there; order.ride: speed, gap, from, toGo, flipIn
 { type: 'stopRide', unitId }                           // mothership, riding: flip at once, and the pair slows to rest wherever that takes it
 { type: 'convert', unitId, from, to, amount }           // mothership, with an economy (step 11a): energy from one form to another, over time, at a loss
@@ -64,6 +65,20 @@ is (it moves what it can).
 
 Instrument orders need a **resolved** anomaly: some ship must have come within its detect
 range. Commands are validated when submitted and applied at the start of the next tick.
+
+**Queues** (step 11's playtest; `src/shared/queue.ts`): every order that gives a ship something to do
+(`move`, `follow`, `scan`, `projectionScan`, `probe`, `stabilize`, `tow`, `weigh`, `sense`, `soundRim`,
+`dock`, `ride`, `mine`, `transfer`) takes `queue?: boolean`. True adds it to the end of each named
+ship's queue (`UnitView.queue`: `{ type, target?, anomalyId?, targetId? }`, next first), to start once
+the ship has nothing left to do, checked again then (impossible by then, it is skipped with an
+`order_cancelled` line, and the next starts); a ship with nothing to do starts it at once. Without it,
+an order replaces what the ship does and clears its queue, as `stop` does. Queued, it is refused only
+for what can't change; what the ship's state now says (docked, its charge, the yard busy) waits for its
+start. Its note says where it waits, and when the order before it never ends by itself (a hold, a
+follow). A docked or launching ship's queue waits; an order naming two or more ships starts once each has
+it next and nothing to do. The others act at once and aren't queued (refused), nor is a crossing ride.
+The HUD queues an order given holding Shift (rebindable; in Firefox, Shift with the right button opens
+the browser's own menu).
 
 **`projectionScan` is a survey:** the pair finds a clear view by itself, reading the clarity
 meter warmer or colder (`src/sim/instruments/survey.ts`), and captures the first good reading,
@@ -125,10 +140,11 @@ event; `Snapshot.economy` `{ research }` is the total, present only with an econ
 unit of weight), at 5,000 heat a second and at least 30 s; the heat taken so far weighs what it did in the store,
 so the Mothership weighs the same before and after. Done, the ship is docked in it, its charge full, named by its
 kind's tag and the next number (`wf-2`, Witness Frame 2). Refused with no economy or light speed, for the home's
-own kind, while the yard is busy (one job at a time), while it has a ride order, or at the fleet limit; short of
+own kind, while the yard is busy (one job at a time), while it has a ride order, or at the fleet limit (the refusal,
+and a `yard` line when a build brings the fleet to its limit, name the research that raises it; step 11's playtest); short of
 heat it goes ahead, warned (step 11e), and waits for heat as it builds, and a `ride` is refused while the yard works. `ballast` builds dead
 weight into the hold at half a unit a second, or clears it back to heat (what the store has no room for radiates
-away). `UnitView.yard` `{ job: 'ship' | 'ballast' | 'clear', kind?, name?, done, need, left, waiting? }` (heat, and
+away, and the order warns how much; clearing the ballast shown clears all of it, step 11's playtest). `UnitView.yard` `{ job: 'ship' | 'ballast' | 'clear', kind?, name?, done, need, left, waiting? }` (heat, and
 seconds left); `UnitView.ballast`; `yard` events. `Snapshot.economy` also carries `fleetLimit` (16: every ship and
 structure in every galaxy, counting one being built) and `maximum` (3,000: the hull and hold, meaning docked ships,
 ballast and a build under way, not the store); docking past the maximum is refused. **Research** (step 11c,
@@ -231,10 +247,15 @@ savedAt }`.
   `orbitOf` when into orbit. Into orbit needs the core weighed above zero, and is refused nearer
   than where the core's pull, by that weighing, passes the tractor's strongest, and warned nearer
   than where it passes 0.45 of it (step 11e); the orbit's speed comes from the weighing too, so
-  nothing reads a hidden weight. A tow warns when it may run the Anchor's charge dry: roughly, from
+  nothing reads a hidden weight. A tow warns when it may run the Anchor's charge dry (counting, since step 11's
+  playtest, where its target will be when the Anchor reaches it, and its motion off the way, taken off first): roughly, from
   the weighing (`TOW_COST`: it holds against the pull about as near as it may, plus a fifth of its
   engines, for 100 s plus the distance at 6 u/s; measured, it errs high), or, unweighed, that it
-  can't tell.
+  can't tell. With `structureId` in place of `anomalyId` (step 11's playtest) it tows a structure in
+  place the same way, by the weight its kind states; the order names it as `targetId`. It is refused
+  for a ship, and for a structure docked or still flying to its place. It hovers no nearer than it
+  would beside a sighting of 24 (`TOW.structureRadius`), so its pull on a small hull stays as gentle.
+  The structure's path ahead says the Anchor takes or holds it.
 - **Kinds, and structures** (build order step 11c, Part 1): each kind of ship is one definition in
   `src/sim/kinds.ts`: its stats, the orders it takes, and whether it is a unit or a structure. An
   order a kind doesn't take is refused ("Tender cannot do that (needs a gravimeter)"). A
@@ -257,8 +278,16 @@ savedAt }`.
   as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
   off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
   can't be held (off its place by more than 0.3 of the gap, and not closing, for 3 s); `order_completed`
-  once clear. A ride needs the player's own weighing below zero, and is refused if its push at the
-  gap, by that weighing, passes its engines. It warns (step 11e) when the push passes 0.9 of them,
+  once clear, saying how far from the point the partner came to rest. Slowing, it checks every tick
+  where the pair would come to rest and eases off by letting the gap widen when it would stop short
+  (step 11's playtest; `RIDE` in units.ts, measured in the ride sweep, `npm run sweep -- ride`); the
+  flip goes as fast as its engines hold round the partner; a light partner is held farther out. A ride
+  needs the player's own weighing below zero, and is refused if its push at the gap, by that weighing,
+  passes its engines, or if even its slowest flip couldn't be held (the pair could never be brought to
+  rest). It warns (step 11e) when the push passes 0.72 of them, when the pair can be held only below
+  the speed it would reach (it flips early and glides the rest), when the flip throws the pair sideways
+  at more than half its speed (it may come to rest short, or off to one side), when a move would end
+  it (its partner flies on at speed),
   when holding the gap may take more charge than it has, and when its partner may fade before the
   pair comes to rest: by its clock (what `clock.left` shows, and how fast
   it drains), getting round to it at its rate now, then riding at the rate the Mothership and its

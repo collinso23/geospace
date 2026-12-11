@@ -1,4 +1,4 @@
-import type { AnomalyView, EntryView, LivePair, LogbookView, OrderView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
+import type { AnomalyView, Command, EntryView, LivePair, LogbookView, OrderView, QueuedView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { noStores, storeTotal } from './economy';
 import { KINDS } from './kinds';
 import { YARD, buildSeconds } from './yard';
@@ -19,6 +19,14 @@ import { hypot } from './math/strict';
 // emergence-world's witness views: hide at the view layer, never in the record.)
 
 const r3 = (v: Vec3): Vec3 => [round(v[0], 3), round(v[1], 3), round(v[2], 3)];
+
+/** A queued order as the view shows it (step 11's playtest): its type, and its point, sighting or ship. */
+function queuedView(c: Command): QueuedView {
+  const target = 'target' in c && Array.isArray(c.target) ? { target: r3(c.target) } : {};
+  const anomalyId = 'anomalyId' in c && c.anomalyId ? { anomalyId: c.anomalyId } : {};
+  const targetId = c.type === 'follow' || c.type === 'transfer' ? { targetId: c.targetId } : c.type === 'dock' ? { targetId: c.mothershipId } : c.type === 'tow' && c.structureId ? { targetId: c.structureId } : {};
+  return { type: c.type, ...target, ...anomalyId, ...targetId };
+}
 
 function orderView(u: Unit, tick: number, carry = KINDS[u.kind].carry ?? 0): OrderView | null {
   const o = u.order;
@@ -65,10 +73,12 @@ function orderView(u: Unit, tick: number, carry = KINDS[u.kind].carry ?? 0): Ord
   if (o.type === 'soundRim')
     // Heading out, it rests nowhere yet (the step 10 playtest: a point a million out read as where it would stop).
     return { type: 'soundRim', phase: o.phase, ...(o.contact !== undefined ? { target: r3(o.station), restAt: r3(o.station) } : {}), progress: o.phase === 'measuring' ? 0.5 : 0 };
+  // What an Anchor holds: a sighting (anomalyId), or a structure in place (targetId; step 11's playtest).
+  const held = (s: Extract<typeof o, { type: 'stabilize' }>) => (s.structure ? { targetId: s.anomalyId } : { anomalyId: s.anomalyId });
   if (o.type === 'stabilize' && o.tow)
-    return { type: 'tow', phase: o.phase, anomalyId: o.anomalyId, target: r3(o.tow.target), restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place }, ...(o.tow.orbit ? { orbitOf: o.tow.orbit } : {}) };
+    return { type: 'tow', phase: o.phase, ...held(o), target: r3(o.tow.target), restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place }, ...(o.tow.orbit ? { orbitOf: o.tow.orbit } : {}) };
   if (o.type === 'stabilize')
-    return { type: 'stabilize', phase: o.phase, anomalyId: o.anomalyId, restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place } };
+    return { type: 'stabilize', phase: o.phase, ...held(o), restAt: r3(o.station), progress: o.phase === 'holding' ? 1 : 0, holds: { time: o.time, place: o.place } };
   if (o.type === 'pair') {
     const cal = Math.round(CALIBRATE_SECONDS * TICK_HZ);
     const s = o.survey;
@@ -166,6 +176,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.clock !== undefined && (u.clock <= 0.99 || u.clock >= 1.01) ? { clock: round(u.clock, 3) } : {}),
     ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
     ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
+    ...(u.launch ? { launching: true as const } : {}),
+    ...(u.queue?.length ? { queue: u.queue.map(queuedView) } : {}),
     ...(u.placed ? { placed: true } : {}),
     // A Mothership's yard and ballast (build order step 11c, Part 2).
     ...(u.yard ? { yard: yardView(u.yard, world.laws.c) } : {}),

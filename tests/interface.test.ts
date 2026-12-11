@@ -156,10 +156,26 @@ describe('mouse and keys', () => {
     const k = new Keymap();
     const buttons = Object.fromEntries(MOUSE_ACTIONS.map((m) => [m.id, k.mouseButton(m.id)]));
     expect(buttons).toEqual({ select: 0, boxSelect: 0, order: 2, orbit: 2, pan: 1, heightMove: 2, focusClick: 0 });
-    expect([k.pointerModifier('selectAdd'), k.pointerModifier('movePreview')]).toEqual(['Shift', 'Shift']);
+    // Shift adds to the selection and queues; Ctrl previews a move with height (step 11's playtest).
+    expect([k.pointerModifier('selectAdd'), k.pointerModifier('queue'), k.pointerModifier('movePreview')]).toEqual(['Shift', 'Shift', 'Control']);
     expect(k.fill('{Mouse:select} or {mouse:boxSelect} · {mouse:orbit} · {mouse:focusClick} · hold {pmod:movePreview}, press the {button:heightMove}')).toBe(
-      'Left-click or left-drag · right-drag · double-click · hold Shift, press the right button',
+      'Left-click or left-drag · right-drag · double-click · hold Ctrl, press the right button',
     );
+  });
+
+  it('a key map saved before queues moves the move preview off Shift, so Shift can queue (step 11’s playtest)', () => {
+    const s = memory();
+    s.setItem('geometrica.keys', JSON.stringify({ '@pointer': { selectAdd: 'Shift', movePreview: 'Shift' } }));
+    vi.stubGlobal('localStorage', s);
+    try {
+      const k = new Keymap();
+      expect([k.pointerModifier('movePreview'), k.pointerModifier('queue')]).toEqual(['Control', 'Shift']);
+      // A choice made since queues stays.
+      s.setItem('geometrica.keys', JSON.stringify({ '@pointer': { selectAdd: 'Shift', movePreview: 'Alt', queue: 'Shift' } }));
+      expect(new Keymap().pointerModifier('movePreview')).toBe('Alt');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('mouse rebinds saved by an earlier build are ignored', () => {

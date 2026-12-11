@@ -208,7 +208,7 @@ export function startLab(deps: LabDeps): void {
   for (const [i, e] of SECTOR_01_RECIPE.entries()) addPick.append(new Option(`${e.label} · sector`, 'a' + i));
   for (const fam of RULE_FAMILIES) addPick.append(new Option(`rule: ${fam.label}`, 'f' + fam.id));
   for (const k of SHIPS) addPick.append(new Option(`ship: ${k}`, 's' + k));
-  const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold Shift and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
+  const addBtn = button('Place…', 'Aim where it goes as you aim a 3D move: hold {pmod:movePreview} and move the mouse for height (or turn the wheel), left-click to drop it at rest, right-click to cancel');
   row(addPick, addBtn);
   const addLayer = tip(el('select'), 'The layer a sighting placed goes into: Realspace, ours, or Nullspace, the hidden second layer, whose sightings push ours where ours pull. Ships are always in Realspace');
   addLayer.append(new Option('Realspace', 'real'), new Option('Nullspace', 'null'));

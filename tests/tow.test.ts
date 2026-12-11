@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { Scenario } from '../src/shared/lab';
 import type { Vec3 } from '../src/shared/protocol';
 import { companionsOf } from '../src/sim/orbits';
+import { pathAhead, type PathView } from '../src/sim/pathAhead';
 import { scenarioSector } from '../src/sim/scenario';
 import { TOW } from '../src/sim/units';
 import { buildSnapshot } from '../src/sim/visibility';
@@ -94,6 +95,113 @@ describe('the Anchor’s tow to a point', () => {
     expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [1, Number.NaN, 3] as Vec3 })).toEqual({ ok: false, error: 'target must be three finite numbers' });
     w.unit('anc-1')!.charge = 0.05;
     expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [1, 2, 3] })).toMatchObject({ ok: false, error: expect.stringMatching(/needs more charge to tow/) });
+  });
+});
+
+describe('the tow’s estimate counts its target’s own motion (step 11’s playtest)', () => {
+  it('a flow already moving off the way costs more, and the warning says why', () => {
+    const est = (vel: Vec3) => {
+      const w = world([{ id: 'an', ...ring, pos: [0, 0, 0], vel }], [-90, 0, 0]);
+      weighed(w, 'an', Math.round(w.anomaly('an')!.mass));
+      return w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [300, 0, 0] });
+    };
+    const still = est([0, 0, 0]), moving = est([-11, 0, 0]);
+    const pctOf = (r: { ok: boolean; note?: string }) => Number((r.ok && r.note?.match(/roughly (\d+)% of a full charge/)?.[1]) ?? 0);
+    expect(pctOf(moving)).toBeGreaterThan(2 * pctOf(still));
+    expect(moving).toMatchObject({ ok: true, note: expect.stringMatching(/Anomaly α's own motion of about 11 u\/s off the way taken off first/) });
+  });
+});
+
+describe('the Anchor’s tow of a structure in place (step 11’s playtest)', () => {
+  /** A Research Station in place, drifting off at 3 u/s; an Anchor near it; a ship; a station still docked; a buoy on its way to its place. */
+  function drifting(): World {
+    const w = new World(
+      scenarioSector({
+        name: 'tow-structure',
+        laws,
+        edge: 1e6,
+        anomalies: [],
+        units: [
+          { id: 'ms-1', kind: 'mothership', pos: [0, 0, -2000] },
+          { id: 'rs-1', kind: 'research_station', pos: [300, 0, 0], vel: [3, 0, 0], placed: true },
+          { id: 'anc-1', kind: 'anchor', pos: [260, 0, 40] },
+          { id: 'gm-1', kind: 'gravimeter', pos: [200, 0, -40] },
+          { id: 'buoy-1', kind: 'listening_buoy', pos: [100, 0, 100] },
+        ],
+      }),
+    );
+    w.step();
+    return w;
+  }
+  const pathView = (w: World): PathView => {
+    const s = buildSnapshot(w, 1);
+    return { units: s.units, anomalies: s.anomalies, rimSoundings: [], G: w.laws.G, c: w.laws.c, radius: w.sector.radius };
+  };
+
+  it('brings a drifting station back to the point and holds it, by its stated weight, needing no weighing', () => {
+    const w = drifting();
+    const r = w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'rs-1', target: [0, 0, 0] });
+    expect(r).toEqual({ ok: true });
+    w.step();
+    const snap = buildSnapshot(w, 1).units.find((u) => u.id === 'anc-1')!;
+    expect(snap.order).toMatchObject({ type: 'tow', targetId: 'rs-1', target: [0, 0, 0], holds: { time: false, place: true } });
+    expect(snap.order!.anomalyId).toBeUndefined();
+    expect(w.events.at(-1)!.text).toBe('Anchor: tow Research Station there.');
+    let top = 0;
+    until(w, 6000, () => {
+      top = Math.max(top, Math.hypot(...w.unit('rs-1')!.vel));
+      return w.events.some((e) => /brought/.test(e.text));
+    });
+    const rs = w.unit('rs-1')!, anchor = w.unit('anc-1')!;
+    expect(w.events.find((e) => /brought/.test(e.text))).toMatchObject({ text: 'Anchor: brought Research Station there; holding its place.', refs: { unitIds: ['anc-1', 'rs-1'] } });
+    expect(d(rs.pos, [0, 0, 0])).toBeLessThan(TOW.arrive);
+    expect(top).toBeLessThan(TOW.speed * 1.15);
+    until(w, 400, () => false);
+    expect(d(rs.pos, [0, 0, 0])).toBeLessThan(10);
+    expect(Math.hypot(...rs.vel)).toBeLessThan(0.1);
+    expect(anchor.order).toMatchObject({ type: 'stabilize', structure: true, anomalyId: 'rs-1', phase: 'holding', place: true, time: false });
+    expect(anchor.charge).toBeGreaterThan(0.2);
+    // Its path ahead says the Anchor holds it, and the Anchor's card names it.
+    expect(pathAhead('rs-1', pathView(w))).toMatchObject({ kind: 'held', notes: ['Held in place by Anchor.'] });
+    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'anc-1')!.order).toMatchObject({ type: 'stabilize', targetId: 'rs-1' });
+    // A structure has no clock to hold.
+    expect(w.submit({ type: 'setAnchor', unitId: 'anc-1', time: true, place: true })).toEqual({ ok: false, error: 'Research Station has no clock to hold: a structure only drifts' });
+  });
+
+  it('while towed, its path ahead runs straight to the point, as the Anchor takes it', () => {
+    const w = drifting();
+    w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'rs-1', target: [0, 0, 0] });
+    until(w, 3000, () => (w.unit('anc-1')!.order as { phase?: string } | null)?.phase === 'holding');
+    expect(pathAhead('rs-1', pathView(w))).toMatchObject({ kind: 'held', notes: ['Towed by Anchor to its point: it goes where the Anchor takes it.'] });
+  });
+
+  it('puts a buoy in orbit round a sighting you have weighed', () => {
+    const w = new World(scenarioSector({ name: 'tow-buoy', laws, edge: 1e6, anomalies: [{ id: 'core', ...ring, pos: [0, 0, 0] }], units: [{ id: 'buoy-1', kind: 'listening_buoy', pos: [900, 0, 100], placed: true }, { id: 'anc-1', kind: 'anchor', pos: [940, 0, 120] }] }));
+    w.step();
+    weighed(w, 'core', Math.round(w.anomaly('core')!.mass));
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'buoy-1', target: [600, 0, 0], orbit: 'core' })).toMatchObject({ ok: true });
+    until(w, 8000, () => w.unit('anc-1')!.order?.type === 'move');
+    expect(w.events.some((e) => e.text === `Anchor: Listening Buoy is in orbit round ${w.anomaly('core')!.designation}; let go, and moving clear of its path.`)).toBe(true);
+    let near = Infinity, far = 0;
+    until(w, 3000, () => {
+      const r = d(w.unit('buoy-1')!.pos, w.anomaly('core')!.pos);
+      near = Math.min(near, r);
+      far = Math.max(far, r);
+      return false;
+    });
+    expect(near).toBeGreaterThan(600 * 0.8);
+    expect(far).toBeLessThan(600 * 1.15);
+  });
+
+  it('refuses a ship, a structure docked or not yet in place, and naming both or neither', () => {
+    const w = drifting();
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'gm-1', target: [0, 0, 0] })).toEqual({ ok: false, error: 'Gravimeter flies itself: the Anchor tows sightings and structures in place' });
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'buoy-1', target: [0, 0, 0] })).toEqual({ ok: false, error: "Listening Buoy isn't in place yet: it is still flying to its place under its own orders" });
+    w.unit('buoy-1')!.dockedIn = 'ms-1';
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'buoy-1', target: [0, 0, 0] })).toEqual({ ok: false, error: 'Listening Buoy is docked: it can\'t be towed until it is in place' });
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', structureId: 'nope', target: [0, 0, 0] })).toEqual({ ok: false, error: 'unknown unit nope' });
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', target: [0, 0, 0] })).toEqual({ ok: false, error: 'tow needs anomalyId or structureId (one of them)' });
+    expect(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', structureId: 'rs-1', target: [0, 0, 0] })).toEqual({ ok: false, error: 'tow needs anomalyId or structureId (one of them)' });
   });
 });
 

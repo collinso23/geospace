@@ -315,7 +315,7 @@ export class SelectedPanel {
     const showPos = vecRow('position', 'Where it is, in units from the sector’s centre', (pos) => edit({ kind: 'position', id: b.id, pos }));
     if (anomaly) {
       showVel = vecRow('velocity', 'How it moves, in units a second (gravity alone changes it from then on)', (vel) => edit({ kind: 'velocity', id: b.id, vel }));
-      const pushBtn = button('Push…', 'Set it moving: aim the direction as you aim a 3D move (hold Shift and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
+      const pushBtn = button('Push…', 'Set it moving: aim the direction as you aim a 3D move (hold {pmod:movePreview} and move the mouse for height), left-click to push at the speed beside; then it coasts under gravity alone');
       const pushSpeed = tip(el('input'), 'Push speed, in units a second');
       pushSpeed.type = 'number';
       // Nothing can be pushed to light speed: the field tops out below it when light speed is on.

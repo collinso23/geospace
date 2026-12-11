@@ -27,17 +27,25 @@ export interface ViewAngles {
   roll: number;
 }
 
+/**
+ * Every order that gives a ship something to do takes `queue` (step 11's playtest; src/shared/queue.ts):
+ * true adds it to the end of each named ship's queue, to start once the ship has nothing left to do
+ * (the order before it ended, for any reason), checked again then; false or absent, it replaces what the
+ * ship does and clears its queue, as before. A ship with nothing to do and nothing queued starts it at
+ * once. An order naming two or more ships starts once each has it next and nothing to do. A docked or
+ * launching ship's queue waits. A crossing ride isn't queued (its route is worked out when given).
+ */
 export type Command =
   /** Absent formation: the default, even spacing (src/sim/formation.ts). */
-  | { type: 'move'; unitIds: string[]; target: Vec3; formation?: FormationId }
+  | { type: 'move'; queue?: boolean; unitIds: string[]; target: Vec3; formation?: FormationId }
   | { type: 'stop'; unitIds: string[] }
   /**
    * Follow another ship: each takes a place beside it (clear of its hull, as a move would place
    * it) and keeps that place as it flies, matching its pace, until given another order.
    */
-  | { type: 'follow'; unitIds: string[]; targetId: string; formation?: FormationId }
+  | { type: 'follow'; queue?: boolean; unitIds: string[]; targetId: string; formation?: FormationId }
   /** quick (default): short, from standoff. deep: closer and longer — hears faint directions. */
-  | { type: 'scan'; unitId: string; anomalyId: string; depth?: 'quick' | 'deep' }
+  | { type: 'scan'; queue?: boolean; unitId: string; anomalyId: string; depth?: 'quick' | 'deep' }
   /**
    * A survey: the pair finds a clear view by itself, reading the clarity meter warmer or colder,
    * and captures the first good reading, then lets the scouts go. quick (default): up to 4 views,
@@ -45,31 +53,35 @@ export type Command =
    * Out of views, it captures the clearest it saw (weak, saying why). It starts from the clearest
    * view an earlier survey of this sighting read, or from where the scouts come in.
    */
-  | { type: 'projectionScan'; unitIds: [string, string]; anomalyId: string; depth?: 'quick' | 'deep' }
-  | { type: 'probe'; unitId: string; anomalyId: string }
+  | { type: 'projectionScan'; queue?: boolean; unitIds: [string, string]; anomalyId: string; depth?: 'quick' | 'deep' }
+  | { type: 'probe'; queue?: boolean; unitId: string; anomalyId: string }
   /** The Anchor holds a sighting steady (its clock slows a lot) while its charge lasts. */
   /**
    * The Anchor goes beside a sighting. `time` (default on) slows its clock; `place` (default on)
    * brings it to rest as a gravity tractor. Both off: it follows the sighting, free, recharging.
    */
-  | { type: 'stabilize'; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
+  | { type: 'stabilize'; queue?: boolean; unitId: string; anomalyId: string; time?: boolean; place?: boolean }
   /**
    * The Anchor tows a sighting (build order step 10b): it goes beside it and pulls it by gravity
    * toward `target`, at up to 6 u/s, slowing to bring it to rest there, then holds its place. With
    * `orbit` (a found sighting you have weighed above zero) it brings it instead onto a round orbit
    * about that one, as far out as `target` is, and lets go: the orbit's speed comes from your
    * weighing. Its charge drains with the thrust it spends, as Place's does.
+   *
+   * Name `structureId` in place of `anomalyId` (step 11's playtest) to tow a structure in place
+   * (a Research Station, a buoy) the same way: one adrift is brought back, and held. Its weight is
+   * stated, so nothing needs weighing. Exactly one of the two.
    */
-  | { type: 'tow'; unitId: string; anomalyId: string; target: Vec3; orbit?: string }
+  | { type: 'tow'; queue?: boolean; unitId: string; anomalyId?: string; structureId?: string; target: Vec3; orbit?: string }
   /** The Gravimeter weighs a sighting: a short free fall beside it, then one timed orbit. */
-  | { type: 'weigh'; unitId: string; anomalyId: string }
+  | { type: 'weigh'; queue?: boolean; unitId: string; anomalyId: string }
   /**
    * The Gravimeter senses the pull at a point (build order step 9b): it flies to `target` (where it
    * is if left out), comes to rest, and drifts with its engines off for a short while. Its fall, less
    * what the known masses give there (found sightings at their weighed values, every ship, the edge),
    * is a sounding: what is left, and its error. One sounding can't tell a pull from a push.
    */
-  | { type: 'sense'; unitId: string; target?: Vec3 }
+  | { type: 'sense'; queue?: boolean; unitId: string; target?: Vec3 }
   /**
    * The Gravimeter sounds the galaxy's rim (build order step 10b): it flies out along `direction`
    * (from the centre; its own bearing out if left out) until it feels the rim, comes to rest just
@@ -77,13 +89,13 @@ export type Command =
    * it feels at the top, give where the rim begins that way and how deep it is there, as an escape
    * speed: a `rimSounding` message.
    */
-  | { type: 'soundRim'; unitId: string; direction?: Vec3 }
+  | { type: 'soundRim'; queue?: boolean; unitId: string; direction?: Vec3 }
   /**
    * Ships dock in the Mothership (build order step 10b): each flies to it and, alongside, docks.
    * Docked, a ship does nothing (it sees nothing, and every order but undock is refused) and rides as
    * part of the Mothership's weight.
    */
-  | { type: 'dock'; unitIds: string[]; mothershipId: string }
+  | { type: 'dock'; queue?: boolean; unitIds: string[]; mothershipId: string }
   /** Docked ships come out beside their Mothership, moving with it. */
   | { type: 'undock'; unitIds: string[] }
   /**
@@ -96,7 +108,7 @@ export type Command =
    * In another galaxy, the pair crosses: out past this galaxy's rim, over the gap, and in through the
    * other's, which a departure reaches only within 30° of the line to it.
    */
-  | { type: 'ride'; unitId: string; anomalyId: string; target: Vec3; galaxy?: string }
+  | { type: 'ride'; queue?: boolean; unitId: string; anomalyId: string; target: Vec3; galaxy?: string }
   /** Stop a ride now: the Mothership flips at once, and the pair slows to rest wherever that takes it. */
   | { type: 'stopRide'; unitId: string }
   /**
@@ -114,12 +126,12 @@ export type Command =
    * store in the sighting's form (spin from shapes and clouds, rhythm from tori and the loop, heat
    * from chaos). The sighting slows and lightens; readings after a noted change are marked.
    */
-  | { type: 'mine'; unitId: string; anomalyId: string }
+  | { type: 'mine'; queue?: boolean; unitId: string; anomalyId: string }
   /**
    * The Tender's transfer (build order step 11b): alongside another ship, it takes a miner's store,
    * gives its own to a Mothership, or tops up an Anchor's or a Tender's charge from its rhythm.
    */
-  | { type: 'transfer'; unitId: string; targetId: string; load?: { form: EnergyForm; amount: number } }
+  | { type: 'transfer'; queue?: boolean; unitId: string; targetId: string; load?: { form: EnergyForm; amount: number } }
   /**
    * The Mothership's yard (build order step 11c, Part 2): build a ship of this kind, for its weight × c²
    * in heat (10,000 a unit of weight), at the yard's pace; done, it is docked in the Mothership.
@@ -155,11 +167,19 @@ export type OrderPhase = 'travel' | 'positioning' | 'calibrating' | 'live' | 'me
 /** How a group move places its ships (src/sim/formation.ts). */
 export type FormationId = 'even';
 
+/** A queued order as the view shows it (step 11's playtest): enough to say it and draw its leg. */
+export interface QueuedView {
+  type: Command['type'];
+  target?: Vec3;
+  anomalyId?: string;
+  targetId?: string;
+}
+
 export interface OrderView {
   type: Command['type'];
   phase: OrderPhase;
   anomalyId?: string;
-  /** The ship it follows. */
+  /** The ship it follows, docks in or transfers with; the structure an Anchor tows or holds (step 11's playtest). */
   targetId?: string;
   target?: Vec3;
   /** Where the ship comes to rest under this order (a move's slot, an instrument's station); formations keep clear of it. */
@@ -249,6 +269,10 @@ export interface UnitView {
   galaxy?: string;
   /** Docked in this Mothership (build order step 10b): out of space, doing nothing, part of its weight. */
   dockedIn?: string;
+  /** Its queued orders, next first (step 11's playtest): each one's type, and its point, sighting or ship. */
+  queue?: QueuedView[];
+  /** Launching (step 11's playtest): just out of its Mothership, flying straight out until clear of its pull; its order waits. */
+  launching?: true;
   /** A structure in place (build order step 11c, Part 1): its engines are off for good, and it drifts under gravity unless something holds it. */
   placed?: true;
   /** What it measures; the Anchor measures nothing (null). */

@@ -1,0 +1,37 @@
+weight,ballast,distance,refused,warned,rest,drift,parted,spent,said,seconds,top
+600,0,1000,"",false,36,0.18,false,3.6,5.2,147,20.5
+600,0,2500,"",false,15,0.22,false,6.2,6.9,200,30.2
+600,0,8000,"",false,56,0.04,false,10.3,11,323,52.2
+600,1000,1000,"",true,-36,0.05,false,6.5,12,136,28
+600,1000,2500,"",false,26,0.13,false,9.7,16.2,174,37
+600,1000,8000,"",false,24,0.11,false,19.1,26.4,275,62.3
+600,2260,1000,"",true,-309,0.12,false,9.9,21.3,148,32.2
+600,2260,2500,"",true,2,0.18,false,15.2,28.4,173,40.8
+600,2260,8000,"",true,-28,0.24,false,25.8,41.4,312,54.5
+1500,0,1000,"",false,33,0.19,false,4.6,2.1,147,20.5
+1500,0,2500,"",false,15,0.22,false,6.1,2.6,200,30.2
+1500,0,8000,"",false,56,0.05,false,8.2,3.7,323,52.2
+1500,1000,1000,"",true,-58,0.06,false,6.1,7.8,136,27.9
+1500,1000,2500,"",false,25,0.16,false,8.2,10.2,174,37
+1500,1000,8000,"",false,18,0.11,false,14.3,16.4,275,62.2
+1500,2260,1000,"",true,-73,0.16,false,7.4,18.5,141,37.6
+1500,2260,2500,"",true,-52,0.26,false,11.9,24.8,160,46.7
+1500,2260,8000,"",true,-1023,0.24,false,22.3,37.7,284,55.1
+3900,0,1000,"",false,35,0.2,false,9.8,10.3,147,20.4
+3900,0,2500,"",false,14,0.25,false,14,14.2,201,30.2
+3900,0,8000,"",false,55,0.05,false,23.6,23.2,323,52.2
+3900,1000,1000,"",true,-92,0.07,false,11.7,9.7,136,27.3
+3900,1000,2500,"",false,19,0.23,false,14.3,12.9,176,36.9
+3900,1000,8000,"",false,13,0.17,false,22.9,20.7,277,61.7
+3900,2260,1000,"",true,-329,0.08,false,10.9,5.1,139,34.7
+3900,2260,2500,"",true,-45,0.06,false,13.2,6.3,164,44.8
+3900,2260,8000,"",true,41,0.15,false,19.9,8.3,257,68.2
+8000,0,1000,"",false,26,0.22,false,19.6,24.2,147,20.3
+8000,0,2500,"",false,6,0.46,false,29.2,34.4,202,30.1
+8000,0,8000,"",true,-21,0.42,false,50.9,58.8,336,49.9
+8000,1000,1000,"",true,-117,0.07,false,33.9,53.3,182,39.1
+8000,1000,2500,"",true,-186,0.05,false,39.7,66.5,229,42.1
+8000,1000,8000,"",true,-996,0.09,false,43,123.6,894,44.9
+8000,2260,1000,"Anomaly α pushes so hard that Mothership couldn't hold the gap going round it to slow the pair (about 1.5 u/s² by your weighing, against engines of 1.6): the pair could never be brought to rest",false,null,null,false,0,null,0,0
+8000,2260,2500,"Anomaly α pushes so hard that Mothership couldn't hold the gap going round it to slow the pair (about 1.5 u/s² by your weighing, against engines of 1.6): the pair could never be brought to rest",false,null,null,false,0,null,0,0
+8000,2260,8000,"Anomaly α pushes so hard that Mothership couldn't hold the gap going round it to slow the pair (about 1.5 u/s² by your weighing, against engines of 1.6): the pair could never be brought to rest",false,null,null,false,0,null,0,0

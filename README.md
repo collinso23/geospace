@@ -42,8 +42,11 @@ npm run build
   turn, and T and G snap the view (press again to go back). A move's preview draws its path and
   climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
-  Holding Shift previews a move: right-drag sets its height (release to aim again), or the wheel
-  raises or lowers the spot in place until you move the mouse on, and a right-click sends it. A group move spreads the ships evenly round the point, as close as their
+  Holding Shift queues an order (step 11's playtest): it waits its turn after what the ships are
+  doing, and the map draws each leg; an order without it replaces what they do. Holding Ctrl previews
+  a move: right-drag sets its height (release to aim again), or the wheel raises or lowers the spot in
+  place until you move the mouse on, and a right-click sends it (with Shift too, queued). In Firefox,
+  Shift with the right button opens the browser's own menu: rebind Queue in Settings › Keys. A group move spreads the ships evenly round the point, as close as their
   hulls allow without touching, and the preview marks each ship's place. Right-click a ship and
   the selected ships follow it (a Tender on Narrow beams to it instead, and keeps with it). Tab
   selects the next ship and leaves the camera where it is; double-click a fleet card to bring the
@@ -158,9 +161,11 @@ then (one arrival in four for now, at most two alive), a sighting weighs below z
 pulled by everything, so it falls toward whatever it pushes. Nothing gives its sign away before a
 weighing.
 - **Mothership:** the fleet's home, built heavy (1,500, and each docked ship's weight). Ships dock in it (O, or its card) and ride as
-  part of its weight, doing nothing until they undock. It rides a sighting weighed below zero (I, or
+  part of its weight, doing nothing until they undock; coming out, each flies straight out until clear of
+  its pull, then turns to its order. It rides a sighting weighed below zero (I, or
   its card, then click where to go): the two speed up together, its engines holding the gap on its
-  charge, and it flips by itself and comes to rest there (P stops a ride early). The riding
+  charge, and it flips by itself and comes to rest there, checking its stop as it slows (P stops a
+  ride early). Its order warns when the weights make the stop uncertain. The riding
   Mothership and every ship docked in it keep its partner's clock slow. A ride fast enough at the
   rim crosses it with its partner and docked fleet, and one aimed within 30° of the second galaxy
   (30,000 beyond the rim, about 12 minutes) arrives there: press Ride, put the other galaxy in view
@@ -209,7 +214,8 @@ weighing.
   rhythm from the Mothership's store, and Transfer carries it to the station.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
-  weighed, where it feeds that one.
+  weighed, where it feeds that one. It tows a structure in place the same way (select both, then Y),
+  to bring back one that has drifted, or to set it in orbit round a heavy sighting.
 - **Tender:** beams power, so ships' ion drives push harder (wide or narrow). It carries energy
   (build order step 11b): Transfer on its card (C) takes a miner's store, unloads into the Mothership,
   or tops up an Anchor's or a Tender's charge out in the field; it refills its own charge from the

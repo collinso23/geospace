@@ -61,7 +61,8 @@ import { add3, cross3, dist3, dot3, len3, norm3, round, scale3, sub3, subN } fro
 import { forkRng, hashString } from './rng';
 import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
-import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, ownEngines, restPoint, steer, type Order, type Tow, type Unit } from './units';
+import { QUEUEABLE, isQueued, orderWords, unitsOf } from '../shared/queue';
+import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, LAUNCH, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, ownEngines, restPoint, steer, type Order, type Tow, type Unit } from './units';
 import { KINDS, KIND_LIST, buildCost, fullEngines, isUnitKind, takerOf, takes, thrustMass, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { YARD, buildSeconds } from './yard';
@@ -75,10 +76,26 @@ type MineOrder = Extract<Order, { type: 'mine' }>;
 type RideOrder = Extract<Order, { type: 'ride' }>;
 type RimOrder = Extract<Order, { type: 'soundRim' }>;
 type SenseOrder = Extract<Order, { type: 'sense' }>;
-/** The sighting an order works on, if any (a move, a follow or a sounding works on none). */
-const sightingOf = (o: Order | null): string | undefined => (o && 'anomalyId' in o ? o.anomalyId : undefined);
-/** What else an order names: the ship it follows, the Mothership it docks in, its parallax partner. */
-const shipOf = (o: Order | null): string | undefined => (!o ? undefined : o.type === 'follow' || o.type === 'transfer' ? o.targetId : o.type === 'dock' ? o.mothershipId : o.type === 'pair' ? o.partnerId : undefined);
+type StabilizeOrder = Extract<Order, { type: 'stabilize' }>;
+/** The sighting an order works on, if any (a move, a follow or a sounding works on none; an Anchor with a structure neither). */
+const sightingOf = (o: Order | null): string | undefined => (o && 'anomalyId' in o && !(o.type === 'stabilize' && o.structure) ? o.anomalyId : undefined);
+/** What else an order names: the ship it follows, the Mothership it docks in, its parallax partner, the structure an Anchor tows. */
+const shipOf = (o: Order | null): string | undefined =>
+  !o ? undefined : o.type === 'follow' || o.type === 'transfer' ? o.targetId : o.type === 'dock' ? o.mothershipId : o.type === 'pair' ? o.partnerId : o.type === 'stabilize' && o.structure ? o.anomalyId : undefined;
+
+/**
+ * What an Anchor holds or tows (step 11's playtest): a sighting, or a structure in place, read the
+ * same way. `unit`: a structure, whose weight is stated and whose events name it as a ship.
+ */
+interface Towed {
+  def: Pick<AnomalyDef, 'id' | 'radius' | 'layer'>;
+  pos: Vec3;
+  vel: Vec3;
+  designation: string;
+  faded: boolean;
+  left?: boolean;
+  unit?: Unit;
+}
 
 /**
  * A crossing ride's plan (build order step 10c), worked out by the universe: the point in this
@@ -98,6 +115,8 @@ const HISTORY_TICKS = 300;
 const GREEK = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];
 /** Sightings are named in the order they are found, so names say nothing about what is still out there. */
 const designationFor = (k: number) => `Anomaly ${GREEK[k] ?? k + 1}`;
+/** 'first', 'second', … (step 11's playtest: a queued order's place). */
+const ordinal = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n - 1] ?? `${n}th`;
 
 export interface SectorDef {
   id: string;
@@ -423,6 +442,8 @@ export class World {
   private readonly plans = new Map<Command, RidePlan>();
   /** The warning an order went ahead with (refuse the impossible, warn the uncertain: step 11e), for apply's chronicle line. */
   private readonly warnings = new Map<Command, string>();
+  /** Checking an order that goes into a queue (step 11's playtest): what the ship's state now says waits for its start. */
+  private queuing = false;
   /**
    * In a universe of more than one galaxy (build order step 10c): a partner a Mothership is riding
    * goes past the rim with it, into the gap, rather than leaving for good.
@@ -436,6 +457,8 @@ export class World {
    * sounded on the way, at the depth sounded (where a rim begins is never given away).
    */
   rimAhead: ((galaxy: string, from: Vec3, target: Vec3) => number) | null = null;
+  /** In a gap (step 11's playtest): how far from the centre the far galaxy's rim begins, for a ride bound there (the universe wires it). */
+  rimIn: ((galaxy: string) => number | null) | null = null;
 
   constructor(
     readonly sector: SectorDef,
@@ -678,12 +701,32 @@ export class World {
 
   /** An order, with a crossing ride's plan if it has one (the universe's, build order step 10c). */
   submit(cmd: Command, plan?: RidePlan): { ok: true; note?: string } | { ok: false; error: string } {
+    // Queued (step 11's playtest): only orders that give a ship something to do, and not a crossing ride.
+    if ('queue' in cmd && cmd.queue === true && !QUEUEABLE.has(cmd.type)) return { ok: false, error: `${cmd.type} can't be queued: it acts at once (queue the orders that give a ship something to do)` };
+    if (plan && isQueued(cmd)) return { ok: false, error: "a crossing ride can't be queued: its route is worked out when it is given, so give it when the Mothership is ready" };
+    // It waits in the queue if any ship it names has something to do (or an order given this tick, still
+    // to start), or orders queued, or is docked or launching.
+    const waits = isQueued(cmd) && unitsOf(cmd).some((id) => {
+      const u = this.unit(id);
+      return !!u && (!!u.order || !!u.queue?.length || !!u.dockedIn || !!u.launch || this.pending.some((c) => QUEUEABLE.has(c.type) && unitsOf(c).includes(id)));
+    });
     if (plan) this.plans.set(cmd, plan);
+    // Queued, it is checked now only for what can't change before it starts (QUEUED_LATER waits).
+    this.queuing = waits;
     const error = this.validate(cmd);
+    this.queuing = false;
     if (error) {
       this.plans.delete(cmd);
       return { ok: false, error };
     }
+    if (waits) {
+      this.commandLog.push({ tick: this.tick, command: cmd });
+      const ships = unitsOf(cmd).map((id) => this.unit(id)!);
+      for (const u of ships) (u.queue ??= []).push(cmd);
+      return { ok: true, note: this.queueNote(cmd, ships) };
+    }
+    // Not queued, an order replaces what each ship does, and clears its queue; so does stop.
+    if (QUEUEABLE.has(cmd.type) || cmd.type === 'stop') for (const id of unitsOf(cmd)) delete this.unit(id)?.queue;
     // What it may fall short of, worked out now from the player's view (step 11e): said at once, and in
     // the chronicle when it is carried out.
     const warning = this.warnOf(cmd);
@@ -692,7 +735,61 @@ export class World {
     // The logbook is the player's own notebook: filing a sighting takes no game time.
     if (cmd.type === 'link' || cmd.type === 'unlink') this.apply(cmd);
     else this.pending.push(cmd);
-    return warning ? { ok: true, note: warning } : { ok: true };
+    // A ship still launching flies clear first (step 11's playtest): said in the reply, not as a warning.
+    const note = [this.launchNote(cmd), warning].filter((x): x is string => !!x).join(' ');
+    return note ? { ok: true, note } : { ok: true };
+  }
+
+  /**
+   * What a queued order says (step 11's playtest): where it is in each ship's queue, that it is checked
+   * again when it starts, and when the order before it never ends by itself (a hold, a follow), that it
+   * waits until that one is stopped.
+   */
+  private queueNote(cmd: Command, ships: Unit[]): string {
+    const words = orderWords(cmd, (id) => this.nameOf(id));
+    const where = ships.map((u) => `${u.name}'s ${ordinal(u.queue!.length)}`).join(', ');
+    const said = [`Queued: ${words}, ${where} in the queue; checked again when it starts.`];
+    for (const u of ships) {
+      const o = u.order;
+      if (o?.type === 'follow' || o?.type === 'stabilize') said.push(`${u.name} ${o.type === 'follow' ? 'follows' : 'holds'} until stopped, so the queue waits until then.`);
+    }
+    return said.join(' ');
+  }
+
+  /** A sighting's designation or a ship's name, by id. */
+  private nameOf(id: string): string {
+    return this.anomaly(id)?.designation ?? this.unit(id)?.name ?? id;
+  }
+
+  /**
+   * Each ship with nothing to do and orders queued starts the next (step 11's playtest), after the
+   * tick's own orders: checked in full now, its warning said as any order's is; impossible by now, it is
+   * skipped with a line, and the next tried. A docked or launching ship's queue waits; an order for two
+   * or more ships waits until each has it next and nothing to do (one of them gone, or no longer holding
+   * it, it is skipped).
+   */
+  private startQueued(): void {
+    const idle = (u: Unit | undefined) => !!u && !u.order && !u.dockedIn && !u.launch;
+    for (const u of this.units) {
+      while (u.queue?.length && idle(u)) {
+        const cmd = u.queue[0];
+        const ships = unitsOf(cmd).map((id) => this.unit(id));
+        const lost = ships.some((s) => !s || !s.queue?.includes(cmd));
+        if (!lost && ships.some((s) => s!.queue![0] !== cmd || !idle(s))) break;
+        for (const s of ships) if (s?.queue) s.queue = s.queue.filter((c) => c !== cmd);
+        const error = lost ? 'one of the ships it names no longer has it' : this.validate(cmd);
+        const who = ships.filter((s): s is Unit => !!s);
+        if (error) {
+          this.emit('order_cancelled', `${names(who)}: skipped a queued order, ${orderWords(cmd, (id) => this.nameOf(id))}: ${error}.`, { unitIds: who.map((s) => s.id) });
+          continue;
+        }
+        const warning = this.warnOf(cmd);
+        if (warning) this.warnings.set(cmd, warning);
+        this.apply(cmd);
+        break;
+      }
+      if (u.queue && !u.queue.length) delete u.queue;
+    }
   }
 
   private validate(cmd: Command): string | null {
@@ -706,7 +803,7 @@ export class World {
       const u = this.unit(id);
       if (!u) return `unknown unit ${id}`;
       // Docked (build order step 10b), it does nothing until it undocks.
-      if (u.dockedIn && cmd.type !== 'undock') return `${u.name} is docked in ${this.unit(u.dockedIn)?.name ?? 'the Mothership'}: undock it first`;
+      if (u.dockedIn && cmd.type !== 'undock' && !this.queuing) return `${u.name} is docked in ${this.unit(u.dockedIn)?.name ?? 'the Mothership'}: undock it first`;
       if (!order || takes(u, order)) return null;
       if (KINDS[u.kind].category === 'structure') {
         if (order === 'follow' || order === 'dock') return `${u.name} is a structure: it doesn't follow or dock`;
@@ -776,7 +873,7 @@ export class World {
         const err = needHome(cmd.mothershipId);
         if (err) return err;
         const home = this.unit(cmd.mothershipId)!;
-        if (home.order?.type === 'ride' && ['riding', 'flipping', 'slowing'].includes(home.order.phase)) return `${home.name} is riding: dock before the ride or after it`;
+        if (!this.queuing && home.order?.type === 'ride' && ['riding', 'flipping', 'slowing'].includes(home.order.phase)) return `${home.name} is riding: dock before the ride or after it`;
         for (const id of cmd.unitIds) {
           const e = needUnit(id, 'dock');
           if (e) return e;
@@ -792,24 +889,27 @@ export class World {
         const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
         if (err) return err;
         // It can't ride while building (build order step 11c, Part 2).
-        const busy = this.unit(cmd.unitId)!.yard;
+        const busy = this.queuing ? undefined : this.unit(cmd.unitId)!.yard;
         if (busy) return `${this.unit(cmd.unitId)!.name} is ${yardWords(busy)}: it can't ride until its yard is done (or cancelled)`;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
         const plan = this.plans.get(cmd);
         if (cmd.galaxy !== undefined && cmd.galaxy !== this.frameId && !plan) return `unknown galaxy ${cmd.galaxy}`;
         const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!;
         if (dist3(plan?.target ?? cmd.target, an.pos) < 1) return 'target must be away from the sighting: where the pair goes';
-        if ((m.charge ?? 0) < MOTHERSHIP.minCharge) return `${m.name} needs more charge to ride; it refills while not riding`;
+        if (!this.queuing && (m.charge ?? 0) < MOTHERSHIP.minCharge) return `${m.name} needs more charge to ride; it refills while not riding`;
         // Only the player's own weighing says whether it pushes (nothing reads a hidden weight).
         const w = an.evidence.mass;
         if (!w) return `weigh ${an.designation} first: only a weight below zero pushes, and a pair needs a push`;
         if (w.value >= 0) return `${an.designation} weighs above zero (by your weighing): it pulls, and a pair needs a push`;
-        // Past what its engines can give at all (by the player's weighing), it can't hold the gap; nearer
-        // than RIDE.most of them, it goes ahead with a warning (step 11e).
-        const gap = this.rideGap(m, an);
-        const brakeNeeded = (this.laws.G * (-w.value - this.massOf(m))) / (gap * gap);
-        if (brakeNeeded > engines(m))
-          return `${an.designation} pushes too hard to hold the gap (about ${brakeNeeded.toFixed(1)} u/s² by your weighing, against engines of ${engines(m).toFixed(1)})`;
+        // Past what its engines can give at all (by the player's weighing), it can't hold the gap (step
+        // 11e). A light partner is held farther out, where its fall takes half the engines (step 11's
+        // playtest), so it is too light only where that would be past RIDE.widest gaps; round a heavy one
+        // the flip must still be held, as slowly as it may go, or the pair could never be brought to rest.
+        const n = this.rideNumbers(m, an, w.value);
+        if (n.rel > n.engines) return `${an.designation} pushes too hard to hold the gap (about ${n.rel.toFixed(1)} u/s² by your weighing, against engines of ${n.engines.toFixed(1)})`;
+        if (-n.rel > n.engines) return `${an.designation} is too light for ${m.name} as it is: it would fall onto it faster than its engines can keep ahead (about ${(-n.rel).toFixed(1)} u/s² by your weighing, against engines of ${n.engines.toFixed(1)})`;
+        if (n.rel + sq(RIDE.flipLeast) / (n.gap * RIDE.flipShare) > RIDE.most * n.engines)
+          return `${an.designation} pushes so hard that ${m.name} couldn't hold the gap going round it to slow the pair (about ${n.rel.toFixed(1)} u/s² by your weighing, against engines of ${n.engines.toFixed(1)}): the pair could never be brought to rest`;
         return null;
       }
       case 'mine': {
@@ -830,7 +930,7 @@ export class World {
         const t = this.unit(cmd.unitId)!, to = this.unit(cmd.targetId);
         if (!this.player.economy) return 'there is nothing to transfer: this world has no economy';
         if (!to || to.id === t.id) return 'a transfer needs another ship (targetId)';
-        if (to.dockedIn) return `${to.name} is docked: undock it first`;
+        if (to.dockedIn && !this.queuing) return `${to.name} is docked: undock it first`;
         if (!transferWay(to)) return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
         // A load (build order step 11c, Part 3): energy taken from a home's store.
         if (cmd.load === undefined) return null;
@@ -848,7 +948,7 @@ export class World {
         if (!isUnitKind(cmd.kind)) return `unknown kind (the yard builds ${KIND_LIST.filter((k) => KINDS[k].buildable).join(', ')})`;
         const k = KINDS[cmd.kind];
         if (!k.buildable) return `${m.name} can't build a${/^[aeiou]/i.test(k.name) ? 'n' : ''} ${k.name}: the yard builds ships and structures, not homes`;
-        if (this.fleetCount() >= this.player.fleetLimit) return `the fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting any being built`;
+        if (this.fleetCount() >= this.player.fleetLimit) return `the fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting any being built; ${this.fleetRaise()}`;
         return null;
       }
       case 'ballast': {
@@ -859,7 +959,9 @@ export class World {
         const busy = this.yardProblem(m);
         if (busy) return busy;
         if (!(typeof cmd.amount === 'number' && Number.isFinite(cmd.amount) && cmd.amount !== 0)) return 'an amount of weight: above 0 builds ballast, below 0 clears it';
-        if (cmd.amount < 0) return -cmd.amount > (m.ballast ?? 0) + 1e-9 ? `${m.name} carries ${fmtWeight(m.ballast ?? 0)} of ballast` : null;
+        // Clearing what it shows it carries is accepted (step 11's playtest: 2,259.95 shown as 2,260, and
+        // clearing 2,260 refused): within what the figure rounds away, it clears all of it.
+        if (cmd.amount < 0) return -cmd.amount > (m.ballast ?? 0) + ((m.ballast ?? 0) >= 10 ? 0.5 : 0.05) + 1e-9 ? `${m.name} carries ${fmtWeight(m.ballast ?? 0)} of ballast` : null;
         const room = this.player.maximum - this.holdWeight(m);
         if (cmd.amount > room + 1e-9) return `${m.name}'s hold has room for ${fmtWeight(Math.max(0, room))} more: its hull and hold may weigh at most ${fmtEnergy(this.player.maximum)}`;
         return null;
@@ -941,14 +1043,16 @@ export class World {
         if (err) return err;
         const u = this.unit(cmd.unitId)!;
         const holds = (cmd.time ?? true) || (cmd.place ?? true);
-        return holds && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; ${this.anchorRefills()}` : null;
+        return holds && !this.queuing && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; ${this.anchorRefills()}` : null;
       }
       case 'tow': {
-        const err = needUnit(cmd.unitId, cmd.type) ?? needLive(cmd.anomalyId);
+        // A sighting, or a structure in place (step 11's playtest): exactly one of the two.
+        if ((cmd.anomalyId === undefined) === (cmd.structureId === undefined)) return 'tow needs anomalyId or structureId (one of them)';
+        const err = needUnit(cmd.unitId, cmd.type) ?? (cmd.structureId !== undefined ? this.towableStructure(cmd.structureId) : needLive(cmd.anomalyId!));
         if (err) return err;
         if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
-        if ((this.unit(cmd.unitId)!.charge ?? 0) < ANCHOR.minCharge) return `${this.unit(cmd.unitId)!.name} needs more charge to tow; ${this.anchorRefills()}`;
-        return cmd.orbit === undefined ? null : this.orbitProblem(cmd.anomalyId, cmd.orbit, cmd.target);
+        if (!this.queuing && (this.unit(cmd.unitId)!.charge ?? 0) < ANCHOR.minCharge) return `${this.unit(cmd.unitId)!.name} needs more charge to tow; ${this.anchorRefills()}`;
+        return cmd.orbit === undefined ? null : this.orbitProblem(this.towedFor(cmd)!, cmd.orbit, cmd.target);
       }
       case 'beam': {
         const err = needUnit(cmd.unitId, cmd.type);
@@ -967,6 +1071,7 @@ export class World {
         const u = this.unit(cmd.unitId)!;
         if (u.order?.type !== 'stabilize') return `${u.name} isn't with a sighting (send it with stabilize first)`;
         if (typeof cmd.time !== 'boolean' || typeof cmd.place !== 'boolean') return 'setAnchor needs time and place, each true or false';
+        if (cmd.time && u.order.structure) return `${this.unit(u.order.anomalyId)?.name ?? 'A structure'} has no clock to hold: a structure only drifts`;
         const more = (cmd.time && !u.order.time) || (cmd.place && !u.order.place);
         return more && (u.charge ?? 0) < ANCHOR.minCharge ? `${u.name} needs more charge to hold anything; ${this.anchorRefills()}` : null;
       }
@@ -1015,9 +1120,16 @@ export class World {
         const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!, w = an.evidence.mass!.value;
         const plan = this.plans.get(cmd), target = plan?.target ?? cmd.target;
         const said: string[] = [];
-        const gap = this.rideGap(m, an), brake = (this.laws.G * (-w - this.massOf(m))) / (gap * gap);
-        if (brake > RIDE.most * engines(m))
-          said.push(`${an.designation} pushes nearly as hard as ${m.name}'s engines can hold the gap (about ${brake.toFixed(1)} u/s² by your weighing, against engines of ${engines(m).toFixed(1)}): if it weighs more than you measured, the gap may not hold.`);
+        const n = this.rideNumbers(m, an, w);
+        if (n.rel > RIDE.heavyShare * RIDE.most * n.engines)
+          said.push(`${an.designation} pushes nearly as hard as ${m.name}'s engines can hold the gap (about ${n.rel.toFixed(1)} u/s² by your weighing, against engines of ${n.engines.toFixed(1)}): if it weighs more than you measured, the gap may not hold.`);
+        // What the order can foresee of the flip (step 11's playtest): its throw sideways against the
+        // pair's speed, and whether the pair is held below the speed it would reach.
+        const look = this.rideOutlook(m, an, target, w);
+        if (look.topped)
+          said.push(`With these weights ${m.name} can hold the pair only to about ${Math.round(look.peak)} u/s, so it flips early and glides the rest of the way: it may come to rest short of the point${plan ? ', and if that is slower than the rim lets out, the pair turns back at the rim and parts' : ''}.`);
+        if (look.thrown >= RIDE.throwShare * look.peak)
+          said.push(`Going round ${an.designation} to slow the pair, ${m.name} will throw it sideways at about ${Math.round(look.thrown)} u/s against about ${Math.round(look.peak)} along the way, so it may come to rest short of the point or off to one side: a longer ride throws less for its speed, and so does a lighter Mothership.`);
         // Its partner should last the ride (the step 10 playtest). Its clock shows how long it has: the
         // share left, and how fast that drains. Getting round to it, its clock runs as it runs now;
         // riding, the Mothership and each ship docked in it (or on its way to dock) count as at work
@@ -1051,7 +1163,14 @@ export class World {
         return m.stores!.heat < cost ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat, and ${a(k.name)} takes ${fmtEnergy(cost)}: the yard builds as heat comes in (the reactor makes ${ENERGY.reactor} a second), and ${m.name} can't ride until it is done.` : null;
       }
       case 'ballast': {
-        if (cmd.amount <= 0) return null;
+        if (cmd.amount < 0) {
+          // What the store has no room for radiates away (step 11's playtest): the reactor fills it too
+          // while the yard works.
+          const m = this.unit(cmd.unitId)!, clearing = Math.min(-cmd.amount, m.ballast ?? 0), back = clearing * this.laws.c * this.laws.c;
+          const room = Math.max(0, ENERGY.capacity.heat - m.stores!.heat - ENERGY.reactor * (back / YARD.rate)), lost = back - room;
+          if (lost <= 1) return null;
+          return `${m.name}'s store has room for about ${fmtEnergy(room)} more heat, and clearing ${fmtWeight(clearing)} of ballast gives back ${fmtEnergy(back)}: about ${fmtEnergy(lost)} radiates away${m.converting ? ' (a conversion under way changes how much)' : ''}.`;
+        }
         const m = this.unit(cmd.unitId)!, heat = cmd.amount * this.laws.c * this.laws.c;
         return heat > m.stores!.heat ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat, and ${fmtWeight(cmd.amount)} of ballast takes ${fmtEnergy(heat)}: the yard builds it as heat comes in (the reactor makes ${ENERGY.reactor} a second), and ${m.name} can't ride until it is done.` : null;
       }
@@ -1065,16 +1184,31 @@ export class World {
         return c && lv.rhythm > has + 1e-6 ? `${st.name} holds ${fmtEnergy(has)} rhythm, and ${UPGRADES[id].label} ${level + 1} draws ${fmtEnergy(lv.rhythm)} as it goes: once its charge is spent it stops, and waits for a Tender to top it up.` : null;
       }
       case 'tow': {
-        const u = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!, w = an.evidence.mass;
+        const u = this.unit(cmd.unitId)!, an = this.towedFor(cmd)!;
+        // A structure's weight is stated (step 11's playtest); a sighting's is the player's weighing.
+        const w = an.unit ? this.massOf(an.unit) : this.anomaly(an.def.id)!.evidence.mass?.value;
         const said: string[] = [];
-        if (!w) said.push(`${an.designation} isn't weighed, so what the tow takes of ${u.name}'s charge can't be told: a heavy sighting can run it dry before it gets there, and out of charge it lets go.`);
+        if (w === undefined) said.push(`${an.designation} isn't weighed, so what the tow takes of ${u.name}'s charge can't be told: a heavy sighting can run it dry before it gets there, and out of charge it lets go.`);
         else {
-          const need = this.towCost(an, cmd.target, w.value) * this.chargeScale(u), has = u.charge ?? 0;
-          if (need >= has) said.push(`${u.name} may run out of charge before it gets ${an.designation} there: by your weighing the tow takes roughly ${pct(need)} of a full charge, and it has ${pct(has)}. Out of charge, it lets go, and ${an.designation} coasts on.`);
+          const need = this.towCost(an, cmd.target, w, u) * this.chargeScale(u), has = u.charge ?? 0, moving = this.towWrongWay(an, cmd.target, u);
+          if (need >= has) said.push(`${u.name} may run out of charge before it gets ${an.designation} there: by ${an.unit ? 'its stated weight' : 'your weighing'} the tow takes roughly ${pct(need)} of a full charge${moving >= TOW_COST.moving ? `, ${an.designation}'s own motion of about ${Math.round(moving)} u/s off the way taken off first` : ''}, and it has ${pct(has)}. Out of charge, it lets go, and ${an.designation} coasts on.`);
         }
         if (cmd.orbit !== undefined) {
           const core = this.anomaly(cmd.orbit)!, safe = this.orbitLeast(an, core, core.evidence.mass!.value, TOW.orbitShare);
           if (dist3(cmd.target, core.pos) < safe) said.push(`That orbit is close to ${core.designation}: at the weight you measured it pulls there more than ${pct(TOW.orbitShare)} of what the Anchor can, so its charge may run out before the orbit settles. At least ${Math.ceil(safe)} from it is safe.`);
+        }
+        return said.length ? said.join(' ') : null;
+      }
+      case 'move': {
+        // A move ends a ride (step 11's playtest, measured: its partner flew on at the pair's speed,
+        // falling toward the Mothership as it passed, as near as 8, and was lost as a partner).
+        const said: string[] = [];
+        for (const id of cmd.unitIds) {
+          const m = this.unit(id), o = m?.order;
+          if (!m || o?.type !== 'ride' || !RIDING.has(o.phase)) continue;
+          const an = this.anomaly(o.anomalyId);
+          if (!an) continue;
+          said.push(`${m.name} is riding ${an.designation}: a move ends the ride, and ${an.designation} flies on at about ${Math.round(len3(an.vel))} u/s, falling toward ${m.name} as it passes, perhaps close. ${o.phase === 'riding' ? 'Stop the ride instead to bring the pair to rest.' : 'The pair is already slowing: let the ride finish to bring it to rest.'}`);
         }
         return said.length ? said.join(' ') : null;
       }
@@ -1110,15 +1244,68 @@ export class World {
     return has < lacks - 1e-6 ? `${t.name} carries ${fmtEnergy(has)} ${c.form}, and ${to.name}'s charge lacks ${fmtEnergy(lacks)}: it fills ${Math.round((has / lacks) * 100)}% of what is missing.` : null;
   }
 
-  /** Roughly what a tow takes of the Anchor's charge, from the player's weighing (step 11e; TOW_COST). */
-  private towCost(an: AnomalyRuntime, target: Vec3, weighed: number): number {
+  /**
+   * Why a structure can't be towed (step 11's playtest), or null: only one in place, drifting with its
+   * engines off for good. A ship flies itself; a structure still docked or on its way to its place is
+   * under orders of its own.
+   */
+  private towableStructure(id: string): string | null {
+    const s = this.unit(id);
+    if (!s) return `unknown unit ${id}`;
+    if (KINDS[s.kind].category !== 'structure') return `${s.name} flies itself: the Anchor tows sightings and structures in place`;
+    if (s.dockedIn) return `${s.name} is docked: it can't be towed until it is in place`;
+    if (!s.placed) return `${s.name} isn't in place yet: it is still flying to its place under its own orders`;
+    return null;
+  }
+
+  /** A structure as the Anchor reads it (step 11's playtest): where it is and how big, its name, and itself. */
+  private structureTowed(s: Unit): Towed {
+    // It keeps its distance as from a small sighting (TOW.structureRadius), so its pull stays as gentle.
+    return { def: { id: s.id, radius: Math.max(UNIT_STATS[s.kind].radius, TOW.structureRadius) }, pos: s.pos, vel: s.vel, designation: s.name, faded: false, unit: s };
+  }
+
+  /** What an Anchor's order holds or tows: its sighting, or its structure in place. */
+  private towedOf(o: StabilizeOrder): Towed | undefined {
+    if (!o.structure) return this.anomaly(o.anomalyId);
+    const s = this.unit(o.anomalyId);
+    return s ? this.structureTowed(s) : undefined;
+  }
+
+  /** What a tow command names: its sighting, or its structure. */
+  private towedFor(cmd: Extract<Command, { type: 'tow' }>): Towed | undefined {
+    if (cmd.structureId === undefined) return this.anomaly(cmd.anomalyId ?? '');
+    const s = this.unit(cmd.structureId);
+    return s ? this.structureTowed(s) : undefined;
+  }
+
+  /** Who an Anchor's line names: the Anchor and its sighting, or the Anchor and its structure. */
+  private towRefs(u: Unit, t: Towed): GameEvent['refs'] {
+    return t.unit ? { unitIds: [u.id, t.unit.id] } : { unitIds: [u.id], anomalyId: t.def.id };
+  }
+
+  /**
+   * Roughly what a tow takes of the Anchor's charge, from the player's weighing (step 11e; TOW_COST).
+   * It counts the target's own motion (step 11's playtest: a flow moving at 11 u/s took the whole charge
+   * and ended farther off): where it will be once the Anchor (`by`) reaches it, and what of its motion
+   * points off the way, which the tractor takes off first at its strongest pull, carried on meanwhile.
+   */
+  private towCost(an: Towed, target: Vec3, weighed: number, by?: Unit): number {
     const gap = an.def.radius + ANCHOR.closest;
     const strain = Math.max(TOW_COST.least, (this.laws.G * Math.abs(weighed)) / (gap * gap) / UNIT_STATS.anchor.accel + TOW_COST.extra);
-    return (strain * (TOW_COST.seconds + dist3(target, an.pos) / TOW.speed)) / ANCHOR.placeSeconds;
+    const at = add3(an.pos, scale3(an.vel, by ? dist3(by.pos, an.pos) / UNIT_STATS.anchor.maxSpeed : 0));
+    const wrong = this.towWrongWay(an, target, by), most = (TOW.margin * this.laws.G * UNIT_STATS.anchor.mass) / (gap * gap);
+    return (strain * (TOW_COST.seconds + (dist3(target, at) + (wrong * wrong) / (2 * most)) / TOW.speed + wrong / most)) / ANCHOR.placeSeconds;
+  }
+
+  /** How fast a towed thing moves off the way to its target (step 11's playtest): away from it, or across. */
+  private towWrongWay(an: Towed, target: Vec3, by?: Unit): number {
+    const at = add3(an.pos, scale3(an.vel, by ? dist3(by.pos, an.pos) / UNIT_STATS.anchor.maxSpeed : 0));
+    const dir = norm3(sub3(target, at), [1, 0, 0]), along = dot3(an.vel, dir);
+    return hypot(Math.max(0, -along), len3(sub3(an.vel, scale3(dir, along))));
   }
 
   /** How near a tow may put a sighting in orbit round a core weighed at `weighed`: where the core pulls `share` of the tractor's strongest pull on it. */
-  private orbitLeast(an: AnomalyRuntime, core: AnomalyRuntime, weighed: number, share: number): number {
+  private orbitLeast(an: Towed, core: AnomalyRuntime, weighed: number, share: number): number {
     const near = an.def.radius + ANCHOR.closest;
     const most = (share * UNIT_STATS.anchor.mass) / (near * near);
     return Math.max(core.def.radius + an.def.radius, Math.sqrt(weighed / most));
@@ -1240,9 +1427,10 @@ export class World {
         return;
       }
       case 'tow': {
-        // Its Place with a destination (build order step 10b): to the sighting first, then the tractor heads it there.
+        // Its Place with a destination (build order step 10b): to the sighting first, then the tractor
+        // heads it there. A structure in place is towed the same way (step 11's playtest).
         const u = this.unit(cmd.unitId)!;
-        const an = this.anomaly(cmd.anomalyId)!;
+        const an = this.towedFor(cmd)!;
         this.cancel(u);
         const offset = scale3(norm3(sub3(u.pos, an.pos), [1, 0, 0]), an.def.radius + ANCHOR.standoff);
         const target = [...cmd.target] as Vec3;
@@ -1255,8 +1443,8 @@ export class World {
           if (!(len3(normal) > 1e-6 * len3(out) * Math.max(len3(sub3(an.pos, core.pos)), 1))) normal = cross3(out, Math.abs(out[1]) < 0.9 * len3(out) ? [0, 1, 0] : [1, 0, 0]);
           tow = { target, orbit: core.def.id, radius: len3(out), mass: core.evidence.mass!.value, normal: norm3(normal, [0, 1, 0]), settled: 0 };
         }
-        u.order = { type: 'stabilize', anomalyId: an.def.id, station: add3(an.pos, offset), offset, phase: 'travel', time: false, place: true, tow };
-        this.emit('order_issued', `${u.name}: tow ${an.designation}${core ? ` into orbit round ${core.designation}` : ' there'}.`, { unitIds: [u.id], anomalyId: an.def.id });
+        u.order = { type: 'stabilize', anomalyId: an.def.id, ...(an.unit ? { structure: true } : {}), station: add3(an.pos, offset), offset, phase: 'travel', time: false, place: true, tow };
+        this.emit('order_issued', `${u.name}: tow ${an.designation}${core ? ` into orbit round ${core.designation}` : ' there'}.`, this.towRefs(u, an));
         return;
       }
       case 'weigh': {
@@ -1310,17 +1498,20 @@ export class World {
         const y = { job: 'ship' as const, kind: cmd.kind, id: `${k.tag}-${n}`, name: `${k.name} ${n}`, need: buildCost(cmd.kind, this.laws.c), done: 0 };
         m.yard = y;
         this.emit('yard', `${m.name}: building ${y.name}, ${fmtEnergy(y.need)} heat, about ${fmtDuration(buildSeconds(cmd.kind, this.laws.c))}.`, { unitIds: [m.id] });
+        // The fleet at its limit says so (step 11's playtest), and how to raise it.
+        if (this.fleetCount() >= this.player.fleetLimit) this.emit('yard', `The fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting ${y.name}; ${this.fleetRaise()}.`, { unitIds: [m.id] });
         return;
       }
       case 'ballast': {
         const m = this.unit(cmd.unitId)!, c2 = this.laws.c * this.laws.c, now = m.ballast ?? 0;
-        const need = Math.abs(cmd.amount) * c2, about = fmtDuration(need / YARD.rate);
-        m.yard = { job: cmd.amount > 0 ? 'ballast' : 'clear', to: now + cmd.amount, need, done: 0, lost: 0 };
+        const amount = cmd.amount < 0 ? -Math.min(-cmd.amount, now) : cmd.amount;
+        const need = Math.abs(amount) * c2, about = fmtDuration(need / YARD.rate);
+        m.yard = { job: amount > 0 ? 'ballast' : 'clear', to: now + amount, need, done: 0, lost: 0 };
         this.emit(
           'yard',
           cmd.amount > 0
             ? `${m.name}: building ${fmtWeight(cmd.amount)} of ballast from ${fmtEnergy(need)} heat, about ${about}.`
-            : `${m.name}: clearing ${fmtWeight(-cmd.amount)} of ballast back to heat, about ${about}.`,
+            : `${m.name}: clearing ${fmtWeight(-amount)} of ballast back to heat, about ${about}.`,
           { unitIds: [m.id] },
         );
         return;
@@ -1391,8 +1582,10 @@ export class World {
             delete u.dockedIn;
             u.pos = [...slots[i]] as Vec3;
             u.vel = [...ship.vel] as Vec3;
+            // It launches: straight out until clear of the Mothership's pull (step 11's playtest).
+            u.launch = ship.id;
           });
-          this.emit('order_completed', `${names(out)}: undocked from ${ship.name}.`, { unitIds: out.map((u) => u.id) });
+          this.emit('order_completed', `${names(out)}: undocked from ${ship.name}, flying clear of its pull.`, { unitIds: out.map((u) => u.id) });
         }
         return;
       }
@@ -1428,7 +1621,8 @@ export class World {
         // Switching its holds ends a tow: it holds the sighting where it is.
         delete o.tow;
         if (o.phase !== 'travel') o.phase = o.time || o.place ? 'holding' : 'following';
-        this.emit('order_issued', `${u.name}: ${holdWords(o.time, o.place)} ${this.anomaly(o.anomalyId)!.designation}.`, { unitIds: [u.id], anomalyId: o.anomalyId });
+        const t = this.towedOf(o)!;
+        this.emit('order_issued', `${u.name}: ${holdWords(o.time, o.place)} ${t.designation}.`, this.towRefs(u, t));
         return;
       }
       case 'link': {
@@ -1509,6 +1703,8 @@ export class World {
     for (const c of this.pending) this.apply(c);
     this.pending = [];
     this.plans.clear();
+    // Ships with nothing left to do start their next queued order (step 11's playtest).
+    this.startQueued();
     // Each runs its own motion at its own pace (faster once tides have heated it).
     for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT * a.pace);
     this.ageSightings();
@@ -2063,45 +2259,58 @@ export class World {
    * (by halves, a little wider than the gap), then holds its place beyond it: the sighting falls
    * after it (a weight below zero falls toward one above zero), it is pushed ahead, and its engines
    * hold the gap, spending charge by the thrust that takes. Flipping, its place goes round the
-   * sighting at RIDE.flipSpeed to the other side, where the pair slows. Slow enough that backing
-   * away will take off the rest, it lets go and backs away. It sees its partner speed up from one
-   * tick to the next, as anyone could; it never reads its weight.
+   * sighting to the other side, where the pair slows. Slowing, it checks every tick where the pair
+   * would come to rest, and eases off by letting the gap widen when it would stop short (step 11's
+   * playtest). Slow enough that backing away will take off the rest, it lets go and backs away. It
+   * sees its partner speed up from one tick to the next, as anyone could; it never reads its weight,
+   * only the player's weighing of it.
    */
   private rideStep(u: Unit, o: RideOrder, g: Vec3, there: (p: Vec3) => Vec3, pullHere: () => Vec3): void {
-    const dt = TICK_DT, c = this.laws.c;
+    const dt = TICK_DT, c = this.laws.c, G = this.laws.G;
     const an = this.anomaly(o.anomalyId);
     // A partner gone ends it through the fade (the lab can take one away as well).
     if (!an || an.faded) {
       u.order = null;
       return;
     }
-    const gap = this.rideGap(u, an);
     const acc: Vec3 = o.last ? scale3(sub3(an.vel, o.last), 1 / dt) : [0, 0, 0];
     o.last = [...an.vel] as Vec3;
+    const N = this.rideNumbers(u, an), gap = N.gap;
+    /** What slowing from `v` to rest takes, a unit of weight (near light speed, c² × (γ − 1)). */
+    const kin = (v: number) => (Number.isFinite(c) ? c * c * (lorentzFactor(v, c) - 1) : 0.5 * v * v);
+    // Crossing (build order step 10c), the rims on the way give or take speed: the far one, coming in
+    // downhill, gives what the near one took, so from the gap the stop is that much longer.
+    const ahead = () => (this.rimAhead ? this.rimAhead(o.goal?.galaxy ?? this.frameId, an.pos, o.target) : 0);
+    let topping = false;
     const report = () => {
       const speed = len3(an.vel), toGo = dot3(sub3(o.target, an.pos), o.dir);
-      // Riding: the flip takes it on at speed for its half circle, then the pair slows at what its
-      // own weight gives at the gap as it is, which near light speed takes longer (a steady push
-      // stops it in c²/a × (γ − 1)), so it can go on until those two together reach the point.
-      // The half circle throws the pair sideways (about 2 × pull × gap ÷ the flip's speed), and
-      // braked against its whole motion it then slows along a slanting line, coming to rest sooner
-      // along the way: the whole stop × the share of its speed that is along the way.
-      const r = dist3(u.pos, an.pos), pull = (this.laws.G * this.massOf(u)) / (r * r);
-      const thrown = (2 * pull * gap) / RIDE.flipSpeed, whole = Math.sqrt(speed * speed + thrown * thrown);
-      // Crossing (build order step 10c), the rims on the way give or take speed: the far one, coming
-      // in downhill, gives what the near one took, so from the gap the stop is that much longer.
-      const ahead = this.rimAhead ? this.rimAhead(o.goal?.galaxy ?? this.frameId, an.pos, o.target) : 0;
-      const stopsWhole = (Number.isFinite(c) ? ((c * c) / pull) * (lorentzFactor(whole, c) - 1) : (whole * whole) / (2 * pull)) + ahead / pull;
-      const stops = (stopsWhole * speed) / Math.max(whole, 1e-9);
+      // Riding: the flip takes it on at speed for its half circle, then the pair slows at what it plans
+      // on, (1 − RIDE.reserve) of what its own weight gives at the gap (step 11's playtest: braking in
+      // hand, so slowing can always correct), to the speed it lets go at, and its partner slides on
+      // from there; so it can go on until those together reach the point. The half circle throws the
+      // pair sideways (about 2 × pull × gap ÷ the flip's speed), and braked against its whole motion it
+      // then slows along a slanting line, coming to rest sooner along the way.
+      const r = dist3(u.pos, an.pos), pull = (G * N.M) / (r * r), plan = pull * (1 - RIDE.reserve);
+      const flip = o.flipSpeed ?? N.flip(speed);
+      const thrown = (2 * pull * gap) / flip, whole = Math.sqrt(speed * speed + thrown * thrown);
+      const stopsWhole = Math.max(0, kin(whole) - kin(o.release ?? 0) + ahead()) / plan;
+      const stops = (stopsWhole * speed) / Math.max(whole, 1e-9) + (o.slide ?? 0);
       // The half circle turns from where it leans to the mirror of that about the side (startFlip),
       // and through its first half the pull still speeds the pair up a little (its average, 2/π of
       // pull × gap ÷ the flip's speed), all given back in the second.
       const side = flipSide(o.dir), from = o.aim ?? o.dir;
       const turn = Math.PI - 2 * atan2(dot3(from, side), dot3(from, o.dir));
-      const flipIn = toGo - (speed + ((2 / Math.PI) * pull * gap) / RIDE.flipSpeed) * ((turn * gap) / RIDE.flipSpeed) - stops;
+      const gained = ((2 / Math.PI) * pull * gap) / flip;
+      let flipIn = toGo - (speed + gained) * ((turn * gap) / flip) - stops;
+      // Near the fastest it can hold the gap round the flip, it flips anyway (step 11's playtest: past
+      // 60 u/s a heavy Mothership's engines couldn't hold a light pair, and it parted).
+      if (o.phase === 'riding' && flipIn > 0 && speed + gained >= RIDE.topShare * N.top) {
+        topping = true;
+        flipIn = 0;
+      }
       o.seen = {
         speed: round(speed, 2),
-        gap: round(dist3(u.pos, an.pos) - gap + RIDE.standoff, 1),
+        gap: round(dist3(u.pos, an.pos) - this.rideGap(u, an) + RIDE.standoff, 1),
         from: round(o.start ? dot3(sub3(an.pos, o.start), o.dir) : 0, 1),
         toGo: round(toGo, 1),
         ...(o.phase === 'riding' ? { flipIn: round(flipIn, 0) } : {}),
@@ -2109,10 +2318,18 @@ export class World {
     };
     if (o.phase === 'travel') {
       const onPlace = add3(an.pos, scale3(o.dir, gap));
-      o.station = this.rideApproach(u, o, an, gap);
-      const near = dist3(u.pos, onPlace) <= 3 * RIDE.arrive;
-      if (near) this.holdOn(u, g, onPlace, an.vel, acc);
-      else {
+      const sep = dist3(u.pos, an.pos);
+      // On its side and close, it comes in as it will ride, its partner's fall counted: it holds a gap
+      // that closes on the ride's at RIDE.widen a second (step 11's playtest: a heavy Mothership flying
+      // straight in drew a light partner onto itself, and the pair ran off at light speed).
+      const near = dot3(norm3(sub3(u.pos, an.pos), o.dir), o.dir) >= 0.5 && sep <= RIDE.closeIn * gap;
+      if (near) {
+        o.span = Math.max(gap, Math.min(o.span ?? sep, sep) - RIDE.widen * dt);
+        o.station = add3(an.pos, scale3(o.dir, o.span));
+        this.holdOn(u, g, o.station, an.vel, acc);
+      } else {
+        delete o.span;
+        o.station = this.rideApproach(u, o, an, gap, N);
         const thereStation = there(o.station);
         this.fly(u, g, (h, gNow) => steer(u, o.station, h, an.vel, gNow, thereStation, c));
       }
@@ -2120,10 +2337,22 @@ export class World {
       if (dist3(u.pos, onPlace) <= RIDE.arrive && len3(sub3(u.vel, an.vel)) < RIDE.match) {
         o.phase = 'riding';
         o.station = onPlace;
+        delete o.span;
         o.start = [...an.pos] as Vec3;
         o.off = 0;
+        const let_go = this.releasePlan(u, gap, N.weighed);
+        o.release = let_go.release;
+        o.slide = let_go.slide;
         this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'riding' } });
         this.emit('ride', `${u.name} is beyond ${an.designation}: it pushes, and the pair is moving off. It flips by itself to come to rest at the point.`, { unitIds: [u.id], anomalyId: an.def.id });
+        return;
+      }
+      // Its partner fallen in on it, nearer than the gap allows for long: it couldn't get round.
+      o.off = dist3(u.pos, an.pos) < (1 - RIDE.lost) * gap ? o.off + 1 : 0;
+      if (o.off >= RIDE.lostSeconds * TICK_HZ) {
+        u.order = null;
+        this.log.push({ tick: this.tick, type: 'stall', data: { unit: u.id, ride: an.def.id } });
+        this.emit('cant_hold', `${u.name} couldn't get round ${an.designation}: it fell in on it faster than its engines could keep away, and the two are running off together.`, { unitIds: [u.id], anomalyId: an.def.id });
       } else if (!near && this.stalled(u, o.station, pullHere())) this.stall(u, `${u.name} can't reach ${an.designation}: something drags it back harder than its engines can push.`, an.def.id);
       return;
     }
@@ -2135,10 +2364,63 @@ export class World {
       if (done || dist3(u.pos, an.pos) >= RIDE.clear) {
         u.order = null;
         this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'done' } });
-        this.emit('order_completed', `${u.name} is clear of ${an.designation}: the ride is done.`, { unitIds: [u.id], anomalyId: an.def.id });
+        this.emit('order_completed', `${u.name} is clear of ${an.designation}: the ride is done${o.stopped ? '' : `, ${this.restWords(an, o)}`}.`, { unitIds: [u.id], anomalyId: an.def.id });
       }
       return;
     }
+    // Slowing, the gap it holds (step 11's playtest): from the pair's speed and how far it is to the
+    // point (less what its partner slides on once let go), the braking it needs; its pull falls with
+    // the square of the gap, so it lets the gap widen to give no more than that, never past
+    // RIDE.widest gaps, and changing it no faster than RIDE.widen a second so the hold keeps up.
+    // Needing more than its closest gap gives, it brakes in full, and says once how far past it stops.
+    if (o.phase === 'slowing') {
+      const full = (G * N.M) / (gap * gap);
+      let want = gap;
+      const speed = len3(an.vel), last = RIDE.ease * (o.release ?? 0);
+      if (!o.stopped && speed > last) {
+        // The last stretch, from RIDE.ease times the speed it lets go at, it slows at the full gap, so
+        // that its pull as it backs away is what the speed it lets go at counts on (measured: eased off
+        // to a gap of 84 for 54, it let go with half the pull, and its partner drifted on at 5 u/s).
+        const toGo = dot3(sub3(o.target, an.pos), o.dir), lastly = (kin(last) - kin(o.release ?? 0)) / full;
+        // Braked against its whole motion it slows along a straight, slanting line (the half circle threw
+        // it sideways), so the way it makes is the whole stop × the share of its speed along the way
+        // (measured: counting the whole stop as made along the way, a heavy Mothership braked too hard
+        // and came to rest 450 short).
+        const share = Math.max(0, dot3(an.vel, o.dir)) / Math.max(speed, 1e-9);
+        const left = toGo - (o.slide ?? 0) - lastly, energy = (kin(speed) - kin(last) + ahead()) * share;
+        let need = energy <= 0 ? 0 : left > 1 ? energy / left : Infinity;
+        // Crossing, in the gap: the far rim's push counts, but the pair must reach the rim still moving,
+        // at the speed the last stretch begins at or RIDE.rimSpeed, whichever is more (measured in the
+        // lab's cross: counting on the push from the gap, it slowed the pair almost to rest just short of
+        // the rim, which never pushed it in; not counting it, the pair came to rest 1,300 past).
+        const rimFar = o.goal && o.goal.galaxy !== this.frameId ? this.rimIn?.(o.goal.galaxy) : null;
+        if (rimFar !== null && rimFar !== undefined) {
+          const toRim = rimFar - len3(an.pos), slowest = Math.max(last, RIDE.rimSpeed);
+          if (toRim > 1) need = Math.min(need, (Math.max(0, kin(speed) - kin(slowest)) * share) / toRim);
+        }
+        // Never wider than it can close again before the last stretch, at the pace it changes the gap
+        // (measured: eased out to six gaps, it took 90 s to close again, slowing too little meanwhile,
+        // and the pair came to rest 800 past the point).
+        const widest = Math.min(RIDE.widest * gap, gap + (RIDE.widen * Math.max(0, left)) / Math.max(speed, 1) / 2);
+        if (need < full) want = need > 0 ? Math.min(widest, Math.sqrt((G * N.M) / need)) : widest;
+        else if (need > (1 + RIDE.reserve) * full && !o.past) {
+          o.past = true;
+          const past = Math.round(energy / full + lastly + (o.slide ?? 0) - toGo);
+          if (past > RIDE.near) this.emit('ride', `${u.name} is slowing as hard as it can: the pair will come to rest about ${past} past the point.`, { unitIds: [u.id], anomalyId: an.def.id });
+        }
+      }
+      // The gap changes at up to RIDE.widen a second, its pace speeding up and slowing down no harder
+      // than RIDE.widenBend of its engines (γ³ less near light speed), so the Mothership keeps up with its
+      // place (measured: widening at 6 u/s straight away at 50 u/s, a heavy Mothership fell behind it,
+      // and the pair parted).
+      const was = o.span ?? gap, pace = o.spanRate ?? 0;
+      const bend = (RIDE.widenBend * N.engines) / powInt(lorentzFactor(speed, c), 3);
+      const toward = want - was, wantPace = Math.sign(toward) * Math.min(RIDE.widen, Math.sqrt(2 * bend * Math.abs(toward)));
+      const nowPace = pace + Math.max(-bend * dt, Math.min(bend * dt, wantPace - pace));
+      o.span = Math.max(gap, was + nowPace * dt);
+      o.spanRate = o.span > gap ? nowPace : Math.max(0, nowPace);
+    }
+    const span = o.phase === 'slowing' ? (o.span ?? gap) : gap;
     // Riding, flipping or slowing: it holds its place at the gap, wherever the pair goes. Riding and
     // slowing, the place's bearing from the sighting steers the pair (its own weight at the gap says
     // how hard it pulls). The bearing turns at most RIDE.turn a second, and never so fast that the
@@ -2146,7 +2428,7 @@ export class World {
     // partner's wider gap the Mothership fell behind its swinging place, and the pair parted), but
     // at the end, slow, it turns as fast as it can, so the last of the motion points away from it.
     if (o.phase === 'riding' || o.phase === 'slowing') {
-      const pull = (this.laws.G * this.massOf(u)) / (gap * gap);
+      const pull = (G * N.M) / (span * span);
       const across = (v: Vec3) => sub3(v, scale3(o.dir, dot3(v, o.dir)));
       const speed = len3(an.vel);
       // How briskly it steers back onto the line: RIDE.steer near the end, gentler while the pair has
@@ -2168,22 +2450,22 @@ export class World {
         // fading out as the pair comes down to the speed it lets go at, so the last of the motion
         // points away from it and backing away takes it off.
         if (len3(lean) > RIDE.lean) lean = scale3(lean, RIDE.lean / len3(lean));
-        lean = scale3(lean, Math.max(0, Math.min(1, (speed - o.release!) / ((RIDE.ease - 1) * o.release!))));
+        lean = scale3(lean, Math.max(0, Math.min(1, (speed - o.release!) / ((RIDE.ease - 1) * Math.max(o.release!, 1e-3)))));
         want = add3(scale3(norm3(an.vel, o.dir), -Math.sqrt(Math.max(0, 1 - dot3(lean, lean)))), lean);
       }
       const was = o.aim ?? o.dir;
-      if (len3(want) > 0.05) o.aim = turnToward(was, norm3(want, was), (o.phase === 'slowing' && speed <= RIDE.ease * o.release! ? RIDE.turn : Math.min(RIDE.turn, RIDE.swing / gap)) * dt);
+      if (len3(want) > 0.05) o.aim = turnToward(was, norm3(want, was), (o.phase === 'slowing' && speed <= RIDE.ease * o.release! ? RIDE.turn : Math.min(RIDE.turn, RIDE.swing / span)) * dt);
     }
     let place: Vec3, placeVel: Vec3 = an.vel, placeAcc: Vec3 = acc;
     if (o.phase === 'flipping') {
-      const w = RIDE.flipSpeed / gap;
+      const flip = o.flipSpeed ?? RIDE.flipSpeed, w = flip / gap;
       o.angle = Math.min(o.flipTo!, o.angle! + w * dt);
       const ca = cos(o.angle), sa = sin(o.angle);
       const out = add3(scale3(o.flipFrom!, ca), scale3(o.side!, sa));
       place = add3(an.pos, scale3(out, gap));
-      placeVel = add3(an.vel, scale3(add3(scale3(o.flipFrom!, -sa), scale3(o.side!, ca)), RIDE.flipSpeed));
-      placeAcc = add3(acc, scale3(out, -RIDE.flipSpeed * w));
-    } else place = add3(an.pos, scale3(o.aim ?? o.dir, gap));
+      placeVel = add3(an.vel, scale3(add3(scale3(o.flipFrom!, -sa), scale3(o.side!, ca)), flip));
+      placeAcc = add3(acc, scale3(out, -flip * w));
+    } else place = add3(an.pos, scale3(o.aim ?? o.dir, span));
     o.station = place;
     this.holdOn(u, g, place, placeVel, placeAcc);
     report();
@@ -2197,8 +2479,12 @@ export class World {
     // Off its place by more than `lost` of the gap, and not closing on it (the step 10 playtest: a steep
     // rim kicks whichever of the pair reaches it first, seconds before the other, and the gap opens and
     // closes again; that isn't parting).
+    // While the rim pulls on either of the pair, its kick isn't parting: they cross it one after the other,
+    // seconds apart when slow and held wide (measured in the lab's cross: eased to a gap of 80 and slowed
+    // to 13 u/s before the far rim, the two crossed it 6 s apart).
+    const rim = this.rim(), kicked = len3(rimAccel(u.pos, rim)) > 0 || len3(rimAccel(an.pos, rim)) > 0;
     const offBy = dist3(u.pos, place);
-    o.off = offBy <= RIDE.lost * gap ? 0 : offBy < (o.offBy ?? Infinity) ? o.off : o.off + 1;
+    o.off = offBy <= RIDE.lost * (o.phase === 'flipping' ? gap : span) || kicked ? 0 : offBy < (o.offBy ?? Infinity) ? o.off : o.off + 1;
     o.offBy = offBy;
     if (o.off >= RIDE.lostSeconds * TICK_HZ) {
       u.order = null;
@@ -2206,11 +2492,15 @@ export class World {
       this.emit('cant_hold', `${u.name} couldn't hold the gap to ${an.designation}: the pair parted.`, { unitIds: [u.id], anomalyId: an.def.id });
       return;
     }
-    if (o.phase === 'riding' && o.seen?.flipIn !== undefined && o.seen.flipIn <= 0) this.startFlip(u, o, false);
+    if (o.phase === 'riding' && o.seen?.flipIn !== undefined && o.seen.flipIn <= 0) this.startFlip(u, o, false, topping ? N.top : undefined);
     else if (o.phase === 'flipping' && o.angle! >= o.flipTo!) {
       o.phase = 'slowing';
       o.aim = norm3(add3(scale3(o.flipFrom!, cos(o.flipTo!)), scale3(o.side!, sin(o.flipTo!))), scale3(o.dir, -1));
-      o.release = this.releaseSpeed(u, gap);
+      const let_go = this.releasePlan(u, gap, N.weighed);
+      o.release = let_go.release;
+      o.slide = let_go.slide;
+      o.span = gap;
+      o.spanRate = 0;
       this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'slowing', release: round(o.release, 3) } });
       this.emit('ride', `${u.name} is round to the other side of ${an.designation}: the pair is slowing.`, { unitIds: [u.id], anomalyId: an.def.id });
     } else if (o.phase === 'slowing' && len3(an.vel) <= o.release!) {
@@ -2220,6 +2510,18 @@ export class World {
       this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: an.def.id, phase: 'leaving' } });
       this.emit('ride', `The pair has slowed almost to rest, ${Math.round(o.seen!.from)} units on: ${u.name} lets ${an.designation} go and backs away.`, { unitIds: [u.id], anomalyId: an.def.id });
     }
+  }
+
+  /**
+   * Where a ride's partner came to rest against its point, in words (step 11's playtest: the last
+   * words never said that a ride fell short): at it, or how far short of it or past it, along the way.
+   */
+  private restWords(an: AnomalyRuntime, o: RideOrder): string {
+    const toGo = dot3(sub3(o.target, an.pos), o.dir);
+    const speed = len3(an.vel);
+    const drift = speed >= RIDE.drifting ? ` (still drifting at ${speed.toFixed(1)} u/s)` : '';
+    if (Math.abs(toGo) <= RIDE.near) return `and ${an.designation} has come to rest at the point${drift}`;
+    return `and ${an.designation} has come to rest about ${Math.round(Math.abs(toGo))} ${toGo > 0 ? 'short of the point' : 'past the point'}${drift}`;
   }
 
   /**
@@ -2236,10 +2538,12 @@ export class World {
 
   /**
    * The flip (build order step 10c): round the partner from where the Mothership is, by itself when
-   * the countdown reaches nothing, or at once when stopped.
+   * the countdown reaches nothing, or at once when stopped; at the speed its engines can hold round
+   * this partner (rideNumbers). `top`: it flips early, near the fastest it can hold the gap round the
+   * flip (step 11's playtest), and slows gently from there.
    */
-  private startFlip(u: Unit, o: RideOrder, stopped: boolean): void {
-    const des = this.anomaly(o.anomalyId)!.designation;
+  private startFlip(u: Unit, o: RideOrder, stopped: boolean, top?: number): void {
+    const an = this.anomaly(o.anomalyId)!, des = an.designation;
     // In the plane of the way and the level side: from where its place leans now to the mirror of
     // that about the side, so the pull's part along the way cancels over the turn (a turn in the
     // plane of a leaning start kept speeding the pair up) and only the throw across is left, which
@@ -2249,48 +2553,95 @@ export class World {
     o.side = flipSide(o.dir);
     o.angle = atan2(dot3(from, o.side), dot3(from, o.dir));
     o.flipTo = Math.PI - o.angle;
+    o.flipSpeed = this.rideNumbers(u, an).flip(len3(an.vel));
     o.phase = 'flipping';
     if (stopped) o.stopped = true;
     this.log.push({ tick: this.tick, type: 'ride', data: { unit: u.id, anomaly: o.anomalyId, phase: 'flipping', stopped } });
     this.emit(
       'ride',
-      stopped ? `${u.name} stops the ride: round ${des} now, and the pair slows to rest from here.` : `${u.name} flips round ${des}: the pair slows from here, to come to rest at the point.`,
+      stopped
+        ? `${u.name} stops the ride: round ${des} now, and the pair slows to rest from here.`
+        : top !== undefined
+          ? `${u.name} flips round ${des} early: about ${Math.round(top)} u/s is the fastest it can hold the gap round the flip with these weights, so it slows gently from here, to come to rest at the point.`
+          : `${u.name} flips round ${des}: the pair slows from here, to come to rest at the point.`,
       { unitIds: [u.id], anomalyId: o.anomalyId },
     );
   }
 
-  /** Where a Mothership on its way to ride goes next: straight to its place if it is already on that side, otherwise round the sighting by halves. */
-  private rideApproach(u: Unit, o: RideOrder, an: AnomalyRuntime, gap: number): Vec3 {
+  /**
+   * Where a Mothership on its way to ride goes next: straight to its place if it is already on that
+   * side, otherwise round the sighting by halves, a little wider than the gap, and far enough out that
+   * the partner's fall toward it is no more than RIDE.roundShare of its engines (step 11's playtest: a
+   * heavy Mothership going round close drew a light partner onto itself before it got round).
+   */
+  private rideApproach(u: Unit, o: RideOrder, an: AnomalyRuntime, gap: number, n: { M: number; engines: number }): Vec3 {
     const from = norm3(sub3(u.pos, an.pos), o.dir);
     if (dot3(from, o.dir) >= 0.5) return add3(an.pos, scale3(o.dir, gap));
     let mid = add3(from, o.dir);
     if (len3(mid) < 0.2) mid = cross3(o.dir, Math.abs(o.dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
-    return add3(an.pos, scale3(norm3(mid, o.dir), 1.5 * gap));
+    const round = Math.max(1.5 * gap, Math.sqrt((this.laws.G * n.M) / (RIDE.roundShare * n.engines)));
+    return add3(an.pos, scale3(norm3(mid, o.dir), round));
   }
 
   /**
-   * How slow the pair should be when the Mothership lets go (build order step 10b). Backing away,
-   * its pull goes on slowing its partner (a sighting falls toward a weight above zero whatever its
-   * own weight), so it lets go while the pair still moves at about what that will take off: worked
-   * out from its own weight, its engines, its top speed and the gap, flying straight back to
-   * RIDE.clear. Its partner's weight plays no part.
+   * What a ride comes to from the player's view (step 11's playtest): the Mothership's weight and
+   * engines, its partner's weighing (below zero; `weighed` in place of it, for an order's estimate),
+   * and the gap it holds. `rel`: what the pair's two pulls leave over at that gap, G(|w| − M)/gap².
+   * Above zero, a heavy partner pushes the Mothership off faster than it falls after it, and the
+   * engines brake; below zero, a light one falls onto it faster, and the engines push on ahead. A light
+   * partner is held farther out than the hull allows, where its fall takes no more than RIDE.lightShare
+   * of the engines: its fall grows as it closes, faster than the engines can answer (measured: −600
+   * held 10 beyond its surface by a Mothership of 3,760, at 68% of its engines, fell onto it).
+   * `flip(v)`: the half circle's speed with the pair at v, RIDE.flipSpeed, or slower round a heavy
+   * partner, where going round takes flip²/gap more on top of `rel`: of what RIDE.most of its engines
+   * leave over `rel`, it spends RIDE.flipShare going round (never under RIDE.flipLeast), and near
+   * light speed holding the gap takes γ³ times as much (each push buys less speed); the rest is room for
+   * turning the pair round at speed (measured: at 64 u/s a flip modelled at four fifths of the engines
+   * took all of them, and the pair parted). `top`: the fastest the pair may go and the gap still be
+   * held with what RIDE.most of its engines give, straight and, round a heavy partner, its slowest flip.
    */
-  private releaseSpeed(u: Unit, gap: number): number {
-    const GM = this.laws.G * this.massOf(u), a = engines(u), top = UNIT_STATS[u.kind].maxSpeed;
-    let v = 0;
-    for (let k = 0; k < 4; k++) {
+  rideNumbers(m: Unit, an: AnomalyRuntime, weighed?: number): { M: number; engines: number; gap: number; weighed: number; rel: number; flip: (v: number) => number; top: number } {
+    const G = this.laws.G, c = this.laws.c, M = this.massOf(m), E = engines(m), hull = this.rideGap(m, an);
+    const w = weighed ?? an.evidence.mass?.value ?? -M;
+    const gap = Math.min(RIDE.widest * hull, Math.max(hull, Math.sqrt(Math.max(0, G * (M + w)) / (RIDE.lightShare * E))));
+    const rel = (G * (-w - M)) / (gap * gap);
+    const g3 = (v: number) => (Number.isFinite(c) ? powInt(lorentzFactor(v, c), 3) : 1);
+    const most = RIDE.most * E;
+    const flip = (v: number) => Math.min(RIDE.flipSpeed, Math.max(RIDE.flipLeast, Math.sqrt(gap * RIDE.flipShare * Math.max(0, most / g3(v) - rel))));
+    // Holding the gap straight, and round a heavy partner its slowest flip too.
+    const roundIt = rel + (RIDE.flipLeast * RIDE.flipLeast) / (gap * RIDE.flipShare);
+    const k = Math.min(Math.abs(rel) > 1e-9 ? pow(most / Math.abs(rel), 1 / 3) : Infinity, roundIt > 1e-9 ? pow(most / roundIt, 1 / 3) : Infinity);
+    const top = !Number.isFinite(c) ? Infinity : k <= 1 ? 0 : Number.isFinite(k) ? c * Math.sqrt(1 - 1 / (k * k)) : c;
+    return { M, engines: E, gap, weighed: w, rel, flip, top };
+  }
+
+  /**
+   * How slow the pair should be when the Mothership lets go, and how far its partner then slides on
+   * (build order step 10b; step 11's playtest). Backing away, its pull goes on slowing its partner (a
+   * sighting falls toward a weight above zero whatever its own weight), so it lets go while the pair
+   * still moves at about what that will take off. Its partner pushes it away as it goes, by the
+   * player's weighing, so a heavy one sees it off fast and its pull takes off less (the playtest: let go
+   * at 15 u/s beside a partner of −3,900, the sighting coasted on at 6). Worked out from its own weight,
+   * its engines, its top speed and the gap, flying straight back to RIDE.clear.
+   */
+  private releasePlan(u: Unit, gap: number, weighed: number): { release: number; slide: number } {
+    const G = this.laws.G, GM = G * this.massOf(u), push = G * Math.max(0, -weighed), a = engines(u), top = UNIT_STATS[u.kind].maxSpeed;
+    let v = 0, slide = 0;
+    for (let k = 0; k < 6; k++) {
       // The sighting from 0 and the Mothership from -gap, both moving at v, it backing away.
       let s = 0, vs = v, m = -gap, vm = v;
       for (let t = 0; t < 1200 && s - m < RIDE.clear; t++) {
         const r = s - m;
         vs -= (GM / (r * r)) * TICK_DT;
-        vm = Math.max(-top, vm - a * TICK_DT);
+        // Its steering holds it to its top speed backing away, its partner's push and all.
+        vm = Math.max(-top, vm - (a + push / (r * r)) * TICK_DT);
         s += vs * TICK_DT;
         m += vm * TICK_DT;
       }
       v -= vs;
+      slide = s;
     }
-    return Math.max(0, v);
+    return { release: Math.max(0, v), slide: v > 0 ? Math.max(0, slide) : 0 };
   }
 
   /**
@@ -2815,6 +3166,29 @@ export class World {
     return this.units.filter((u) => !u.dockedIn).map((u) => ({ id: u.id, pos: u.pos, vel: u.vel, mass: this.massOf(u), radius: UNIT_STATS[u.kind].radius }));
   }
 
+  /**
+   * Where a ship coming out of `home` flies to get clear of its pull (step 11's playtest; LAUNCH): straight
+   * out from it, to where its pull takes no more than LAUNCH.share of the ship's engines and both hulls
+   * are clear; null once it is there.
+   */
+  private launchTo(u: Unit, home: Unit): Vec3 | null {
+    const out = sub3(u.pos, home.pos), r = len3(out);
+    const clear = Math.max(UNIT_STATS[home.kind].radius + UNIT_STATS[u.kind].radius + LAUNCH.hull, Math.sqrt((this.laws.G * this.massOf(home)) / (LAUNCH.share * Math.max(engines(u), 1e-9))));
+    return r >= clear ? null : add3(home.pos, scale3(norm3(out, [1, 0, 0]), clear + LAUNCH.past));
+  }
+
+  /** What an order given to a ship still launching says (step 11's playtest): it flies clear first. */
+  private launchNote(cmd: Command): string | null {
+    const ids = 'unitIds' in cmd && Array.isArray(cmd.unitIds) ? cmd.unitIds : 'unitId' in cmd ? [cmd.unitId] : [];
+    const out = ids.map((id) => this.unit(id)).filter((u): u is Unit => !!u?.launch);
+    return out.length ? `${names(out)} ${out.length > 1 ? 'fly' : 'flies'} clear of ${this.unit(out[0].launch!)?.name ?? 'the Mothership'}'s pull first, then ${out.length > 1 ? 'turn' : 'turns'} to the order.` : null;
+  }
+
+  /** How the fleet limit is raised (step 11's playtest): by research, until it is at its most. */
+  private fleetRaise(): string {
+    return levelOf(this.player, 'fleet') < UPGRADES.fleet.levels.length ? `research the ${UPGRADES.fleet.label} at a Research Station to raise it` : 'research has raised it as far as it goes';
+  }
+
   /** A ride's gap (build order step 10b), centre to centre: the partner's radius, the standoff and the Mothership's hull. */
   rideGap(m: Unit, an: AnomalyRuntime): number {
     return an.def.radius + RIDE.standoff + UNIT_STATS[m.kind].radius;
@@ -2990,7 +3364,7 @@ export class World {
   }
 
   /** Stations ride along with a moving sighting. */
-  private follow(o: AtSighting, an: AnomalyRuntime): void {
+  private follow(o: AtSighting, an: Towed): void {
     if (o.type === 'pair') {
       const [sa, sb] = pairStations(an.pos, an.def.radius, o.view);
       o.station = o.leader ? sa : sb;
@@ -3113,6 +3487,18 @@ export class World {
     if (u.kind === 'anchor' && !this.player.economy && !(o?.type === 'stabilize' && o.phase === 'holding')) u.charge = Math.min(1, (u.charge ?? 0) + dt / KINDS.anchor.charge!.seconds);
     // The Mothership's whenever it isn't holding a ride's gap (build order step 10b); with an economy, from its spin.
     if (u.kind === 'mothership' && !this.player.economy && !(o?.type === 'ride' && (o.phase === 'riding' || o.phase === 'flipping' || o.phase === 'slowing'))) u.charge = Math.min(1, (u.charge ?? 0) + dt / KINDS.mothership.charge!.seconds);
+    // Launching (step 11's playtest): out of its Mothership, it flies straight out until clear of its
+    // pull, measured from the Mothership as it moves; its order, if any, waits.
+    if (u.launch) {
+      const home = this.unit(u.launch);
+      const away = home && !home.dockedIn ? this.launchTo(u, home) : null;
+      if (!home || !away) delete u.launch;
+      else {
+        const thereAway = there(away);
+        this.fly(u, g, (h, gNow) => steer(u, away, h, home.vel, gNow, thereAway, c));
+        return;
+      }
+    }
     if (!o) {
       // A structure in place (build order step 11c, Part 1): engines off for good, it drifts under gravity.
       if (u.placed) {
@@ -3206,6 +3592,7 @@ export class World {
     if (o.type === 'sense') return this.senseStep(u, o, g, tick, there(o.station), pullHere);
     if (o.type === 'ride') return this.rideStep(u, o, g, there, pullHere);
     if (o.type === 'soundRim') return this.rimStep(u, o, g, there(o.station), pullHere);
+    if (o.type === 'stabilize' && o.structure) return this.structureHoldStep(u, o, g, there, pullHere, bodies);
     const an = this.anomaly(o.anomalyId)!;
     this.follow(o, an);
     // The station moves with the sighting; the ship matches its pace (a miner on station circling it too).
@@ -3313,10 +3700,53 @@ export class World {
   }
 
   /**
+   * An Anchor with a structure in place (step 11's playtest): to its station beside it, then the
+   * gravity tractor tows it to its point and holds it there, as with a sighting. The structure drifts
+   * under every pull, the Anchor's among them (its own coast); the charge drains with the thrust spent.
+   * The structure docked or gone from this galaxy, the order ends.
+   */
+  private structureHoldStep(u: Unit, o: StabilizeOrder, g: Vec3, there: (p: Vec3) => Vec3, pullHere: () => Vec3, bodies: readonly Body[]): void {
+    const c = this.laws.c;
+    const s = this.unit(o.anomalyId);
+    if (!s || s.dockedIn || !s.placed) {
+      u.order = null;
+      this.emit('order_cancelled', `${u.name}: ${s ? `${s.name} is no longer in place` : 'the structure it held is gone from this galaxy'}; let go.`, { unitIds: [u.id] });
+      return;
+    }
+    const t = this.structureTowed(s);
+    this.follow(o, t);
+    if (o.phase === 'travel') {
+      const thereStation = there(o.station);
+      const settled = this.fly(u, g, (h, gNow) => steer(u, o.station, h, t.vel, gNow, thereStation, c));
+      if (!settled && dist3(u.pos, o.station) >= OFF_STATION && this.stalled(u, o.station, pullHere()))
+        return this.stall(u, `${u.name}: stopped beside ${s.name}: can't reach its station, something drags it back harder than its engines can push.`);
+      if (settled || (dist3(u.pos, o.station) < OFF_STATION && len3(pullHere()) > engines(u))) {
+        o.pushedTicks = 0;
+        o.phase = o.place ? 'holding' : 'following';
+      }
+      return;
+    }
+    if (o.phase === 'holding' && o.place) {
+      this.tractor(u, t, o, bodies);
+      this.follow(o, t);
+      if (o.tow && this.towDone(u, t, o)) return;
+    }
+    this.fly(u, g, (h, gNow) => steer(u, o.station, h, t.vel, gNow, gNow, c));
+    if (dist3(u.pos, o.station) > OFF_STATION) o.pushedTicks = (o.pushedTicks ?? 0) + 1;
+    if (o.phase === 'following') return;
+    u.charge = Math.max(0, (u.charge ?? 0) - (o.place ? ((u.strain ?? 0) * TICK_DT) / ANCHOR.placeSeconds : 0) * this.chargeScale(u));
+    if (u.charge === 0) {
+      u.order = null;
+      this.emit('order_cancelled', `${u.name}: charge spent; released ${s.name}.`, this.towRefs(u, t));
+    }
+  }
+
+  /**
    * The gravity tractor (a real NASA idea for moving asteroids): the Anchor can only pull, so to
    * bring a sighting to rest it hovers on the side it should go, nearer to pull harder and farther
    * to pull less. What the sighting should do: lose its speed in about `settle` seconds, and not
-   * be carried off by other masses. It swings round the sighting, never through it.
+   * be carried off by other masses. It swings round the sighting, never through it. A structure in
+   * place is held the same way (step 11's playtest).
    *
    * Once there is nothing left to correct, its pull still acts: parked, it would draw the sighting
    * after it. So it circles at `farthest` instead. A pull that keeps turning mostly cancels out,
@@ -3324,7 +3754,7 @@ export class World {
    * against the sighting's last drift lets the wobble's own drift cancel that. It takes over again
    * only if the sighting speeds up past twice the wobble, so it doesn't flip back every lap.
    */
-  private tractor(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'stabilize' }>, bodies: readonly Body[]): void {
+  private tractor(u: Unit, an: Towed, o: StabilizeOrder, bodies: readonly Body[]): void {
     const G = this.laws.G;
     if (G === 0) return; // nothing to pull with
     const R = an.def.radius;
@@ -3387,7 +3817,7 @@ export class World {
    * that approach takes, given outright while it closes (waiting for the speed to lag behind would
    * brake too late). `core`: the core's own pull, which the orbit uses, so the tractor leaves it alone.
    */
-  private towAim(an: AnomalyRuntime, tow: Tow): { vel: Vec3; brake: Vec3; core: Vec3 } {
+  private towAim(an: Towed, tow: Tow): { vel: Vec3; brake: Vec3; core: Vec3 } {
     const near = an.def.radius + ANCHOR.closest;
     const most = (TOW.margin * this.laws.G * UNIT_STATS.anchor.mass) / (near * near);
     const toward = (gap: number) => Math.min(TOW.speed, Math.sqrt(2 * most * Math.abs(gap)));
@@ -3421,12 +3851,12 @@ export class World {
    * seconds, it circles out and lets go. True when the order ended. Its core gone, the tow ends and it
    * holds the sighting where it is.
    */
-  private towDone(u: Unit, an: AnomalyRuntime, o: Extract<Order, { type: 'stabilize' }>): boolean {
+  private towDone(u: Unit, an: Towed, o: StabilizeOrder): boolean {
     const tow = o.tow!;
     const core = tow.orbit ? this.anomaly(tow.orbit) : undefined;
     if (tow.orbit && (!core || core.faded)) {
       delete o.tow;
-      this.emit('order_cancelled', `${u.name}: what ${an.designation} was to circle is gone; holding it here.`, { unitIds: [u.id], anomalyId: an.def.id });
+      this.emit('order_cancelled', `${u.name}: what ${an.designation} was to circle is gone; holding it here.`, this.towRefs(u, an));
       return false;
     }
     if (core) {
@@ -3448,14 +3878,14 @@ export class World {
       if (!(onOrbit && dist3(u.pos, an.pos) >= an.def.radius + TOW.letGo * ANCHOR.farthest)) return false;
       // Let go, and out of the orbit's plane, so the sighting doesn't come round past it.
       u.order = { type: 'move', target: add3(u.pos, scale3(tow.normal!, ANCHOR.farthest)) };
-      this.emit('order_completed', `${u.name}: ${an.designation} is in orbit round ${core.designation}; let go, and moving clear of its path.`, { unitIds: [u.id], anomalyId: an.def.id });
+      this.emit('order_completed', `${u.name}: ${an.designation} is in orbit round ${core.designation}; let go, and moving clear of its path.`, this.towRefs(u, an));
       return true;
     }
     // Nearly there and slow: Place takes over, gentler, and stops it within a few units (the tow's
     // brisker hand would only swing it to and fro across the target).
     if (!(dist3(an.pos, tow.target) < Math.max(TOW.arrive, 0.25 * an.def.radius) && len3(an.vel) < TOW.rest)) return false;
     delete o.tow;
-    this.emit('order_completed', `${u.name}: brought ${an.designation} there; holding its place.`, { unitIds: [u.id], anomalyId: an.def.id });
+    this.emit('order_completed', `${u.name}: brought ${an.designation} there; holding its place.`, this.towRefs(u, an));
     return false;
   }
 
@@ -3464,16 +3894,16 @@ export class World {
    * orbit's speed comes from the player's own weighing of the core, so an unweighed one is refused,
    * and so is a place nearer than where the core, at that weight, pulls harder than the tractor's
    * strongest pull on this sighting (step 11e; nearer than where it pulls TOW.orbitShare of it, the order
-   * goes ahead with a warning). Nothing here reads a hidden weight.
+   * goes ahead with a warning). Nothing here reads a hidden weight. A structure (step 11's playtest)
+   * weighs what its kind states, above zero.
    */
-  private orbitProblem(id: string, coreId: string, target: Vec3): string | null {
-    const an = this.anomaly(id)!;
+  private orbitProblem(an: Towed, coreId: string, target: Vec3): string | null {
     const core = this.anomaly(coreId);
     if (!core || !core.detected || (core.def.layer === 'null' && !this.sector.lab)) return `no resolved anomaly ${coreId}`;
     if (core.faded) return `${core.designation} ${core.left ? 'has left the galaxy' : 'has faded'}`;
-    if (coreId === id) return `${an.designation} can't orbit itself`;
+    if (coreId === an.def.id) return `${an.designation} can't orbit itself`;
     // A weight below zero holds no orbit: it falls toward what it pushes and chases it off (the step 10 playtest).
-    if ((an.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): it can't hold an orbit, it would chase ${core.designation} off`;
+    if (!an.unit && (this.anomaly(an.def.id)?.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): it can't hold an orbit, it would chase ${core.designation} off`;
     const m = core.evidence.mass;
     if (!m) return `weigh ${core.designation} first: an orbit's speed comes from its weight`;
     if (!(m.value > 0)) return `${core.designation} weighs below zero: nothing orbits a push`;
@@ -3769,25 +4199,52 @@ export class World {
   }
 
   /**
-   * A ride's cost, as the order works it out (the step 10 playtest): from the partner's place to
-   * `target` (in this frame), at the gap and pull the Mothership's weight gives there and the strain
-   * the player's weighing says. `seconds`: riding to rest, speeding up to halfway at the pull, the
-   * half circle, slowing again. `charge`: the share of a full charge holding the gap takes, the steady
-   * hold all the way and the half circle at the top speed, where turning the pair round its partner
-   * takes flipSpeed²/gap more, γ² as hard near light speed (a push across the motion turns it less),
-   * with RIDE.slack more for the corrections on the way. A crossing adds its rims (universe.ts).
+   * What a ride's order can foresee of it (step 11's playtest), from the player's weighing: the pair
+   * speeding up at the pull the Mothership's weight gives at the gap and slowing at (1 − RIDE.reserve)
+   * of it, it would flip where those meet; `peak`, the speed it reaches there, or, `topped`, held to
+   * RIDE.topShare of the fastest the gap can be held round the flip (rideNumbers); `thrown`, how fast
+   * the half circle at that speed throws it sideways (about 2 × pull × gap ÷ the flip's speed).
+   */
+  rideOutlook(m: Unit, an: AnomalyRuntime, target: Vec3, weighed: number): { peak: number; thrown: number; topped: boolean } {
+    const c = this.laws.c, n = this.rideNumbers(m, an, weighed), push = (this.laws.G * n.M) / (n.gap * n.gap), brake = push * (1 - RIDE.reserve);
+    const d1 = (len3(sub3(target, an.pos)) * brake) / (push + brake), e = push * d1;
+    let peak = Number.isFinite(c) ? c * Math.sqrt(1 - 1 / sq(1 + e / (c * c))) : Math.sqrt(2 * e);
+    const topped = peak > RIDE.topShare * n.top;
+    if (topped) peak = RIDE.topShare * n.top;
+    return { peak, thrown: (2 * push * n.gap) / n.flip(peak), topped };
+  }
+
+  /**
+   * A ride's cost, as the order works it out (the step 10 playtest; step 11's playtest): from the
+   * partner's place to `target` (in this frame), at the gap and pull the Mothership's weight gives
+   * there and the strain the player's weighing says. `seconds`: speeding up to the flip at the pull,
+   * the half circle at the speed its engines hold round this partner, and slowing over the rest of the
+   * way, at (1 − RIDE.reserve) of the pull or, held below the speed it would reach, as gently as that
+   * way allows. `charge`: the share of a full charge holding the gap takes, the steady hold speeding up
+   * and round the flip, and slowing the same share less as it eases off (the gap wider, the strain
+   * falls with the pull); the half circle at the top speed, where turning the pair round its partner
+   * takes flip²/gap more, γ² as hard near light speed (a push across the motion turns it less); and
+   * RIDE.slack more for the corrections on the way. A crossing adds its rims (universe.ts).
    * `proper`: the same ride by the pair's own clock, which runs slow at speed (at a steady push,
-   * c/a × acosh γ to halfway where the world's clock reads c/a × √(γ² − 1)).
+   * c/a × acosh γ where the world's clock reads c/a × √(γ² − 1)).
    */
   rideEstimate(m: Unit, an: AnomalyRuntime, target: Vec3, weighed: number): { seconds: number; proper: number; charge: number } {
-    const c = this.laws.c, gap = this.rideGap(m, an), M = this.massOf(m), push = (this.laws.G * M) / (gap * gap);
-    const strain = Math.min(1, (this.laws.G * Math.abs(-weighed - M)) / (gap * gap) / engines(m));
-    const half = len3(sub3(target, an.pos)) / 2;
-    const top = Number.isFinite(c) ? 1 + (push * half) / (c * c) : 1;
-    const seconds = 2 * (Number.isFinite(c) ? (c / push) * Math.sqrt(top * top - 1) : Math.sqrt((2 * half) / push)) + (Math.PI * gap) / RIDE.flipSpeed;
-    const flip = (Math.PI * RIDE.flipSpeed * top * top) / engines(m);
-    const proper = Number.isFinite(c) ? 2 * (c / push) * log(top + Math.sqrt(top * top - 1)) + (Math.PI * gap) / RIDE.flipSpeed : seconds;
-    return { seconds, proper, charge: (strain * seconds + flip + RIDE.slack * seconds) / MOTHERSHIP.rideSeconds };
+    const c = this.laws.c, n = this.rideNumbers(m, an, weighed), push = (this.laws.G * n.M) / (n.gap * n.gap), brake = push * (1 - RIDE.reserve);
+    // Its corrections on the way cost something even with the pulls balanced (RIDE.strainLeast; measured:
+    // matched weights spent 8% of a charge on a ride of 8,000).
+    const strain = Math.min(1, Math.max(RIDE.strainLeast, Math.abs(n.rel) / n.engines));
+    const { peak } = this.rideOutlook(m, an, target, weighed);
+    const g = Number.isFinite(c) ? lorentzFactor(peak, c) : 1;
+    const kin = Number.isFinite(c) ? c * c * (g - 1) : 0.5 * peak * peak;
+    const slow = Math.min(brake, kin / Math.max(len3(sub3(target, an.pos)) - kin / push, 1e-9));
+    const flip = n.flip(peak), round = (Math.PI * n.gap) / flip;
+    const clock = (a: number) => (Number.isFinite(c) ? (c / a) * Math.sqrt(g * g - 1) : peak / a);
+    const own = (a: number) => (Number.isFinite(c) ? (c / a) * log(g + Math.sqrt(g * g - 1)) : peak / a);
+    const seconds = clock(push) + clock(slow) + round;
+    const proper = own(push) + own(slow) + round;
+    const turning = (Math.PI * flip * g * g) / n.engines;
+    const held = strain * (clock(push) + round) + strain * Math.max(RIDE.slowStrain, slow / push) * clock(slow);
+    return { seconds, proper, charge: (held + turning + RIDE.slack * seconds) / MOTHERSHIP.rideSeconds };
   }
 
   /** The weighing is done: record what it weighs, how sure, and why not surer. */
@@ -4252,7 +4709,7 @@ export class World {
   private labRelease(ids: ReadonlySet<string>): void {
     for (const u of this.units) {
       const o = u.order;
-      if (o && (ids.has(sightingOf(o) ?? '') || (o.type === 'follow' && ids.has(o.targetId)) || (o.type === 'pair' && ids.has(o.partnerId)))) u.order = null;
+      if (o && (ids.has(sightingOf(o) ?? '') || (o.type === 'follow' && ids.has(o.targetId)) || (o.type === 'pair' && ids.has(o.partnerId)) || (o.type === 'stabilize' && o.structure && ids.has(o.anomalyId)))) u.order = null;
       if (u.beam?.targetId && ids.has(u.beam.targetId)) u.beam = { mode: u.beam.mode };
     }
   }

@@ -2,8 +2,8 @@ import { goneFromSpace, type AnomalyView, type GalaxyInfo, type OrderView, type 
 import { UNIVERSE } from './crossingRules';
 import { add3, dot3, len3, scale3, sub3 } from './math/vec';
 import { cos } from './math/strict';
-import { RIM, rimDepth, stepFree, type Body, type Laws, type Rim } from './physics';
-import { KINDS } from './kinds';
+import { RIM, accelAt, rimDepth, stepFree, type Body, type Laws, type Rim } from './physics';
+import { KINDS, thrustMass } from './kinds';
 import { UNIT_STATS } from './units';
 
 /**
@@ -14,7 +14,7 @@ import { UNIT_STATS } from './units';
  * layout's radius), a way goes before an unsounded rim is named. Presentation only: nothing here
  * changes what happens.
  */
-export const PATH_AHEAD = { seconds: 180, dt: 0.1, near: 1000, farOut: 1.5 } as const;
+export const PATH_AHEAD = { seconds: 180, dt: 0.1, near: 1000, farOut: 1.5, braking: 50 } as const;
 
 /** What the path ahead is worked out from: the player's own view of one galaxy, and the gap beyond its rim (one frame). */
 export interface PathView {
@@ -85,8 +85,32 @@ export function pathAhead(id: string, v: PathView): PathAhead | string {
     const o = u.order;
     const partner = o?.type === 'ride' && RIDING.has(o.phase) ? v.anomalies.find((a) => a.id === o.anomalyId) : undefined;
     if (partner) return ridePath(u, partner, v);
+    // A structure an Anchor tows or holds (step 11's playtest) goes where the Anchor takes it.
+    const anchor = u.placed && !u.dockedIn ? holderOf((x) => x.targetId === id, v) : undefined;
+    if (anchor) return heldPath(id, u.pos, anchor);
     if (u.placed && !u.dockedIn) return coastPath({ id: u.id, pos: u.pos, vel: u.vel, radius: UNIT_STATS[u.kind].radius, mass: shipWeight(u, v.units, v.c), structure: u.name }, v);
     if (u.dockedIn) return `${u.name} is docked: it goes where its Mothership goes`;
+    // With no orders it brakes and holds, as far as its engines can (step 11's playtest: a Mothership
+    // flung out at 30 u/s, its engines weakened by ballast, was said to be kept on its way while it
+    // coasted 570 past the edge).
+    if (!o) {
+      const weight = shipWeight(u, v.units, v.c);
+      const engines = (UNIT_STATS[u.kind].accel * thrustMass(u.kind, v.c, u.carry ?? KINDS[u.kind].carry ?? 0)) / weight;
+      const pull = len3(knownPull(u.id, u.pos, v)), speed = len3(u.vel);
+      if (pull >= engines) {
+        const p = coastPath({ id: u.id, pos: u.pos, vel: u.vel, radius: UNIT_STATS[u.kind].radius, mass: weight }, v);
+        return { ...p, notes: [`${u.name} has no orders, and its engines can't hold it against the pulls you know of: it goes where they take it.`, ...p.notes] };
+      }
+      const stop = (speed * speed) / (2 * (engines - pull));
+      if (stop > PATH_AHEAD.braking)
+        return {
+          id: u.id,
+          kind: 'coast',
+          points: [[...u.pos] as Vec3, add3(u.pos, scale3(u.vel, stop / speed))],
+          notes: [`${u.name} has no orders: it brakes as hard as its engines can, and comes to rest about ${Math.round(stop)} units on, the pulls you know of counted.`],
+          unweighed: [],
+        };
+    }
     return `${u.name} goes where its orders take it: its engines keep it on its way`;
   }
   const a = v.anomalies.find((x) => x.id === id);
@@ -94,19 +118,37 @@ export function pathAhead(id: string, v: PathView): PathAhead | string {
   if (goneFromSpace(a)) return `${a.designation} is gone from space`;
   const rider = v.units.find((x) => x.order?.type === 'ride' && x.order.anomalyId === id && RIDING.has(x.order.phase));
   if (rider) return ridePath(rider, a, v);
-  const holder = v.units.find((x) => x.order?.anomalyId === id && x.order.phase === 'holding' && (x.order.type === 'tow' || (x.order.type === 'stabilize' && x.order.holds?.place)));
-  if (holder) {
-    const o = holder.order!;
-    const to = o.type === 'tow' ? o.target : undefined;
-    return {
-      id,
-      kind: 'held',
-      points: to ? [[...a.pos] as Vec3, [...to] as Vec3] : [[...a.pos] as Vec3],
-      notes: [to ? `Towed by ${holder.name} to its point${o.orbitOf ? ', then let go in orbit' : ''}: it goes where the Anchor takes it.` : `Held in place by ${holder.name}.`],
-      unweighed: [],
-    };
-  }
+  const holder = holderOf((x) => x.anomalyId === id, v);
+  if (holder) return heldPath(id, a.pos, holder);
   return coastPath({ id: a.id, pos: a.pos, vel: a.vel, radius: a.radius, mass: weighed(a) ?? 0, sighting: a }, v);
+}
+
+/** The Anchor holding something in place or towing it, found by what its order names. */
+function holderOf(names: (o: OrderView) => boolean, v: PathView): UnitView | undefined {
+  return v.units.find((x) => !!x.order && names(x.order) && x.order.phase === 'holding' && (x.order.type === 'tow' || (x.order.type === 'stabilize' && !!x.order.holds?.place)));
+}
+
+/** The path of what an Anchor holds: straight to its tow's point, or held where it is. */
+function heldPath(id: string, pos: Vec3, holder: UnitView): PathAhead {
+  const o = holder.order!;
+  const to = o.type === 'tow' ? o.target : undefined;
+  return {
+    id,
+    kind: 'held',
+    points: to ? [[...pos] as Vec3, [...to] as Vec3] : [[...pos] as Vec3],
+    notes: [to ? `Towed by ${holder.name} to its point${o.orbitOf ? ', then let go in orbit' : ''}: it goes where the Anchor takes it.` : `Held in place by ${holder.name}.`],
+    unweighed: [],
+  };
+}
+
+/** The pull at `p` of the sightings the player has weighed (at the weight weighed) and their other ships. */
+function knownPull(self: string, p: Vec3, v: PathView): Vec3 {
+  const laws: Laws = { G: v.G, massScale: 0, c: v.c };
+  const bodies: Body[] = [
+    ...v.anomalies.filter((x) => !goneFromSpace(x) && weighed(x) !== undefined).map((x) => ({ id: x.id, pos: x.pos, vel: x.vel, mass: weighed(x)!, radius: x.radius })),
+    ...v.units.filter((x) => !x.dockedIn && x.id !== self).map((x) => ({ id: x.id, pos: x.pos, vel: x.vel, mass: shipWeight(x, v.units, v.c), radius: UNIT_STATS[x.kind].radius })),
+  ];
+  return accelAt(p, bodies, laws, { exclude: self });
 }
 
 /** What coasts: a sighting (at its weighing, or pulling nothing unweighed), or a structure in place (at its stated weight). */

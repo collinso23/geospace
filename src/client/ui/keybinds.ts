@@ -9,6 +9,7 @@ import {
   keymap,
   modifierLabel,
   mouseGestureLabel,
+  IN_FIREFOX,
   type Action,
 } from '../input/keymap';
 import { button } from './framework/tooltips';
@@ -125,6 +126,9 @@ export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
       pmods.append(row);
     }
     body.append(pmods);
+    // Firefox opens its own menu on Shift + right-click, and no page can stop it (step 11's playtest).
+    if (IN_FIREFOX && keymap.pointerModifier('queue') === 'Shift')
+      body.append(h('p', 'kb-note', 'In Firefox, Shift with the right button opens the browser\u2019s own menu, which no page can stop: pick another key for queueing above, or set dom.event.contextmenu.shift_suppresses_event the other way in about:config.'));
     body.append(h('h3', '', 'Mouse (fixed)'));
     const mouse = h('table');
     for (const m of MOUSE_ACTIONS) {

@@ -19,20 +19,24 @@ HUD, rendering, input, `window.geometrica`, the lab panel.
 
 ## 1. The server
 
-1. `tabs_context`: note the **operator's tab**, if any (the active one), by its tabId.
+1. `tabs_context`: note the **operator's tab**, if any (the active one), by its tabId. It stays in
+   front while you work (`CLAUDE.md` › *The operator watches*).
 2. `preview_list`. Never start, stop or restart the operator's `game` server.
 
 ## 2. A test tab
 
-- **`game-test` running:** `tabs_create` with `foreground: true` (the operator watches), then
-  `navigate` the new tab to `http://test.localhost:5174`.
+- **`game-test` running:** `tabs_create` (it opens behind; no `foreground`), then `navigate` the
+  new tab to `http://test.localhost:5174`.
 - **Not running:** `preview_start` with `{ name: "game-test" }`. It starts the server and opens a
-  new tab at `http://test.localhost:5174`, returning its tabId.
+  new tab at `http://test.localhost:5174`, returning its tabId. If the operator had a tab in front,
+  `tabs_select` theirs again.
 
 That tab is the **test tab**: pass its tabId to every call, and `navigate` it to
-`http://test.localhost:5174/?lab` for the force lab. Keep it in front while you work, so the
-operator can follow along. Never `navigate`, reload or run scripts in the operator's tab, or in a
-watching tab (`?watch`, theirs too), and never copy storage values between tabs.
+`http://test.localhost:5174/?lab` for the force lab. It works behind the operator's tab, who
+watches from a `?watch` tab of their own. Bring it to the front only to measure the frame rate,
+then put theirs back. Never `navigate`, reload or run scripts in the operator's tab, or in a
+watching tab (`?watch`, theirs too), and never copy storage values between tabs. Never ask the
+operator to close a tab of theirs, a watching tab included.
 
 ## 3. The helpers
 
@@ -73,6 +77,9 @@ It installs `window.__t` (it reloads with the page, so install it again after a 
 - `__geoDebug.input()` lists the input the game saw, which is useful when a click or drag did
   nothing.
 - **Test tabs can vanish between turns.** Check `tabs_context` before reusing one.
+- **Behind another tab, the test tab draws slower** (measured 2026-12-10): about 21 frames a second
+  against 60 in front. The world, timers, `wait`, the HUD and screenshots run as in front, so only
+  a frame-rate measurement needs it in front.
 - **A real hover needs a scaled point.** The `computer` tool's frame is not in CSS pixels (once
   the frame was 800 wide and `innerWidth` 874). Multiply a `getBoundingClientRect` point by frame
   width ÷ `innerWidth` before hovering, or the hover lands on the wrong control.
@@ -85,8 +92,9 @@ It installs `window.__t` (it reloads with the page, so install it again after a 
 
 ## 7. Clean up and report
 
-1. `tabs_close` the test tab, then `tabs_select` the operator's tab, so it is in front as before.
-   (Closing the last tab closes the pane; if the test tab was the only one, that is how it was.)
-2. If you started `game-test` in step 1, `preview_stop` it.
+1. `tabs_close` the test tab. If the operator's tab isn't in front, `tabs_select` it. (Closing the
+   last tab closes the pane; if the test tab was the only one, that is how it was.)
+2. If you started `game-test` in step 1, `preview_stop` it, unless a tab of the operator's is on it
+   (a watching tab): stopping it cuts that tab off, and starting it again reloads it.
 3. Report what you checked and what you saw, with the screenshot. Say plainly what you couldn't
    check.

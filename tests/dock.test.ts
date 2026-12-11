@@ -124,9 +124,36 @@ describe('docking in the Mothership', () => {
       expect(d(u.vel, ms.vel)).toBeLessThan(1);
     }
     expect(d(w.unit('wf-1')!.pos, w.unit('tnd-1')!.pos)).toBeGreaterThan(UNIT_STATS.witness_frame.radius + UNIT_STATS.tender.radius);
-    expect(w.events.some((e) => e.text === 'Witness Frame, Tender: undocked from Mothership.')).toBe(true);
+    expect(w.events.some((e) => e.text === 'Witness Frame, Tender: undocked from Mothership, flying clear of its pull.')).toBe(true);
     expect(w.massOf(ms)).toBeCloseTo(UNIT_STATS.mothership.mass + chargeOf(w, 'ms-1'), 9);
     expect(w.unitBodies()).toHaveLength(4);
+  });
+
+  it('a ship coming out launches straight out, clear of the Mothership’s pull, its order waiting (step 11’s playtest)', () => {
+    // At the Mothership's maximum (ballast to 3,760): a Miner sent across the Mothership fell to its
+    // centre and gave up (finding 6).
+    const w = world([], [
+      { id: 'ms-1', kind: 'mothership', pos: [0, 0, 0], ballast: 2260 },
+      { id: 'mn-1', kind: 'miner', pos: [60, 0, 0] },
+    ]);
+    w.player.maximum = 3800; // researched to its most
+    dock(w, ['mn-1']);
+    expect(w.submit({ type: 'undock', unitIds: ['mn-1'] })).toEqual({ ok: true });
+    w.step();
+    const mn = w.unit('mn-1')!, ms = w.unit('ms-1')!;
+    expect(mn.launch).toBe('ms-1');
+    expect(buildSnapshot(w, 1).units.find((u) => u.id === 'mn-1')!.launching).toBe(true);
+    // Its move straight across the Mothership waits, and the reply says so.
+    const across: Vec3 = [-2 * mn.pos[0], -2 * mn.pos[1], -2 * mn.pos[2]];
+    expect(w.submit({ type: 'move', unitIds: ['mn-1'], target: across })).toEqual({ ok: true, note: "Miner flies clear of Mothership's pull first, then turns to the order." });
+    until(w, 600, () => !mn.launch);
+    expect(mn.launch).toBeUndefined();
+    // Clear: the Mothership's pull takes at most a quarter of its engines there.
+    expect((w.massOf(ms) / d(mn.pos, ms.pos) ** 2)).toBeLessThan(0.26 * 5);
+    until(w, 3000, () => !mn.order);
+    expect(mn.order).toBeNull();
+    expect(d(mn.pos, across)).toBeLessThan(10);
+    expect(w.events.some((e) => /can't go further/.test(e.text))).toBe(false);
   });
 
   it('refuses what it can’t do, saying why', () => {

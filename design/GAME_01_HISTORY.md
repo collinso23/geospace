@@ -923,3 +923,45 @@ Rules v54 to v66. Commits: c3a2b80 (the small pieces), 3a1f2b1 (11a), 0f98c7a (1
 - **Upgrades:** the fleet limit, the Mothership's maximum, the Miner's and the Tender's stores (with
   engines to match) and the Anchor's charge.
 - 967 tests. Each part's own entry is above.
+
+## 2026-12-10: step 11's playtest
+
+Rules v66 (unchanged). Commit: 9d05f32 (the record). Plan:
+[done/GAME_01_STEP11_PLAYTEST_PLAN.md](done/GAME_01_STEP11_PLAYTEST_PLAN.md).
+
+- **Played** by Claude through `window.geometrica`, the operator watching: 34 game minutes of honest play
+  on a fresh world, then the lab's `game` scenario with grants. The milestones came about twice as fast as
+  11d's (the first confirmation at 3.4 minutes, the first upgrade at 10.2).
+- **Fourteen findings.** The chief ones: structures carried off with no word and no way back; rides that
+  stop short, or with a light partner fling the Mothership past the map's edge; ships trapped coming out of
+  a heavy Mothership.
+- **Answered by the operator** the same day (the brainstorm's *Step 11 playtest (2026-12-10)* ›
+  *Answered*): the Anchor's tow takes structures; the ride checks its stop as it slows; ships launch clear
+  of the Mothership; truer words for ballast, the fleet limit and the tow; order queues with Shift, the
+  height move to Ctrl. The fixes: [GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md).
+- **A working rule:** Claude's test tab works behind the operator's tab, who watches from a `?watch` tab;
+  it comes to the front only to measure the frame rate (behind, it draws at about 21 frames a second
+  against 60, and runs as in front otherwise).
+
+## 2026-12-10: step 11's playtest fixes
+
+Rules v67 to v69. Commits: none yet (commit when asked). Plan:
+[done/GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md).
+
+- **The Anchor tows structures** (`structureId`): one adrift is brought back and held, or put in orbit
+  round a weighed sighting; from no nearer than beside a sighting of 24.
+- **The ride checks its stop as it slows** (v67): it flips with braking in hand and eases the gap to land
+  on the point; the release counts the partner's push; the flip goes as fast as its engines hold; a light
+  partner is held farther out; a crossing reaches the far rim still moving. Refused when the pair could
+  never be brought to rest; warned of a heavy push, a pair held below its speed, a large sideways throw,
+  and a move during a ride. Its last words say how far from the point it came to rest. The ride sweep
+  (`npm run sweep -- ride`): 36 of 36. The path ahead of a ship with no orders says how far it brakes.
+- **Ships launch clear of the Mothership** (v68): straight out until its pull takes a quarter of their
+  engines, their order waiting.
+- **Truer words** (v69): clearing the ballast shown, with the heat lost; the fleet limit names its
+  research; the tow's estimate counts its target's motion.
+- **Order queues:** `queue` on every order that gives a ship something to do; Shift queues in the HUD and
+  Ctrl previews a move with height; the card says what comes next and the map draws the legs; Firefox's
+  Shift + right-click is noted where the keys are.
+- **Checked:** finding 12 is the Mothership's own weight; drawing everything costs no frames.
+- 991 tests.

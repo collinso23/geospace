@@ -80,7 +80,7 @@ describe('what may fall short', () => {
     const w = new World(scenarioSector({ ...s, units: [...s.units, { id: 'anc-1', kind: 'anchor', pos: [-160, 0, 60] }] }));
     run(w, 700);
     weigh(w, 'an');
-    expect(noteOf(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [600, 0, 0] }))).toMatch(/^Anchor may run out of charge before it gets Anomaly α there: by your weighing the tow takes roughly \d+% of a full charge, and it has 100%\. Out of charge, it lets go, and Anomaly α coasts on\.$/);
+    expect(noteOf(w.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [600, 0, 0] }))).toMatch(/^Anchor may run out of charge before it gets Anomaly α there: by your weighing the tow takes roughly \d+% of a full charge(, Anomaly α's own motion of about \d+ u\/s off the way taken off first)?, and it has 100%\. Out of charge, it lets go, and Anomaly α coasts on\.$/);
     const light = mining();
     weigh(light, 'an');
     expect(light.submit({ type: 'tow', unitId: 'anc-1', anomalyId: 'an', target: [300, 0, 0] })).toEqual({ ok: true });

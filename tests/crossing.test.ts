@@ -132,9 +132,14 @@ describe('crossing to another galaxy', () => {
     const ride = (target: Vec3, galaxy = 'g2') => u.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target, galaxy });
     expect(ride([0, 6000, 0])).toEqual({ ok: false, error: expect.stringMatching(/only within 30° of the line to it/) });
     expect(ride([0, 0, 0], 'g3')).toEqual({ ok: false, error: 'unknown galaxy g3' });
-    // A heavy partner: holding the gap all the way would take more than a full charge. It goes ahead, warned.
+    // A heavy partner: the gap can be held round the flip only so fast (step 11's playtest), slower than
+    // the rim lets out. It goes ahead, warned.
     const heavy = pair({ shape: ring });
-    expect(heavy.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true, note: expect.stringMatching(/would take about \d+% of Mothership.*charge \(by your weighing\), and it has 100%: it may run out in the gap, and then the pair parts\./) });
+    expect(heavy.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true, note: expect.stringMatching(/With these weights Mothership can hold the pair only to about \d+ u\/s, so it flips early and glides the rest of the way: it may come to rest short of the point, and if that is slower than the rim lets out, the pair turns back at the rim and parts\./) });
+    // One that would take more than a full charge holding the gap says so.
+    const drained = pair();
+    drained.galaxies[0].world.unit('ms-1')!.charge = 0.2;
+    expect(drained.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [0, 0, 0], galaxy: 'g2' })).toMatchObject({ ok: true, note: expect.stringMatching(/would take about \d+% of Mothership.*charge \(by your weighing\), and it has 20%: it may run out in the gap, and then the pair parts\./) });
     // The rim sounded along the way out: from too near it the pair meets it too slowly.
     const near = pair({ start: [2500, 0, 0] }), back = pair({ start: [-1000, 0, 0] });
     const sounding: RimSounding = { id: 'rs-1', tick: 0, unitId: 'gm', direction: [1, 0, 0], begins: 3500, at: [3500, 0, 0], escape: 40, sigma: 1, thin: false, speed: 30, climbed: 4, galaxy: 'g1' };

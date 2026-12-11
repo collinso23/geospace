@@ -55,7 +55,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'dock', group: 'Orders', label: 'Dock the selected ships in the Mothership, or undock the selected docked ones', defaults: ['KeyO'] },
   { id: 'ride', group: 'Orders', label: 'Mothership: ride the selected sighting (one weighed below zero; click where to go)', defaults: ['KeyI'] },
   { id: 'stopRide', group: 'Orders', label: 'Mothership: stop the ride (it flips at once and slows to rest)', defaults: ['KeyP'] },
-  { id: 'tow', group: 'Orders', label: 'Anchor: tow the sighting it is with (click where to); with another sighting selected, into orbit round it', defaults: ['KeyY'] },
+  { id: 'tow', group: 'Orders', label: 'Anchor: tow the sighting it is with, or a structure in place selected with it (click where to); with another sighting selected, into orbit round it', defaults: ['KeyY'] },
   { id: 'transfer', group: 'Orders', label: 'Tender: transfer energy with the other selected ship, or right-click the ship', defaults: ['KeyC'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({
@@ -100,12 +100,21 @@ export const MODIFIER_ROLES: readonly { id: ModifierRole; label: string; default
 
 export const modifierLabel = (m: Modifier): string => (m === 'Control' ? 'Ctrl' : m);
 
-/** What a modifier does with the mouse. Both may share one key: they work on different buttons. */
-export type PointerRole = 'selectAdd' | 'movePreview';
+/**
+ * What a modifier does with the mouse. They may share one key: they work on different buttons, or
+ * together (held both, a queued move with height). Since step 11's playtest Shift queues orders, as in
+ * most strategy games, and Ctrl previews a move with height (in Firefox, Shift with the right button
+ * opens the browser's own menu, which no page can stop: bind Queue to another key there).
+ */
+export type PointerRole = 'selectAdd' | 'movePreview' | 'queue';
 export const POINTER_ROLES: readonly { id: PointerRole; label: string; defaults: Modifier }[] = [
   { id: 'selectAdd', label: 'Hold to add to the selection (click or box)', defaults: 'Shift' },
-  { id: 'movePreview', label: 'Hold to preview a move: drag with the height-move button for height, click it to send', defaults: 'Shift' },
+  { id: 'queue', label: 'Hold to queue an order: it waits its turn after what the ships are doing, in place of replacing it', defaults: 'Shift' },
+  { id: 'movePreview', label: 'Hold to preview a move: drag with the height-move button for height, click it to send', defaults: 'Control' },
 ];
+
+/** Firefox opens its own menu on Shift + right-click, and no page can stop it (step 11's playtest). */
+export const IN_FIREFOX = typeof navigator !== 'undefined' && /Firefox\//.test(navigator.userAgent);
 
 /** Mouse buttons, by PointerEvent.button. */
 export const BUTTON_NAMES = ['left', 'middle', 'right', 'back', 'forward'] as const;
@@ -365,6 +374,9 @@ export class Keymap {
       used.add(m);
     }
     const pointer = (saved[POINTER_KEY] ?? {}) as Record<string, unknown>;
+    // Saved before queues (step 11's playtest), the move preview on Shift moves to its new default,
+    // Ctrl, so Shift can queue.
+    if (!('queue' in pointer) && pointer.movePreview === 'Shift') delete pointer.movePreview;
     for (const r of POINTER_ROLES) {
       const m = pointer[r.id] as Modifier;
       this.pointerModifiers.set(r.id, MODIFIERS.includes(m) ? m : r.defaults);

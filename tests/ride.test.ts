@@ -47,11 +47,13 @@ function until(w: World, ticks: number, done: () => boolean): number {
 }
 const ride = (w: World) => w.unit('ms-1')!.order as Extract<NonNullable<ReturnType<World['unit']>>['order'], { type: 'ride' }>;
 /** Rides to `target` until the pair is moving off. */
-function riding(w: World, target: Vec3 = [5000, 0, 0]): void {
+function riding(w: World, target: Vec3 = [5000, 0, 0]): string {
   // A long ride with a heavy partner goes ahead warned of its charge (step 11e).
-  expect(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target })).toMatchObject({ ok: true });
+  const r = w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target });
+  expect(r).toMatchObject({ ok: true });
   until(w, 1200, () => ride(w)?.phase === 'riding');
   expect(ride(w).phase).toBe('riding');
+  return (r.ok && r.note) || '';
 }
 /** Where the sighting came to rest, along the way to `aim` and across it. */
 function landed(w: World, aim: Vec3): { along: number; across: number } {
@@ -97,19 +99,22 @@ describe('the Mothership’s ride', () => {
       until(w, 8000, () => !w.unit('ms-1')!.order);
       const an = w.anomaly('an')!, ms = w.unit('ms-1')!;
       expect(Math.hypot(...an.vel)).toBeLessThan(0.3);
-      // Along the way within 7%; across it within 450 (the half circle throws the pair to one side).
+      // Along the way within 2% (it checks its stop as it slows, step 11's playtest); across it within
+      // 450 or a fifth of the way, whichever is more (the half circle throws the pair to one side, a heavy
+      // partner's farther).
       const at = landed(w, target as unknown as Vec3);
-      expect(Math.abs(at.along)).toBeLessThan(0.07);
-      expect(at.across).toBeLessThan(450);
+      expect(Math.abs(at.along)).toBeLessThan(0.02);
+      expect(at.across).toBeLessThan(Math.max(450, 0.2 * Math.hypot(...(target as unknown as Vec3))));
       expect(d(ms.pos, an.pos)).toBeGreaterThan(0.9 * RIDE.clear);
       const said = w.events.filter((e) => e.refs.unitIds?.includes('ms-1') && (e.type === 'ride' || e.type === 'order_completed')).map((e) => e.text);
-      expect(said.map((t) => t.replace(/\d+ units on/, 'N units on'))).toEqual([
+      expect(said.slice(0, -1).map((t) => t.replace(/\d+ units on/, 'N units on'))).toEqual([
         'Mothership is beyond Anomaly α: it pushes, and the pair is moving off. It flips by itself to come to rest at the point.',
         'Mothership flips round Anomaly α: the pair slows from here, to come to rest at the point.',
         'Mothership is round to the other side of Anomaly α: the pair is slowing.',
         'The pair has slowed almost to rest, N units on: Mothership lets Anomaly α go and backs away.',
-        'Mothership is clear of Anomaly α: the ride is done.',
       ]);
+      // Its last words say where its partner came to rest against the point (step 11's playtest).
+      expect(said.at(-1)).toMatch(/^Mothership is clear of Anomaly α: the ride is done, and Anomaly α has come to rest (at the point|about \d+ (short of|past) the point)\.$/);
     }
   });
 
@@ -185,7 +190,7 @@ describe('the Mothership’s ride', () => {
     expect(ms.charge).toBeGreaterThan(0.001);
   });
 
-  it('a push from 90% to all of its engines goes ahead, warned; past them it is refused (step 11e)', () => {
+  it('a push from 72% of its engines goes ahead, warned; past what the flip can be held at, or past them, it is refused (step 11e; step 11’s playtest)', () => {
     const at = (share: number) => {
       const w = world(ring);
       const m = w.unit('ms-1')!, gap = w.rideGap(m, w.anomaly('an')!);
@@ -193,8 +198,10 @@ describe('the Mothership’s ride', () => {
       an.evidence = { ...an.evidence, mass: { ...an.evidence.mass!, value: -(share * engines(m) * gap * gap + w.massOf(m)) } };
       return w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'an', target: [500, 0, 0] });
     };
-    expect(at(0.95)).toMatchObject({ ok: true, note: expect.stringMatching(/^Anomaly α pushes nearly as hard as Mothership's engines can hold the gap \(about [\d.]+ u\/s² by your weighing, against engines of 4\.0\): if it weighs more than you measured, the gap may not hold\./) });
-    expect(at(0.8)).not.toMatchObject({ note: expect.stringMatching(/pushes nearly as hard/) });
+    expect(at(0.8)).toMatchObject({ ok: true, note: expect.stringMatching(/^Anomaly α pushes nearly as hard as Mothership's engines can hold the gap \(about [\d.]+ u\/s² by your weighing, against engines of 4\.0\): if it weighs more than you measured, the gap may not hold\./) });
+    expect(at(0.6)).not.toMatchObject({ note: expect.stringMatching(/pushes nearly as hard/) });
+    // Going round it to slow the pair takes a little more again: past what that leaves, the pair could never be brought to rest.
+    expect(at(0.95)).toMatchObject({ ok: false, error: expect.stringMatching(/pushes so hard that Mothership couldn't hold the gap going round it to slow the pair .*: the pair could never be brought to rest$/) });
     expect(at(1.05)).toMatchObject({ ok: false, error: expect.stringMatching(/pushes too hard to hold the gap/) });
   });
 
