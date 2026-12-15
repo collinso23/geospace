@@ -15,23 +15,6 @@ import { ENERGY } from '../economy';
 import { type AtSighting, type MineOrder, type Towed, type AnomalyRuntime, transferDone, names } from '../world/shared';
 import type { World } from '../world';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const moves = {
   /** The ships this one follows, in turn: the ship it follows, the ship that one follows, and so on. */
   leaders(this: World, id: string): Unit[] {

@@ -12,7 +12,7 @@ import { randomOrthonormalColumns } from './math/linalg';
 import { len3, round } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { meanEnergy } from './weight';
-import { QUEUEABLE, QUEUE_LIMIT, isQueued, orderWords, unitsOf } from '../shared/queue';
+import { JOB_LIMIT, QUEUEABLE, QUEUE_LIMIT, isJob, isQueued, orderWords, unitsOf } from '../shared/queue';
 import { UNIT_STATS, type Unit } from './units';
 import { KINDS, KIND_NAME, thrustMass } from './kinds';
 import { noStores, storeWeight } from './economy';
@@ -33,12 +33,13 @@ import { logbook, type LogbookPart } from './world/logbook';
 import { lab, type LabPart } from './world/lab';
 import { checks, type ChecksPart } from './orders/checks';
 import { instruments, type InstrumentsPart } from './orders/instruments';
+import { jobs, type JobsPart } from './orders/jobs';
 
 export type { RidePlan, SectorDef, AnomalyRuntime, LogEntry } from './world/shared';
 export { EDGE_FACTOR, LAB_LIGHT_CAP } from './world/shared';
 
 /** World's methods that live in its part files (src/sim/orders/, src/sim/world/). */
-export interface World extends TowPart, RidePart, DockPart, EnergyPart, YardPart, ResearchPart, MiningPart, SurveyPart, GravimeterPart, MovesPart, SightingsPart, EvidencePart, LogbookPart, LabPart, InstrumentsPart, ChecksPart {}
+export interface World extends TowPart, RidePart, DockPart, EnergyPart, YardPart, ResearchPart, MiningPart, SurveyPart, GravimeterPart, MovesPart, SightingsPart, EvidencePart, LogbookPart, LabPart, InstrumentsPart, ChecksPart, JobsPart {}
 
 export class World {
   tick = 0;
@@ -138,7 +139,7 @@ export class World {
   /** Crossing rides' plans, by the command carrying one, until it is applied (a Map, so a snapshot keeps one waiting). */
   readonly plans = new Map<Command, RidePlan>();
   /** The warning an order went ahead with (refuse the impossible, warn the uncertain: step 11e), for apply's chronicle line. */
-  private readonly warnings = new Map<Command, string>();
+  readonly warnings = new Map<Command, string>();
   /** Checking an order that goes into a queue (step 11's playtest): what the ship's state now says waits for its start. */
   queuing = false;
   /**
@@ -401,6 +402,21 @@ export class World {
     // Queued (step 11's playtest): only orders that give a ship something to do, and not a crossing ride.
     if ('queue' in cmd && cmd.queue === true && !QUEUEABLE.has(cmd.type)) return { ok: false, error: `${cmd.type} can't be queued: it acts at once (queue the orders that give a ship something to do)` };
     if (plan && isQueued(cmd)) return { ok: false, error: `a crossing ride can't be queued: its route is worked out when it is given, so give it when the ${KIND_NAME.mothership} is ready` };
+    // A yard's or a Research Station's job (step 12): given while it is busy, it waits its turn in its
+    // queue, checked now only for what can't change, and paid and checked again when it starts.
+    if (isJob(cmd)) {
+      const u = this.unit(cmd.unitId);
+      if (u && this.jobWaits(u, cmd)) {
+        this.queuing = true;
+        const error = this.validate(cmd);
+        this.queuing = false;
+        if (error) return { ok: false, error };
+        if (this.jobsHeld(u, cmd) >= JOB_LIMIT) return { ok: false, error: `${u.name}'s queue is full: it holds ${JOB_LIMIT} jobs, the one at work included` };
+        this.commandLog.push({ tick: this.tick, command: cmd });
+        (u.jobs ??= []).push(cmd);
+        return { ok: true, note: `Queued: ${this.jobWords(u, cmd, u.jobs.length - 1)}, ${ordinal(u.jobs.length)} in ${u.name}'s queue; paid when it starts, and checked again then.` };
+      }
+    }
     // It waits in the queue if any ship it names has something to do (or an order given this tick, still
     // to start), or orders queued, or is docked or launching.
     const waits = isQueued(cmd) && unitsOf(cmd).some((id) => {
@@ -496,7 +512,7 @@ export class World {
     }
   }
 
-  private validate(cmd: Command): string | null {
+  validate(cmd: Command): string | null {
     switch (cmd.type) {
       case 'move':
         return this.validateMove(cmd);
@@ -557,7 +573,7 @@ export class World {
     }
   }
 
-  private apply(cmd: Command): void {
+  apply(cmd: Command): void {
     this.applyOrder(cmd);
     // The warning it went ahead with (step 11e), after the order's own line, in the words its reply gave.
     const warning = this.warnings.get(cmd);
@@ -575,7 +591,7 @@ export class World {
    * step 11e), worked out from the player's own view, for its reply's note and a chronicle line; null
    * when nothing is uncertain. Where the view can't tell (a sighting not weighed), it says so.
    */
-  private warnOf(cmd: Command): string | null {
+  warnOf(cmd: Command): string | null {
     switch (cmd.type) {
       case 'ride':
         return this.warnRide(cmd);
@@ -669,6 +685,8 @@ export class World {
     this.plans.clear();
     // Ships with nothing left to do start their next queued order (step 11's playtest).
     this.startQueued();
+    // Each free yard or Research Station starts its next job (step 12).
+    this.startJobs();
     // Each runs its own motion at its own pace (faster once tides have heated it).
     for (const a of this.anomalies) if (!a.faded) a.model.advance(TICK_DT * a.pace);
     this.ageSightings();
@@ -748,6 +766,6 @@ export class World {
 
 // World's parts (step 12, Part 1): each file's methods go on the prototype, as the class's own would
 // (not enumerable, so a snapshot, which walks a world's own fields, never sees them).
-for (const part of [tow, ride, dock, energy, yard, research, mining, survey, gravimeter, moves, sightings, evidence, logbook, lab, instruments, checks]) {
+for (const part of [tow, ride, dock, energy, yard, research, mining, survey, gravimeter, moves, sightings, evidence, logbook, lab, instruments, checks, jobs]) {
   for (const [name, fn] of Object.entries(part)) Object.defineProperty(World.prototype, name, { value: fn, writable: true, configurable: true });
 }

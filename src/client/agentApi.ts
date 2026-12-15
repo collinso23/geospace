@@ -17,7 +17,7 @@ import { RIM } from '../sim/physics';
 import { LAWS_01, LIFE_01 } from '../content/rules01';
 import { aOrAn, andList, durationWords, everyWords, shareWord, timesWord, upperFirst } from '../shared/words';
 import { KIND_CLIENT } from './kinds';
-import { QUEUE_LIMIT } from '../shared/queue';
+import { JOB_LIMIT, QUEUE_LIMIT } from '../shared/queue';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
 import type { ClientStore, StoreEvent } from './store';
@@ -382,8 +382,9 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    ship of that kind from heat, its weight × c² (${fmtEnergy(C2)} heat a unit of weight: ${COST_EXAMPLES}), at ${fmtEnergy(YARD.rate)} heat a
                    second and at least ${YARD.least} s (unit.yard {job, kind, name, done, need, left,
                    waiting}); done, it is docked in the ${K.mothership} (${KINDS.witness_frame.tag}-2, ${K.witness_frame} 2) with its
-                   charge full. One job at a time; short of heat it goes ahead, warned, and waits for
-                   heat; refused while riding, or at the
+                   charge full. Given while the yard works or rides, it waits its turn in the yard's queue
+                   (unit.jobs, next first; up to ${JOB_LIMIT} jobs with the one at work), paid and checked again when
+                   it starts; short of heat it goes ahead, warned, and waits for heat; refused at the
                    ${UPGRADES.fleet.label.toLowerCase()} (getView().fleetLimit, ${YARD.fleetLimit}: every ship and structure in every
                    galaxy, counting one being built; its refusal, and a chronicle line when a
                    build brings the fleet to it, name the research that raises it). It can't
@@ -395,7 +396,8 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    (docked ships, ballast, a build; not the store) weigh at most getView().maximum
                    (${fmtEnergy(YARD.maximum)}), and docking past it is refused. Ballast balances a heavy partner below
                    zero, but its engines push the whole weight
-  order({type:'cancelBuild', unitId})   stops the yard: a ship half built gives its heat back
+  order({type:'cancelBuild', unitId, job?})   stops the yard: a ship half built gives its heat back;
+                   job: 1, 2... takes a job waiting off its queue instead, for nothing
   order({type:'transfer', unitId, targetId, load:{form, amount}})   ${aOrAn(K.tender)} alongside the
                    ${K.mothership} takes that much from its store (build order step 11c, Part 3), to
                    carry to ${aOrAn(K.research_station)} or ${aOrAn(K.anchor)} and top up its charge
@@ -412,8 +414,12 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
                    seconds, value}): its points paid now, its rhythm drawn from its charge over its
                    time (unit.researching {upgrade, label, level, done, need, left, waiting}); it
                    waits when its charge is spent. The levels: ${UPGRADE_LEVELS}
-                   (unit.carry: a store's limit now; a bigger store comes with engines to move its weight). One level at a time per station
-  order({type:'cancelResearch', unitId})   stops it: the points come back, the rhythm spent doesn't
+                   (unit.carry: a store's limit now; a bigger store comes with engines to move its weight). Given while
+                   the station works, it waits its turn in its queue (unit.jobs; up to ${JOB_LIMIT} with the one at work;
+                   two levels of one upgrade may follow each other), paid when it starts: short of points it
+                   waits (unit.jobWaiting). One upgrade at one station at a time
+  order({type:'cancelResearch', unitId, job?})   stops it: the points come back, the rhythm spent doesn't;
+                   job: 1, 2... takes research waiting off its queue instead, for nothing
   Research points (getView().research): a confirmed sighting earns them once, the first of its kind
   ${RESEARCH.first}, each later one ${RESEARCH.repeat}, and ${RESEARCH.perDimension} for each dimension past three (its discovery's research says how
   many and why); a provisional verdict earns none. ${upperFirst(aOrAn(K.research_station))} spends them (research above).
@@ -524,6 +530,9 @@ export function installAgentApi(deps: AgentDeps): void {
             ...(u.yard ? { yard: u.yard } : {}),
             ...(u.ballast ? { ballast: u.ballast } : {}),
             ...(u.researching ? { researching: u.researching } : {}),
+            // Jobs waiting at its yard or station (step 12).
+            ...(u.jobs?.length ? { jobs: u.jobs } : {}),
+            ...(u.jobWaiting ? { jobWaiting: true } : {}),
             stats: { maxSpeed: st.maxSpeed, accel: st.accel, mass: st.mass, detectRange: st.detectRange, faintRange: st.faintRange, instrumentRange: st.instrumentRange, duration: st.duration },
           };
         }),

@@ -51,9 +51,9 @@ is (it moves what it can).
 { type: 'transfer', unitId, targetId, load? }           // tender, with an economy (step 11b): take a miner's store, unload into a Mothership, or top up a charge; load { form, amount } (step 11c): take from a Mothership's store
 { type: 'build', unitId, kind }                         // mothership, with an economy (step 11c): build a ship of that kind from heat, docked in it when done
 { type: 'ballast', unitId, amount }                     // mothership, with an economy (step 11c): build ballast into its hold from heat (above 0), or clear it back to heat (below 0)
-{ type: 'cancelBuild', unitId }                         // mothership (step 11c): stop its yard; a ship half built gives its heat back
+{ type: 'cancelBuild', unitId, job? }                   // mothership (step 11c): stop its yard; a ship half built gives its heat back; job 1, 2...: a waiting job off its queue (step 12)
 { type: 'research', unitId, upgrade }                   // research station in place, with an economy (step 11c): research an upgrade's next level
-{ type: 'cancelResearch', unitId }                      // research station (step 11c): stop; the points come back, the rhythm spent doesn't
+{ type: 'cancelResearch', unitId, job? }                // research station (step 11c): stop; the points come back, the rhythm spent doesn't; job 1, 2...: waiting research off its queue (step 12)
 { type: 'setAnchor', unitId, time, place }             // anchor: switch its holds while with a sighting
 { type: 'beam', unitId, mode: 'wide'|'narrow'|'off', targetId? } // tender: beam power (a setting); narrow also follows targetId
 { type: 'weigh', unitId, anomalyId }                   // gravimeter: a short fall, then one timed orbit
@@ -143,7 +143,7 @@ event; `Snapshot.economy` `{ research }` is the total, present only with an econ
 `YARD.rate` heat a second and at least `YARD.least` s; the heat taken so far weighs what it did in the store,
 so the Mothership weighs the same before and after. Done, the ship is docked in it, its charge full, named by its
 kind's tag and the next number (`wf-2`, Witness Frame 2). Refused with no economy or light speed, for the home's
-own kind, while the yard is busy (one job at a time), while it has a ride order, or at the fleet limit (the refusal,
+own kind, or at the fleet limit (the refusal,
 and a `yard` line when a build brings the fleet to its limit, name the research that raises it; step 11's playtest); short of
 heat it goes ahead, warned (step 11e), and waits for heat as it builds, and a `ride` is refused while the yard works. `ballast` builds dead
 weight into the hold at `YARD.rate` heat a second, or clears it back to heat (what the store has no room for radiates
@@ -162,7 +162,14 @@ once, with a `research` event. `Snapshot.economy.upgrades` lists the available o
 Mothership's maximum, and since step 11h `minerStore` and `tenderStore`, each with engines to move the room's
 weight (`UnitView.carry`: a store's limit now), and `anchorCharge` (the holds and tows spend the standard
 charge's amounts, so they last longer in step). Their levels and what each costs are `UPGRADES` (a flat step,
-step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
+step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`.
+**Job queues** (step 12; `src/shared/queue.ts`, `src/sim/orders/jobs.ts`): a `build` or `ballast` given while
+the yard works or rides, or `research` given while the station works, waits its turn in that one's queue
+(`UnitView.jobs`: `JobView`s, next first; at most `JOB_LIMIT` jobs, the one at work included), checked
+when given only for what can't change, and paid and checked again when it starts (impossible by then, it
+is skipped with an `order_cancelled` line). Research short of points waits (`UnitView.jobWaiting`, said
+once). Two levels of one upgrade may follow each other at one station; one upgrade at two stations at once
+is refused. `cancelBuild`/`cancelResearch` with `job` 1, 2... take a waiting job off for nothing. A
 Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
 **The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds from heat. It
 hears by its faint range alone (`KINDS.listening_buoy.stats.faintRange`, step 11e; its detection range is 0): a sighting within that of its surface, as the

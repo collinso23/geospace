@@ -173,3 +173,23 @@ The plan into `design/`, the status pointing at it, the memory line.
     hears the tick it is placed.
   - Checked: 996 tests, the golden guard with v70 (b8f8ffcd), the one-source check; in the browser the
     coverage of a flying buoy isn't drawn, the help names the limit, and there are no console errors.
+  - Committed: fef8854.
+- **2026-12-15, Part 2b built** (rules v71):
+  - A new part, `src/sim/orders/jobs.ts`: a `build`, `ballast` or `research` given while its yard or
+    station works (a yard also while it rides, or with jobs waiting) goes to `Unit.jobs`, checked then only
+    for what can't change (the queued mode of `yardProblem`, `validateBuild`, `validateBallast`,
+    `validateResearch`), and is paid and checked again when it starts (`startJobs`, each tick after
+    `startQueued`); impossible by then, it is skipped with a line.
+  - Research short of points waits at the head of the queue, said once (`jobWaiting`).
+  - `JOB_LIMIT` (5, the one at work included) and `JobCommand` are in `src/shared/queue.ts`. Two levels of
+    one upgrade follow each other at one station; one upgrade at two stations, at work or waiting, stays
+    refused.
+  - `cancelBuild`/`cancelResearch` take `job` (1, 2...: a waiting job off the queue, for nothing).
+  - `UnitView.jobs` (`JobView`s) and `jobWaiting`; the agent view passes both on. The Economy panel picks
+    the station with the fewest jobs and says "then N more" (until Part 5 replaces it).
+  - The help, PROTOCOL and the yard and research tests changed where a busy refusal now queues.
+    `tests/jobs.test.ts` is new (8 tests, a save mid-queue among them).
+  - Also: the blank lines Part 1 left above the parts' bodies are tidied.
+  - Checked: 1,004 tests, the golden guard with v71 (84159bfc), the one-source check; in the browser a
+    second research and a second build queue with their notes, `getView()` shows both queues, a waiting
+    build cancels, and there are no console errors.

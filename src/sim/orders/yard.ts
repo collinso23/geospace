@@ -12,26 +12,6 @@ import { aOrAn } from '../../shared/words';
 import { yardWords, fmtWeight } from '../world/shared';
 import type { World } from '../world';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const yard = {
   /** Every ship and structure of the player's, in every galaxy (the universe's), or else this world's. */
   fleetUnits(this: World): readonly Unit[] {
@@ -71,6 +51,8 @@ export const yard = {
   yardProblem(this: World, m: Unit): string | null {
     if (!this.player.economy || !m.stores) return 'there is nothing to build with: this world has no economy';
     if (!(Number.isFinite(this.laws.c) && this.laws.c > 0)) return 'the yard turns heat into weight by E = mc², and this world has no light speed';
+    // Queued (step 12), a job waits for the yard to be free and for a ride's end.
+    if (this.queuing) return null;
     if (m.yard) return `${m.name}'s yard is busy ${yardWords(m.yard)}: cancel it first`;
     // A job ordered this moment is applied with the next tick: it counts already.
     if (this.pending.some((c) => (c.type === 'build' || c.type === 'ballast') && c.unitId === m.id)) return `${m.name}'s yard already has a job ordered: one at a time`;
@@ -187,7 +169,8 @@ export const yard = {
     if (!isUnitKind(cmd.kind)) return `unknown kind (the yard builds ${KIND_LIST.filter((k) => KINDS[k].buildable).join(', ')})`;
     const k = KINDS[cmd.kind];
     if (!k.buildable) return `${m.name} can't build a${/^[aeiou]/i.test(k.name) ? 'n' : ''} ${k.name}: the yard builds ships and structures, not homes`;
-    if (this.fleetCount() >= this.player.fleetLimit) return `the fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting any being built; ${this.fleetRaise()}`;
+    // Queued (step 12), the fleet's limit is checked when the build starts: research may raise it meanwhile.
+    if (!this.queuing && this.fleetCount() >= this.player.fleetLimit) return `the fleet is at its limit: ${this.player.fleetLimit} ships and structures, counting any being built; ${this.fleetRaise()}`;
     return null;
   },
 
@@ -199,6 +182,8 @@ export const yard = {
     const busy = this.yardProblem(m);
     if (busy) return busy;
     if (!(typeof cmd.amount === 'number' && Number.isFinite(cmd.amount) && cmd.amount !== 0)) return 'an amount of weight: above 0 builds ballast, below 0 clears it';
+    // Queued (step 12), what it carries and the hold's room are checked when the job starts.
+    if (this.queuing) return null;
     // Clearing what it shows it carries is accepted (step 11's playtest: 2,259.95 shown as 2,260, and
     // clearing 2,260 refused): within what the figure rounds away, it clears all of it.
     if (cmd.amount < 0) return -cmd.amount > (m.ballast ?? 0) + ((m.ballast ?? 0) >= 10 ? 0.5 : 0.05) + 1e-9 ? `${m.name} carries ${fmtWeight(m.ballast ?? 0)} of ballast` : null;
@@ -211,6 +196,11 @@ export const yard = {
     const err = this.needUnit(cmd, cmd.unitId, cmd.type);
     if (err) return err;
     const m = this.unit(cmd.unitId)!;
+    // A job waiting in the queue (step 12): 1 is the next.
+    if (cmd.job !== undefined && cmd.job !== 0) {
+      if (!Number.isInteger(cmd.job) || cmd.job < 0) return 'job: 0 for the one at work, or 1, 2... for one waiting';
+      return m.jobs?.[cmd.job - 1] ? null : `${m.name}'s yard has no job ${cmd.job} waiting`;
+    }
     return m.yard ? null : `${m.name}'s yard is idle`;
   },
 
@@ -259,7 +249,16 @@ export const yard = {
   },
 
   applyCancelBuild(this: World, cmd: Extract<Command, { type: 'cancelBuild' }>): void {
-    this.yardCancel(this.unit(cmd.unitId)!);
+    const m = this.unit(cmd.unitId)!;
+    // A job waiting (step 12) goes for nothing: it isn't paid yet.
+    if (cmd.job && m.jobs?.[cmd.job - 1]) {
+      const words = this.jobWords(m, m.jobs[cmd.job - 1], cmd.job - 1);
+      m.jobs.splice(cmd.job - 1, 1);
+      if (!m.jobs.length) delete m.jobs;
+      this.emit('yard', `${m.name}'s yard: ${words} taken off its queue.`, { unitIds: [m.id] });
+      return;
+    }
+    this.yardCancel(m);
     return;
   },
 };

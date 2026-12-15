@@ -49,12 +49,13 @@ describe('what it refuses', () => {
     expect(err(none.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }))).toMatch(/no economy/);
   });
 
-  it('two yard orders in the same moment: the second sees the first, still waiting', () => {
+  it('two yard orders in the same moment: the second sees the first, and queues behind it (step 12)', () => {
     const w = game();
     expect(w.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }).ok).toBe(true);
-    expect(err(w.submit({ type: 'build', unitId: 'ms-1', kind: 'flow_probe' }))).toBe("Mothership's yard already has a job ordered: one at a time");
+    expect(w.submit({ type: 'build', unitId: 'ms-1', kind: 'flow_probe' })).toEqual({ ok: true, note: "Queued: build Flow Probe, first in Mothership's queue; paid when it starts, and checked again then." });
     w.step();
     expect(w.unit('ms-1')!.yard).toMatchObject({ job: 'ship', kind: 'gravimeter' });
+    expect(w.unit('ms-1')!.jobs).toEqual([{ type: 'build', unitId: 'ms-1', kind: 'flow_probe' }]);
     // Ballast and a dock in the same moment count each other against the maximum.
     const v = game();
     v.player.maximum = 1_600;
@@ -63,12 +64,16 @@ describe('what it refuses', () => {
     expect(err(v.submit({ type: 'dock', unitIds: ['tnd-1'], mothershipId: 'ms-1' }))).toMatch(/^Mothership's hold is full: its hull and hold would weigh 1,625/);
   });
 
-  it('one job at a time; no ride while building, and no building while riding', () => {
+  it('one job at work, the next queued; no ride while building, and a job given while riding waits for its end', () => {
     const w = game();
     expect(w.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }).ok).toBe(true);
     w.step();
-    expect(err(w.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }))).toBe("Mothership's yard is busy building Gravimeter 2: cancel it first");
-    expect(err(w.submit({ type: 'ballast', unitId: 'ms-1', amount: 1 }))).toMatch(/yard is busy/);
+    // A busy yard queues the next (step 12); this test cancels it, so the yard is idle after.
+    expect(w.submit({ type: 'ballast', unitId: 'ms-1', amount: 1 }).ok).toBe(true);
+    expect(err(w.submit({ type: 'cancelBuild', unitId: 'ms-1', job: 1 }))).toBeNull();
+    expect(err(w.submit({ type: 'cancelBuild', unitId: 'ms-1', job: 2 }))).toBe("Mothership's yard has no job 2 waiting");
+    w.step();
+    expect(w.unit('ms-1')!.jobs).toBeUndefined();
     expect(err(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: 'x', target: [1, 2, 3] }))).toMatch(/no resolved anomaly|is building Gravimeter 2/);
     const an = w.anomalies.find((a) => a.detected && !a.faded);
     if (an) expect(err(w.submit({ type: 'ride', unitId: 'ms-1', anomalyId: an.def.id, target: [1, 2, 3] }))).toBe("Mothership is building Gravimeter 2: it can't ride until its yard is done (or cancelled)");
@@ -76,7 +81,9 @@ describe('what it refuses', () => {
     w.step();
     expect(err(w.submit({ type: 'cancelBuild', unitId: 'ms-1' }))).toBe("Mothership's yard is idle");
     w.unit('ms-1')!.order = { type: 'ride', phase: 'riding' } as unknown as Order;
-    expect(err(w.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }))).toBe('Mothership is riding: its yard works before a ride or after it');
+    // Given while riding (step 12), it waits in the queue for the ride's end.
+    expect(w.submit({ type: 'build', unitId: 'ms-1', kind: 'gravimeter' }).ok).toBe(true);
+    expect(w.unit('ms-1')!.jobs).toHaveLength(1);
   });
 
   it('the fleet limit counts every ship, docked or not, in every galaxy, and the one being built', () => {

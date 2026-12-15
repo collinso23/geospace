@@ -139,15 +139,21 @@ export type Command =
   | { type: 'build'; unitId: string; kind: UnitKind }
   /** Ballast (build order step 11c, Part 2): build this much weight into the Mothership's hold from heat (above 0), or clear it back to heat (below 0). */
   | { type: 'ballast'; unitId: string; amount: number }
-  /** Stop whatever the Mothership's yard is doing (build order step 11c, Part 2): a ship half built gives its heat back. */
-  | { type: 'cancelBuild'; unitId: string }
+  /**
+   * Stop whatever the Mothership's yard is doing (build order step 11c, Part 2): a ship half built gives its
+   * heat back. `job` (step 12): 0 or none, the job at work; 1, 2...: one waiting in its queue, for nothing.
+   */
+  | { type: 'cancelBuild'; unitId: string; job?: number }
   /**
    * A Research Station in place researches an upgrade's next level (build order step 11c, Part 3): its
    * research points paid now, its rhythm drawn from the station's charge over its time.
    */
   | { type: 'research'; unitId: string; upgrade: string }
-  /** A station stops researching: the points come back; the rhythm spent stays spent. */
-  | { type: 'cancelResearch'; unitId: string }
+  /**
+   * A station stops researching: the points come back; the rhythm spent stays spent. `job` (step 12): 0 or
+   * none, the research at work; 1, 2...: one waiting in its queue, for nothing (it isn't paid yet).
+   */
+  | { type: 'cancelResearch'; unitId: string; job?: number }
   /** Switch an Anchor's holds while it is with a sighting. */
   | { type: 'setAnchor'; unitId: string; time: boolean; place: boolean }
   /**
@@ -261,6 +267,9 @@ export function frameOf(galaxy: string | undefined, home: string): string {
 
 // ---------------------------------------------------------------- world view
 
+/** A job waiting in a yard's or a Research Station's queue (step 12). */
+export type JobView = { type: 'build'; kind: UnitKind } | { type: 'ballast'; amount: number } | { type: 'research'; upgrade: string; label: string; level: number };
+
 export interface UnitView {
   id: string;
   kind: UnitKind;
@@ -303,6 +312,13 @@ export interface UnitView {
    * the rhythm drawn and needed, seconds left; `waiting`: its charge is spent.
    */
   researching?: { upgrade: string; label: string; level: number; done: number; need: number; left: number; waiting?: true };
+  /**
+   * Jobs waiting in a yard's or a Research Station's queue (step 12), next first: what it will build, the
+   * ballast it will add (above 0) or clear (below 0), or the research and the level it will reach.
+   */
+  jobs?: JobView[];
+  /** Its next job waits for research points (step 12). */
+  jobWaiting?: true;
   /** How much of its engines' thrust it spent last tick, 0..1: against gravity and to steer. At 1 it can give no more. */
   strain: number;
   /** A ship that carries a store (a Miner, a Tender): the most it holds now; research raises it (build order step 11h). */

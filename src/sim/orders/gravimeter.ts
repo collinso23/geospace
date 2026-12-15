@@ -13,27 +13,6 @@ import { atan2, sq } from '../math/strict';
 import { type RimOrder, type SenseOrder, type AnomalyRuntime, rimReading } from '../world/shared';
 import type { World } from '../world';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const gravimeter = {
   /**
    * One tick of weighing. Engines off, it falls free and ranges the sighting: each tick's

@@ -13,10 +13,6 @@ import type { World } from '../world';
 import { clockRate } from '../lifecycle';
 import { KIND_NAME } from '../kinds';
 
-
-
-
-
 export const ride = {
   /** The parallax pair working an anomaly, if any. */
   pairAt(this: World, anomalyId: string): { leader: Unit; follower: Unit; order: PairOrder } | null {

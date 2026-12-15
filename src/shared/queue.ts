@@ -12,6 +12,15 @@ export const QUEUEABLE: ReadonlySet<Command['type']> = new Set<Command['type']>(
  */
 export const QUEUE_LIMIT = 16;
 
+/** A yard's or a Research Station's job (step 12): given while it is busy, it waits its turn in its queue. */
+export type JobCommand = Extract<Command, { type: 'build' | 'ballast' | 'research' }>;
+
+/** Whether an order is a yard's or a Research Station's job. */
+export const isJob = (cmd: Command): cmd is JobCommand => cmd.type === 'build' || cmd.type === 'ballast' || cmd.type === 'research';
+
+/** How many jobs a yard or a Research Station holds, the one at work included (step 12). */
+export const JOB_LIMIT = 5;
+
 /** Whether an order is to be queued (`queue: true`, on an order that may be). */
 export const isQueued = (cmd: Command): boolean => QUEUEABLE.has(cmd.type) && 'queue' in cmd && cmd.queue === true;
 

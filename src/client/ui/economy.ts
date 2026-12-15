@@ -8,6 +8,7 @@ import { UNIT_STATS } from '../../sim/units';
 import { YARD, buildSeconds } from '../../sim/yard';
 import { UPGRADES } from '../../sim/research';
 import { aOrAn, andList, shareWord, upperFirst } from '../../shared/words';
+import { JOB_LIMIT } from '../../shared/queue';
 import { LAWS_01 } from '../../content/rules01';
 
 // The Economy panel (build order step 11a): the Mothership's store in its three forms, the reactor,
@@ -219,7 +220,7 @@ export class EconomyPanel {
     this.job.hidden = !y;
     if (y) {
       const what = y.job === 'ship' ? `Building ${y.name}` : y.job === 'ballast' ? 'Building ballast' : 'Clearing ballast';
-      setText(this.jobText, `${what}: ${Math.round((100 * y.done) / Math.max(y.need, 1))}%, about ${fmtDuration(y.left)} left${y.waiting ? ' · waiting for heat' : ''}`);
+      setText(this.jobText, `${what}: ${Math.round((100 * y.done) / Math.max(y.need, 1))}%, about ${fmtDuration(y.left)} left${y.waiting ? ' · waiting for heat' : ''}${m?.jobs?.length ? ` · then ${m.jobs.length} more` : ''}`);
     }
     const fleet = s.units.length + s.units.filter((u) => u.yard?.job === 'ship').length;
     setText(this.fleetLine, `Fleet: ${fleet} of ${s.economy!.fleetLimit} ships and structures`);
@@ -265,17 +266,18 @@ export class EconomyPanel {
     this.study.hidden = !busy;
     if (busy?.researching) {
       const r = busy.researching;
-      setText(this.studyText, `${busy.name}: ${r.label} ${r.level}, ${Math.round((100 * r.done) / Math.max(r.need, 1))}%, about ${fmtDuration(r.left)} left${r.waiting ? ' · waiting for rhythm' : ''}`);
+      setText(this.studyText, `${busy.name}: ${r.label} ${r.level}, ${Math.round((100 * r.done) / Math.max(r.need, 1))}%, about ${fmtDuration(r.left)} left${r.waiting ? ' · waiting for rhythm' : ''}${busy.jobs?.length ? ` · then ${busy.jobs.length} more` : ''}`);
     }
     this.noStation.hidden = stations.some((u) => u.placed);
   }
 
-  /** Research an upgrade's next level at a station in place and free. */
+  /** Research an upgrade's next level at the station in place with the fewest jobs: a busy one queues it (step 12). */
   private async research(upgrade: string): Promise<void> {
     const units = this.latest?.units ?? [];
     const placed = units.filter((u) => KINDS[u.kind].orders.includes('research') && u.placed);
-    const free = placed.find((u) => !u.researching);
-    if (!free) return this.deps.toast(placed.length ? `Every ${KIND_NAME.research_station} is busy: cancel one first.` : `Build ${aOrAn(KIND_NAME.research_station)} in the Yard and fly it to its place to research.`, 'error');
+    const load = (u: UnitView) => (u.researching ? 1 : 0) + (u.jobs?.length ?? 0);
+    const free = [...placed].sort((a, b) => load(a) - load(b)).find((u) => load(u) < JOB_LIMIT);
+    if (!free) return this.deps.toast(placed.length ? `Every ${KIND_NAME.research_station}'s queue is full: cancel a job first.` : `Build ${aOrAn(KIND_NAME.research_station)} in the Yard and fly it to its place to research.`, 'error');
     const r = await this.deps.issue({ type: 'research', unitId: free.id, upgrade });
     if (r.ok && r.note) this.deps.toast(r.note);
   }

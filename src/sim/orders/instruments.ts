@@ -11,12 +11,6 @@ import { SCAN_MODES } from '../instruments/spatialAnalyzer';
 import { add3, norm3, scale3, sub3 } from '../math/vec';
 import { KIND_NAME } from '../kinds';
 
-
-
-
-
-
-
 export const instruments = {
   validateScan(this: World, cmd: Extract<Command, { type: 'scan' }>): string | null {
     return this.needUnit(cmd, cmd.unitId, cmd.type) ?? this.needLive(cmd.anomalyId);

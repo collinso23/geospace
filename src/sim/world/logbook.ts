@@ -8,32 +8,6 @@ import { contradictions, type Member } from '../logbook';
 import { type AnomalyRuntime } from '../world/shared';
 import type { World } from '../world';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const logbook = {
   /** An entry's sightings, in the order they were found. */
   members(this: World, entryId: string): AnomalyRuntime[] {

@@ -12,26 +12,6 @@ import { sin, cos, acos, hypot } from '../math/strict';
 import { type StabilizeOrder, type Towed, type AnomalyRuntime, ease, rotateAbout, circleAxis, holdWords, pct } from '../world/shared';
 import type { World } from '../world';
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const tow = {
   /**
    * Why a structure can't be towed (step 11's playtest), or null: only one in place, drifting with its

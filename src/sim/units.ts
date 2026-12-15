@@ -1,6 +1,7 @@
 import type { Command, EnergyForm, OrderPhase, Stores, UnitKind, Vec3, ViewAngles } from '../shared/protocol';
 import { UNIT_STATS } from './kinds';
 import type { UpgradeId } from './research';
+import type { JobCommand } from '../shared/queue';
 import type { SurveyState } from './instruments/survey';
 import { add3, dot3, len3, norm3, scale3, sub3 } from './math/vec';
 import { kickVelocity, properVelocity } from './physics';
@@ -316,6 +317,10 @@ export interface Unit {
    * in all, `done` drawn so far; `waiting`: its charge is spent.
    */
   researching?: { upgrade: UpgradeId; level: number; need: number; done: number; waiting?: boolean };
+  /** Jobs waiting their turn at its yard or Research Station (step 12): the orders, paid when they start. */
+  jobs?: JobCommand[];
+  /** Its next job waits for research points (step 12). */
+  jobWaiting?: boolean;
   /** How much of its engines' thrust it spent last tick, 0..1 (against gravity and to steer). */
   strain?: number;
   /** On its way under an order: the nearest it has come to its goal, ticks since, and the strongest pull against it since, over its engines (STALL). */

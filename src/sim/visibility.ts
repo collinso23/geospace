@@ -1,9 +1,10 @@
-import type { AnomalyView, Command, EntryView, LivePair, LogbookView, OrderView, QueuedView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
+import type { AnomalyView, Command, EntryView, JobView, LivePair, LogbookView, OrderView, QueuedView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { CLOCK_SHOWN } from '../shared/protocol';
 import { noStores, storeTotal } from './economy';
 import { KINDS, senses } from './kinds';
 import { YARD, buildSeconds } from './yard';
-import { UPGRADES, upgradeViews } from './research';
+import { UPGRADES, isUpgradeId, upgradeViews } from './research';
+import type { JobCommand } from '../shared/queue';
 import { MINING } from './mining';
 import { TICK_HZ } from '../shared/version';
 import { WATCH_SECONDS, castSeen, castShadow, seenShadow, shadowClarity, sightingBasis } from './instruments/projection';
@@ -139,6 +140,13 @@ function yardView(y: NonNullable<Unit['yard']>, c: number): NonNullable<UnitView
   };
 }
 
+/** A job waiting in a yard's or a station's queue, as its card and agents read it (step 12). */
+function jobView(world: World, u: Unit, j: JobCommand, ahead: number): JobView {
+  if (j.type === 'build') return { type: 'build', kind: j.kind };
+  if (j.type === 'ballast') return { type: 'ballast', amount: j.amount };
+  return { type: 'research', upgrade: j.upgrade, label: isUpgradeId(j.upgrade) ? UPGRADES[j.upgrade].label : j.upgrade, level: world.queuedLevel(u, j.upgrade, ahead) };
+}
+
 /** A station's research as its card and agents read it (build order step 11c, Part 3). */
 function researchView(r: NonNullable<Unit['researching']>): NonNullable<UnitView['researching']> {
   const up = UPGRADES[r.upgrade], lv = up.levels[r.level - 1];
@@ -185,6 +193,9 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     ...(u.ballast ? { ballast: round(u.ballast, 2) } : {}),
     // A Research Station at work (build order step 11c, Part 3).
     ...(u.researching ? { researching: researchView(u.researching) } : {}),
+    // Jobs waiting their turn at its yard or station (step 12).
+    ...(u.jobs?.length ? { jobs: u.jobs.map((j, i) => jobView(world, u, j, i)) } : {}),
+    ...(u.jobWaiting ? { jobWaiting: true as const } : {}),
   }));
 
   const found: { order: number; view: AnomalyView }[] = [];

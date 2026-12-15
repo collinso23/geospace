@@ -10,10 +10,6 @@ import type { World } from '../world';
 import { DEFAULT_FORMATION, formationSlots } from '../formation';
 import { fmtEnergy } from '../economy';
 
-
-
-
-
 export const dock = {
   /**
    * Where a ship coming out of `home` flies to get clear of its pull (step 11's playtest; LAUNCH): straight

@@ -6,12 +6,6 @@ import type { Command, UnitKind } from '../../shared/protocol';
 import { type Unit } from '../units';
 import { KINDS, KIND_LIST, KIND_NAME, takerOf, takes, type KindOrder, type UnitOrder } from '../kinds';
 
-
-
-
-
-
-
 export const checks = {
   /** "needs a gravimeter": the kind that does it, in words. */
   needs(this: World, u: Unit, kind: UnitKind | undefined): string {

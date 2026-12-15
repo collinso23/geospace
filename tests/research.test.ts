@@ -57,9 +57,10 @@ describe('what research refuses', () => {
     const w = lab();
     expect(err(w.submit({ type: 'research', unitId: 'ms-1', upgrade: 'fleet' }))).toBe('Mothership cannot do that (needs a research station)');
     expect(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'fleet' }).ok).toBe(true);
-    expect(err(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'maximum' }))).toBe('Research Station already has research ordered: one level at a time');
+    // A busy station queues the next (step 12), whether its research is at work or ordered this moment.
+    expect(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'maximum' }).ok).toBe(true);
     w.step();
-    expect(err(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'maximum' }))).toBe('Research Station is researching Fleet limit 1: cancel it first');
+    expect(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'fleet' })).toEqual({ ok: true, note: "Queued: research Fleet limit 2, second in Research Station's queue; paid when it starts, and checked again then." });
     const v = lab();
     v.player.upgrades.maximum = 2;
     expect(err(v.submit({ type: 'research', unitId: 'rs-1', upgrade: 'maximum' }))).toBe('Mothership’s maximum is at its last level');
