@@ -1,13 +1,15 @@
 import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitView } from '../../shared/protocol';
 import { queuedWords } from '../../shared/queue';
 import { LAB_SPEEDS } from '../../shared/lab';
-import { AUTOSAVE_SECONDS, SPEEDS, goneFromSpace } from '../../shared/protocol';
+import { AUTOSAVE_SECONDS, CLARITY_HISTORY, SPEEDS, goneFromSpace } from '../../shared/protocol';
+import { aOrAn, durationWords } from '../../shared/words';
 import { TICK_HZ } from '../../shared/version';
 import { MAX_SEED_LENGTH } from '../../shared/seeds';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
 import { SURVEY } from '../../sim/instruments/survey';
-import { ANCHOR, GRAVIMETER, UNIT_STATS } from '../../sim/units';
-import { KINDS } from '../../sim/kinds';
+import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
+import { ANCHOR, GRAVIMETER, TENDER, TOW, UNIT_STATS } from '../../sim/units';
+import { KIND_NAME, KINDS } from '../../sim/kinds';
 import { KIND_CLIENT } from '../kinds';
 import type { CardContext } from '../kinds/parts';
 import { fmtMass } from '../../shared/format';
@@ -26,7 +28,7 @@ import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type Log
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
 import { buildSettings } from './settingsWindow';
 import { tripWords } from './trip';
-import type { PathAhead } from '../../sim/pathAhead';
+import { PATH_AHEAD, type PathAhead } from '../../sim/pathAhead';
 
 /**
  * Saves from before snapshots (build order step 10c, Part 6: the game's saves are now snapshots the
@@ -96,7 +98,7 @@ function activity(o: OrderView, again: boolean): string {
   const pct = `${Math.round(o.progress * 100)}%`;
   const doing = again ? 're-measuring' : 'measuring';
   if (o.type === 'scan' || o.type === 'probe') return o.phase === 'measuring' ? `${doing} · ${pct}` : `${doing} · instrument en route`;
-  if (o.type === 'weigh') return o.phase === 'falling' ? `weighing · falling · ${pct}` : o.phase === 'orbiting' ? `weighing · in orbit · ${pct}` : 'weighing · Gravimeter en route';
+  if (o.type === 'weigh') return o.phase === 'falling' ? `weighing · falling · ${pct}` : o.phase === 'orbiting' ? `weighing · in orbit · ${pct}` : `weighing · ${KIND_NAME.gravimeter} en route`;
   return o.survey ? `${o.survey.depth === 'deep' ? 'deep survey' : 'surveying'} · ${surveyWords(o.survey, o.phase)}` : 'scouts en route';
 }
 
@@ -130,7 +132,7 @@ function orderStatus(u: UnitView, anomalies: AnomalyView[], units: UnitView[]): 
     return `Beaming wide · ${u.beam.to.length ? `${u.beam.to.length} ship${u.beam.to.length > 1 ? 's' : ''}, ${drawn}` : 'nobody in reach'}`;
   }
   if (u.dockedIn) return `Docked in ${ship(u.dockedIn)}`;
-  if (u.launching) return o ? 'Launching: clear of the Mothership’s pull first, then its order' : 'Launching: clear of the Mothership’s pull';
+  if (u.launching) return o ? `Launching: clear of the ${KIND_NAME.mothership}’s pull first, then its order` : `Launching: clear of the ${KIND_NAME.mothership}’s pull`;
   if (!o) return u.researching ? researchStatus(u.researching) : u.placed ? (UNIT_STATS[u.kind].faintRange > 0 ? 'In place · listening, engines off' : 'In place · drifting, engines off') : u.yard ? yardStatus(u.yard) : 'Holding';
   if (o.type === 'dock') return `Docking in ${ship(o.targetId)}`;
   if (o.type === 'ride') {
@@ -199,7 +201,7 @@ const DISPATCH = ['scan', 'deep', 'survey', 'deepSurvey', 'probe', 'weigh', 'sta
 type Dispatch = (typeof DISPATCH)[number];
 
 /** Seconds of clarity history the strip under the meter shows. */
-const HISTORY_SECONDS = 30;
+const HISTORY_SECONDS = CLARITY_HISTORY.ticks / TICK_HZ;
 
 /**
  * The last half-minute of clarity, warmer or colder: one bar per sample, newest on the right,
@@ -207,7 +209,7 @@ const HISTORY_SECONDS = 30;
  */
 function historyStrip(history: NonNullable<LivePair['history']>, now: number): string {
   const span = HISTORY_SECONDS * TICK_HZ;
-  const slot = 100 / (HISTORY_SECONDS * 2);
+  const slot = (100 * CLARITY_HISTORY.every) / span;
   let out = '';
   let view = -1;
   for (const s of history) {
@@ -345,7 +347,7 @@ export class Hud {
     for (const s of speedList) {
       const label = s === 0 ? '❚❚' : s === 0.5 ? '½×' : `${s}×`;
       const lab = (LAB_SPEEDS as readonly number[]).includes(s);
-      const b = button('speed', label, s === 0 ? 'Pause · {key:pause}' : lab ? `Lab only: ${label}, faster than the game allows (it stops at 4×) · {key:slower} and {key:faster} step through` : `Game speed ${label} · {key:slower} and {key:faster} step it`);
+      const b = button('speed', label, s === 0 ? 'Pause · {key:pause}' : lab ? `Lab only: ${label}, faster than the game allows (it stops at ${Math.max(...SPEEDS)}×) · {key:slower} and {key:faster} step through` : `Game speed ${label} · {key:slower} and {key:faster} step it`);
       b.onclick = () => deps.setSpeed(s);
       this.speedButtons.set(s, b);
       speeds.append(b);
@@ -575,7 +577,7 @@ export class Hud {
           const boost = this.deps.store.latest?.units.find((x) => x.id === u.id)?.boost ?? 0;
           const own = this.deps.store.latest?.units.find((x) => x.id === u.id)?.engines;
           const load = own !== undefined ? ` · what it carries slows it: its engines give ${own.toFixed(1)} of their ${UNIT_STATS[u.kind].accel} units/s²` : '';
-          const more = boost > 0 ? ` · a Tender's beam adds ${boost.toFixed(1)} units/s² to its ${own !== undefined ? own.toFixed(1) : UNIT_STATS[u.kind].accel}` : '';
+          const more = boost > 0 ? ` · ${aOrAn(KIND_NAME.tender)}'s beam adds ${boost.toFixed(1)} units/s² to its ${own !== undefined ? own.toFixed(1) : UNIT_STATS[u.kind].accel}` : '';
           return `Engines at ${pct(now)} · against gravity and to steer${now >= 0.99 ? '; at full thrust, it can give no more' : ''}${load}${more}`;
         });
         // A structure in place drifts: its status's tip gives its path ahead's words, while one is drawn (build order step 11g).
@@ -678,25 +680,25 @@ export class Hud {
           </div>
         </div>
         <div class="path-ahead" hidden>
-          <div class="sv-head"><span class="ev-label" data-tip="Where it goes over the next three minutes (the dashed line), from what you know: the sightings you have weighed, at your weighing; your ships, moving on as they move now; and the rim only where it was sounded. Anything not found isn't in it, and what is left out is named here.">Path ahead</span></div>
+          <div class="sv-head"><span class="ev-label" data-tip="Where it goes over the next ${durationWords(PATH_AHEAD.seconds)} (the dashed line), from what you know: the sightings you have weighed, at your weighing; your ships, moving on as they move now; and the rim only where it was sounded. Anything not found isn't in it, and what is left out is named here.">Path ahead</span></div>
           <div class="pa-notes"></div>
         </div>
         <div class="shadow-view">
           <div class="sv-head"><span class="ev-label">Live shadow</span><span class="sv-state"></span></div>
           <div class="clarity"><i></i></div>
-          <div class="sv-history" data-tip="The last 30 seconds of clarity here, newest on the right. A cut marks where the view moved."></div>
+          <div class="sv-history" data-tip="The last ${HISTORY_SECONDS} seconds of clarity here, newest on the right. A cut marks where the view moved."></div>
           <div class="sv-hint"></div>
         </div>
         <div class="buttons">
-          <button data-a="scan" data-tip="Witness Frame · quick scan from standoff (10 s): settles the count unless something faint sits at the edge">Scan</button>
-          <button data-a="deep" data-tip="Witness Frame · deep scan: closer and longer (25 s), hears faint directions">Deep scan</button>
-          <button data-a="probe" data-tip="Flow Probe · dynamics">Probe</button>
-          <button data-a="weigh" data-tip="Gravimeter · weigh it by one orbit">Weigh</button>
-          <button data-a="stabilize" data-tip="Anchor · hold it steady">Stabilize</button>
+          <button data-a="scan" data-tip="${KIND_NAME.witness_frame} · quick scan from standoff (${SCAN_MODES.quick.seconds} s): settles the count unless something faint sits at the edge">Scan</button>
+          <button data-a="deep" data-tip="${KIND_NAME.witness_frame} · deep scan: closer and longer (${SCAN_MODES.deep.seconds} s), hears faint directions">Deep scan</button>
+          <button data-a="probe" data-tip="${KIND_NAME.flow_probe} · dynamics">Probe</button>
+          <button data-a="weigh" data-tip="${KIND_NAME.gravimeter} · weigh it by one orbit">Weigh</button>
+          <button data-a="stabilize" data-tip="${KIND_NAME.anchor} · hold it steady">Stabilize</button>
         </div>
         <div class="buttons">
-          <button data-a="survey" data-tip="Two Parallax Scouts (those selected, then the nearest idle ones) · find a clear view by themselves and capture it">Survey</button>
-          <button data-a="deepSurvey" data-tip="Two Parallax Scouts (those selected, then the nearest idle ones) · a longer survey that also watches a moving path">Deep survey</button>
+          <button data-a="survey" data-tip="Two ${KIND_NAME.parallax_scout}s (those selected, then the nearest idle ones) · find a clear view by themselves and capture it">Survey</button>
+          <button data-a="deepSurvey" data-tip="Two ${KIND_NAME.parallax_scout}s (those selected, then the nearest idle ones) · a longer survey that also watches a moving path">Deep survey</button>
         </div>
         <div class="buttons">
           <button data-a="all" class="primary" data-tip="Deploy the selection, or the nearest idle ship of each kind">Deploy</button>
@@ -769,7 +771,7 @@ export class Hud {
     }
     const e = a.evidence;
     type Row = { text: string; conf: number; grade?: 'good' | 'weak'; why: string[] };
-    const HINT: Record<Slot, string> = { dimension: '— Witness Frame scan', structure: '— parallax pair', dynamics: '— Flow Probe', mass: '— Gravimeter (not needed to classify)' };
+    const HINT: Record<Slot, string> = { dimension: `— ${KIND_NAME.witness_frame} scan`, structure: '— parallax pair', dynamics: `— ${KIND_NAME.flow_probe}`, mass: `— ${KIND_NAME.gravimeter} (not needed to classify)` };
     const rows = Object.fromEntries(
       ROWS.map((k): [Slot, Row] => {
         const s = e[k];
@@ -869,33 +871,33 @@ export class Hud {
     if (action === 'scan' || action === 'deep') {
       const what =
         action === 'scan'
-          ? 'Quick scan from standoff (10 s): settles the count unless something faint sits at the edge of hearing'
-          : 'Deep scan: closer and longer (25 s), hears faint directions';
+          ? `Quick scan from standoff (${SCAN_MODES.quick.seconds} s): settles the count unless something faint sits at the edge of hearing`
+          : `Deep scan: closer and longer (${SCAN_MODES.deep.seconds} s), hears faint directions`;
       const p = shipsFor('witness_frame', a.pos, units, sel);
-      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Witness Frame')}` };
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody(KIND_NAME.witness_frame)}` };
       const cmds = p.ids.map((unitId): Command => (action === 'deep' ? { type: 'scan', unitId, anomalyId, depth: 'deep' } : { type: 'scan', unitId, anomalyId }));
       return { cmds, tip: `${what}\n${who(p)}` };
     }
     if (action === 'probe') {
       const what = 'Dynamics: do nearby paths drift apart, and does it keep its shape?';
       const p = shipsFor('flow_probe', a.pos, units, sel);
-      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Flow Probe')}` };
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody(KIND_NAME.flow_probe)}` };
       return { cmds: p.ids.map((unitId): Command => ({ type: 'probe', unitId, anomalyId })), tip: `${what}\n${who(p)}` };
     }
     if (action === 'weigh') {
       const what = 'Mass: a short fall beside it, then one timed orbit (Kepler’s third law). Other masses nearby spoil it';
       const p = shipsFor('gravimeter', a.pos, units, sel);
-      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Gravimeter')}` };
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody(KIND_NAME.gravimeter)}` };
       return { cmds: p.ids.map((unitId): Command => ({ type: 'weigh', unitId, anomalyId })), tip: `${what}\n${who(p)}` };
     }
     if (action === 'stabilize') {
-      const what = 'Hold it steady: its clock slows a lot while the Anchor’s charge lasts';
-      if (units.some((u) => (u.order?.type === 'stabilize' || u.order?.type === 'tow') && u.order.anomalyId === anomalyId && !sel.has(u.id))) return { cmds: [], tip: `${what}\nThe Anchor already holds it` };
+      const what = `Hold it steady: its clock slows a lot while the ${KIND_NAME.anchor}’s charge lasts`;
+      if (units.some((u) => (u.order?.type === 'stabilize' || u.order?.type === 'tow') && u.order.anomalyId === anomalyId && !sel.has(u.id))) return { cmds: [], tip: `${what}\nThe ${KIND_NAME.anchor} already holds it` };
       const ready = (u: UnitView) => (u.charge ?? 0) >= ANCHOR.minCharge;
       const p = shipsFor('anchor', a.pos, units.filter((u) => u.kind !== 'anchor' || sel.has(u.id) || ready(u)), sel);
-      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody('Anchor with charge')}` };
+      if (p.ids.length === 0) return { cmds: [], tip: `${what}\n${nobody(`${KIND_NAME.anchor} with charge`)}` };
       const low = p.ids.map((id) => units.find((u) => u.id === id)!).filter((u) => !ready(u));
-      if (low.length) return { cmds: [], tip: `${what}\n${low.map((u) => u.name).join(' and ')} needs more charge; ${this.deps.store.latest?.economy ? 'it refills docked in the Mothership, from its rhythm' : 'it refills while not holding'}` };
+      if (low.length) return { cmds: [], tip: `${what}\n${low.map((u) => u.name).join(' and ')} needs more charge; ${this.deps.store.latest?.economy ? `it refills docked in the ${KIND_NAME.mothership}, from its ${KINDS.anchor.charge!.form}` : 'it refills while not holding'}` };
       const charge = p.ids.map((id) => pct(units.find((u) => u.id === id)!.charge ?? 0)).join(', ');
       return { cmds: p.ids.map((unitId): Command => ({ type: 'stabilize', unitId, anomalyId })), tip: `${what}\n${who(p)} · charge ${charge}` };
     }
@@ -966,7 +968,7 @@ export class Hud {
     body.innerHTML = '';
     for (const ev of store.events.slice(-80)) {
       const row = h('div', 'feed-row ' + ev.type);
-      row.append(h('span', 'feed-t', `${(ev.tick / 10).toFixed(0)}s`), h('span', 'feed-text', ev.text));
+      row.append(h('span', 'feed-t', `${(ev.tick / TICK_HZ).toFixed(0)}s`), h('span', 'feed-text', ev.text));
       body.append(row);
     }
     if (following) body.scrollTop = body.scrollHeight;
@@ -1013,8 +1015,8 @@ export class Hud {
     if (k.home) return (u.stores?.[form] ?? 0) > 0 ? `refills from its store’s ${form} while not riding` : `its store’s ${form} is empty: it can’t refill`;
     const home = s.units.find((x) => x.id === u.dockedIn);
     // Out in the field (build order step 11b): a ship that carries a store refills from it; the others are topped up by a Tender.
-    if (!home && k.carry) return (u.stores?.[form] ?? 0) > 0 ? `refills from the ${form} it carries, while nothing draws` : `refills docked in the Mothership, or from ${form} it carries (none now)`;
-    if (!home) return 'refills docked in the Mothership, or topped up by a Tender';
+    if (!home && k.carry) return (u.stores?.[form] ?? 0) > 0 ? `refills from the ${form} it carries, while nothing draws` : `refills docked in the ${KIND_NAME.mothership}, or from ${form} it carries (none now)`;
+    if (!home) return `refills docked in the ${KIND_NAME.mothership}, or topped up by ${aOrAn(KIND_NAME.tender)}`;
     return (home.stores?.[form] ?? 0) > 0 ? `refilling, docked in ${home.name}, from its ${form}` : `docked, but ${home.name}'s ${form} is empty: it can't refill`;
   }
 
@@ -1398,7 +1400,7 @@ export class Hud {
         <tr><td>${f('{Mouse:pan}')} · ${k('panForward')} ${k('panLeft')} ${k('panBack')} ${k('panRight')}</td><td>pan</td></tr>
         <tr><td>${k('rise')} / ${k('sink')}</td><td>camera up / down</td></tr>
         <tr><td>${k('moveMode')}</td><td>${f(`3D move: aim on the disc, hold {pmod:movePreview} and move the mouse for height (or turn the wheel: the spot rises or falls in place), ${k('matchHeight')} matches the selected anomaly, {mouse:select} to commit, {mouse:order} cancels`)}</td></tr>
-        <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments · on a ship: follow it (a Tender on Narrow beams to it instead)</td></tr>
+        <tr><td>${f('{Mouse:order}')}</td><td>quick move at the fleet's height · on an anomaly: deploy instruments · on a ship: follow it (${aOrAn(KIND_NAME.tender)} on Narrow beams to it instead)</td></tr>
         <tr><td>${f('Hold {pmod:queue} with an order')}</td><td>${f(`queue it: it waits its turn after what each selected ship is doing, and starts once that ends, checked again then (impossible by then, it is skipped, and says so). An order given without it replaces what they do and clears their queues, as ${k('stop')} does. Hold {pmod:queue} and {pmod:movePreview} together for a queued move with height. The card says what comes next, and with order lines on the map draws each leg.${IN_FIREFOX ? ' In Firefox, Shift with the right button opens the browser\u2019s own menu, which no page can stop: bind Queue to another key in Settings \u203A Keys, or set dom.event.contextmenu.shift_suppresses_event the other way in about:config.' : ''}`)}</td></tr>
         <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · or turn the wheel: the spot rises or falls in place until you move the mouse on · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
@@ -1407,19 +1409,19 @@ export class Hud {
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('nextGalaxy')} · the galaxy tabs (top)</td><td>put another galaxy in view, or your ships in the gap between them. Each galaxy is its own space: what you select and order is in the galaxy in view (a ship elsewhere: click its card). Another galaxy shows in the sky as a smudge. To ride across, press Ride, put the other galaxy in view and click where to go there</td></tr>
-        <tr><td>Path ahead (dashed line)</td><td>where the selected sighting will coast over the next three minutes, or where a riding pair is going, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. The Anomaly panel says what it leaves out (sightings not weighed, a rim not sounded); anything not found isn't in it. Off in Settings</td></tr>
-        <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the Anchor holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
+        <tr><td>Path ahead (dashed line)</td><td>where the selected sighting will coast over the next ${durationWords(PATH_AHEAD.seconds)}, or where a riding pair is going, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. The Anomaly panel says what it leaves out (sightings not weighed, a rim not sounded); anything not found isn't in it. Off in Settings</td></tr>
+        <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the ${KIND_NAME.anchor} holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
         <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
-        <tr><td>Mothership · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>
-        <tr><td>Mothership · Ride (${k('ride')})</td><td>with a sighting selected that you have weighed below zero, click where to go: it parks beyond it, and the two speed up together that way (a weight below zero falls toward one above zero, which it pushes away). It flips by itself, the pair slows, and it lets go at the point. Its engines hold the gap, spending charge; the riding Mothership and every ship docked in it keep its partner's clock slow</td></tr>
-        <tr><td>Mothership · Stop (${k('stopRide')})</td><td>stop a ride early: it flips at once, and the pair slows to rest wherever that takes it</td></tr>
-        <tr><td>Anchor · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the Anchor hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
-        <tr><td>Anchor · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to 6 units a second, and holds it there. Select a structure in place with the Anchor, and it tows that instead, to bring one back that has drifted. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
-        <tr><td>Tender · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within 50 of it, narrow to one ship up to 250 away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
-        <tr><td>Tender · Transfer (${k('transfer')})</td><td>flies alongside another ship and moves energy: it takes a miner's store, unloads into the Mothership, or tops up an Anchor's or a Tender's charge from the rhythm it carries. Select that ship as well first, or press Transfer and right-click it</td></tr>
-        <tr><td>Gravimeter · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
-        <tr><td>Gravimeter · Rim (${k('soundRim')})</td><td>click the way out to sound: it flies out until it feels the galaxy's rim, then throws itself outward and measures how far it climbs. The logbook's Unseen tab and a ring on the map show where the rim begins that way and how deep it is; a shallow reading is a thin place</td></tr>
-        <tr><td>Gravimeter · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>
+        <tr><td>${KIND_NAME.mothership} · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>
+        <tr><td>${KIND_NAME.mothership} · Ride (${k('ride')})</td><td>with a sighting selected that you have weighed below zero, click where to go: it parks beyond it, and the two speed up together that way (a weight below zero falls toward one above zero, which it pushes away). It flips by itself, the pair slows, and it lets go at the point. Its engines hold the gap, spending charge; the riding ${KIND_NAME.mothership} and every ship docked in it keep its partner's clock slow</td></tr>
+        <tr><td>${KIND_NAME.mothership} · Stop (${k('stopRide')})</td><td>stop a ride early: it flips at once, and the pair slows to rest wherever that takes it</td></tr>
+        <tr><td>${KIND_NAME.anchor} · Time · Place</td><td>Time: the sighting's clock slows a lot. Place: a gravity tractor; the ${KIND_NAME.anchor} hovers where its own mass pulls the sighting to rest, then circles it far out. Both off: it follows, free. Its charge drains with what it holds and refills otherwise</td></tr>
+        <tr><td>${KIND_NAME.anchor} · Tow (${k('tow')})</td><td>click where to take the sighting it is with: it pulls it there by gravity, at up to ${TOW.speed} units a second, and holds it there. Select a structure in place with the ${KIND_NAME.anchor}, and it tows that instead, to bring one back that has drifted. Select a sighting you have weighed first, and it puts it in orbit round that one, as far out as you click, then lets go. A heavy sighting costs far more charge to tow</td></tr>
+        <tr><td>${KIND_NAME.tender} · Wide · Narrow</td><td>beams power so ships' drives push harder: wide to every ship within ${TENDER.wideRange} of it, narrow to one ship up to ${TENDER.narrowRange} away, keeping with it (select it first, or press Narrow and right-click it). Its charge drains as ships draw on it</td></tr>
+        <tr><td>${KIND_NAME.tender} · Transfer (${k('transfer')})</td><td>flies alongside another ship and moves energy: it takes ${aOrAn(KIND_NAME.miner)}'s store, unloads into the ${KIND_NAME.mothership}, or tops up ${aOrAn(KIND_NAME.anchor)}'s or ${aOrAn(KIND_NAME.tender)}'s charge from the ${KINDS.tender.charge!.form} it carries. Select that ship as well first, or press Transfer and right-click it</td></tr>
+        <tr><td>${KIND_NAME.gravimeter} · Weigh</td><td>falls a little beside a sighting, then times one orbit to weigh it, as a moon weighs a planet. Other masses nearby spoil it. Not needed to classify</td></tr>
+        <tr><td>${KIND_NAME.gravimeter} · Rim (${k('soundRim')})</td><td>click the way out to sound: it flies out until it feels the galaxy's rim, then throws itself outward and measures how far it climbs. The logbook's Unseen tab and a ring on the map show where the rim begins that way and how deep it is; a shallow reading is a thin place</td></tr>
+        <tr><td>${KIND_NAME.gravimeter} · Sense (${k('sense')})</td><td>drifts ${GRAVIMETER.sense.seconds} s with its engines off where it is, and takes away what the known masses give there: an amber arrow shows a pull nothing known accounts for (whatever gives it lies along its line, ahead if it pulls, behind if it pushes); a pale ring, none. Weigh the sightings nearby first</td></tr>
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Watching (<code>?watch</code>)</td><td>another tab of this browser at the same address with <code>?watch</code> shows this game live, read-only: following this camera and selection, or (click its badge) a camera of its own</td></tr>
@@ -1428,9 +1430,9 @@ export class Hud {
       </table>
       <p><button class="help-keys" data-tip="Open Settings on the key bindings">Settings and keys (${k('settings')})</button></p>
       <h3>Instruments</h3>
-      <p><b>Witness Frame</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
-      <b>Parallax Scouts</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the view. Survey: they find a clear view by themselves and capture it (up to ${SURVEY.quick.views} views; a deep survey tries up to ${SURVEY.deep.views} and watches a moving path ${WATCH_SECONDS} s first).<br>
-      <b>Flow Probe</b> — dynamics: do nearby states diverge (Lyapunov exponent), and does the object keep its shape?</p>
+      <p><b>${KIND_NAME.witness_frame}</b> — Spatial Analyzer: how many independent directions the object spans. Also senses faint distortions as a bearing.<br>
+      <b>${KIND_NAME.parallax_scout}s</b> — work as a pair: capture a 3D shadow of the object; its shape depends on the view. Survey: they find a clear view by themselves and capture it (up to ${SURVEY.quick.views} views; a deep survey tries up to ${SURVEY.deep.views} and watches a moving path ${WATCH_SECONDS} s first).<br>
+      <b>${KIND_NAME.flow_probe}</b> — dynamics: do nearby states diverge (Lyapunov exponent), and does the object keep its shape?</p>
       <h3>For AI players</h3>
       <p class="muted">The same game is exposed to agents as <code>window.geometrica</code>: <code>help()</code>, <code>getView()</code>, <code>order(cmd)</code>, <code>wait(ticks)</code>, <code>setSpeed(x)</code>, <code>observations()</code>, <code>discoveries()</code>, <code>plate(id)</code>. Agents see exactly what the HUD shows — nothing more.</p>`;
     (box.querySelector('.help-keys') as HTMLButtonElement).onclick = () => this.openSettings('Controls');

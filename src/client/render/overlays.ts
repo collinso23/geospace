@@ -3,6 +3,7 @@ import { goneFromSpace, type AnomalyView, type Vec3 } from '../../shared/protoco
 import type { InterpUnit } from '../store';
 import { iconTexture, type IconKind } from './textures';
 import { KIND_CLIENT } from '../kinds';
+import { HEIGHT_TICK } from '../ui/framework/settings';
 
 const MAX_STALKS = 64;
 /** The most queued legs drawn at once (step 11's playtest). */
@@ -18,7 +19,7 @@ const slotMatrix = new THREE.Matrix4();
 const MAX_TICKS = 1600;
 /** The map's edge at standard brightness (the player's setting multiplies it): faint, but seen across its whole size. */
 const EDGE_OPACITY = 0.2;
-const TICK_EVERY = 50;
+const TICK_EVERY = HEIGHT_TICK;
 
 function wireSphere(color: number): THREE.LineSegments {
   const s = new THREE.LineSegments(

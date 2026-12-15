@@ -13,6 +13,7 @@ import {
   type Action,
 } from '../input/keymap';
 import { button } from './framework/tooltips';
+import { numberWord } from '../plates/verse';
 
 const labelOf = (a: Action) => ACTIONS.find((x) => x.id === a)?.label ?? a;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -194,7 +195,7 @@ export function buildKeybinds(): { el: HTMLElement; dispose: () => void } {
   };
 
   box.append(
-    h('p', 'muted', 'Click a slot, then press a key. Each action can have two keys; the mouse’s back and forward buttons work as keys too. The other mouse buttons are fixed, listed at the bottom. Ctrl, Shift and Alt are modifiers, chosen per role. Esc always closes windows.'),
+    h('p', 'muted', `Click a slot, then press a key. Each action can have ${numberWord(SLOTS)} keys; the mouse’s back and forward buttons work as keys too. The other mouse buttons are fixed, listed at the bottom. Ctrl, Shift and Alt are modifiers, chosen per role. Esc always closes windows.`),
     status,
     body,
   );

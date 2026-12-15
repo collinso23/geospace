@@ -4,6 +4,7 @@ import { keymap } from '../input/keymap';
 import { atWork } from './hud';
 import type { ClientStore, StoreEvent } from '../store';
 import { settings } from './framework/settings';
+import { KIND_NAME } from '../../sim/kinds';
 
 export interface CompanionLine {
   text: string;
@@ -157,7 +158,7 @@ export class Companion {
         return;
       case 'sounding': {
         // The first pull nothing known accounts for (build order step 9b).
-        const ship = s.latest?.units.find((u) => u.id === e.sounding.unitId)?.name ?? 'The Gravimeter';
+        const ship = s.latest?.units.find((u) => u.id === e.sounding.unitId)?.name ?? `The ${KIND_NAME.gravimeter}`;
         if (e.sounding.unexplained) this.say(LINES.firstUnexplained(ship), [], 'tip:sounding');
         return;
       }

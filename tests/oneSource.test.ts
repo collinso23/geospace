@@ -15,22 +15,6 @@ import { UPGRADES, UPGRADE_IDS } from '../src/sim/research';
 /** The force lab is a tool, not the game: its text is left alone. */
 const LAB = /^src\/(client\/lab\/|sim\/labView\.ts|sim\/labSpawn\.ts|sim\/scenario\.ts|shared\/lab\.ts)/;
 
-/**
- * The copies typed by hand on 2026-12-14, file by file: [names, numbers]. A count may only fall. One that
- * rises is a new copy: read it from the source instead. One that falls is lowered here, so it can't rise
- * again. Parts 3 to 6 of the plan bring them all to nothing, and then this list goes.
- */
-const TODAY: Record<string, [names: number, numbers: number]> = {
-  'src/client/input/controls.ts': [8, 0],
-  'src/client/input/keymap.ts': [7, 0],
-  'src/client/ui/clock.ts': [1, 0],
-  'src/client/ui/companion.ts': [1, 0],
-  'src/client/ui/economy.ts': [31, 3],
-  'src/client/ui/framework/settings.ts': [5, 2],
-  'src/client/ui/hud.ts': [46, 9],
-  'src/client/ui/logbook.ts': [4, 0],
-};
-
 /** What looks like a copy and isn't: in `file`, every match in a string that contains `text`. One that matches nothing fails. */
 const NOT_COPIES: { file: string; text: string; why: string }[] = [
   { file: 'src/sim/ruleFamilies.ts', text: 'meet at π/m', why: 'the angles between mirrors: geometry, not a setting of the game' },
@@ -56,18 +40,9 @@ const ALL = FILES.flatMap((f) => copiesIn(f, readFileSync(path.resolve(__dirname
 const COPIES = ALL.filter((c) => !excused(c));
 
 describe('one source for every game fact', () => {
-  it('the game’s text types no new name or number by hand (counts in TODAY may only fall)', () => {
+  it('the game’s text types no name or number by hand: each is read from where the game defines it', () => {
     expect(FILES.length).toBeGreaterThan(100);
-    const problems: string[] = [];
-    for (const file of new Set([...Object.keys(TODAY), ...COPIES.map(fileOf)])) {
-      const mine = COPIES.filter((c) => fileOf(c) === file);
-      (['name', 'number'] as const).forEach((kind, i) => {
-        const found = mine.filter((c) => c.kind === kind), allowed = TODAY[file]?.[i] ?? 0;
-        if (found.length > allowed) problems.push(`${file}: ${found.length} ${kind}s typed by hand, ${allowed} allowed. Read the new one from the source: ${found.map((c) => `${c.at} “${c.found}”`).join(', ')}`);
-        if (found.length < allowed) problems.push(`${file}: ${kind}s down to ${found.length}: lower TODAY to match`);
-      });
-    }
-    expect(problems).toEqual([]);
+    expect(COPIES.map((c) => `${c.at} “${c.found}”: read it from the source`)).toEqual([]);
   });
 
   it('every exception still matches something', () => {

@@ -147,4 +147,8 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
   now worked out: the scouts are "fastest, strongest" only while `KINDS` says so; the Tender's store
   is set against its hull's weight; the Anchor's upgrades last "2 and 3 times as long". The crossing
   now gives its distance (`UNIVERSE.gap`) for "about 12 minutes"; the rim sounding's "about 3 minutes"
-  is marked as measured, and is the audit's third exception.
+  is marked as measured, and is the audit's third exception. Committed as `e75b200`.
+- **Part 6** (2026-12-14): done, not committed. The HUD, panels, settings and input read every fact
+  and name; the audit finds no copies, so its ratchet list is gone (three named exceptions remain).
+  The seven unused button tooltips were kept, reading the source, as the interface test wants a
+  tooltip on every button. New: `HEIGHT_TICK` in `settings.ts`. Left: part 7 (the docs) and close.

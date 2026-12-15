@@ -1,4 +1,5 @@
-/**
+
+import { KIND_NAME } from '../../sim/kinds';/**
  * A sighting's clock as the HUD shows it: how much of its time is left, and why it drains as
  * it does. Read only from the view's `clock { left, rate }` and `fading` — what agents get too —
  * and never in seconds.
@@ -41,7 +42,7 @@ export const clockCss = (s: ClockState) => `#${CLOCK_COLOR[s].toString(16).padSt
 const WHY: Record<Exclude<ClockState, 'fading'>, string> = {
   draining: 'draining at full speed',
   watched: 'slowed while ships work on it',
-  held: 'held steady by the Anchor',
+  held: `held steady by the ${KIND_NAME.anchor}`,
   fed: 'slowed: something circles it',
   refilling: 'running back up: it holds enough in orbit',
 };

@@ -1,4 +1,5 @@
-/**
+
+import { KIND_NAME } from '../../sim/kinds';/**
  * Every keyboard action, its defaults, and the player's rebinds (saved in the browser), plus
  * the mouse's fixed gestures. Key bindings are physical key codes (KeyboardEvent.code), so the
  * defaults sit in the same place on any layout and Shift can't change which key was released.
@@ -50,13 +51,13 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'moveMode', group: 'Orders', label: '3D move', defaults: ['KeyM'] },
   { id: 'matchHeight', group: 'Orders', label: "Move: match the anomaly's height", defaults: ['KeyZ'] },
   { id: 'stop', group: 'Orders', label: 'Hold position', defaults: ['KeyX'] },
-  { id: 'sense', group: 'Orders', label: 'Gravimeter: sense the pull where it is', defaults: ['KeyN'] },
-  { id: 'soundRim', group: 'Orders', label: 'Gravimeter: sound the galaxy’s rim (click the way out)', defaults: ['KeyU'] },
-  { id: 'dock', group: 'Orders', label: 'Dock the selected ships in the Mothership, or undock the selected docked ones', defaults: ['KeyO'] },
-  { id: 'ride', group: 'Orders', label: 'Mothership: ride the selected sighting (one weighed below zero; click where to go)', defaults: ['KeyI'] },
-  { id: 'stopRide', group: 'Orders', label: 'Mothership: stop the ride (it flips at once and slows to rest)', defaults: ['KeyP'] },
-  { id: 'tow', group: 'Orders', label: 'Anchor: tow the sighting it is with, or a structure in place selected with it (click where to); with another sighting selected, into orbit round it', defaults: ['KeyY'] },
-  { id: 'transfer', group: 'Orders', label: 'Tender: transfer energy with the other selected ship, or right-click the ship', defaults: ['KeyC'] },
+  { id: 'sense', group: 'Orders', label: `${KIND_NAME.gravimeter}: sense the pull where it is`, defaults: ['KeyN'] },
+  { id: 'soundRim', group: 'Orders', label: `${KIND_NAME.gravimeter}: sound the galaxy’s rim (click the way out)`, defaults: ['KeyU'] },
+  { id: 'dock', group: 'Orders', label: `Dock the selected ships in the ${KIND_NAME.mothership}, or undock the selected docked ones`, defaults: ['KeyO'] },
+  { id: 'ride', group: 'Orders', label: `${KIND_NAME.mothership}: ride the selected sighting (one weighed below zero; click where to go)`, defaults: ['KeyI'] },
+  { id: 'stopRide', group: 'Orders', label: `${KIND_NAME.mothership}: stop the ride (it flips at once and slows to rest)`, defaults: ['KeyP'] },
+  { id: 'tow', group: 'Orders', label: `${KIND_NAME.anchor}: tow the sighting it is with, or a structure in place selected with it (click where to); with another sighting selected, into orbit round it`, defaults: ['KeyY'] },
+  { id: 'transfer', group: 'Orders', label: `${KIND_NAME.tender}: transfer energy with the other selected ship, or right-click the ship`, defaults: ['KeyC'] },
   { id: 'clear', group: 'Orders', label: 'Cancel · clear selection', defaults: ['Escape'] },
   ...Array.from({ length: 9 }, (_, i): ActionInfo => ({
     id: `group${i + 1}` as GroupAction,

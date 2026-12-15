@@ -1,12 +1,14 @@
 import type { Command, Discovery, EnergyForm, Snapshot, UnitKind, UnitView, UpgradeView } from '../../shared/protocol';
 import { ENERGY_FORMS } from '../../shared/protocol';
-import { ENERGY, convertResult, fmtDuration, fmtEnergy, fmtKeep, storeTotal, storeWeight } from '../../sim/economy';
+import { ENERGY, RESEARCH, convertResult, fmtDuration, fmtEnergy, fmtKeep, storeTotal, storeWeight } from '../../sim/economy';
 import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
-import { KINDS, KIND_LIST, buildCost } from '../../sim/kinds';
+import { KIND_NAME, KINDS, KIND_LIST, buildCost } from '../../sim/kinds';
 import { UNIT_STATS } from '../../sim/units';
 import { YARD, buildSeconds } from '../../sim/yard';
-import { aOrAn, andList, upperFirst } from '../../shared/words';
+import { UPGRADES } from '../../sim/research';
+import { aOrAn, andList, shareWord, upperFirst } from '../../shared/words';
+import { LAWS_01 } from '../../content/rules01';
 
 // The Economy panel (build order step 11a): the Mothership's store in its three forms, the reactor,
 // converting between forms, its yard (build order step 11c, Part 2: ships and ballast built from heat),
@@ -20,9 +22,9 @@ function chargesOn(f: EnergyForm): string {
 
 const NAME: Record<EnergyForm, string> = { spin: 'Spin', rhythm: 'Rhythm', heat: 'Heat' };
 const WHAT: Record<EnergyForm, string> = {
-  spin: 'Spin: orderly turning, as a flywheel holds it. The Mothership’s ride runs on it, refilling its charge from here while it isn’t riding.',
-  rhythm: `Rhythm: steady pulses. ${upperFirst(chargesOn('rhythm'))} charges run on it: they refill from here only while docked in the Mothership.`,
-  heat: `Heat: jumbled motion, the hardest form to use. The Mothership’s reactor makes it; converted to spin or rhythm, it keeps only ${fmtKeep(ENERGY.keep.heat.spin)}.`,
+  spin: `Spin: orderly turning, as a flywheel holds it. The ${KIND_NAME.mothership}’s ride runs on it, refilling its charge from here while it isn’t riding.`,
+  rhythm: `Rhythm: steady pulses. ${upperFirst(chargesOn('rhythm'))} charges run on it: they refill from here only while docked in the ${KIND_NAME.mothership}.`,
+  heat: `Heat: jumbled motion, the hardest form to use. The ${KIND_NAME.mothership}’s reactor makes it; converted to spin or rhythm, it keeps only ${fmtKeep(ENERGY.keep.heat.spin)}.`,
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -71,7 +73,7 @@ export class EconomyPanel {
   private readonly jobText: HTMLElement;
   private readonly fleetLine: HTMLElement;
   private readonly holdLine: HTMLElement;
-  private lightSpeed = 100;
+  private lightSpeed = LAWS_01.c;
   private readonly loadForm: HTMLSelectElement;
   private readonly loadAmount: HTMLInputElement;
   private readonly upgradeList: HTMLElement;
@@ -97,7 +99,7 @@ export class EconomyPanel {
       s.value = value;
       return s;
     };
-    const energy = panel.section('energy', 'Energy', { tip: 'The Mothership’s store: each form against its limit. Stored energy weighs E/c², so a full store makes the Mothership heavier' });
+    const energy = panel.section('energy', 'Energy', { tip: `The ${KIND_NAME.mothership}’s store: each form against its limit. Stored energy weighs E/c², so a full store makes the ${KIND_NAME.mothership} heavier` });
     for (const f of ENERGY_FORMS) {
       const row = tip(el('div', 'econ-row'), WHAT[f]);
       const amount = el('span', 'econ-amount');
@@ -108,9 +110,9 @@ export class EconomyPanel {
       energy.body.append(row);
       this.bars.set(f, { fill, amount });
     }
-    this.reactor = tip(el('p', 'muted econ-note'), 'The reactor runs all the time, docked or riding, until the heat store is full. What the store weighs counts in the Mothership’s pull and its ride');
+    this.reactor = tip(el('p', 'muted econ-note'), `The reactor runs all the time, docked or riding, until the heat store is full. What the store weighs counts in the ${KIND_NAME.mothership}’s pull and its ride`);
     this.converting = tip(el('p', 'muted econ-note'), `Its converter, at work: no conversion is instant. It takes in at most ${fmtEnergy(ENERGY.convertRate.heat)} heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second`);
-    this.carried = tip(el('p', 'muted econ-note'), 'What the miners and Tenders carry: a miner unloads when it docks, a Tender when it docks or transfers into the Mothership');
+    this.carried = tip(el('p', 'muted econ-note'), `What the ${KIND_NAME.miner}s and ${KIND_NAME.tender}s carry: ${aOrAn(KIND_NAME.miner)} unloads when it docks, ${aOrAn(KIND_NAME.tender)} when it docks or transfers into the ${KIND_NAME.mothership}`);
     // Loading a Tender from the store (build order step 11c, Part 3): to carry to a station or an Anchor in the field.
     this.loadAmount = tip(el('input', 'econ-input'), 'How much to load, in units of energy');
     this.loadAmount.type = 'number';
@@ -118,10 +120,10 @@ export class EconomyPanel {
     this.loadAmount.step = '100';
     this.loadAmount.value = '1000';
     this.loadForm = pick('rhythm', 'The form to load');
-    const load = button('action', 'Load', 'Send a Tender alongside the Mothership to take this much from its store (up to what it has room for), to carry to a Research Station or an Anchor out in the field and top up its charge (Transfer)');
+    const load = button('action', 'Load', `Send ${aOrAn(KIND_NAME.tender)} alongside the ${KIND_NAME.mothership} to take this much from its store (up to what it has room for), to carry to ${aOrAn(KIND_NAME.research_station)} or ${aOrAn(KIND_NAME.anchor)} out in the field and top up its charge (Transfer)`);
     load.onclick = () => void this.loadTender();
     const loadRow = el('div', 'econ-convert');
-    loadRow.append(el('span', 'muted', 'Load a Tender:'), this.loadAmount, this.loadForm, load);
+    loadRow.append(el('span', 'muted', `Load ${aOrAn(KIND_NAME.tender)}:`), this.loadAmount, this.loadForm, load);
     energy.body.append(this.reactor, this.converting, this.carried, loadRow);
 
     const convert = panel.section('convert', 'Convert', { tip: `Turn one form into another, over time and at a loss: spin and rhythm keep ${fmtKeep(ENERGY.keep.spin.rhythm)} either way, either becomes heat whole, heat becomes either keeping ${fmtKeep(ENERGY.keep.heat.spin)}. The converter takes in at most ${fmtEnergy(ENERGY.convertRate.heat)} heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second. The rest is radiated away. Spin and rhythm come mainly from mining` });
@@ -141,20 +143,20 @@ export class EconomyPanel {
     for (const c of [this.from, this.to, this.amount]) c.addEventListener('input', () => this.showPreview());
 
     // The yard (build order step 11c, Part 2): ships and ballast, built from heat.
-    const yard = panel.section('yard', 'Yard', { tip: `The Mothership builds ships from heat, one at a time, in its hold: each costs its weight × c² (10,000 heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s, and comes out docked with its charge full. Ballast is dead weight built into the hold, to balance a partner that weighs well below zero; cleared, it comes back as heat. It can't ride while its yard works` });
+    const yard = panel.section('yard', 'Yard', { tip: `The ${KIND_NAME.mothership} builds ships from heat, one at a time, in its hold: each costs its weight × c² (${fmtEnergy(LAWS_01.c ** 2)} heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s, and comes out docked with its charge full. Ballast is dead weight built into the hold, to balance a partner that weighs well below zero; cleared, it comes back as heat. It can't ride while its yard works` });
     this.kind = tip(el('select', 'econ-select'), 'The kind of ship to build');
     for (const k of KIND_LIST.filter((k) => KINDS[k].buildable)) this.kind.append(new Option(KINDS[k].name, k));
-    const build = button('action', 'Build', 'Build one of these in the Mothership’s hold, from its heat: its weight × c². It can’t ride while it builds; done, the new ship is docked in it');
+    const build = button('action', 'Build', `Build one of these in the ${KIND_NAME.mothership}’s hold, from its heat: its weight × c². It can’t ride while it builds; done, the new ship is docked in it`);
     build.onclick = () => void this.yardOrder((id) => ({ type: 'build', unitId: id, kind: this.kind.value as UnitKind }));
     const buildRow = el('div', 'econ-convert');
     buildRow.append(this.kind, build);
     this.buildNote = el('p', 'muted econ-note');
-    this.ballastIn = tip(el('input', 'econ-input'), 'How much ballast, in units of weight (10,000 heat each)');
+    this.ballastIn = tip(el('input', 'econ-input'), `How much ballast, in units of weight (${fmtEnergy(LAWS_01.c ** 2)} heat each)`);
     this.ballastIn.type = 'number';
     this.ballastIn.min = '0';
     this.ballastIn.step = '1';
     this.ballastIn.value = '10';
-    const add = button('action', 'Add ballast', `Build this much dead weight into the hold from heat, half a unit a second, up to its maximum (hull and hold together at most ${fmtEnergy(YARD.maximum)} to start)`);
+    const add = button('action', 'Add ballast', `Build this much dead weight into the hold from heat, ${shareWord(YARD.rate / LAWS_01.c ** 2)} a unit a second, up to its maximum (hull and hold together at most ${fmtEnergy(YARD.maximum)} to start)`);
     add.onclick = () => void this.yardOrder((id) => ({ type: 'ballast', unitId: id, amount: Number(this.ballastIn.value) }));
     const clear = button('action', 'Clear ballast', 'Turn this much ballast back into heat in the store, at the same pace; what the store has no room for radiates away');
     clear.onclick = () => void this.yardOrder((id) => ({ type: 'ballast', unitId: id, amount: -Number(this.ballastIn.value) }));
@@ -165,23 +167,23 @@ export class EconomyPanel {
     const cancel = button('action', 'Cancel', 'Stop the yard: a ship half built gives its heat back (what the store has no room for radiates away); ballast stays as it is');
     cancel.onclick = () => void this.yardOrder((id) => ({ type: 'cancelBuild', unitId: id }));
     this.job.append(this.jobText, cancel);
-    this.fleetLine = tip(el('p', 'muted econ-note'), 'Every ship and structure you have, in every galaxy, counting one being built, against the fleet limit (research raises it)');
-    this.holdLine = tip(el('p', 'muted econ-note'), 'The Mothership’s hull and hold (docked ships, ballast, a ship being built; not its store) against its maximum (research raises it). Heavier, it balances a heavier partner, but steers slower and pulls the ships near it harder');
+    this.fleetLine = tip(el('p', 'muted econ-note'), `Every ship and structure you have, in every galaxy, counting one being built, against the ${UPGRADES.fleet.label.toLowerCase()} (research raises it)`);
+    this.holdLine = tip(el('p', 'muted econ-note'), `The ${KIND_NAME.mothership}’s hull and hold (docked ships, ballast, a ship being built; not its store) against its maximum (research raises it). Heavier, it balances a heavier partner, but steers slower and pulls the ships near it harder`);
     yard.body.append(buildRow, this.buildNote, ballastRow, this.job, this.fleetLine, this.holdLine);
     for (const c of [this.kind, this.ballastIn]) c.addEventListener('input', () => this.showBuild());
 
-    const research = panel.section('research', 'Research', { tip: 'Points earned by confirmed sightings: the first of a kind 100, each later one 20, and 10 for each dimension past three. A provisional verdict earns none. They are spent on upgrades at a Research Station: points at the start, its rhythm as it works' });
+    const research = panel.section('research', 'Research', { tip: `Points earned by confirmed sightings: the first of a kind ${RESEARCH.first}, each later one ${RESEARCH.repeat}, and ${RESEARCH.perDimension} for each dimension past three. A provisional verdict earns none. They are spent on upgrades at ${aOrAn(KIND_NAME.research_station)}: points at the start, its rhythm as it works` });
     this.setResearchSummary = research.setSummary;
     this.total = el('p', 'econ-total');
     this.earned = el('div', 'econ-earned');
     // Upgrades (build order step 11c, Part 3): researched at a Research Station in place.
     this.upgradeList = el('div', 'econ-upgrades');
     this.study = el('div', 'econ-convert econ-job');
-    this.studyText = tip(el('span', 'econ-note'), 'What the Research Station is researching: how far along, and the time left');
+    this.studyText = tip(el('span', 'econ-note'), `What the ${KIND_NAME.research_station} is researching: how far along, and the time left`);
     const stop = button('action', 'Cancel', 'Stop researching: the points come back; the rhythm spent stays spent');
     stop.onclick = () => void this.stopResearch();
     this.study.append(this.studyText, stop);
-    this.noStation = el('p', 'muted econ-note', 'Build a Research Station in the Yard and fly it to its place to research.');
+    this.noStation = el('p', 'muted econ-note', `Build ${aOrAn(KIND_NAME.research_station)} in the Yard and fly it to its place to research.`);
     research.body.append(this.total, this.upgradeList, this.study, this.noStation, this.earned);
     this.sections.push(energy.el, convert.el, yard.el, research.el);
     for (const s of this.sections) body.append(s);
@@ -203,7 +205,7 @@ export class EconomyPanel {
       if (b.fill.style.width !== w) b.fill.style.width = w;
     }
     const weighs = st && lightSpeed ? storeWeight(st, lightSpeed) : 0;
-    setText(this.reactor, st ? `Reactor: +${ENERGY.reactor} heat a second · the store weighs ${weighs.toFixed(1)}` : 'No Mothership with a store.');
+    setText(this.reactor, st ? `Reactor: +${ENERGY.reactor} heat a second · the store weighs ${weighs.toFixed(1)}` : `No ${KIND_NAME.mothership} with a store.`);
     const cv = this.mothership?.converting;
     this.converting.hidden = !cv;
     if (cv) setText(this.converting, `Converting ${cv.from} → ${cv.to}: ${fmtEnergy(cv.left)} still to go in, about ${fmtDuration(cv.left / ENERGY.convertRate[cv.from])}`);
@@ -248,7 +250,7 @@ export class EconomyPanel {
       if (!row) {
         const line = el('div', 'econ-convert');
         const text = el('span', 'econ-note');
-        const go = button('action', 'Research', `Research the next level of this at a Research Station in place: its points now, its rhythm from the station's charge as it works`);
+        const go = button('action', 'Research', `Research the next level of this at ${aOrAn(KIND_NAME.research_station)} in place: its points now, its rhythm from the station's charge as it works`);
         go.onclick = () => void this.research(u.id);
         line.append(text, go);
         this.upgradeList.append(line);
@@ -273,7 +275,7 @@ export class EconomyPanel {
     const units = this.latest?.units ?? [];
     const placed = units.filter((u) => KINDS[u.kind].orders.includes('research') && u.placed);
     const free = placed.find((u) => !u.researching);
-    if (!free) return this.deps.toast(placed.length ? 'Every Research Station is busy: cancel one first.' : 'Build a Research Station in the Yard and fly it to its place to research.', 'error');
+    if (!free) return this.deps.toast(placed.length ? `Every ${KIND_NAME.research_station} is busy: cancel one first.` : `Build ${aOrAn(KIND_NAME.research_station)} in the Yard and fly it to its place to research.`, 'error');
     const r = await this.deps.issue({ type: 'research', unitId: free.id, upgrade });
     if (r.ok && r.note) this.deps.toast(r.note);
   }
@@ -288,7 +290,7 @@ export class EconomyPanel {
     const m = this.mothership;
     const tenders = (this.latest?.units ?? []).filter((u) => KINDS[u.kind].orders.includes('transfer'));
     const t = tenders.find((u) => !u.dockedIn) ?? tenders[0];
-    if (!m || !t) return this.deps.toast(!m ? 'No Mothership with a store.' : 'There is no Tender to load.', 'error');
+    if (!m || !t) return this.deps.toast(!m ? `No ${KIND_NAME.mothership} with a store.` : `There is no ${KIND_NAME.tender} to load.`, 'error');
     await this.deps.issue({ type: 'transfer', unitId: t.id, targetId: m.id, load: { form: this.loadForm.value as EnergyForm, amount: Number(this.loadAmount.value) } });
   }
 
@@ -305,7 +307,7 @@ export class EconomyPanel {
   /** A yard order for the Mothership with a store. A refusal is said once, by the store. */
   private async yardOrder(make: (unitId: string) => Command): Promise<void> {
     const m = this.mothership;
-    if (!m) return this.deps.toast('No Mothership with a store.', 'error');
+    if (!m) return this.deps.toast(`No ${KIND_NAME.mothership} with a store.`, 'error');
     const r = await this.deps.issue(make(m.id));
     if (r.ok && r.note) this.deps.toast(r.note);
   }
@@ -323,7 +325,7 @@ export class EconomyPanel {
 
   private async convert(): Promise<void> {
     const m = this.mothership;
-    if (!m) return this.deps.toast('No Mothership with a store.', 'error');
+    if (!m) return this.deps.toast(`No ${KIND_NAME.mothership} with a store.`, 'error');
     const r = await this.deps.issue({ type: 'convert', unitId: m.id, from: this.from.value as EnergyForm, to: this.to.value as EnergyForm, amount: Number(this.amount.value) });
     // A refusal is said once, by the store; an accepted one says what it gave.
     if (r.ok && r.note) this.deps.toast(r.note);

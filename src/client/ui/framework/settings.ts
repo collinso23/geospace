@@ -1,3 +1,6 @@
+import { PATH_AHEAD } from '../../../sim/pathAhead';
+import { aOrAn, durationWords } from '../../../shared/words';
+import { KIND_NAME } from '../../../sim/kinds';
 /**
  * Presentation settings: everything that only changes how the game looks or feels to this
  * player. Each is declared once below; the Settings window draws itself from these
@@ -33,22 +36,25 @@ const VIEW_CHOICES: { value: ViewChoice; label: string }[] = [
 /** The choice after this one, in turn: off, the selected, everything, off. */
 export const nextViewChoice = (c: ViewChoice): ViewChoice => (c === 'off' ? 'selected' : c === 'selected' ? 'all' : 'off');
 
+/** Height stalks are crossed every this many units, so height can be counted (render/overlays.ts draws them). */
+export const HEIGHT_TICK = 50;
+
 export const SETTINGS: readonly SettingDef[] = [
   { id: 'ui.scale', section: 'Interface', label: 'Interface scale', kind: 'range', default: 1, min: 0.7, max: 1.5, step: 0.05, unit: '%' },
   { id: 'ui.lockLayout', section: 'Interface', label: 'Lock panel layout', kind: 'toggle', default: false, help: 'Panels stop moving and resizing until you unlock them.' },
   { id: 'ui.tooltips', section: 'Interface', label: 'Tooltips', kind: 'toggle', default: true, help: 'Hover over a control, a ship or an anomaly to read what it is.' },
   { id: 'ui.tooltipDelay', section: 'Interface', label: 'Tooltips appear after', kind: 'range', default: 350, min: 0, max: 1500, step: 50, unit: 'ms' },
   // The View tab (build order step 11g): every visual aid, each switchable; what a ship senses works whether it is drawn or not.
-  { id: 'view.coverage', section: 'View', label: 'Coverage: what each ship and structure senses', kind: 'choice', default: 'selected', options: VIEW_CHOICES, help: 'Its resolving reach, a faint violet sphere (a sighting is resolved once any part of it comes inside), and for the Witness Frame and the listening buoys, the wards, its hearing reach, a fainter amber sphere (bearings only). A key can switch it (unbound at first: bind it below).' },
-  { id: 'view.pathAhead', section: 'View', label: 'Path ahead of what drifts', kind: 'choice', default: 'selected', options: VIEW_CHOICES, help: 'A dashed line where a sighting, a structure in place or a riding pair goes over the next three minutes, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. A key can switch it (unbound at first: bind it below).' },
+  { id: 'view.coverage', section: 'View', label: 'Coverage: what each ship and structure senses', kind: 'choice', default: 'selected', options: VIEW_CHOICES, help: `Its resolving reach, a faint violet sphere (a sighting is resolved once any part of it comes inside), and for the ${KIND_NAME.witness_frame} and the ${KIND_NAME.listening_buoy}s, the wards, its hearing reach, a fainter amber sphere (bearings only). A key can switch it (unbound at first: bind it below).` },
+  { id: 'view.pathAhead', section: 'View', label: 'Path ahead of what drifts', kind: 'choice', default: 'selected', options: VIEW_CHOICES, help: `A dashed line where a sighting, a structure in place or a riding pair goes over the next ${durationWords(PATH_AHEAD.seconds)}, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. A key can switch it (unbound at first: bind it below).` },
   { id: 'view.spaceGrid', section: 'View', label: '3D grid', kind: 'toggle', default: true, help: 'Faint lines through space in front of the camera, for judging depth and diagonal moves.' },
-  { id: 'view.mapGrid', section: 'View', label: 'Floor grid and height stalks, zoomed out', kind: 'toggle', default: true, help: 'The grid on the plane, and a line from each ship and sighting down to it with a cross every 50 units of height.' },
+  { id: 'view.mapGrid', section: 'View', label: 'Floor grid and height stalks, zoomed out', kind: 'toggle', default: true, help: `The grid on the plane, and a line from each ship and sighting down to it with a cross every ${HEIGHT_TICK} units of height.` },
   { id: 'view.orderLines', section: 'View', label: 'Lines from the selected ships to their orders', kind: 'toggle', default: true, help: 'Each ship’s card says where it is going either way.' },
-  { id: 'view.tethers', section: 'View', label: 'Lines to the sighting each ship works on, and a Tender’s beams', kind: 'toggle', default: true, help: 'The Fleet panel says what each ship is doing, and a Tender’s card whom it powers, either way.' },
+  { id: 'view.tethers', section: 'View', label: `Lines to the sighting each ship works on, and ${aOrAn(KIND_NAME.tender)}’s beams`, kind: 'toggle', default: true, help: `The Fleet panel says what each ship is doing, and ${aOrAn(KIND_NAME.tender)}’s card whom it powers, either way.` },
   { id: 'view.slotLines', section: 'View', label: 'Lines to each ship’s place while aiming a group move', kind: 'toggle', default: true, help: 'For groups of up to 12 ships. The markers at each place show either way.' },
   { id: 'view.trails', section: 'View', label: 'Ship trails', kind: 'toggle', default: true, help: 'A fading line behind each ship that is moving.' },
   { id: 'view.bearings', section: 'View', label: 'Bearing lines to what is heard', kind: 'toggle', default: true, help: 'Dashed rays from a listening ship toward a sighting it hears but can’t resolve. The chronicle says when one is first heard either way.' },
-  { id: 'view.soundings', section: 'View', label: 'The Gravimeter’s soundings and rim marks', kind: 'toggle', default: true, help: 'Its arrows, rings and fixes where each sounding was, and where the rim begins each way it was sounded. The logbook’s Unseen tab lists them either way.' },
+  { id: 'view.soundings', section: 'View', label: `The ${KIND_NAME.gravimeter}’s soundings and rim marks`, kind: 'toggle', default: true, help: 'Its arrows, rings and fixes where each sounding was, and where the rim begins each way it was sounded. The logbook’s Unseen tab lists them either way.' },
   { id: 'view.clockRings', section: 'View', label: 'A sighting’s clock ring', kind: 'toggle', default: true, help: 'How much of its life is left, round it. The Anomaly panel’s clock bar shows it either way.' },
   { id: 'view.labels', section: 'View', label: 'Names of ships and sightings', kind: 'toggle', default: true, help: 'Over the view: sightings always, ships when zoomed out or selected. The other galaxies’ names in the sky stay.' },
   { id: 'view.edgeBrightness', section: 'View', label: 'Map edge brightness (force lab)', kind: 'range', default: 1, min: 0, max: 3, step: 0.1, unit: '×', help: 'How brightly the force lab draws where its rim begins when zoomed out. The game never shows where its rim is. 0 hides it.' },

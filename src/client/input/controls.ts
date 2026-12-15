@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { goneFromSpace, type Command, type Vec3 } from '../../shared/protocol';
 import { DEFAULT_FORMATION, formationSlots, type FormationId } from '../../sim/formation';
 import { UNIT_STATS } from '../../sim/units';
-import { KINDS, takes } from '../../sim/kinds';
+import { KIND_NAME, KINDS, takes } from '../../sim/kinds';
 import { KIND_CLIENT } from '../kinds';
 import type { HeldInput } from '../debug/cameraRecorder';
 import type { MoveGizmo } from '../render/overlays';
@@ -14,6 +14,7 @@ import { keyPanSpeed } from './camera';
 import { pairFor } from './dispatch';
 import { ControlGroups } from './groups';
 import { ACTIONS, HELD, codeLabel, groupNumber, keymap, type Action, type MouseAction } from './keymap';
+import { aOrAn } from '../../shared/words';
 
 // Drag distance, the right-click order time and the group double-press time are settings
 // (Mouse): see src/client/ui/framework/settings.ts.
@@ -570,7 +571,7 @@ export class Controls {
     const c = free.reduce<Vec3>((s, u) => [s[0] + u.pos[0] / free.length, s[1] + u.pos[1] / free.length, s[2] + u.pos[2] / free.length], [0, 0, 0]);
     const home = mothershipId ? homes.find((u) => u.id === mothershipId) : homes.sort((a, b) => Math.hypot(a.pos[0] - c[0], a.pos[1] - c[1], a.pos[2] - c[2]) - Math.hypot(b.pos[0] - c[0], b.pos[1] - c[1], b.pos[2] - c[2]))[0];
     if (!home) {
-      this.hooks.toast('There is no Mothership to dock in.', 'error');
+      this.hooks.toast(`There is no ${KIND_NAME.mothership} to dock in.`, 'error');
       return;
     }
     this.hooks.issue({ type: 'dock', unitIds: free.map((u) => u.id), mothershipId: home.id });
@@ -615,7 +616,7 @@ export class Controls {
     const towed = withId ?? this.selectedAnomaly ?? undefined;
     const an = frame?.anomalies.find((a) => a.id === towed);
     if (!anchor || !an || !towed) {
-      this.hooks.toast('Send the Anchor to a sighting first (or select one, or a structure in place with it): it tows that one.', 'error');
+      this.hooks.toast(`Send the ${KIND_NAME.anchor} to a sighting first (or select one, or a structure in place with it): it tows that one.`, 'error');
       return;
     }
     const coreId = withId && this.selectedAnomaly && this.selectedAnomaly !== withId ? this.selectedAnomaly : undefined;
@@ -1154,7 +1155,7 @@ export class Controls {
       case 'sense': {
         // The selected Gravimeters sense the pull where each is (build order step 9b).
         const ids = (this.lastFrame?.units ?? []).filter((u) => u.kind === 'gravimeter' && this.selection.has(u.id)).map((u) => u.id);
-        if (!ids.length) this.hooks.toast('Select a Gravimeter first: it senses the pull where it is.', 'error');
+        if (!ids.length) this.hooks.toast(`Select ${aOrAn(KIND_NAME.gravimeter)} first: it senses the pull where it is.`, 'error');
         for (const unitId of ids) this.hooks.issue({ type: 'sense', unitId });
         break;
       }
@@ -1163,31 +1164,31 @@ export class Controls {
         break;
       case 'ride': {
         const m = this.mothership();
-        if (!m) this.hooks.toast('There is no Mothership to ride with.', 'error');
+        if (!m) this.hooks.toast(`There is no ${KIND_NAME.mothership} to ride with.`, 'error');
         else this.startRide(m.id);
         break;
       }
       case 'stopRide': {
         const m = this.mothership();
-        if (!m) this.hooks.toast('There is no Mothership riding.', 'error');
+        if (!m) this.hooks.toast(`There is no ${KIND_NAME.mothership} riding.`, 'error');
         else this.hooks.issue({ type: 'stopRide', unitId: m.id });
         break;
       }
       case 'soundRim': {
         const g = this.selectedUnits().find((u) => u.kind === 'gravimeter');
-        if (!g) this.hooks.toast('Select the Gravimeter first: it sounds the rim.', 'error');
+        if (!g) this.hooks.toast(`Select the ${KIND_NAME.gravimeter} first: it sounds the rim.`, 'error');
         else this.startRimSounding(g.id);
         break;
       }
       case 'tow': {
         const a = this.selectedUnits().find((u) => u.kind === 'anchor');
-        if (!a) this.hooks.toast('Select the Anchor first: it tows the sighting it is with.', 'error');
+        if (!a) this.hooks.toast(`Select the ${KIND_NAME.anchor} first: it tows the sighting it is with.`, 'error');
         else this.startTow(a.id);
         break;
       }
       case 'transfer': {
         const t = this.selectedUnits().find((u) => u.kind === 'tender');
-        if (!t) this.hooks.toast('Select the Tender first: it carries energy between ships.', 'error');
+        if (!t) this.hooks.toast(`Select the ${KIND_NAME.tender} first: it carries energy between ships.`, 'error');
         else this.startTransfer(t.id);
         break;
       }

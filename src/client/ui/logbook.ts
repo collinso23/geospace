@@ -3,11 +3,13 @@ import { fmtPull } from '../../shared/format';
 import type { Command, Discovery, EntryView, Evidence, FacetForm, FacetMotion, ProjectionObservation, Vec3 } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { nameUnweighed } from '../../sim/unseen';
+import { SENSOR_DIM } from '../../sim/instruments/spatialAnalyzer';
 import { keymap } from '../input/keymap';
 import { CHANGED_TIP, ageTip } from './readingNotes';
 import { shipPages } from './shipGuide';
 import type { ClientStore } from '../store';
 import { button, tip } from './framework/tooltips';
+import { KIND_NAME } from '../../sim/kinds';
 
 export type Slot = 'dimension' | 'structure' | 'dynamics';
 export const SLOTS: readonly Slot[] = ['dimension', 'structure', 'dynamics'];
@@ -37,7 +39,7 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): 
 
 /** One evidence slot in plain words, or null when nothing has been measured. */
 export function slotText(e: Evidence, k: Slot): string | null {
-  if (k === 'dimension') return e.dimension ? `${e.dimension.value} of 8 sensor directions` : null;
+  if (k === 'dimension') return e.dimension ? `${e.dimension.value} of ${SENSOR_DIM} sensor directions` : null;
   if (k === 'structure') {
     const r = e.structure?.reading;
     if (!r) return null;
@@ -153,7 +155,7 @@ export function buildLogbook(deps: LogbookDeps, tab: LogbookTab, switchTab: (t: 
     ['entries', `Entries · ${lb ? `${lb.completed}/${lb.seen}` : '0/0'}`, 'Every entry you have found so far'],
     ['guide', `Field guide · ${notes.length}/${total}`, 'What the field guide has written from your play'],
     ['ships', `Ships · ${fleet}`, 'Your fleet: what each ship is for, how to use it, and what to mind'],
-    ['unseen', `Unseen · ${(store.latest?.unseen ?? []).filter((f) => f.tier !== 'disagree').length}`, 'The Gravimeter\'s soundings of the pull, and the fixes they add up to on what nothing known accounts for'],
+    ['unseen', `Unseen · ${(store.latest?.unseen ?? []).filter((f) => f.tier !== 'disagree').length}`, `The ${KIND_NAME.gravimeter}'s soundings of the pull, and the fixes they add up to on what nothing known accounts for`],
   ] as const) {
     const b = button(id === tab ? 'on' : '', label, what);
     b.onclick = () => switchTab(id);
@@ -175,7 +177,7 @@ export function buildLogbook(deps: LogbookDeps, tab: LogbookTab, switchTab: (t: 
 function unseenTab(deps: LogbookDeps): HTMLElement {
   const { store } = deps;
   const wrap = h('div');
-  wrap.append(h('p', 'muted', 'A sounding is the pull the Gravimeter found where it drifted, less what everything you know gives there. Two unexplained ones whose lines cross fix a place; another that agrees confirms it. Nothing here counts toward completed of seen: nothing unseen can be scanned or classified.'));
+  wrap.append(h('p', 'muted', `A sounding is the pull the ${KIND_NAME.gravimeter} found where it drifted, less what everything you know gives there. Two unexplained ones whose lines cross fix a place; another that agrees confirms it. Nothing here counts toward completed of seen: nothing unseen can be scanned or classified.`));
   const now = store.latest?.tick ?? 0;
   const des = (id: string) => store.latest?.anomalies.find((a) => a.id === id)?.designation ?? id;
   const age = (tick: number) => ageTip((now - tick) / TICK_HZ) ?? '';
@@ -196,7 +198,7 @@ function unseenTab(deps: LogbookDeps): HTMLElement {
     }
   }
   if (!soundings.length) {
-    wrap.append(h('p', 'muted', rims.length ? 'No soundings of the pull yet.' : 'No soundings yet. Select the Gravimeter and press Sense: it drifts with its engines off and feels for whatever nothing known accounts for. Or sound the rim far out.'));
+    wrap.append(h('p', 'muted', rims.length ? 'No soundings of the pull yet.' : `No soundings yet. Select the ${KIND_NAME.gravimeter} and press Sense: it drifts with its engines off and feels for whatever nothing known accounts for. Or sound the rim far out.`));
     return wrap;
   }
   if (fixes.length) {
@@ -288,7 +290,7 @@ function filterRow(deps: LogbookDeps, shown: number, total: number): HTMLElement
     return wrap;
   };
   row.append(
-    choose('Dimensions', 'Only entries in this many dimensions', [['', 'any'], ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k): [string, string] => [String(k), String(k)])], filter.dimensions, (v) => ({ ...filter, dimensions: v === '' ? undefined : Number(v) })),
+    choose('Dimensions', 'Only entries in this many dimensions', [['', 'any'], ...Array.from({ length: SENSOR_DIM + 1 }, (_, k) => k).map((k): [string, string] => [String(k), String(k)])], filter.dimensions, (v) => ({ ...filter, dimensions: v === '' ? undefined : Number(v) })),
     choose('Form', 'Rigid shapes, shapes whose corners shift, flows, or clouds', [['', 'any'], ...FORMS.map((f): [string, string] => [f, f])], filter.form, (v) => ({ ...filter, form: (v || undefined) as FacetForm | undefined })),
     choose('Motion', 'How it moves, from the probe and the shadow', [['', 'any'], ...MOTIONS.map((m): [string, string] => [m, m])], filter.motion, (v) => ({ ...filter, motion: (v || undefined) as FacetMotion | undefined })),
   );
@@ -340,7 +342,7 @@ function entriesTab(deps: LogbookDeps): HTMLElement {
     h('p', 'muted', 'Completed of seen: an entry is complete once one of its sightings is confirmed. Sightings confirmed as the same thing file themselves together. Before that, a link is your guess that two sightings are one thing; the readings pool, but a verdict is still earned on one sighting.'),
   );
   if (all.length) wrap.append(filterRow(deps, entries.length, all.length));
-  if (all.length === 0) wrap.append(h('p', 'muted', 'Nothing found yet. Follow the Witness Frame’s bearing.'));
+  if (all.length === 0) wrap.append(h('p', 'muted', `Nothing found yet. Follow the ${KIND_NAME.witness_frame}’s bearing.`));
   else if (entries.length === 0) wrap.append(h('p', 'muted', 'No entry matches these filters.'));
   for (const e of entries) {
     const row = h('div', `list-row lb-entry ${e.state}`);
