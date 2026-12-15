@@ -426,6 +426,6 @@ The code search raised these. Each is my choice, not yet agreed:
     1,280 × 800; with paths and coverage off, 34 to 36 at 1,280 × 800. **Drawing everything costs nothing
     measurable**; the frame rate was set by the machine's load, not by what is drawn. A like-for-like
     figure against 11g's 82 to 83 needs the machine unloaded.
-- **2026-12-10, closed:** 991 tests; the ride sweep 36 of 36. Not committed yet (commit when asked, one
-  part each). Not checked: Firefox's Shift + right-click note (the operator's to try), and the frame rate
+- **2026-12-10, closed:** 991 tests; the ride sweep 36 of 36. Committed as e8b1f4d (one commit: the
+  parts share files). Not checked: Firefox's Shift + right-click note (the operator's to try), and the frame rate
   like for like on an unloaded machine.

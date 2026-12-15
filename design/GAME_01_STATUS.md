@@ -5,8 +5,9 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** step 12, multiplayer elements: open its design round, as step 11's was,
-once the operator has tried the playtest's fixes in play.
+**The one next priority:** converging the vision, before step 12 (brainstorm › *Converging the
+vision*): the game as it is is written ([GAME_01_AS_IT_IS.md](GAME_01_AS_IT_IS.md)); next, the
+operator's notes from play, then a one-page vision together; then step 12 is redrawn against it.
 
 **Where we are:** step 11, building and the economy, is built and closed (rules v54 to v66), and its
 playtest is played, answered and fixed (2026-12-10, rules v67 to v69; plan:
@@ -14,14 +15,14 @@ playtest is played, answered and fixed (2026-12-10, rules v67 to v69; plan:
 are built and closed. Nothing is pushed.
 
 **Waiting on you:**
-- the commits: the playtest's answers and the watching rule, then each fix part (the structure tow, the
-  ride, the launch, truer words, order queues);
 - trying the fixes in play: rides at several weights, a structure towed back, Shift to queue and Ctrl
-  for height, and in Firefox, whether its Shift + right-click note reads right.
+  for height, and in Firefox, whether its Shift + right-click note reads right;
+- then playing freely, a line each time something is fun, dull or confusing (unsorted).
 
 **After that, in order** (details in the brainstorm's *Build order*):
-- 12. Multiplayer elements: the ledger, signal towers, traces of other players, hubs, co-op
-  galaxies.
+- 12. The UI overhaul, likely (2026-12-14): first, a panel for whatever is selected (portrait, name,
+  stats, actions), as in StarCraft II and Dawn of War 4; splitting `world.ts` tied to it. Multiplayer
+  elements move later.
 - 13. The wider universe (the galaxy map and the telescope).
 - 14. Technology to discover (tabled).
 

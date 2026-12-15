@@ -945,7 +945,7 @@ Rules v66 (unchanged). Commit: 9d05f32 (the record). Plan:
 
 ## 2026-12-10: step 11's playtest fixes
 
-Rules v67 to v69. Commits: none yet (commit when asked). Plan:
+Rules v67 to v69. Commit: e8b1f4d (the records and all five fixes). Plan:
 [done/GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md).
 
 - **The Anchor tows structures** (`structureId`): one adrift is brought back and held, or put in orbit

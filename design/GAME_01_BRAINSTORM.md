@@ -103,7 +103,8 @@ plan before it is built.
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
   co-op galaxies on a server, with damage and limits on player-built mass, and waits retuned for
-  shared time.
+  shared time. **Waits (2026-12-14)** for the vision page, and the UI overhaul likely takes its place
+  (*Converging the vision*).
 - **13. The wider universe** (after playtests): the galaxy map with lines to the galaxies in reach,
   aiming rides, and the telescope that fills it in (2026-12-07);
   many galaxies from the seed, wilder the farther from home; inside a big galaxy, only if needed,
@@ -2511,6 +2512,36 @@ frame rate. Claude never asks them to close a tab of theirs. No change to the te
    rim. Faster, the flip parts the pair.
 8. **Left as before:** after a ride an idle Mothership 400 away still draws its partner back slowly.
 
+## Converging the vision (2026-12-14)
+
+Opening step 12's round, the operator stopped to ask what the game is for: whether an MMO RTS is within
+reach; how to keep the AI's work auditable as the code grows; the original aim (anomalies brought to
+Geometrican ambassadors) never built; how players meet and win with no combat; how open copies of the
+game converge.
+
+**Agreed (the operator, 2026-12-14):**
+1. **Step 12 waits.** The vision and the game are brought into step first, as one pattern at two
+   scales; the vision is read from what was built and what is fun, not reasoned down from *Vision*.
+2. **The order:** the operator plays (the fixes, then freely) and notes a line whenever something is
+   fun, dull or confusing; Claude writes the game as it is, one page from the code and the history
+   ([GAME_01_AS_IT_IS.md](GAME_01_AS_IT_IS.md), written the same day); together, a one-page vision, the
+   operator's, which replaces *Vision*; then step 12 is redrawn against it, or replaced.
+3. **Short pages:** each fits a screen; the operator edits by striking lines.
+
+**Held (the operator, the same day):** splitting `world.ts` (5,069 lines) by kind of order waits, to be
+tied to the UI overhaul.
+
+**The UI overhaul likely replaces step 12** (the operator, the same day; it was tabled on 2026-10-29,
+*Tabled* › *UI overhaul session*). Its first piece: a panel for whatever is selected, as in StarCraft II
+and Dawn of War 4, showing its portrait and name, its stats (fuel, charge, storage) and its actions. Every
+object that can be selected and given orders gets one. Fuel doesn't exist yet: engines are free, and the
+fuel budget is tabled. Multiplayer moves later.
+
+**Raised, not decided:** the Geometricans as appraisers who replay a claim (the ledger, the check and the
+appraisal in one); matches of 2 to 8 players over one galaxy, gravity as map control; coupling as the way
+copies converge (Huygens' clocks on one beam); the MMO dropped for matches, or indirect contact between
+solo worlds.
+
 ## Open — must be decided together
 
 - **Left open by the step 10 playtest (2026-12-04):** answered on 2026-12-06 (*Step 10 playtest* ›
@@ -2590,7 +2621,7 @@ frame rate. Claude never asks them to close a tab of theirs. No change to the te
   leave the heavy chaotic flows (whose surface pull beats the Witness Frame, Anchor, Tender and
   Flow Probe), and could route round heavy sightings. The cruise cap matters too: leaving a deep
   well can need more than cruise speed.
-- **UI overhaul session:**
+- **UI overhaul session** (2026-12-14: likely step 12, *Converging the vision*):
   - camera bookmarks (keys to decide; suggested Ctrl + F1–F4 to save, F1–F4 to jump, tested in
     the pane);
   - selection: Shift-click drops a unit; Ctrl-click selects that type on screen, or within the
