@@ -1,5 +1,6 @@
 import type { UpgradeView } from '../shared/protocol';
-import { KINDS } from './kinds';
+import { KINDS, KIND_NAME } from './kinds';
+import { fmtEnergy } from './economy';
 import type { PlayerRecord } from './record';
 
 // Research (build order step 11c, Part 3; design/GAME_01_RESEARCH_PLAN.md): a Research Station turns
@@ -22,6 +23,8 @@ export interface Upgrade {
   label: string;
   /** What it does, in a line. */
   what: string;
+  /** What a level reached gives, in words (the chronicle's line when it is done). */
+  done(value: number): string;
   levels: readonly UpgradeLevel[];
   /** What it gives now. */
   now(p: PlayerRecord): number;
@@ -46,6 +49,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   fleet: {
     label: 'Fleet limit',
     what: 'More ships and structures, in every galaxy',
+    done: (value) => `the fleet may have ${value} ships and structures`,
     levels: [20, 24, 28].map((value, i) => ({ ...COSTS[i], value })),
     now: (p) => p.fleetLimit,
     apply: (p, value) => void (p.fleetLimit = value),
@@ -53,8 +57,9 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   // Two levels for now: past about 3,900 the Mothership's pull at its docking reach beats a Miner's
   // engines (the yard's Part 0); higher levels come in 11d, with undocking looked at.
   maximum: {
-    label: 'Mothership’s maximum',
+    label: `${KIND_NAME.mothership}’s maximum`,
     what: 'A heavier hull and hold: room for more ballast and ships aboard',
+    done: (value) => `the ${KIND_NAME.mothership}'s hull and hold may weigh ${fmtEnergy(value)}`,
     levels: [3_400, 3_800].map((value, i) => ({ ...COSTS[i], value })),
     now: (p) => p.maximum,
     apply: (p, value) => void (p.maximum = value),
@@ -63,22 +68,25 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   // keeps its push and a Miner works where it did; the Anchor's bigger charge lasts longer in every hold
   // and tow. They name ships, not sightings, so none waits on a kind being found.
   minerStore: {
-    label: 'Miner’s store',
-    what: 'More room in every Miner’s store, with engines to move its weight',
+    label: `${KIND_NAME.miner}’s store`,
+    what: `More room in every ${KIND_NAME.miner}’s store, with engines to move its weight`,
+    done: (value) => `every ${KIND_NAME.miner}'s store holds ${fmtEnergy(value)}, with engines to move its weight`,
     levels: [300_000, 400_000].map((value, i) => ({ ...COSTS[i], value })),
     now: (p) => p.carry.miner ?? KINDS.miner.carry!,
     apply: (p, value) => void (p.carry.miner = value),
   },
   tenderStore: {
-    label: 'Tender’s store',
-    what: 'More room in every Tender’s store, with engines to move its weight',
+    label: `${KIND_NAME.tender}’s store`,
+    what: `More room in every ${KIND_NAME.tender}’s store, with engines to move its weight`,
+    done: (value) => `every ${KIND_NAME.tender}'s store holds ${fmtEnergy(value)}, with engines to move its weight`,
     levels: [450_000, 600_000].map((value, i) => ({ ...COSTS[i], value })),
     now: (p) => p.carry.tender ?? KINDS.tender.carry!,
     apply: (p, value) => void (p.carry.tender = value),
   },
   anchorCharge: {
-    label: 'Anchor’s charge',
-    what: 'A bigger charge for every Anchor: its holds and tows last longer',
+    label: `${KIND_NAME.anchor}’s charge`,
+    what: `A bigger charge for every ${KIND_NAME.anchor}: its holds and tows last longer`,
+    done: (value) => `every ${KIND_NAME.anchor}'s charge holds ${fmtEnergy(value)} ${KINDS.anchor.charge!.form}, so its holds and tows last longer`,
     levels: [120, 180].map((value, i) => ({ ...COSTS[i], value })),
     now: (p) => p.chargeFull.anchor ?? KINDS.anchor.charge!.full,
     apply: (p, value) => void (p.chargeFull.anchor = value),

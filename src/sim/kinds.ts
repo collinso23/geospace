@@ -219,6 +219,9 @@ export const KINDS: Record<UnitKind, KindDef> = {
 /** Every kind, in the table's order. */
 export const KIND_LIST = Object.keys(KINDS) as UnitKind[];
 
+/** Each kind's name, for the game's sentences: `${KIND_NAME.anchor}` (CLAUDE.md › One source for every game fact). */
+export const KIND_NAME = Object.fromEntries(KIND_LIST.map((k) => [k, KINDS[k].name])) as Record<UnitKind, string>;
+
 /** Each kind's stats (`units.ts` passes these on as UNIT_STATS, where most of the sim reads them). */
 export const UNIT_STATS = Object.fromEntries(KIND_LIST.map((k) => [k, KINDS[k].stats])) as Record<UnitKind, UnitStats>;
 

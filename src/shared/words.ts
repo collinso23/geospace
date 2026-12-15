@@ -8,3 +8,9 @@ export function andList(items: readonly string[]): string {
 
 /** The first letter a capital: the start of a sentence. */
 export const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "a Miner", "an Anchor". */
+export const aOrAn = (name: string): string => `a${/^[aeiou]/i.test(name) ? 'n' : ''} ${name}`;
+
+/** "once", "twice", "3 times". */
+export const timesWord = (n: number): string => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);

@@ -353,11 +353,14 @@ export interface LivePair {
   /** Game seconds this view has been watched, from calibration start; restarts when the view moves. */
   watchedSeconds?: number;
   /**
-   * The last 30 game seconds of clarity at this anomaly, sampled twice a second while a pair
-   * watched it, oldest first. `view` steps each time the view was moved: warmer or colder.
+   * The clarity at this anomaly over the last while (CLARITY_HISTORY), sampled while a pair watched
+   * it, oldest first. `view` steps each time the view was moved: warmer or colder.
    */
   history?: { tick: number; clarity: number; view: number }[];
 }
+
+/** The clarity history a pair's view carries (LivePair.history): a sample every `every` ticks, the last `ticks` kept. */
+export const CLARITY_HISTORY = { every: 5, ticks: 300 } as const;
 
 export type StructureReading =
   | {

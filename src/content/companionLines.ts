@@ -1,5 +1,6 @@
 import { numberWord } from '../client/plates/verse';
 import { upperFirst } from '../shared/words';
+import { KIND_NAME } from '../sim/kinds';
 
 // The companion's script. Lines may only use data the player has earned (observations,
 // discoveries, events) — the same citation gate the future LLM director will honor.
@@ -71,17 +72,17 @@ export const LINES = {
   fed: (designation: string) =>
     `${designation}'s clock has slowed: something circles it. A sighting that holds others in orbit drains more slowly, and with enough of them its clock runs back up. What circles it may be something we haven't found.`,
   firstClock:
-    'Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the Anchor holds one steady for a while.',
+    `Contacts out here don’t last. The ring round each one is the time it has left, emptying as it goes. Ships at work on it slow the clock; the ${KIND_NAME.anchor} holds one steady for a while.`,
   fading: (designation: string) => `${designation} is fading: its ring is nearly empty.`,
   faded: (designation: string) => `${designation} has faded. What you learned there stays in the logbook.`,
   firstPull:
     "A ship's engines are working hard against a pull: the bar under its card. Everything with mass pulls here, sightings most of all, and nothing slows for free. A ship pulled harder than its engines can give slides off its station, and its readings say so.",
   tractor:
-    'The Anchor holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. Once the sighting is at rest it circles far out, because a pull that keeps turning mostly cancels. It can only pull, so it keeps a sighting slow, not perfectly still.',
+    `The ${KIND_NAME.anchor} holds a sighting in place the only way gravity allows: it hovers on the side the sighting should go and lets its own mass pull. Once the sighting is at rest it circles far out, because a pull that keeps turning mostly cancels. It can only pull, so it keeps a sighting slow, not perfectly still.`,
   beam:
-    "The Tender is beaming power. Your ships' drives push harder with it (hover a strain bar to see by how much), and they draw only what they need beyond their own engines.",
+    `The ${KIND_NAME.tender} is beaming power. Your ships' drives push harder with it (hover a strain bar to see by how much), and they draw only what they need beyond their own engines.`,
   weighed: (designation: string, orbit: boolean, pushes = false) =>
-    `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : pushes ? ' by its fall alone, and it weighs below zero: it pushed the Gravimeter away, and nothing orbits a push' : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
+    `${designation} has been weighed${orbit ? ' by one orbit, as astronomers weigh a planet by its moon' : pushes ? ` by its fall alone, and it weighs below zero: it pushed the ${KIND_NAME.gravimeter} away, and nothing orbits a push` : ' by its fall alone: too light, or too crowded, for an orbit'}.` +
     ' Weighing isn\'t needed to classify; it tells you what it would do to your ships.',
   changed: (designation: string) =>
     `${designation} changed while we watched. Whatever the change touched that we measured before is kept, marked as from before the change, and the rules no longer lean on it. Measure it again to know it as it is now.`,
@@ -94,7 +95,7 @@ export const LINES = {
   nullspaceFound:
     'Confirmed: something pushes from where nothing can be seen. Either a body in Nullspace, the layer beside ours, which no instrument reaches, or, rarely, a sighting of negative weight nobody has found. Send a ship there: if nothing turns up, it is in Nullspace.',
   belowZero:
-    'Below zero: it pushes everything away, while everything still pulls on it, so it falls toward whatever it pushes. Most ships are too light to draw it. The Anchor is built heavy: left idle beside a heavy one, it is chased off, the two speeding up together. Holding its place, the Anchor keeps it still.',
+    `Below zero: it pushes everything away, while everything still pulls on it, so it falls toward whatever it pushes. Most ships are too light to draw it. The ${KIND_NAME.anchor} is built heavy: left idle beside a heavy one, it is chased off, the two speeding up together. Holding its place, the ${KIND_NAME.anchor} keeps it still.`,
   fastClock: (ship: string, fast: number) =>
     `${ship}'s clock runs ${fast}% fast here, so its work ends that much sooner. A clock runs slow deep in a pull and fast where something pushes it away: something here pushes rather than pulls. Its status says so while it works.`,
   edge: (designation: string) =>
@@ -105,7 +106,7 @@ export const LINES = {
 };
 
 export const MISSING_LABELS = {
-  spatial_analyzer: 'dimension (Witness Frame scan)',
+  spatial_analyzer: `dimension (${KIND_NAME.witness_frame} scan)`,
   projection: 'shadow (parallax pair)',
-  dynamics_probe: 'dynamics (Flow Probe)',
+  dynamics_probe: `dynamics (${KIND_NAME.flow_probe})`,
 } as const;

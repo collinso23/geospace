@@ -119,4 +119,11 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
   282 names and 75 numbers. The scanner itself is `scripts/oneSource.ts`. It sees only numbers with a
   unit, so "light speed 100" slips past: parts 4 to 6 work from the audit's lists, not only the counts.
   Two exceptions so far, both geometry in `ruleFamilies.ts`. The pointer check finds 17 pointers,
-  all good.
+  all good. Committed as `9c78222`.
+- **Part 3** (2026-12-14): done, not committed. The sim and content now type no names and no
+  numbers (223 names and 74 numbers left, all in the page). Names come from `KIND_NAME` (`kinds.ts`); `words.ts`
+  has `aOrAn` and `timesWord` (plurals and possessives are written inline, `${KIND_NAME.miner}s`).
+  Each upgrade has `done(value)`. New names: `CLARITY_HISTORY` in `protocol.ts` (not in `world.ts`,
+  which would pull the hidden content into the page), `PROBE.standoff`, `GRAVIMETER.sense.unexplained`
+  and `eitherSide`, and `FORMS` in `mining.ts`. Visible change: "miner" and "parallax scouts" in
+  four sim messages are now capitalised like the other names. The golden hash is unchanged.

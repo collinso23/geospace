@@ -6,7 +6,7 @@ import { button, tip } from './framework/tooltips';
 import { KINDS, KIND_LIST, buildCost } from '../../sim/kinds';
 import { UNIT_STATS } from '../../sim/units';
 import { YARD, buildSeconds } from '../../sim/yard';
-import { andList, upperFirst } from '../../shared/words';
+import { aOrAn, andList, upperFirst } from '../../shared/words';
 
 // The Economy panel (build order step 11a): the Mothership's store in its three forms, the reactor,
 // converting between forms, its yard (build order step 11c, Part 2: ships and ballast built from heat),
@@ -299,7 +299,7 @@ export class EconomyPanel {
     if (!st || !KINDS[kind]) return setText(this.buildNote, '');
     const cost = buildCost(kind, this.lightSpeed);
     const short = st.heat < cost ? ` · the store holds only ${fmtEnergy(st.heat)}: the yard waits for the rest` : '';
-    setText(this.buildNote, `A${/^[AEIOU]/.test(KINDS[kind].name) ? 'n' : ''} ${KINDS[kind].name}: ${fmtEnergy(cost)} heat, about ${fmtDuration(buildSeconds(kind, this.lightSpeed))}${short}.`);
+    setText(this.buildNote, `${upperFirst(aOrAn(KINDS[kind].name))}: ${fmtEnergy(cost)} heat, about ${fmtDuration(buildSeconds(kind, this.lightSpeed))}${short}.`);
   }
 
   /** A yard order for the Mothership with a store. A refusal is said once, by the store. */

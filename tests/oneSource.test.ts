@@ -39,14 +39,6 @@ const TODAY: Record<string, [names: number, numbers: number]> = {
   'src/client/ui/framework/settings.ts': [5, 2],
   'src/client/ui/hud.ts': [46, 9],
   'src/client/ui/logbook.ts': [4, 0],
-  'src/content/companionLines.ts': [8, 0],
-  'src/content/sector01.ts': [9, 0],
-  'src/sim/fieldGuide.ts': [7, 0],
-  'src/sim/pathAhead.ts': [2, 0],
-  'src/sim/research.ts': [3, 0],
-  'src/sim/ruleFamilies.ts': [0, 1],
-  'src/sim/universe.ts': [1, 0],
-  'src/sim/world.ts': [29, 0],
 };
 
 /** What looks like a copy and isn't: in `file`, every match in a string that contains `text`. One that matches nothing fails. */

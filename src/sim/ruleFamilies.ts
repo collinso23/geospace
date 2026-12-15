@@ -3,6 +3,7 @@ import { baseShape } from './anomalies/shrinkingMaps';
 import { driveKey, pairKey, pairsOf, triadKey, triadRule, triadsOf } from './anomalies/triad';
 import { nameShape, shapeFacts } from './shapeNames';
 import { powInt } from './math/strict';
+import { WATCH_SECONDS } from './instruments/projection';
 
 // The rule families: every anomaly is made by a rule and a few numbers, so what appears is whatever
 // the rule makes. Each family is real mathematics. A sector draws them through its recipe
@@ -138,7 +139,7 @@ export const RULE_FAMILIES: readonly RuleFamily[] = [
     radius: 30,
     numbers: [
       { key: 'paths', label: 'phases', what: 'One phase (a loop that closes) or two (a torus that never repeats)', whole: true, min: 1, max: 2, step: 1, base: 2 },
-      { key: 'period', label: 'loop period', what: 'How long the loop takes to close, seconds: longer than the 50 s watch and it may pass for a torus', whole: false, min: 10, max: 120, step: 0.5, base: 40, rate: true },
+      { key: 'period', label: 'loop period', what: `How long the loop takes to close, seconds: longer than the ${WATCH_SECONDS} s watch and it may pass for a torus`, whole: false, min: 10, max: 120, step: 0.5, base: 40, rate: true },
       { key: 'w1', label: 'rate 1', what: 'The first winding rate round the torus, radians a second', whole: false, min: 0.05, max: 1, step: 0.005, base: 0.21, rate: true },
       { key: 'w2', label: 'rate 2', what: 'The second winding rate round the torus, radians a second (in step with the first, the path would close)', whole: false, min: 0.05, max: 1, step: 0.005, base: 0.34, rate: true },
       { key: 'faint', label: 'faint direction', what: 'How loud a sixth direction is, the one only a careful scan hears; 0 is none (5 dimensions)', whole: false, min: 0, max: 0.5, step: 0.01, base: 0 },

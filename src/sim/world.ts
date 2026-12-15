@@ -24,7 +24,7 @@ import type {
   ViewAngles,
 } from '../shared/protocol';
 import type { EnergyForm, Stores } from '../shared/protocol';
-import { ENERGY_FORMS } from '../shared/protocol';
+import { CLARITY_HISTORY, ENERGY_FORMS } from '../shared/protocol';
 import { MINING, clearRange, drawPower, formOf, motionRate, workingRange } from './mining';
 import { fmtMass, fmtPull } from '../shared/format';
 import { RULES_VERSION, TICK_DT, TICK_HZ } from '../shared/version';
@@ -37,7 +37,7 @@ import { unlockNotes, type GuideContext } from './fieldGuide';
 import { DEFAULT_FORMATION, FORMATIONS, FORMATION_CLEARANCE, formationSlots, isFormation } from './formation';
 import { FADING_BELOW, FEED, SightingSource, clockRate, lifeByWeight, spawnGap, spawnPlan, type SectorLife } from './lifecycle';
 import { companionsOf, type CentreBody } from './orbits';
-import { energySwing, measureDynamics } from './instruments/dynamicsProbe';
+import { PROBE, energySwing, measureDynamics } from './instruments/dynamicsProbe';
 import { NO_GRAVITY, RIM, TIDES, closePass, accelAt, anomalyMass, circularSpeed, heatedMass, clockRate as relativeClock, internalEnergy, kickVelocity, kineticEnergy, layerFactor, lorentzFactor, potentialAt, properVelocity, rimAccel, rimDepth, rimLevel, rimLobes, rimPotential, stepFree, tidalPass, type Body, type Laws, type Rim, type RimLobe, type TidalBody } from './physics';
 import {
   CLEAR,
@@ -63,11 +63,12 @@ import { findUnseen, nameUnweighed } from './unseen';
 import { meanEnergy } from './weight';
 import { QUEUEABLE, isQueued, orderWords, unitsOf } from '../shared/queue';
 import { ANCHOR, CALIBRATE_SECONDS, DOCK, GRAVIMETER, LAUNCH, MOTHERSHIP, OFF_STATION, RIDE, RIDING, STALL, TENDER, TOW, TOW_COST, UNIT_STATS, brake, engines, hold, ownEngines, restPoint, steer, type Order, type Tow, type Unit } from './units';
-import { KINDS, KIND_LIST, buildCost, fullEngines, isUnitKind, takerOf, takes, thrustMass, type KindOrder, type UnitOrder } from './kinds';
+import { KINDS, KIND_LIST, KIND_NAME, buildCost, fullEngines, isUnitKind, takerOf, takes, thrustMass, type KindOrder, type UnitOrder } from './kinds';
 import { ENERGY, convertStartWords, convertWords, fmtDuration, fmtEnergy, isEnergyForm, noStores, researchFor, storeTotal, storeWeight } from './economy';
 import { YARD, buildSeconds } from './yard';
 import { UPGRADES, UPGRADE_IDS, available, isUpgradeId, levelOf, type UpgradeId } from './research';
 import { sin, cos, atan2, acos, hypot, sq, pow, powInt, log } from './math/strict';
+import { aOrAn, timesWord } from '../shared/words';
 
 type PairOrder = Extract<Order, { type: 'pair' }>;
 /** An order at a sighting: anything but a move, following a ship, or sensing the pull at a point. */
@@ -107,10 +108,6 @@ export interface RidePlan {
   goal: { galaxy: string; target: Vec3 };
   words: string;
 }
-
-/** The clarity history behind the meter: a sample every half second, the last 30 seconds kept. */
-const HISTORY_EVERY = 5;
-const HISTORY_TICKS = 300;
 
 const GREEK = ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ', 'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π', 'ρ', 'σ', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω'];
 /** Sightings are named in the order they are found, so names say nothing about what is still out there. */
@@ -703,7 +700,7 @@ export class World {
   submit(cmd: Command, plan?: RidePlan): { ok: true; note?: string } | { ok: false; error: string } {
     // Queued (step 11's playtest): only orders that give a ship something to do, and not a crossing ride.
     if ('queue' in cmd && cmd.queue === true && !QUEUEABLE.has(cmd.type)) return { ok: false, error: `${cmd.type} can't be queued: it acts at once (queue the orders that give a ship something to do)` };
-    if (plan && isQueued(cmd)) return { ok: false, error: "a crossing ride can't be queued: its route is worked out when it is given, so give it when the Mothership is ready" };
+    if (plan && isQueued(cmd)) return { ok: false, error: `a crossing ride can't be queued: its route is worked out when it is given, so give it when the ${KIND_NAME.mothership} is ready` };
     // It waits in the queue if any ship it names has something to do (or an order given this tick, still
     // to start), or orders queued, or is docked or launching.
     const waits = isQueued(cmd) && unitsOf(cmd).some((id) => {
@@ -803,7 +800,7 @@ export class World {
       const u = this.unit(id);
       if (!u) return `unknown unit ${id}`;
       // Docked (build order step 10b), it does nothing until it undocks.
-      if (u.dockedIn && cmd.type !== 'undock' && !this.queuing) return `${u.name} is docked in ${this.unit(u.dockedIn)?.name ?? 'the Mothership'}: undock it first`;
+      if (u.dockedIn && cmd.type !== 'undock' && !this.queuing) return `${u.name} is docked in ${this.unit(u.dockedIn)?.name ?? `the ${KIND_NAME.mothership}`}: undock it first`;
       if (!order || takes(u, order)) return null;
       if (KINDS[u.kind].category === 'structure') {
         if (order === 'follow' || order === 'dock') return `${u.name} is a structure: it doesn't follow or dock`;
@@ -918,7 +915,7 @@ export class World {
         if (err) return err;
         const an = this.anomaly(cmd.anomalyId)!;
         if (!this.player.economy) return 'there is nowhere to keep what it draws: this world has no economy';
-        if (an.discovery?.tier !== 'confirmed') return `confirm ${an.designation} first: a miner has to be tuned to its motion, and only a confirmed sighting's motion is known`;
+        if (an.discovery?.tier !== 'confirmed') return `confirm ${an.designation} first: ${aOrAn(KIND_NAME.miner)} has to be tuned to its motion, and only a confirmed sighting's motion is known`;
         if ((an.evidence.mass?.value ?? 0) < 0) return `${an.designation} weighs below zero (by your weighing): its motion gives nothing to draw`;
         if (!formOf(an.def.generator)) return `${an.designation}'s motion can't be drawn on`;
         return null;
@@ -931,10 +928,10 @@ export class World {
         if (!this.player.economy) return 'there is nothing to transfer: this world has no economy';
         if (!to || to.id === t.id) return 'a transfer needs another ship (targetId)';
         if (to.dockedIn && !this.queuing) return `${to.name} is docked: undock it first`;
-        if (!transferWay(to)) return `${to.name} has nothing to transfer: a Tender takes a miner's store, unloads into a Mothership, or tops up an Anchor's or a Tender's charge`;
+        if (!transferWay(to)) return `${to.name} has nothing to transfer: ${aOrAn(KIND_NAME.tender)} takes ${aOrAn(KIND_NAME.miner)}'s store, unloads into ${aOrAn(KIND_NAME.mothership)}, or tops up ${aOrAn(KIND_NAME.anchor)}'s or ${aOrAn(KIND_NAME.tender)}'s charge`;
         // A load (build order step 11c, Part 3): energy taken from a home's store.
         if (cmd.load === undefined) return null;
-        if (!KINDS[to.kind].home || !to.stores) return `a Tender loads only from a Mothership's store, not from ${to.name}`;
+        if (!KINDS[to.kind].home || !to.stores) return `${aOrAn(KIND_NAME.tender)} loads only from ${aOrAn(KIND_NAME.mothership)}'s store, not from ${to.name}`;
         if (!cmd.load || !isEnergyForm(cmd.load.form)) return 'forms are spin, rhythm or heat';
         return typeof cmd.load.amount === 'number' && Number.isFinite(cmd.load.amount) && cmd.load.amount > 0 ? null : 'an amount above 0 to load';
       }
@@ -1035,7 +1032,7 @@ export class World {
       }
       case 'projectionScan': {
         if (!Array.isArray(cmd.unitIds) || cmd.unitIds.length !== 2 || cmd.unitIds[0] === cmd.unitIds[1])
-          return 'projection needs two different parallax scouts';
+          return `projection needs two different ${KIND_NAME.parallax_scout}s`;
         return needUnit(cmd.unitIds[0], cmd.type) ?? needUnit(cmd.unitIds[1], cmd.type) ?? needLive(cmd.anomalyId);
       }
       case 'stabilize': {
@@ -1114,7 +1111,6 @@ export class World {
    */
   private warnOf(cmd: Command): string | null {
     const pct = (x: number) => `${Math.round(x * 100)}%`;
-    const a = (name: string) => `a${/^[aeiou]/i.test(name) ? 'n' : ''} ${name}`;
     switch (cmd.type) {
       case 'ride': {
         const m = this.unit(cmd.unitId)!, an = this.anomaly(cmd.anomalyId)!, w = an.evidence.mass!.value;
@@ -1129,7 +1125,7 @@ export class World {
         if (look.topped)
           said.push(`With these weights ${m.name} can hold the pair only to about ${Math.round(look.peak)} u/s, so it flips early and glides the rest of the way: it may come to rest short of the point${plan ? ', and if that is slower than the rim lets out, the pair turns back at the rim and parts' : ''}.`);
         if (look.thrown >= RIDE.throwShare * look.peak)
-          said.push(`Going round ${an.designation} to slow the pair, ${m.name} will throw it sideways at about ${Math.round(look.thrown)} u/s against about ${Math.round(look.peak)} along the way, so it may come to rest short of the point or off to one side: a longer ride throws less for its speed, and so does a lighter Mothership.`);
+          said.push(`Going round ${an.designation} to slow the pair, ${m.name} will throw it sideways at about ${Math.round(look.thrown)} u/s against about ${Math.round(look.peak)} along the way, so it may come to rest short of the point or off to one side: a longer ride throws less for its speed, and so does a lighter ${KIND_NAME.mothership}.`);
         // Its partner should last the ride (the step 10 playtest). Its clock shows how long it has: the
         // share left, and how fast that drains. Getting round to it, its clock runs as it runs now;
         // riding, the Mothership and each ship docked in it (or on its way to dock) count as at work
@@ -1154,13 +1150,13 @@ export class World {
       }
       case 'mine': {
         const u = this.unit(cmd.unitId)!;
-        return u.stores && storeTotal(u.stores) >= this.carryOf(u) ? `${u.name}'s store is full: once tuned it stops at once, unless it is emptied first (dock it, or send a Tender).` : null;
+        return u.stores && storeTotal(u.stores) >= this.carryOf(u) ? `${u.name}'s store is full: once tuned it stops at once, unless it is emptied first (dock it, or send ${aOrAn(KIND_NAME.tender)}).` : null;
       }
       case 'transfer':
         return this.transferWarning(cmd);
       case 'build': {
         const m = this.unit(cmd.unitId)!, k = KINDS[cmd.kind], cost = buildCost(cmd.kind, this.laws.c);
-        return m.stores!.heat < cost ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat, and ${a(k.name)} takes ${fmtEnergy(cost)}: the yard builds as heat comes in (the reactor makes ${ENERGY.reactor} a second), and ${m.name} can't ride until it is done.` : null;
+        return m.stores!.heat < cost ? `${m.name}'s store holds ${fmtEnergy(m.stores!.heat)} heat, and ${aOrAn(k.name)} takes ${fmtEnergy(cost)}: the yard builds as heat comes in (the reactor makes ${ENERGY.reactor} a second), and ${m.name} can't ride until it is done.` : null;
       }
       case 'ballast': {
         if (cmd.amount < 0) {
@@ -1181,7 +1177,7 @@ export class World {
       case 'research': {
         const st = this.unit(cmd.unitId)!, c = this.chargeOf(st), id = cmd.upgrade as UpgradeId;
         const level = levelOf(this.player, id), lv = UPGRADES[id].levels[level], has = (st.charge ?? 0) * (c?.full ?? 0);
-        return c && lv.rhythm > has + 1e-6 ? `${st.name} holds ${fmtEnergy(has)} rhythm, and ${UPGRADES[id].label} ${level + 1} draws ${fmtEnergy(lv.rhythm)} as it goes: once its charge is spent it stops, and waits for a Tender to top it up.` : null;
+        return c && lv.rhythm > has + 1e-6 ? `${st.name} holds ${fmtEnergy(has)} rhythm, and ${UPGRADES[id].label} ${level + 1} draws ${fmtEnergy(lv.rhythm)} as it goes: once its charge is spent it stops, and waits for ${aOrAn(KIND_NAME.tender)} to top it up.` : null;
       }
       case 'tow': {
         const u = this.unit(cmd.unitId)!, an = this.towedFor(cmd)!;
@@ -1195,7 +1191,7 @@ export class World {
         }
         if (cmd.orbit !== undefined) {
           const core = this.anomaly(cmd.orbit)!, safe = this.orbitLeast(an, core, core.evidence.mass!.value, TOW.orbitShare);
-          if (dist3(cmd.target, core.pos) < safe) said.push(`That orbit is close to ${core.designation}: at the weight you measured it pulls there more than ${pct(TOW.orbitShare)} of what the Anchor can, so its charge may run out before the orbit settles. At least ${Math.ceil(safe)} from it is safe.`);
+          if (dist3(cmd.target, core.pos) < safe) said.push(`That orbit is close to ${core.designation}: at the weight you measured it pulls there more than ${pct(TOW.orbitShare)} of what the ${KIND_NAME.anchor} can, so its charge may run out before the orbit settles. At least ${Math.ceil(safe)} from it is safe.`);
         }
         return said.length ? said.join(' ') : null;
       }
@@ -1252,7 +1248,7 @@ export class World {
   private towableStructure(id: string): string | null {
     const s = this.unit(id);
     if (!s) return `unknown unit ${id}`;
-    if (KINDS[s.kind].category !== 'structure') return `${s.name} flies itself: the Anchor tows sightings and structures in place`;
+    if (KINDS[s.kind].category !== 'structure') return `${s.name} flies itself: the ${KIND_NAME.anchor} tows sightings and structures in place`;
     if (s.dockedIn) return `${s.name} is docked: it can't be towed until it is in place`;
     if (!s.placed) return `${s.name} isn't in place yet: it is still flying to its place under its own orders`;
     return null;
@@ -1313,7 +1309,7 @@ export class World {
 
   /** Where an Anchor's charge comes back: docked, from the Mothership's rhythm, in a world with an economy. */
   private anchorRefills(): string {
-    return this.player.economy ? 'it refills docked in the Mothership, from its rhythm' : 'it refills while not holding';
+    return this.player.economy ? `it refills docked in the ${KIND_NAME.mothership}, from its ${KINDS.anchor.charge!.form}` : 'it refills while not holding';
   }
 
   private applyOrder(cmd: Command): void {
@@ -1373,7 +1369,7 @@ export class World {
         const an = this.anomaly(cmd.anomalyId)!;
         this.cancel(u);
         const depth = cmd.type === 'scan' && cmd.depth === 'deep' ? 'deep' : 'quick';
-        const standoff = cmd.type === 'scan' ? SCAN_MODES[depth].standoff : 15;
+        const standoff = cmd.type === 'scan' ? SCAN_MODES[depth].standoff : PROBE.standoff;
         const dir = norm3(sub3(u.pos, an.pos), [1, 0, 0]);
         const offset = scale3(dir, an.def.radius + standoff);
         const station = add3(an.pos, offset);
@@ -2889,7 +2885,7 @@ export class World {
     const want = Math.min((lv.rhythm / lv.seconds) * dt, r.need - r.done);
     const take = Math.min(want, (u.charge ?? 0) * c.full);
     if (take < want - 1e-9) {
-      if (!r.waiting) this.emit('research', `${u.name} waits for rhythm: its charge is spent, with ${fmtEnergy(r.need - r.done)} still to draw. Send a Tender to top it up.`, { unitIds: [u.id] });
+      if (!r.waiting) this.emit('research', `${u.name} waits for rhythm: its charge is spent, with ${fmtEnergy(r.need - r.done)} still to draw. Send ${aOrAn(KIND_NAME.tender)} to top it up.`, { unitIds: [u.id] });
       r.waiting = true;
     } else delete r.waiting;
     u.charge = Math.max(0, (u.charge ?? 0) - take / c.full);
@@ -2898,7 +2894,7 @@ export class World {
     delete u.researching;
     this.player.upgrades[r.upgrade] = r.level;
     up.apply(this.player, lv.value);
-    this.emit('research', `${u.name} finished ${up.label} ${r.level}: ${upgradeWords(r.upgrade, lv.value)}.`, { unitIds: [u.id] });
+    this.emit('research', `${u.name} finished ${up.label} ${r.level}: ${UPGRADES[r.upgrade].done(lv.value)}.`, { unitIds: [u.id] });
   }
 
   /** A tick of a Mothership's converter: in at its rate for the form, out at the loss table's share, until done, out of what it converts, or the store it fills is full. */
@@ -3133,7 +3129,7 @@ export class World {
       an.notedPace = an.pace;
       if (weighs) an.notedMass = an.mass;
       const who = miner ?? this.units.find((u) => takes(u, 'mine'));
-      this.noteChange(an, weighs ? ['mass'] : [], `its motion slowed ×${by.toFixed(2)} as ${who?.name ?? 'a miner'} drew on it${weighs ? ', and it weighs less' : ''}`);
+      this.noteChange(an, weighs ? ['mass'] : [], `its motion slowed ×${by.toFixed(2)} as ${who?.name ?? aOrAn(KIND_NAME.miner)} drew on it${weighs ? ', and it weighs less' : ''}`);
     }
   }
 
@@ -3181,12 +3177,12 @@ export class World {
   private launchNote(cmd: Command): string | null {
     const ids = 'unitIds' in cmd && Array.isArray(cmd.unitIds) ? cmd.unitIds : 'unitId' in cmd ? [cmd.unitId] : [];
     const out = ids.map((id) => this.unit(id)).filter((u): u is Unit => !!u?.launch);
-    return out.length ? `${names(out)} ${out.length > 1 ? 'fly' : 'flies'} clear of ${this.unit(out[0].launch!)?.name ?? 'the Mothership'}'s pull first, then ${out.length > 1 ? 'turn' : 'turns'} to the order.` : null;
+    return out.length ? `${names(out)} ${out.length > 1 ? 'fly' : 'flies'} clear of ${this.unit(out[0].launch!)?.name ?? `the ${KIND_NAME.mothership}`}'s pull first, then ${out.length > 1 ? 'turn' : 'turns'} to the order.` : null;
   }
 
   /** How the fleet limit is raised (step 11's playtest): by research, until it is at its most. */
   private fleetRaise(): string {
-    return levelOf(this.player, 'fleet') < UPGRADES.fleet.levels.length ? `research the ${UPGRADES.fleet.label} at a Research Station to raise it` : 'research has raised it as far as it goes';
+    return levelOf(this.player, 'fleet') < UPGRADES.fleet.levels.length ? `research the ${UPGRADES.fleet.label} at ${aOrAn(KIND_NAME.research_station)} to raise it` : 'research has raised it as far as it goes';
   }
 
   /** A ride's gap (build order step 10b), centre to centre: the partner's radius, the standoff and the Mothership's hull. */
@@ -3376,14 +3372,14 @@ export class World {
 
   /** Every half second, how clear each working pair's view is: the history strip under the meter. */
   private sampleShadows(): void {
-    if (this.tick % HISTORY_EVERY !== 0) return;
+    if (this.tick % CLARITY_HISTORY.every !== 0) return;
     for (const an of this.anomalies) {
       if (an.faded) continue;
       const p = this.pairAt(an.def.id);
       if (!p || (p.order.phase !== 'calibrating' && p.order.phase !== 'live')) continue;
       const { clarity } = this.viewClarity(an, p.order.view);
       an.shadowHistory.push({ tick: this.tick, clarity, view: an.views });
-      while (an.shadowHistory[0].tick <= this.tick - HISTORY_TICKS) an.shadowHistory.shift();
+      while (an.shadowHistory[0].tick <= this.tick - CLARITY_HISTORY.ticks) an.shadowHistory.shift();
     }
   }
 
@@ -3404,7 +3400,7 @@ export class World {
     o.ticks += tick;
     po.ticks = o.ticks;
     const looked = o.ticks >= Math.round(SURVEY[s.depth].lookSeconds * TICK_HZ);
-    if (this.tick % HISTORY_EVERY !== 0 && !looked) return;
+    if (this.tick % CLARITY_HISTORY.every !== 0 && !looked) return;
     const { clarity, kind } = this.viewClarity(an, o.view);
     if (noteClarity(s, o.view, clarity) && clarity > (an.surveyBest?.clarity ?? -1)) an.surveyBest = { view: { ...o.view }, clarity };
     const watched = (this.tick - o.watchFrom) / TICK_HZ;
@@ -3908,7 +3904,7 @@ export class World {
     if (!m) return `weigh ${core.designation} first: an orbit's speed comes from its weight`;
     if (!(m.value > 0)) return `${core.designation} weighs below zero: nothing orbits a push`;
     const least = this.orbitLeast(an, core, m.value, 1);
-    return dist3(target, core.pos) < least ? `too close to ${core.designation}: at the weight you measured it pulls harder there than the Anchor can; aim at least ${Math.ceil(least)} from it` : null;
+    return dist3(target, core.pos) < least ? `too close to ${core.designation}: at the weight you measured it pulls harder there than the ${KIND_NAME.anchor} can; aim at least ${Math.ceil(least)} from it` : null;
   }
 
   /**
@@ -4153,7 +4149,7 @@ export class World {
     const residual = scale3(s.sum, 1 / n);
     const sigma = Math.sqrt(sq(GRAVIMETER.sense.floor) + s.variance / n);
     const size = len3(residual);
-    const unexplained = size >= 2 * sigma;
+    const unexplained = size >= GRAVIMETER.sense.unexplained * sigma;
     const found = this.anomalies.filter((a) => a.detected && !a.faded && a.def.layer !== 'null').sort((a, b) => a.foundOrder - b.foundOrder);
     // Every found sighting with no weighing, near or far: the heaviest pulls about 0.002 units/s² from
     // 3,000 units, several times the floor, so no distance would be safe to leave out.
@@ -4270,7 +4266,7 @@ export class World {
     const ships = w.worstShips ?? 0;
     if (w.worst > GRAVIMETER.clean) reasons.push(`other masses pulled or pushed there too (${Math.round(w.worst * 100)}% of this one's pull${ships >= 0.1 * w.worst ? `, ${ships >= 0.9 * w.worst ? 'nearly all of it' : `${Math.round(ships * 100)}% of it`} from your own ships` : ''}): weigh it farther from them`);
     // So near zero, for how sure it is, that it may weigh either side of it.
-    if (Math.abs(mass) < 2 * sigma) reasons.push(`within twice its ± of zero: it may weigh either side of zero`);
+    if (Math.abs(mass) < GRAVIMETER.eitherSide * sigma) reasons.push(`within ${timesWord(GRAVIMETER.eitherSide)} its ± of zero: it may weigh either side of zero`);
     if ((w.walled ?? 0) > GRAVIMETER.clean) reasons.push(`the galaxy's rim pulled on it too (${Math.round(w.walled! * 100)}% of this one's pull): weigh it farther in`);
     const slot = {
       value: obs.mass, sigma: obs.sigma, orbits, observationId: id,
@@ -4279,7 +4275,7 @@ export class World {
     };
     if (better(slot, an.evidence.mass)) an.evidence = { ...an.evidence, mass: slot };
     const how = orbits ? `one orbit in ${round(w.orbitTicks * TICK_DT, 0)} s` : short === 'push' ? 'its fall alone: it pushes' : 'its fall alone';
-    this.record(obs, an, `Gravimeter → ${an.designation}: mass ≈ ${fmtMass(obs.mass)} ± ${fmtMass(obs.sigma)} (${how}).`);
+    this.record(obs, an, `${KIND_NAME.gravimeter} → ${an.designation}: mass ≈ ${fmtMass(obs.mass)} ± ${fmtMass(obs.sigma)} (${how}).`);
   }
 
   /** 0.5..1 from distance to the surface; `onStation` is the distance that already counts as ideal. */
@@ -4415,7 +4411,7 @@ export class World {
       reasons,
     };
     if (better(slot, an.evidence.dynamics)) an.evidence = { ...an.evidence, dynamics: slot };
-    this.record(obs, an, `Flow Probe → ${an.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}; ${swing >= 1.05 ? `its motion swings ×${swing}` : 'its motion holds steady'}.`);
+    this.record(obs, an, `${KIND_NAME.flow_probe} → ${an.designation}: λ ≈ ${r.lambda} (${r.regime}); rigidity ${r.rigidity}; ${swing >= 1.05 ? `its motion swings ×${swing}` : 'its motion holds steady'}.`);
   }
 
   private record(obs: Observation, an: AnomalyRuntime, text: string): void {
@@ -4990,23 +4986,6 @@ function researchWords(r: NonNullable<Unit['researching']>): string {
   return `${UPGRADES[r.upgrade].label} ${r.level}`;
 }
 
-/** What a level reached gives, in words. */
-function upgradeWords(id: keyof typeof UPGRADES, value: number): string {
-  switch (id) {
-    case 'fleet':
-      return `the fleet may have ${value} ships and structures`;
-    case 'maximum':
-      return `the Mothership's hull and hold may weigh ${fmtEnergy(value)}`;
-    // Build order step 11h.
-    case 'minerStore':
-      return `every Miner's store holds ${fmtEnergy(value)}, with engines to move its weight`;
-    case 'tenderStore':
-      return `every Tender's store holds ${fmtEnergy(value)}, with engines to move its weight`;
-    case 'anchorCharge':
-      return `every Anchor's charge holds ${fmtEnergy(value)} rhythm, so its holds and tows last longer`;
-  }
-}
-
 /** What a yard is doing, in words (build order step 11c, Part 2). */
 function yardWords(y: NonNullable<Unit['yard']>): string {
   return y.job === 'ship' ? `building ${y.name}` : y.job === 'ballast' ? 'building ballast' : 'clearing ballast';
@@ -5020,7 +4999,7 @@ function fmtWeight(w: number): string {
 /** What a Tender's finished transfer says (build order step 11b). */
 function transferDone(t: Unit, to: Unit, moved: Stores, load?: { form: EnergyForm; amount: number }): string {
   const parts = ENERGY_FORMS.filter((f) => moved[f] >= 0.5).map((f) => `${fmtEnergy(moved[f])} ${f}`);
-  if (!parts.length) return load ? `${t.name}: nothing to load from ${to.name} (its store has no ${load.form}, or the Tender has no room).` : `${t.name}: nothing to transfer with ${to.name}.`;
+  if (!parts.length) return load ? `${t.name}: nothing to load from ${to.name} (its store has no ${load.form}, or the ${KIND_NAME.tender} has no room).` : `${t.name}: nothing to transfer with ${to.name}.`;
   const what = parts.join(' and ');
   if (load) return `${t.name} loaded ${what} from ${to.name}.`;
   const way = transferWay(to);

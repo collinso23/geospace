@@ -45,12 +45,16 @@ export const MINING = {
   step: 0.01,
 } as const;
 
-/** The form a family's motion gives: spin from rigid turns (shapes, clouds), rhythm from regular ones (tori, the loop), heat from chaos. */
+/** The form each family's motion gives, and those families in words: spin from rigid turns, rhythm from regular ones, heat from chaos. */
+export const FORMS: Record<EnergyForm, { generators: readonly string[]; words: string }> = {
+  spin: { generators: ['mirrorShape', 'shrinkingMaps'], words: 'shapes and clouds' },
+  rhythm: { generators: ['phaseFlow'], words: 'tori and the loop' },
+  heat: { generators: ['ringFlow', 'triadFlow'], words: 'chaos' },
+};
+
+/** The form a family's motion gives (FORMS), or null for one that gives none. */
 export function formOf(generator: string): EnergyForm | null {
-  if (generator === 'mirrorShape' || generator === 'shrinkingMaps') return 'spin';
-  if (generator === 'phaseFlow') return 'rhythm';
-  if (generator === 'ringFlow' || generator === 'triadFlow') return 'heat';
-  return null;
+  return (['spin', 'rhythm', 'heat'] as const).find((f) => FORMS[f].generators.includes(generator)) ?? null;
 }
 
 /**

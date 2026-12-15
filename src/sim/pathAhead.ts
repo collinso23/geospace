@@ -3,7 +3,7 @@ import { UNIVERSE } from './crossingRules';
 import { add3, dot3, len3, scale3, sub3 } from './math/vec';
 import { cos } from './math/strict';
 import { RIM, accelAt, rimDepth, stepFree, type Body, type Laws, type Rim } from './physics';
-import { KINDS, thrustMass } from './kinds';
+import { KINDS, KIND_NAME, thrustMass } from './kinds';
 import { UNIT_STATS } from './units';
 
 /**
@@ -89,7 +89,7 @@ export function pathAhead(id: string, v: PathView): PathAhead | string {
     const anchor = u.placed && !u.dockedIn ? holderOf((x) => x.targetId === id, v) : undefined;
     if (anchor) return heldPath(id, u.pos, anchor);
     if (u.placed && !u.dockedIn) return coastPath({ id: u.id, pos: u.pos, vel: u.vel, radius: UNIT_STATS[u.kind].radius, mass: shipWeight(u, v.units, v.c), structure: u.name }, v);
-    if (u.dockedIn) return `${u.name} is docked: it goes where its Mothership goes`;
+    if (u.dockedIn) return `${u.name} is docked: it goes where its ${KIND_NAME.mothership} goes`;
     // With no orders it brakes and holds, as far as its engines can (step 11's playtest: a Mothership
     // flung out at 30 u/s, its engines weakened by ballast, was said to be kept on its way while it
     // coasted 570 past the edge).
@@ -136,7 +136,7 @@ function heldPath(id: string, pos: Vec3, holder: UnitView): PathAhead {
     id,
     kind: 'held',
     points: to ? [[...pos] as Vec3, [...to] as Vec3] : [[...pos] as Vec3],
-    notes: [to ? `Towed by ${holder.name} to its point${o.orbitOf ? ', then let go in orbit' : ''}: it goes where the Anchor takes it.` : `Held in place by ${holder.name}.`],
+    notes: [to ? `Towed by ${holder.name} to its point${o.orbitOf ? ', then let go in orbit' : ''}: it goes where the ${KIND_NAME.anchor} takes it.` : `Held in place by ${holder.name}.`],
     unweighed: [],
   };
 }

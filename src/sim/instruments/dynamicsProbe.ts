@@ -6,6 +6,9 @@ import { log } from '../math/strict';
 
 const EPS = 1e-8;
 
+/** Where the Flow Probe works from: this far beyond the surface. */
+export const PROBE = { standoff: 15 } as const;
+
 function perturbed(model: AnomalyModel): AnomalyModel {
   const twin = model.clone();
   const s = twin.state();

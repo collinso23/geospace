@@ -88,11 +88,12 @@ export const RIDE = { standoff: 10, lag: 2, close: 6, arrive: 4, match: 1, lost:
  * spacecraft in free fall (GRACE, GRAIL) and taking away the known masses' pull, as Le Verrier did
  * when Uranus's drift pointed at Neptune (1846). `sense.seconds`: the drift, on its own clock (at 20 s a
  * ship beside a heavy flow would fall 400 units). `sense.floor`: the smallest pull its ranging tells
- * apart from nothing over that drift, units/s², so a sounding stands clear at twice that: the heaviest
- * hidden bodies read from beyond 2,000 units, a light one from about 250 (measured, step 9b Part 0).
+ * apart from nothing over that drift, units/s², so a sounding stands clear at `sense.unexplained` times its
+ * error: the heaviest hidden bodies read from beyond 2,000 units, a light one from about 250 (measured, step
+ * 9b Part 0). `eitherSide`: a weight within this many times its ± of zero may weigh either side of it.
  */
 export const GRAVIMETER = {
-  standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05, sense: { seconds: 10, floor: 0.0003 },
+  standoff: 40, fallSeconds: 10, fallShare: 0.05, maxOrbitSeconds: 240, clean: 0.05, sense: { seconds: 10, floor: 0.0003, unexplained: 2 }, eitherSide: 2,
   /**
    * Its rim sounding (build order step 10b): out until it feels the rim pull it back harder than
    * `contact` u/s², to rest `standoff` inside, then a throw outward at its top speed (at most `share`

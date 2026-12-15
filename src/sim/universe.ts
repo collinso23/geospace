@@ -6,7 +6,7 @@ import { PlayerRecord } from './record';
 import { rimDepth } from './physics';
 import { forkRng, hashString } from './rng';
 import { RIDE, RIDING, type Order, type Unit } from './units';
-import { takes } from './kinds';
+import { KIND_NAME, takes } from './kinds';
 import { World, type AnomalyRuntime, type RidePlan, type SectorDef } from './world';
 import { UNIVERSE } from './crossingRules';
 
@@ -217,7 +217,7 @@ export class Universe {
     // A ride to a point in another galaxy is a crossing: the universe plans it (the world checks the rest).
     if (cmd.type === 'ride' && cmd.galaxy !== undefined && cmd.galaxy !== w.frameId) {
       // A crossing ride isn't queued (step 11's playtest): its route is worked out when it is given.
-      if (cmd.queue) return { ok: false, error: "a crossing ride can't be queued: its route is worked out when it is given, so give it when the Mothership is ready" };
+      if (cmd.queue) return { ok: false, error: `a crossing ride can't be queued: its route is worked out when it is given, so give it when the ${KIND_NAME.mothership} is ready` };
       const m = w.unit(cmd.unitId), an = w.anomaly(cmd.anomalyId);
       const fine = !!m && takes(m, 'ride') && !m.dockedIn && an?.detected && !an.faded && an.def.layer !== 'null' && Array.isArray(cmd.target) && cmd.target.length === 3 && cmd.target.every((x) => Number.isFinite(x));
       if (fine) {

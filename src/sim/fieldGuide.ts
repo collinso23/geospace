@@ -13,6 +13,7 @@ import type {
   SpatialObservation,
 } from '../shared/protocol';
 import { fmtMass } from '../shared/format';
+import { KIND_NAME } from './kinds';
 import { CLEAR, WATCH_SECONDS } from './instruments/projection';
 
 /**
@@ -100,7 +101,7 @@ const NOTES: NoteDef[] = [
       const o = spatial(c)[0];
       return o && {
         cites: [o.id],
-        text: `The Witness Frame listens for how many independent directions a thing moves in. Our space has three; at ${c.designation(o.anomalyId)} it heard ${o.dimension}. Anything beyond three can only reach us as a shadow.`,
+        text: `The ${KIND_NAME.witness_frame} listens for how many independent directions a thing moves in. Our space has three; at ${c.designation(o.anomalyId)} it heard ${o.dimension}. Anything beyond three can only reach us as a shadow.`,
       };
     },
   },
@@ -226,7 +227,7 @@ const NOTES: NoteDef[] = [
       const saw = o.regime === 'chaotic' ? 'they drifted apart' : o.regime === 'neutral' ? 'they kept their distance' : 'the probe could not tell';
       return {
         cites: [o.id],
-        text: `The Flow Probe starts two copies of a thing a hair apart and watches whether they drift. At ${c.designation(o.anomalyId)} ${saw}. Chaos drifts apart; calm things keep their distance; rigid things also keep their shape.`,
+        text: `The ${KIND_NAME.flow_probe} starts two copies of a thing a hair apart and watches whether they drift. At ${c.designation(o.anomalyId)} ${saw}. Chaos drifts apart; calm things keep their distance; rigid things also keep their shape.`,
       };
     },
   },
@@ -287,7 +288,7 @@ const NOTES: NoteDef[] = [
       const how = o.orbits ? 'by timing one orbit round it, the way a moon weighs a planet' : 'by its fall alone';
       return {
         cites: [o.id],
-        text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}, ${how}. What a thing weighs follows from what it is and how it moves over the long run: a motion that surges and ebbs still weighs the same from one moment to the next.`,
+        text: `The ${KIND_NAME.gravimeter} weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}, ${how}. What a thing weighs follows from what it is and how it moves over the long run: a motion that surges and ebbs still weighs the same from one moment to the next.`,
       };
     },
   },
@@ -298,7 +299,7 @@ const NOTES: NoteDef[] = [
       if (!o) return null;
       return {
         cites: [o.id],
-        text: `The Gravimeter weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}: below zero. Let go beside it, the Gravimeter fell away instead of toward it, and nothing orbits a push, so it was weighed by its fall alone. A weight below zero pushes everything away while everything still pulls on it, so it falls toward whatever it pushes and chases it off, the two speeding up together; the books still balance, since its own motion counts below zero too. Very rarely something arrives in our space like this. The sign is the sighting's own: another sighting of the same thing may weigh above zero.`,
+        text: `The ${KIND_NAME.gravimeter} weighed ${c.designation(o.anomalyId)} at about ${fmtMass(o.mass)}: below zero. Let go beside it, the ${KIND_NAME.gravimeter} fell away instead of toward it, and nothing orbits a push, so it was weighed by its fall alone. A weight below zero pushes everything away while everything still pulls on it, so it falls toward whatever it pushes and chases it off, the two speeding up together; the books still balance, since its own motion counts below zero too. Very rarely something arrives in our space like this. The sign is the sighting's own: another sighting of the same thing may weigh above zero.`,
       };
     },
   },
@@ -349,7 +350,7 @@ const NOTES: NoteDef[] = [
       if (!s) return null;
       return {
         cites: [],
-        text: `The Gravimeter drifted with its engines off and found a pull nothing you know accounts for: its fall, less what the sightings you have weighed and your own ships give there, left ${s.size < 0.01 ? s.size.toFixed(4) : s.size.toFixed(3)} units/s² over, ${Math.round(s.size / s.sigma)} times its error. Whatever gives it lies along that line: ahead if it pulls, behind if it pushes, and one sounding can't tell which. Sense from somewhere else: where the two lines cross is where it is. This is how Neptune was found, from what Uranus did.`,
+        text: `The ${KIND_NAME.gravimeter} drifted with its engines off and found a pull nothing you know accounts for: its fall, less what the sightings you have weighed and your own ships give there, left ${s.size < 0.01 ? s.size.toFixed(4) : s.size.toFixed(3)} units/s² over, ${Math.round(s.size / s.sigma)} times its error. Whatever gives it lies along that line: ahead if it pulls, behind if it pushes, and one sounding can't tell which. Sense from somewhere else: where the two lines cross is where it is. This is how Neptune was found, from what Uranus did.`,
       };
     },
   },
@@ -372,7 +373,7 @@ const NOTES: NoteDef[] = [
       const seen = c.observations.filter((o) => o.anomalyId === b.anomalyId).map((o) => o.id);
       return {
         cites: seen.slice(-3),
-        text: `${c.designation(b.anomalyId)} turned back sharply, far out, as if something beyond pulled it in. In a vacuum nothing slows a moving thing; only a pull bends its path, and this one turned it round in about a second. Something out there holds in what moves slower than some speed; what moves faster may get away. The Anchor can bring a sighting to rest, but only by pulling.`,
+        text: `${c.designation(b.anomalyId)} turned back sharply, far out, as if something beyond pulled it in. In a vacuum nothing slows a moving thing; only a pull bends its path, and this one turned it round in about a second. Something out there holds in what moves slower than some speed; what moves faster may get away. The ${KIND_NAME.anchor} can bring a sighting to rest, but only by pulling.`,
       };
     },
   },

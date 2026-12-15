@@ -1,5 +1,6 @@
 import type { UnitKind, Vec3 } from '../shared/protocol';
 import { ENERGY } from '../sim/economy';
+import { KIND_NAME } from '../sim/kinds';
 import { FEED, type SectorLife } from '../sim/lifecycle';
 import type { Laws } from '../sim/physics';
 import { generateSector } from '../sim/sectorGen';
@@ -12,17 +13,17 @@ import { settingOf } from '../sim/recipe';
 // instruments alone).
 
 export const START_FLEET: { id: string; kind: UnitKind; name: string; pos: Vec3 }[] = [
-  { id: 'wf-1', kind: 'witness_frame', name: 'Witness Frame', pos: [0, 0, 0] },
-  { id: 'ps-1', kind: 'parallax_scout', name: 'Parallax Scout 1', pos: [20, 2, 14] },
-  { id: 'ps-2', kind: 'parallax_scout', name: 'Parallax Scout 2', pos: [-20, 2, 14] },
-  { id: 'fp-1', kind: 'flow_probe', name: 'Flow Probe', pos: [0, 5, -18] },
-  { id: 'anc-1', kind: 'anchor', name: 'Anchor', pos: [0, -4, 32] },
-  { id: 'tnd-1', kind: 'tender', name: 'Tender', pos: [0, 6, -40] },
-  { id: 'gm-1', kind: 'gravimeter', name: 'Gravimeter', pos: [18, -6, -30] },
+  { id: 'wf-1', kind: 'witness_frame', name: KIND_NAME.witness_frame, pos: [0, 0, 0] },
+  { id: 'ps-1', kind: 'parallax_scout', name: `${KIND_NAME.parallax_scout} 1`, pos: [20, 2, 14] },
+  { id: 'ps-2', kind: 'parallax_scout', name: `${KIND_NAME.parallax_scout} 2`, pos: [-20, 2, 14] },
+  { id: 'fp-1', kind: 'flow_probe', name: KIND_NAME.flow_probe, pos: [0, 5, -18] },
+  { id: 'anc-1', kind: 'anchor', name: KIND_NAME.anchor, pos: [0, -4, 32] },
+  { id: 'tnd-1', kind: 'tender', name: KIND_NAME.tender, pos: [0, 6, -40] },
+  { id: 'gm-1', kind: 'gravimeter', name: KIND_NAME.gravimeter, pos: [18, -6, -30] },
   // The miner (build order step 11b): it drains confirmed sightings by tides.
-  { id: 'mn-1', kind: 'miner', name: 'Miner', pos: [-18, -6, -30] },
+  { id: 'mn-1', kind: 'miner', name: KIND_NAME.miner, pos: [-18, -6, -30] },
   // The fleet's home (build order step 10b): built heavy, so it waits a little apart from the others.
-  { id: 'ms-1', kind: 'mothership', name: 'Mothership', pos: [0, -12, 150] },
+  { id: 'ms-1', kind: 'mothership', name: KIND_NAME.mothership, pos: [0, -12, 150] },
 ];
 
 /**
