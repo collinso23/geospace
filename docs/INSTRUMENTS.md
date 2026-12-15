@@ -36,7 +36,7 @@ object has appeared once, objects are picked by their entry's weight.
 ## Instruments
 
 **Spatial Analyzer** (Witness Frame)
-- **Scans:** a `quick` scan takes 10 s from a standoff of 90; a `deep` scan takes 25 s from a standoff of 30.
+- **Scans:** `SCAN_MODES` gives each depth's time and standoff: a `deep` scan is closer and longer than a `quick` one.
 - **Method:** the object's cloud is sampled through a seeded 8D sensor embedding, with noise
   σ = √λ_max · 0.045 · (2 − q) · √(10/t), then PCA is run.
 - **What counts as a direction:** an eigenvalue that clears max(1%, 9σ²/λ_max).
@@ -54,15 +54,15 @@ object has appeared once, objects are picked by their entry's weight.
 
 **Parallax pair** (two scouts, baseline 70)
 - **Positioning:** a survey moves the pair from view to view (azimuth, elevation, roll). At each
-  one the pair calibrates for 3 s, then goes live. Nobody aims it by hand.
+  one the pair calibrates for `CALIBRATE_SECONDS` s, then goes live. Nobody aims it by hand.
 - **Survey** (`projectionScan`, `src/sim/instruments/survey.ts`): the pair finds a clear view by
   itself, reading only the clarity meter, twice a second, as a player would.
-  - **The search:** a view that stays below 0.8 for its look (quick 3 s, deep 5 s) gives way to
+  - **The search:** a view that stays below `CLEAR` for its look (`SURVEY.quick.lookSeconds` s quick, `SURVEY.deep.lookSeconds` s deep) gives way to
     a neighbour of the warmest view so far: roll first (the scouts barely move), then azimuth,
     then elevation, 0.6 rad apart. It keeps going the way that got warmer; when every neighbour
     is colder the steps halve; below 0.15 rad it jumps a third of a turn round.
   - **A clear view:** a shape is captured at once. A path is captured at once on a *quick*
-    survey (weak: watched too briefly); a *deep* one watches it 50 s, then waits up to 10 s
+    survey (weak: watched too briefly); a *deep* one watches it `WATCH_SECONDS` s, then waits up to 10 s
     more for a clear moment.
   - **It ends** at the first good reading (a quick one at its first clear capture), or, out of
     views (quick 4, deep 10), by going back to the clearest view it saw and capturing that, weak
@@ -101,7 +101,7 @@ object has appeared once, objects are picked by their entry's weight.
     flow then passes for a loop. A good reading is never wrong
     (`tests/puzzle.test.ts`).
 - **History:** twice a second while a pair works, the clarity is recorded with a view
-  counter; snapshots carry the last 30 s (`LivePair.history`), drawn as the strip under the
+  counter; snapshots carry the last `CLARITY_HISTORY.ticks` ticks (`LivePair.history`), drawn as the strip under the
   meter.
 
 Share of random views that are clear, and of crowded views that mislead
@@ -124,8 +124,8 @@ Share of random views that are clear, and of crowded views that mislead
   faint direction drifting in step with others over the listening window, from 0.4%.
 
 **Gravimeter** (weighs; not used by the rules)
-- **Method:** from 40 beyond the surface it cuts its engines and falls a twentieth of the way
-  in, or for 10 s (a rough mass from ½at²), then burns once into a circular orbit for that mass
+- **Method:** from `GRAVIMETER.standoff` beyond the surface it cuts its engines and falls `GRAVIMETER.fallShare` of the
+  way in, or for `GRAVIMETER.fallSeconds` s (a rough mass from ½at²), then burns once into a circular orbit for that mass
   and times one whole orbit: M = 4π²a³ / (G T²), a the mean of its nearest and farthest. Its
   motion is relativistic too, so a circle needs γ·v²·r = G·M: its burn and the formula both carry
   the orbit's γ (about 1.008 at a ring flow's station; light speed 100). It times the orbit by the
@@ -140,14 +140,14 @@ Share of random views that are clear, and of crowded views that mislead
 - **What it weighs:** mass scale × size³ × the energy of its motion averaged over its first ten
   minutes (`src/sim/weight.ts`), so a weight holds steady however the motion surges and ebbs (a
   chaotic flow's energy swings ×1.5 to ×39), and every sighting of one object weighs the same.
-- **Weak when:** the orbit would take over 4 minutes (the fall's mass stands), the orbit was
-  lost, it pushes, or other masses (or the galaxy's rim) pulled or pushed there at over 5% of the
+- **Weak when:** the orbit would take over `GRAVIMETER.maxOrbitSeconds` s (the fall's mass stands), the orbit was
+  lost, it pushes, or other masses (or the galaxy's rim) pulled or pushed there at over `GRAVIMETER.clean` of the
   sighting's own pull (the reason says how much of that was the player's own ships, whose pull
   the player can work out anyway), or the value lies within twice its ± of zero, so its sign
   isn't sure (rules v53).
 
 **Gravimeter's sounding** (`sense`, build order step 9b; not used by the rules)
-- **Method:** to a point and to rest, then a drift of 10 s on its own clock with its engines off.
+- **Method:** to a point and to rest, then a drift of `GRAVIMETER.sense.seconds` s on its own clock with its engines off.
   Each tick it ranges its own fall (three positions in a row) and takes away what the known masses
   give there: found sightings at their weighed values (below zero for one weighed so), every ship
   at its known weight, and inside the galaxy's rim its pull as the galaxy's law gives it, without
@@ -155,40 +155,40 @@ Share of random views that are clear, and of crowded views that mislead
   sounding there is marked `rim`; at a thin place it reads what is left over. How gravity is mapped by tracking a
   spacecraft in free fall (GRACE, GRAIL), and how Uranus's drift pointed Le Verrier at Neptune.
 - **The reading:** what is left, averaged: a direction, a size and an error. The error is the
-  floor (0.0003 units/s², what its ranging tells apart from nothing over the drift) with each
+  floor (`GRAVIMETER.sense.floor` units/s², what its ranging tells apart from nothing over the drift) with each
   weighing's own ± as it carries to there (G·σ/r²). At twice its error or more it is unexplained:
   whatever gives it lies along its line, ahead if it pulls, behind if it pushes; one sounding can't
   tell which. Found sightings with no weighing are named: their pull is in what is left. A
   Nullspace sighting is never counted as known.
-- **Reach:** the heaviest hidden bodies read from beyond 2,000 units, a light one from about 250.
-- **The fix** (`src/sim/unseen.ts`, from the soundings alone): soundings within 5 minutes of a
+- **Reach:** the heaviest hidden bodies read from beyond 2,000 units, a light one from about 250 (measured).
+- **The fix** (`src/sim/unseen.ts`, from the soundings alone): soundings within `UNSEEN.window` s of a
   group's first are read together. The two unexplained ones whose lines cross most squarely set
   the place (where the lines come closest) and the strength (each one's size × its distance²);
   every sounding in the group must read what that predicts, within its own error and a body that
-  moved at most 1.5 units/s. Two give a fix, another that fits confirms it, and any that doesn't
-  means they disagree. The place's ± allows 3 units/s of motion over the group (as of its newest
+  moved at most `UNSEEN.steady` units/s. Two give a fix, another that fits confirms it, and any that doesn't
+  means they disagree. The place's ± allows `UNSEEN.drift` units/s of motion over the group (as of its newest
   sounding); the weight is given as a range. A push is a body in Nullspace, or a sighting of
   negative weight nobody has found (a ship sent there finds it if it is in our space); a pull is a
   sighting nobody has found.
 
 **Gravimeter's rim sounding** (`soundRim`, build order step 10b; not used by the rules)
 - **Method:** out along the way given (its own bearing from the centre if none) until it feels the
-  rim pull it back (over 1 unit/s²), back to rest 20 inside, then a throw outward at its top speed
+  rim pull it back (over `GRAVIMETER.rim.contact` unit/s²), back to rest `GRAVIMETER.rim.standoff` inside, then a throw outward at its top speed
   (20, never more than 0.6 of the rim's escape speed, so it never leaves) with its engines off,
   stepped finely as every ship is in the rim. It ranges its climb and its fall back, as a
-  rise-and-fall gravimeter times a mass thrown up. It gives up after 20 minutes out with no rim.
+  rise-and-fall gravimeter times a mass thrown up. It gives up after `GRAVIMETER.rim.maxSeconds` s out with no rim.
 - **The reading:** at its highest point the throw's energy, (γ − 1)c², is the rim's height there,
   and the pull it feels is the rim's slope. By the rim's law (a smootherstep across its width) their
   ratio says how far across the width it climbed, and from that where the rim begins that way and
-  how deep it is, given as the speed that would just leave there, ± 0.05 units/s (its ranging).
+  how deep it is, given as the speed that would just leave there, ± `GRAVIMETER.rim.sigma` units/s (its ranging).
   Under 0.975 of the rim's usual escape speed (39 for Sector 01's 40) it is a thin place.
 - **What it sends:** the way, where the rim begins (the distance and the point), the escape speed
   and its error, thin or not, the throw's speed and how far it climbed. Never the rim's width or
   depth, nor where its thin places are.
 - **Measured:** the truth at full depth and at a thin place's centre (40.00 and 31.77), and where
-  the rim begins within 0.5. From the centre of Sector 01 a sounding takes about 3 minutes.
+  the rim begins within 0.5. From the centre of Sector 01 a sounding takes about 3 minutes (measured).
 
-**Dynamics probe** (Flow Probe; range 30; 20 s)
+**Dynamics probe** (Flow Probe; its range and time: `KINDS.flow_probe.stats`)
 - **Exponent:** Benettin's largest Lyapunov exponent, plus noise.
 - **Regime:** chaotic if λ̂ > 4σ, neutral if |λ̂| < 3σ, ambiguous otherwise.
 - **Rigidity:** the change in pairwise distances between parts.
@@ -197,15 +197,15 @@ Share of random views that are clear, and of crowded views that mislead
 
 ## The path ahead (build order step 10c, Part 5)
 
-A dashed line from the selected sighting: where it will coast over the next three minutes, or a
+A dashed line from the selected sighting: where it will coast over the next `PATH_AHEAD.seconds` s, or a
 riding pair's course to the point chosen. It is worked out from what the player knows, never the
 truth (`src/sim/pathAhead.ts`): the sightings weighed, at their weighing, each moving as seen; every
 ship at its stated weight (a Mothership with what is docked in it), moving on as it moves now; and
 the rim only where a rim sounding within 10° says where it begins and how deep it is. A sighting's
 own weight doesn't change how it falls, so it needn't be weighed. Its notes name what is left out:
-sightings found within 1,000 of the way but not weighed, and a rim not sounded where the way goes
-far out (past 1.5 × where sightings arrive). Where everything is known it agrees with the sim to
-within a unit over the three minutes, a sighting leaving through a sounded rim and one turned back
+sightings found within `PATH_AHEAD.near` of the way but not weighed, and a rim not sounded where the way goes
+far out (past `PATH_AHEAD.farOut` × where sightings arrive). Where everything is known it agrees with the sim to
+within a unit over that span, a sighting leaving through a sounded rim and one turned back
 by it included. Anything unfound (Nullspace among it) isn't in it.
 
 ## Tides
@@ -265,7 +265,7 @@ Each slot keeps its best reading: good beats weak, then higher confidence wins.
 | Dimension | nothing sat at the edge of hearing and the scan could rule out a missed direction (any deep scan; a quick one on station) | "a direction sat at the edge of hearing … a deep scan can tell" / "a scan this noisy can't hear directions fainter than X%, nor rule them out" |
 | Shadow, discrete | no points overlapped and clarity ≥ 0.8 | "some points overlap from this angle" (never how many) / "parts nearly overlap" |
 | Shadow, cloud | every part stands apart (clarity ≥ 0.8) | "its parts meet from this angle — one may hide in another" |
-| Shadow, continuous | clarity ≥ 0.8, watched ≥ 50 s, **and** not too close to call | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" / "the path almost closes: too close to call whether it returns" |
+| Shadow, continuous | clarity ≥ `CLEAR`, watched ≥ `WATCH_SECONDS` s, **and** not too close to call | "watched for only N s — a slow loop may not have come back around" / "strands crowd from this angle — the path can seem to close" / "the path almost closes: too close to call whether it returns" |
 | Dynamics | the regime is not ambiguous | "drift and noise were too close to call" |
 
 A discrete shadow is counted as seen: points that overlap are one corner. Lengths are true for
@@ -335,12 +335,12 @@ A verdict names facets only where a real name exists:
 - **Sightings:** a sector holds objects from its recipe, some sighted more than once. Each
   sighting has a fresh non-sequential id, its own place, size (±15%) and phase. Its hidden
   identity never leaves the server, and sightings are named in the order they are found.
-- **How long one lasts** (build order step 10a): its drawn lifetime (`LIFE_01.lifetime` in Sector 01, ±15%)
+- **How long one lasts** (build order step 10a): its drawn lifetime (`LIFE_01.lifetime` in Sector 01, ± `LIFE_SPREAD`)
   × (|weight| ÷ 100)^0.1, so a heavy flow lasts 1.3 to 1.7 times a light shape, and within a class
   the weight moves a life less than its spread: a ring that empties slowly hints at a weight.
 - **Fed by what it holds** (the refill, rules v43; `src/sim/orbits.ts`): each sighting it holds in a
   true orbit halves how fast its clock drains, and with three or more its clock runs back up, empty
-  to full in 3 minutes of its own time, never past full (the same share for every weight). A
+  to full in `FEED.refillSeconds` s of its own time, never past full (the same share for every weight). A
   companion is one whose centre it is by Laplace's sphere-of-influence test, bound to it as a pair,
   the nearest point of that orbit outside both bodies: a fall through it doesn't count, nor a
   negative weight either way, nor anything across the layers, nor a ship. Physics says what is
@@ -348,7 +348,7 @@ A verdict names facets only where a real name exists:
   family's maths wears out). Unfound companions count, so a slowed ring is a clue. Measured in
   Sector 01 (8 worlds × 2 hours): heavyweights live 1.17 times their drawn life at the median, the
   longest 3.25; none lasts for good unaided; a core kept with three companions stays full.
-- **Below zero:** now and then (25% of Sector 01's arrivals in our space, at most two alive; 4% and
+- **Below zero:** now and then (`LIFE_01.negative`: a share of Sector 01's arrivals in our space, and how many at most alive; 4% and
   one before the step 10 playtest) a sighting
   weighs below zero, drawn apart from everything else, so its id, place and object are as any. The
   sign is the sighting's, not its object's: the logbook links by object as ever, and only a

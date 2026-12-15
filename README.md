@@ -30,15 +30,15 @@ npm run build
 
 ## What's in it
 
-- **A seeded 3D sector.** Fourteen hidden objects in a 1,400-unit ball, plus distant landmarks for
+- **A seeded 3D sector.** The hidden objects of its recipe (`SECTOR_01_RECIPE`) in a ball of radius `SECTOR_01.radius`, plus distant landmarks for
   orientation. Sightings come and go: three to six places taken at a time (a sighting and all it
-  holds in a true orbit take one place, so a system leaves room for arrivals), each lasting about ten minutes
+  holds in a true orbit take one place, so a system leaves room for arrivals), each lasting a while (`LIFE_01.lifetime` s)
   unwatched (the heavy ones up to about half as long again) and drifting slowly; ships at work on
   one slow its clock, and so does each sighting it holds in a true orbit (with three, its clock runs
   back up), and when it runs out it
   fades (the logbook keeps it). A ring round each shows the time it has left, coloured by how
   fast it drains, and Lens warns when one is fading. The Anchor holds one steady (its clock slows a lot) while its
-  charge lasts, about two minutes, and recharges while idle. The map orbits freely: WASD pans, R and F rise and sink, Q and E
+  charge lasts (`ANCHOR.drainSeconds` s), and recharges while idle. The map orbits freely: WASD pans, R and F rise and sink, Q and E
   turn, and T and G snap the view (press again to go back). A move's preview draws its path and
   climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
@@ -57,7 +57,7 @@ npm run build
   other galaxy shows in the sky as a lit smudge with its name, and a ship in the gap says the galaxy
   it is closing on, how far its middle is and how long at that speed. A selected sighting, structure
   in place or riding pair shows its path ahead as a dashed line (where it will coast or drift over the
-  next three minutes, or where a riding pair is going), worked out from what you know; the Anomaly panel,
+  next `PATH_AHEAD.seconds` s, or where a riding pair is going), worked out from what you know; the Anomaly panel,
   or a structure's card, names what it leaves out. A selected ship or structure shows its coverage (build
   order step 11g): its resolving reach as a faint violet sphere, and for the Witness Frame and the
   listening buoys (the wards) its hearing reach, fainter, in amber. Each of the two can be drawn off, for
@@ -87,7 +87,7 @@ npm run build
   - **Parallax Scouts (a pair):** the shadow puzzle. **Survey** sends the pair to find a clear
     view by itself, reading the clarity meter warmer or colder, and capture it (a **deep
     survey** tries more views and watches a moving path long enough to trust). Its live clarity
-    and 30 s history strip show on the sighting's panel. About one view in three is clear.
+    and history strip (`CLARITY_HISTORY`) show on the sighting's panel. About one view in three is clear (measured).
     Points that overlap from a view count as one; a crowded view can make a moving path seem to
     close.
   - **Flow Probe:** the Lyapunov exponent and rigidity.
@@ -138,7 +138,7 @@ npm run build
 ## Forces
 
 Real vacuum gravity (`src/sim/physics.ts`): every body has mass and pulls every other; bodies
-coast and nothing slows for free. Light speed is 100 units a second, and nothing with weight
+coast and nothing slows for free. Light speed is `LAWS_01.c` units a second, and nothing with weight
 reaches it: a push adds momentum, and the speed only nears light's (special relativity's motion).
 A ship's cruise speed is how fast it closes on where it is going under its own power, on top of that
 place's own speed when it moves (a ship it follows, say). Deep in a heavy pull, or moving fast,
@@ -153,34 +153,34 @@ and one big enough to move a weight marks earlier weighings "before the change".
 by thrust: a pull stronger than their engines carries them off station, and readings say so.
 Sightings coast in slowly and are curved by each other's gravity. Far out the galaxy has a rim,
 never drawn and never sent to players: a steep pull, the same for every weight, that turns back
-whatever coasts out slower than its escape speed (40 units a second, a little less at a few hidden
+whatever coasts out slower than its escape speed (`RIM.escape` units a second, a little less at a few hidden
 thin places) and lets anything faster leave for good. No ship's engines climb it: any move is
 accepted, and a ship that gets no nearer, dragged harder than its engines can push (the rim, a deep
 well, a push), ends its order and says so, as does an idle ship that can't hold its place. Now and
 then (one arrival in four for now, at most two alive), a sighting weighs below zero: it pushes everything away and is still
 pulled by everything, so it falls toward whatever it pushes. Nothing gives its sign away before a
 weighing.
-- **Mothership:** the fleet's home, built heavy (1,500, and each docked ship's weight). Ships dock in it (O, or its card) and ride as
+- **Mothership:** the fleet's home, built heavy (`KINDS.mothership.stats.mass`, and each docked ship's weight). Ships dock in it (O, or its card) and ride as
   part of its weight, doing nothing until they undock; coming out, each flies straight out until clear of
   its pull, then turns to its order. It rides a sighting weighed below zero (I, or
   its card, then click where to go): the two speed up together, its engines holding the gap on its
   charge, and it flips by itself and comes to rest there, checking its stop as it slows (P stops a
   ride early). Its order warns when the weights make the stop uncertain. The riding
   Mothership and every ship docked in it keep its partner's clock slow. A ride fast enough at the
-  rim crosses it with its partner and docked fleet, and one aimed within 30° of the second galaxy
-  (30,000 beyond the rim, about 12 minutes) arrives there: press Ride, put the other galaxy in view
+  rim crosses it with its partner and docked fleet, and one aimed within `UNIVERSE.cone`° of the second galaxy
+  (`UNIVERSE.gap` beyond the rim) arrives there: press Ride, put the other galaxy in view
   (J) and click where to go there.
 - **Energy** (build order steps 11a and 11b): the Mothership's store holds energy in three forms,
   spin, rhythm and heat (the Economy panel; `getView()` for agents). Spin and rhythm pay for the
   fleet's charges and are counted in tens and hundreds, earned mainly by mining light sightings; heat
-  pays for building and is counted in millions. A new game starts with 400 / 400 / 500,000 (at most
-  2,000 / 2,000 / 3,000,000); its reactor makes 50 heat a second. The Anchor's, the
+  pays for building and is counted in millions. A new game starts with `ENERGY.start` (at most
+  `ENERGY.capacity`); its reactor makes `ENERGY.reactor` heat a second. The Anchor's, the
   Tender's and the Research Station's charges (rhythm) refill docked, and the Mothership's ride charge
   (spin) while it isn't riding. Converting changes one form into another over time, at a loss: its converter takes in at
-  most 100 heat, or 20 spin or rhythm, a second; spin and rhythm keep 90% either way, either becomes
-  heat whole, heat becomes either keeping 0.5% (step 11f: an hour of it gives 1,800, under half what a
-  Miner earns from light sightings). Stored
-  energy weighs E/c² (10,000 a unit of weight), in a store or a charge: it counts in a ship's pull, and
+  most `ENERGY.convertRate` a second; spin and rhythm keep most either way, either becomes heat whole,
+  and heat becomes either keeping very little (`ENERGY.keep`; step 11f: an hour of it gives under half
+  what a Miner earns from light sightings). Stored
+  energy weighs E/c², in a store or a charge: it counts in a ship's pull, and
   its engines move it too, so a full store slows a ship (step 11f; a ship's card says so, and
   `getView()` gives `engines`). A confirmed sighting earns research
   points (100 for the first of a kind, 20 after, and 10 for each dimension past three), to be spent
@@ -190,27 +190,25 @@ weighing.
   the loop, heat from chaos. It works up close, as close as its engines, slowed by a full store (3.3 of
   their 5), hold with a quarter to spare, circling the sighting so its own pull doesn't tow it away,
   tunes to the motion, then draws: a light sighting gives a few spin a second, falling as its motion
-  slows; a chaotic one fills its 200,000 in 1.6 to 10 minutes (a median 4; step 11f). The sighting slows, weighs a little less and lasts a little less, and readings after the
+  slows; a chaotic one fills its store in 1.6 to 10 minutes (a median 4, measured; step 11f). The sighting slows, weighs a little less and lasts a little less, and readings after the
   change are marked. Stopping beside a heavy flow, it backs out clear of the pull before it lets go
   (step 11e). Docked, it unloads.
 - **The yard** (build order step 11c, Part 2): the Mothership builds ships from heat in the Economy
-  panel's Yard, one at a time, for each one's weight × c² (10,000 heat a unit of weight: a Witness
-  Frame 60,000, a Tender 300,000, a Miner 400,000, an Anchor 2.5 million), at 5,000 heat a second and
-  at least 30 s; the new ship comes out docked, its charge filled from the store. Ballast is dead weight built into its hold the same
+  panel's Yard, one at a time, for each one's weight × c² (each kind's Ships page gives its cost), at
+  `YARD.rate` heat a second and at least `YARD.least` s; the new ship comes out docked, its charge filled from the store. Ballast is dead weight built into its hold the same
   way, to balance a partner weighing well below zero, and cleared back to heat. The fleet holds at most
-  16 ships and structures; the hull and hold weigh at most 3,000. It can't ride while building.
+  `YARD.fleetLimit` ships and structures; the hull and hold weigh at most `YARD.maximum`. It can't ride while building.
 - **Listening Buoy** (build order step 11c, Part 4): a cheap picket, the second structure. The
-  yard builds it (20,000 heat); undocked and moved once to its post, it listens forever with its
-  engines off, and hears a sighting arrive within 1,000 of its surface by bearing, as the Witness Frame
+  yard builds it; undocked and moved once to its post, it listens forever with its
+  engines off, and hears a sighting arrive within `KINDS.listening_buoy.stats.faintRange` of its surface by bearing, as the Witness Frame
   does within 950. It resolves nothing, scans nothing and slows no clock; in place it drifts toward heavy things.
 - **Research** (build order step 11c, Part 3): the Research Station, the first structure, is built
-  by the yard (300,000 heat), undocked and flown once to its place, where its engines are off for
+  by the yard, undocked and flown once to its place, where its engines are off for
   good and it drifts under gravity. There it turns research points, rhythm from its charge and time
-  into upgrades (the Economy panel's Research section): the fleet limit (20, 24, 28), the
-  Mothership's maximum (3,400, 3,800), the Miner's store (300,000, 400,000) and the Tender's (450,000,
-  600,000), each with engines to move its weight so a full ship keeps its push, and the Anchor's charge
-  (120, 180 rhythm: its holds and tows last two and three times as long); each level 100, 200 or 300
-  points, 100, 200 or 300 rhythm, and 1, 2 or 3 minutes. Its charge holds 400 rhythm. A Tender keeps its charge up: Load in the Energy section takes
+  into upgrades (the Economy panel's Research section): the fleet limit, the
+  Mothership's maximum, the Miner's store and the Tender's, each with engines to move its weight so a
+  full ship keeps its push, and the Anchor's charge (its holds and tows last longer in step); the levels
+  and what each costs are `UPGRADES`. Its charge is `KINDS.research_station.charge`. A Tender keeps its charge up: Load in the Energy section takes
   rhythm from the Mothership's store, and Transfer carries it to the station.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have
@@ -227,7 +225,7 @@ weighing.
   begins that way and how deep, a thin place shallower), weighs a sighting by a short fall and one
   timed orbit (one that weighs below zero
   pushes it away, nothing orbits a push, and it is weighed by its fall), and senses the pull at a
-  point: a 10 s drift with its engines off, less what the known masses give there. What is left
+  point: a `GRAVIMETER.sense.seconds` s drift with its engines off, less what the known masses give there. What is left
   shows as an arrow: something nothing known accounts for pulls or pushes along its line. Soundings
   whose lines cross fix whatever gives them (the logbook's Unseen tab, and a sphere on the map); a
   push is a body in Nullspace, the hidden layer beside ours, or a sighting of negative weight nobody

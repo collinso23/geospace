@@ -82,8 +82,8 @@ the browser's own menu).
 
 **`projectionScan` is a survey:** the pair finds a clear view by itself, reading the clarity
 meter warmer or colder (`src/sim/instruments/survey.ts`), and captures the first good reading,
-then lets the scouts go. `quick` (default) tries up to 4 views and captures a clear path at once
-(weak: watched too briefly); `deep` tries up to 10 and watches a clear path 50 s first. Out of
+then lets the scouts go. `quick` (default) tries up to `SURVEY.quick.views` views and captures a clear path at once
+(weak: watched too briefly); `deep` tries up to `SURVEY.deep.views` and watches a clear path `WATCH_SECONDS` s first. Out of
 views, it captures the clearest it saw, weak with its reason. It starts from the clearest view an
 earlier survey of that sighting read, else from where the scouts come in. Its order carries
 `survey {depth, view, of, clearest, watching}`; a new `projectionScan` on the same pair starts a
@@ -93,10 +93,10 @@ The command log, together with the seed, is the save file.
 **Saves** (build order step 10c, Part 6). The game's own saves are **snapshots**, kept by the server
 (in the browser, the worker's IndexedDB, one per origin): the universe whole at one tick, read back
 exactly (`src/sim/snapshot.ts`), plus the orders given since; loading picks the world up at once.
-A save within five minutes of play of the last snapshot reuses it, so loading replays at most those
-five minutes. A snapshot holds every hidden fact, so it never crosses the protocol: the client names a
+A save within `SNAPSHOTS.every` ticks of play of the last snapshot reuses it, so loading replays at most
+those. A snapshot holds every hidden fact, so it never crosses the protocol: the client names a
 slot, and `slotSaved` and `slots` say only ticks and times (pillar 5). The **fingerprint chain**
-(decision 36, `ChainLink { tick, orders, fingerprint }`): every 3,000 ticks a link, the hash of the
+(decision 36, `ChainLink { tick, orders, fingerprint }`): every `CHAIN.every` ticks a link, the hash of the
 link before (the seed before the first), the orders given since it, and the honest record of every
 galaxy as it stands; a snapshot is sealed with the fingerprint of everything before it and its own
 hash. A snapshot changed since it was made, or a past changed under its links (in a snapshot save's
@@ -106,64 +106,63 @@ matches. A save file (`requestSave`) is still the seed and every order, now with
 **Energy** (build order step 11a; `src/sim/economy.ts`). A world whose sector has `economy` (a new
 game does; the fixtures and the lab's scenarios don't, unless set) gives each Mothership a store:
 `UnitView.stores` `{ spin, rhythm, heat }` (`EnergyForm`), the player's own; a miner and a Tender carry
-one too (step 11b). The limits are 2,000 / 2,000 / 3,000,000 (re-tuned at step 11b: spin and rhythm
+one too (step 11b). The limits are `ENERGY.capacity` (re-tuned at step 11b: spin and rhythm
 pay for charges, heat for building; spin and rhythm a tenth since step 11f, earned mainly by mining), a
-new game starts with 400 / 400 / 500,000, and the reactor makes 50 heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of
-weight) and counts in the Mothership's weight. The fleet's charges are drawn from it: the Anchor's,
+new game starts with `ENERGY.start`, and the reactor makes `ENERGY.reactor` heat a second. Stored energy weighs E/c² (light speed
+`LAWS_01.c`) and counts in the Mothership's weight. The fleet's charges are drawn from it: the Anchor's,
 the Tender's and the Research Station's (rhythm; how much each holds is its kind's `charge` in
 `KINDS`) refill while docked in a Mothership, its own ride charge (spin) while it isn't riding; an empty store refills nothing. Out in the field
 a Tender refills its own charge from the rhythm it carries. Without an economy charges refill on
 their own, as before. `convert` runs over time (`UnitView.converting` `{ from, to, left, done }`):
-the converter takes in at most 100 heat, or 20 spin or rhythm, a second, and keeps
-`ENERGY.keep[from][to]` (spin ↔ rhythm 0.9, either → heat 1, heat → either 0.005), the rest radiated
+the converter takes in at most `ENERGY.convertRate` of its form a second, and keeps
+`ENERGY.keep[from][to]`, the rest radiated
 away; it stops when the store it fills is full; a new one replaces one under way; `converted`
 events say when it starts and ends. **The miner** (`mine`, step 11b; `src/sim/mining.ts`): refused
 unless the sighting is confirmed, and for one weighed below zero. It flies to its working range (as
-close as its engines hold against the pull, with a quarter to spare: `MINING.hold` 0.75, step 11e),
+close as its engines hold against the pull, using at most `MINING.hold` of them, step 11e),
 circles the sighting there so its pull turns and mostly cancels (the circle speeds up by at
-most `MINING.spinUp`, 0.5 u/s², so its engines keep it on its station), tunes for 5 s, then draws by the tidal torque P = (3/2)·(k₂/Q)·G·m²·R⁵·Ω/r⁶, at
-most a twentieth of the motion's energy each turn of it, into its store (at most 200,000 in all):
-spin 90% of what it draws from shapes and clouds, rhythm 75% from tori and the loop, heat 30% from
-chaos. `OrderView.mine` `{ form, rate, gathered }`. The sighting's motion slows by √(1 − ΔE/E) and it
-weighs ΔE/c² less (tidal heat in reverse), in steps of 1% of its motion's energy; a change past the
+most `MINING.spinUp` u/s², so its engines keep it on its station), tunes for `MINING.tuneSeconds` s, then draws by the tidal torque P = (3/2)·(k₂/Q)·G·m²·R⁵·Ω/r⁶, at
+most `MINING.perTurn` of the motion's energy each turn of it, into its store (at most `KINDS.miner.carry` in all):
+spin from shapes and clouds, rhythm from tori and the loop, heat from chaos (`FORMS`), each keeping
+`MINING.share` of what it draws. `OrderView.mine` `{ form, rate, gathered }`. The sighting's motion slows by √(1 − ΔE/E) and it
+weighs ΔE/c² less (tidal heat in reverse), in steps of `MINING.step` of its motion's energy; a change past the
 tides' notice is noted, so readings after it are marked. It stops when its store is full, its draw
-falls under 0.05 a second, or it is told to `stop`; beside a sighting whose pull set its range it
-first backs out (phase `clearing`) to where the pull takes a quarter of its engines
-(`MINING.clear`), and lets go once behind the sighting as it goes (step 11e). Docked, it unloads at
-5,000 a second. **The Tender's `transfer`**:
-alongside a miner it takes its store (it carries up to 300,000), alongside a Mothership it unloads,
-alongside an Anchor or a Tender it tops up its charge from its rhythm; 5,000 a second. **Research
-points:** a confirmation earns them once (`Discovery.research` `{ points, why }`: the first of a kind
-100, later ones 20, plus 10 for each dimension past three; none while provisional), with a `research`
+falls under `MINING.least` a second, or it is told to `stop`; beside a sighting whose pull set its range it
+first backs out (phase `clearing`) to where the pull takes `MINING.clear` of its engines,
+and lets go once behind the sighting as it goes (step 11e). Docked, it unloads at
+`ENERGY.transferRate` a second. **The Tender's `transfer`**:
+alongside a miner it takes its store (it carries up to `KINDS.tender.carry`), alongside a Mothership it unloads,
+alongside an Anchor or a Tender it tops up its charge from its rhythm; `ENERGY.transferRate` a second. **Research
+points:** a confirmation earns them once (`Discovery.research` `{ points, why }`: `RESEARCH.first` for the first of a
+kind, `RESEARCH.repeat` for later ones, plus `RESEARCH.perDimension` for each dimension past three; none while provisional), with a `research`
 event; `Snapshot.economy` `{ research }` is the total, present only with an economy. **The yard** (step 11c, Part 2;
-`src/sim/yard.ts`; a world rule, `CLAUDE.md`): `build` turns heat into a ship, its weight × c² (10,000 heat a
-unit of weight), at 5,000 heat a second and at least 30 s; the heat taken so far weighs what it did in the store,
+`src/sim/yard.ts`; a world rule, `CLAUDE.md`): `build` turns heat into a ship, its weight × c² in heat, at
+`YARD.rate` heat a second and at least `YARD.least` s; the heat taken so far weighs what it did in the store,
 so the Mothership weighs the same before and after. Done, the ship is docked in it, its charge full, named by its
 kind's tag and the next number (`wf-2`, Witness Frame 2). Refused with no economy or light speed, for the home's
 own kind, while the yard is busy (one job at a time), while it has a ride order, or at the fleet limit (the refusal,
 and a `yard` line when a build brings the fleet to its limit, name the research that raises it; step 11's playtest); short of
 heat it goes ahead, warned (step 11e), and waits for heat as it builds, and a `ride` is refused while the yard works. `ballast` builds dead
-weight into the hold at half a unit a second, or clears it back to heat (what the store has no room for radiates
+weight into the hold at `YARD.rate` heat a second, or clears it back to heat (what the store has no room for radiates
 away, and the order warns how much; clearing the ballast shown clears all of it, step 11's playtest). `UnitView.yard` `{ job: 'ship' | 'ballast' | 'clear', kind?, name?, done, need, left, waiting? }` (heat, and
-seconds left); `UnitView.ballast`; `yard` events. `Snapshot.economy` also carries `fleetLimit` (16: every ship and
-structure in every galaxy, counting one being built) and `maximum` (3,000: the hull and hold, meaning docked ships,
+seconds left); `UnitView.ballast`; `yard` events. `Snapshot.economy` also carries `fleetLimit` (`YARD.fleetLimit` to start: every ship and
+structure in every galaxy, counting one being built) and `maximum` (`YARD.maximum` to start: the hull and hold, meaning docked ships,
 ballast and a build under way, not the store); docking past the maximum is refused. **Research** (step 11c,
 Part 3; `src/sim/research.ts`): the Research Station (`research_station`, a structure, built by the yard for
-300,000 heat) researches once it is in place. `research` pays the next level's points at once and draws its
-rhythm from the station's charge (400 full) over its seconds; short of charge it waits, and a Tender's
+its weight × c² in heat) researches once it is in place. `research` pays the next level's points at once and draws its
+rhythm from the station's charge (`KINDS.research_station.charge`) over its seconds; short of charge it waits, and a Tender's
 `transfer` tops it up. Refused with no economy, while it isn't in place, while it is busy or has research
 ordered this moment, at the last level, while another station researches the same upgrade, or short of points;
 an upgrade not yet available is refused in an unknown one's words (pillar 5). Done, the level takes effect at
 once, with a `research` event. `Snapshot.economy.upgrades` lists the available ones (`UpgradeView`: `id`,
-`label`, `what`, `level` of `levels`, `now`, `next { points, rhythm, seconds, value }`): the fleet limit (20,
-24, 28), the Mothership's maximum (3,400, 3,800), and since step 11h `minerStore` (300,000, 400,000) and
-`tenderStore` (450,000, 600,000), each with engines to move the room's weight (`UnitView.carry`: a store's
-limit now), and `anchorCharge` (120, 180 rhythm: the holds and tows spend the standard charge's amounts,
-so they last two and three times as long); each level 100, 200 or 300 points, 100, 200 or 300 rhythm, 1, 2
-or 3 minutes (a flat step, step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
+`label`, `what`, `level` of `levels`, `now`, `next { points, rhythm, seconds, value }`): the fleet limit, the
+Mothership's maximum, and since step 11h `minerStore` and `tenderStore`, each with engines to move the room's
+weight (`UnitView.carry`: a store's limit now), and `anchorCharge` (the holds and tows spend the standard
+charge's amounts, so they last longer in step). Their levels and what each costs are `UPGRADES` (a flat step,
+step 11f). `UnitView.researching` `{ upgrade, label, level, done, need, left, waiting? }`. A
 Tender's `transfer` with `load` takes that much of a form from a Mothership's store, up to its room.
-**The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds for 20,000 heat. Its
-faint range is 1,000 (step 11e) and its detection range 0: it hears a sighting within 1,000 of its surface as the
+**The listening buoy** (step 11c, Part 4): `listening_buoy`, a structure the yard builds from heat. It
+hears by its faint range alone (`KINDS.listening_buoy.stats.faintRange`, step 11e; its detection range is 0): a sighting within that of its surface, as the
 Witness Frame does (a `signal_detected` event in its name, and `Signal`s from it in the snapshot), but a kind with no
 detection range resolves nothing and sees no change, even with a sighting over it. It takes no orders of its own
 and has no charge; in place it listens forever, drifting under gravity, and slows no clock (only work does).
@@ -175,7 +174,7 @@ before any order is given is skipped) and `slots { slots: { browser?, auto? } }`
 savedAt }`.
 
 - **Every tick that advances:** a `snapshot` (units, resolved anomalies with evidence and
-  live projection feed with the pair's clarity, watch time and the last 30 s of clarity
+  live projection feed with the pair's clarity, watch time and the last `CLARITY_HISTORY.ticks` ticks of clarity
   history, bearing-only signals).
 - **Orders say where each ship comes to rest** (`order.restAt`: a move's slot, an instrument's
   station). A group move spreads its ships evenly round the target, as close as their hulls
@@ -184,11 +183,11 @@ savedAt }`.
   its life left, and how fast it drains now: 1 unwatched, slower while ships work on it, never
   below 0.25; never seconds), drifts on that clock, sets `fading` near the end, and becomes
   `state: 'faded'` when gone. Events `anomaly_fading` and `anomaly_faded` (found sightings only;
-  one nobody found fades without a trace). Its life is drawn (±15%) and stretched by its weight
-  (build order step 10a): a heavy flow lasts 1.3 to 1.7 times a light shape, so a ring that empties
+  one nobody found fades without a trace). Its life is drawn (± `LIFE_SPREAD`) and stretched by its weight
+  (build order step 10a): a heavy flow lasts 1.3 to 1.7 times a light shape (measured), so a ring that empties
   slowly hints at a weight and never measures it. One that holds others in a true orbit drains more
-  slowly (the refill, rules v43, a game rule on top of fading): each companion halves `clock.rate`
-  (`clock.fed`), and with three or more its clock runs back up, empty to full in 3 minutes
+  slowly (the refill, rules v43, a game rule on top of fading): each companion multiplies `clock.rate`
+  by `FEED.each` (`clock.fed`), and with `FEED.refillAt` or more its clock runs back up, empty to full in `FEED.refillSeconds` s
   (`clock.refilling`, `rate` 0); event `anomaly_no_longer_fading` when a fading one climbs back,
   saying no why. What circles it may be unfound, so a slowed ring is a clue; a fall through it, a
   negative weight or a ship never counts. `clock.held`: an Anchor holds its clock. One that coasts
@@ -197,7 +196,7 @@ savedAt }`.
   one that left are refused ("has faded", "has left the galaxy"); the logbook keeps both.
 - **Forces (real vacuum gravity, `src/sim/physics.ts`):** every unit has `strain` (0..1, how
   much of its engines' thrust it spent last tick) and, when a Tender beams to it, `boost`
-  (extra units/s²). Energy weighs (E/c², 10,000 a unit of weight; build order step 11f), so what a
+  (extra units/s²). Energy weighs (E/c²; build order step 11f), so what a
   ship carries (a store, a charge, a Mothership's docked ships and ballast) slows its engines; while
   that is 1% or more, it has `engines` (what its own engines give now, units/s²). A Tender has `beam {mode, to, drawing}`; an Anchor's order has
   `holds {time, place}`. Sightings carry `vel`. Never sent: masses (only a Gravimeter's
@@ -208,7 +207,7 @@ savedAt }`.
   its motion, so it holds steady; a Flow Probe's reading carries `swing` (in the observation and
   `evidence.dynamics`): how much the energy of its motion swung while it watched (1: steady).
 - **Soundings (build order step 9b):** `sense` sends a Gravimeter to rest at a point (where it is,
-  or `target`) for a drift of 10 s on its own clock, engines off; its order shows phase `drifting`.
+  or `target`) for a drift of `GRAVIMETER.sense.seconds` s on its own clock, engines off; its order shows phase `drifting`.
   A `sounding` message follows (`Sounding`: `pos`, `seconds`, `residual` in units/s², `size`,
   `sigma`, `unexplained` when the size is at least twice the error, `weighed` and `unweighed`): its
   fall less what the known masses give there (found sightings at their weighed values, below zero
@@ -218,9 +217,9 @@ savedAt }`.
   the ship's own fall, so it names nothing hidden. An event `sounding` says it in words; `resync`
   carries every sounding so far.
 - **Fixes on something unseen:** `snapshot.unseen` (`UnseenView[]`), the rules' deduction from the
-  player's own soundings alone (`src/sim/unseen.ts`), never from the world. Soundings within 5
-  minutes of a group's first are read together. Two unexplained ones whose lines cross give tier
-  `fix`: `pos ± posError` (as of its newest sounding, allowing for 3 units/s of motion), `weight ±
+  player's own soundings alone (`src/sim/unseen.ts`), never from the world. Soundings within
+  `UNSEEN.window` s of a group's first are read together. Two unexplained ones whose lines cross give tier
+  `fix`: `pos ± posError` (as of its newest sounding, allowing for `UNSEEN.drift` units/s of motion), `weight ±
   weightError`, `pushes`. Every sounding in the group must read what it predicts; one more makes it
   `confirmed`; otherwise `disagree` (more than one unseen mass, or it moved). A push is a body in
   Nullspace or a sighting of negative weight nobody has found (a ship sent there finds it if it is in
@@ -228,7 +227,7 @@ savedAt }`.
   (`unseen-1`, …) are the player's own, never a hidden one. Event `unseen` when one appears or
   changes tier; agents read `geometrica.unseen()`.
 - **The rim** (build order step 10a): far out, a steep pull, the same for every weight, turns back
-  whatever coasts out slower than its escape speed (40 units/s in Sector 01, a little less at a few
+  whatever coasts out slower than its escape speed (`RIM.escape` units/s, a little less at a few
   hidden thin places) and lets anything faster leave for good. It is never sent: a game's
   `welcome.layout` has no `edge`, and `getView().edge` is null (the force lab sends its own). Ships
   find it by going there. Event `edge_bounce` when a found sighting turns back from it ("turned back
@@ -266,8 +265,8 @@ savedAt }`.
   place: a structure's engines are off for good", "… is a structure: it doesn't follow or dock". A
   scenario's unit may start `placed: true`. None of today's kinds is a structure; the research
   structure (step 11c, Part 3) is the first.
-- **The Mothership** (build order steps 10b and 10c): built heavy (1,500, and each docked ship's
-  weight; its engines push the hull alone at 4 u/s², so a fuller hold speeds up more slowly), it
+- **The Mothership** (build order steps 10b and 10c): built heavy (`KINDS.mothership.stats.mass`, and each docked
+  ship's weight; its engines push the hull alone at `KINDS.mothership.stats.accel` u/s², so a fuller hold speeds up more slowly), it
   pulls as every ship does.
   `UnitView.dockedIn`: docked in that Mothership, so out of space (not drawn, sees nothing), its
   weight added to the Mothership's, every order but `undock` refused. Its `charge` (0..1) is
@@ -275,9 +274,9 @@ savedAt }`.
   the target) has phases `travel`, `riding`, `flipping` (by itself when `flipIn` reaches nothing, or
   at once on `stopRide`; `progress` round the half circle), `slowing` and `leaving`, and
   `ride { speed, gap, from, toGo, flipIn }`. The riding Mothership and every ship docked in it count
-  as at work on its partner (its `clock.rate` × 0.85 each). Events of type `ride`: the pair moving
+  as at work on its partner (its `clock.rate` × `WITNESS_FACTOR` each). Events of type `ride`: the pair moving
   off, the flip, round the other side, letting go, out of charge; `cant_hold` if the gap
-  can't be held (off its place by more than 0.3 of the gap, and not closing, for 3 s); `order_completed`
+  can't be held (off its place by more than `RIDE.lost` of the gap, and not closing, for `RIDE.lostSeconds` s); `order_completed`
   once clear, saying how far from the point the partner came to rest. Slowing, it checks every tick
   where the pair would come to rest and eases off by letting the gap widen when it would stop short
   (step 11's playtest; `RIDE` in units.ts, measured in the ride sweep, `npm run sweep -- ride`); the
@@ -297,8 +296,8 @@ savedAt }`.
   its `target` is the point in this frame the pair rides for, on the straight line the crossing
   carries to the goal.
 - **Galaxies** (build order step 10c): the game is a universe of two galaxies on one clock, Sector
-  01 and a second from its own seed (`galaxy-02`, its ids beginning `g2-`), 30,000 beyond Sector
-  01's rim. Every `UnitView`, `AnomalyView`, event, `Sounding`, `RimSounding` and `UnseenView`
+  01 and a second from its own seed (`galaxy-02`, its ids beginning `g2-`), `UNIVERSE.gap` beyond
+  Sector 01's rim. Every `UnitView`, `AnomalyView`, event, `Sounding`, `RimSounding` and `UnseenView`
   carries its `galaxy`; the snapshot carries every galaxy's ships and sightings. A galaxy with none
   of the player's ships sleeps and catches up, exactly as live, when one arrives. Orders go to the
   galaxy holding the unit they name. The player's record (readings, events, the logbook, the field
@@ -310,7 +309,7 @@ savedAt }`.
   orders in the galaxy in view only; agents read `galaxies()` and `getView({ galaxy })`.
 - **The path ahead** (build order step 10c, Part 5; `src/sim/pathAhead.ts`, read by the client, no
   rules change): where a sighting, or a structure in place (`UnitView.placed`, engines off; step 11g),
-  will coast over the next three minutes (stepped as the sim steps sightings), or a riding pair's course
+  will coast over the next `PATH_AHEAD.seconds` s (stepped as the sim steps sightings), or a riding pair's course
   to the point chosen, or that an Anchor holds or tows it, worked out from the player's view alone:
   weighed sightings at their weighing, every ship at its stated weight with what it carries (its store
   and charge over c², ballast, docked ships; step 11g) moving on as it moves now, the rim only where it
@@ -324,7 +323,7 @@ savedAt }`.
   than the speed that leaves there (40, a thin place's centre 31.8). A riding Mothership goes with
   every ship docked in it and its partner, once both are past. Sightings that leave by themselves
   still leave for good (`anomaly_left`). From the gap a traveller comes back in through the rim it
-  left by, or, once as far out as the other galaxy and within 30° of the line to it, reaches that
+  left by, or, once as far out as the other galaxy and within `UNIVERSE.cone`° of the line to it, reaches that
   galaxy's rim on its near side, as far off its middle as it was off the line, and goes in at the
   speed it has, gaining what the rim's climb gives. Coming straight out of one galaxy's middle along
   the line reaches the other's middle; the cone spans its whole width. Elsewhere it carries on into
@@ -334,17 +333,17 @@ savedAt }`.
   A crossing ride (`ride` with `galaxy`) is refused if the point can't be reached within the
   cone. It warns (step 11e) if holding the gap all the way would take more charge than the
   Mothership has (by the player's weighing: the steady hold, the half circle at the top speed, and
-  1.5% for each rim), or if a rim sounding within 10° of the way out says the pair would meet the rim
-  slower than 5 above the speed that leaves there. Its words say about how much charge it takes, and, with no
+  `RIDE.perRim` of a charge for each rim), or if a rim sounding within `UNIVERSE.sounded`° of the way out says the
+  pair would meet the rim slower than `UNIVERSE.margin` above the speed that leaves there. Its words say about how much charge it takes, and, with no
   sounding near the way out, that none is (naming the nearest sounding's angle off, if any).
-- **Stalls:** a ship that gets no nearer its goal for 3 s, having been dragged against it by at least
-  0.9 of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
-  idle ship overpowered for 1 s says so once (`cant_hold`), and again only after 30 s calm. Neither
+- **Stalls:** a ship that gets no nearer its goal for `STALL.seconds` s, having been dragged against it by at
+  least `STALL.against` of what its engines give (the rim, a deep well, a push), ends its order, event `cant_hold`. An
+  idle ship overpowered for `STALL.holdSeconds` s says so once (`cant_hold`), and again only after `STALL.calmSeconds` s calm. Neither
   says whether it was a pull or a push.
-- **Light speed** (`welcome.layout.lightSpeed`, units a second; 100 in Sector 01; absent: none):
+- **Light speed** (`welcome.layout.lightSpeed`, units a second; `LAWS_01.c` in Sector 01; absent: none):
   nothing with weight reaches it; a push adds momentum, and speed only nears it. Agents read it as
   `getView().lightSpeed`. `UnitView.clock`: how fast a ship's clock runs against one far away at
-  rest, present when 1% off or more: slow deep in a heavy pull or moving fast, fast where something
+  rest, present when `CLOCK_SHOWN` off or more: slow deep in a heavy pull or moving fast, fast where something
   pushes it away; its work takes that much longer, or ends that much sooner (travel runs on the world's clock, so a ship in flight loses nothing, though at 26
   units a second its clock runs 3% slow). It is the ship's own, so nothing hidden is told.
 - **Changes** (an anomaly can change during its life; today, tides in a close pass make its motion

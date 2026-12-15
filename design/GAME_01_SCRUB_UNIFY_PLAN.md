@@ -151,4 +151,8 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
 - **Part 6** (2026-12-14): done, not committed. The HUD, panels, settings and input read every fact
   and name; the audit finds no copies, so its ratchet list is gone (three named exceptions remain).
   The seven unused button tooltips were kept, reading the source, as the interface test wants a
-  tooltip on every button. New: `HEIGHT_TICK` in `settings.ts`. Left: part 7 (the docs) and close.
+  tooltip on every button. New: `HEIGHT_TICK` in `settings.ts`. Committed as `f377981`.
+- **Part 7** (2026-12-14): `docs/PROTOCOL.md`, `README.md` and `docs/INSTRUMENTS.md` point to the source
+  for the settings they copied (128 pointers, all checked); measurements stay, marked "(measured)" where
+  they weren't. Left as they are: `INSTRUMENTS.md`'s classification thresholds and measured tables, and
+  `lab/README.md` (dev only; most of its figures are lab measurements). Not committed.
