@@ -1,0 +1,151 @@
+# Step 12: the UI overhaul
+
+> **Status (2026-12-15): approved; being built.** This is the only copy, and it takes the progress
+> notes.
+> **Background:** brainstorm › *The UI overhaul, step 12* (every decision below is there); the mockup
+> canvas <https://claude.ai/artifact/VRRJH2o6egM28ggDzof6Pd> (four boards).
+
+## Context
+
+The HUD grew panel by panel, so information sits where it was added, not with what it belongs to: a
+Tender's energy, building and research all live in the Economy panel. The operator wants the layout
+players know from StarCraft II, Dawn of War 4 and Age of Empires (none of their looks): a bottom bar
+with the minimap, the selection panel and the command card. They annotated the mockup and agreed every
+point on 2026-12-14. Three small rule changes came out of the round too. The hand-written copies of game
+facts are the scrub-unify session's, not this plan's.
+
+## Choices made in drafting (for the operator to check)
+
+1. **The `world.ts` split goes first.** The scrub-unify session's changes to `src/sim/` are committed
+   (4354da5 to 5b1f57c), so nothing else is writing there.
+2. **Jobs queue without a flag:** a build or research given to a busy yard or station joins its queue.
+   Cancelling names the job (`job?: number`; none means the running one).
+3. **Amounts on the command card** (Convert, Ballast, Load): a submenu picks what, then an amount row
+   appears above the card (part 10) with a few presets and a number field; Enter or a click sends it.
+4. **The portrait** is a second small three.js renderer, drawing only while its panel is shown.
+5. **Command card buttons are data:** each kind's file lists its commands (label, keymap action, tip,
+   what it does, lit or not); this replaces the hand-built `card()` and `light()`.
+6. **The saved panel layout is reset once** (new panels, old ones gone); the operator's other settings
+   stay.
+
+## Part 0: records
+
+The plan into `design/`, the status pointing at it, the memory line.
+
+## Part 1: split `world.ts` by kind of order (no rules change)
+
+- `World` keeps the core: construction, `submit`, `step`, the queue pass, `validate`/`apply` as thin
+  switches. Each kind of order moves to its own module under `src/sim/orders/` with its validation,
+  application, tick step and warning: tow, ride, dock and launch, yard, research, convert and transfer,
+  mining, survey, weigh/sense/rim, stabilize. Lifecycle and spawning move to `src/sim/lifecycle.ts`
+  (it exists).
+- Moved code is moved, not rewritten: functions take the world (`w: World`), and the members they need
+  lose `private` (marked internal).
+- **Proof:** the golden hash for v69 unchanged, every test passing, `world.ts` (5,048 lines now) under
+  about 1,000.
+
+## Part 2a: structures flown once, and a limit on order queues (rules v70)
+
+- **A structure works only once placed:** one helper `senses(u)` (not docked; a structure only once
+  placed) used by `World.detect()` and the signals in `visibility.ts`.
+- **A queued move behind a structure's flight is refused when given** (validate, queued mode).
+- **A ship's order queue holds 16;** past that, refused with a note.
+- Tests: a buoy in flight hears nothing and hears once placed; the refusal; the 17th order.
+
+## Part 2b: job queues for the yard and Research Stations (rules v71)
+
+- `Unit.jobs` (at most 5) on a Mothership and on each station; the running job stays where it is
+  (`yard`, `researching`). A job is paid when it starts; short of heat or points it waits, as the yard
+  waits for heat now. Two levels of one upgrade may queue back to back; one upgrade at two stations at
+  once stays refused.
+- `cancelBuild`/`cancelResearch` take `job?`; a queued job cancels for free.
+- `UnitView.jobs`; the agent help, `docs/PROTOCOL.md`, README; tests (queue, pay at start, wait,
+  cancel, save mid-queue).
+
+## Part 3: the frame and the command card
+
+- **The bottom bar's defaults:** the selection panel in the middle, the command card on the right, the
+  hint above the card, control groups above the panel. All are registered panels (movable, resizable,
+  foldable).
+- **The command card** (`src/client/ui/commandCard.ts`): a 5 × 3 grid. Move, Hold, Follow and Dock for
+  every ship, then the selected kind's own commands from its file. Each button shows its key from
+  `keymap.ts` and its tip; submenus (Build, Ballast, Convert, Load) with Back (Esc).
+- Each kind's card buttons move into its `commands` list (`src/client/kinds/*.ts`).
+
+## Part 4: the selection panel, the roster and control groups
+
+- **One selected** (`src/client/ui/selection.ts`): the portrait (`render/portrait.ts`, its kind's
+  `hull()`), name, status, bars (charge, carried, engines), stats, the queue as chips (four, then "+N
+  more"), upgrade badges with level pips, and a badge's card of that kind's upgrades (display only).
+- **Several:** a tile each, with kind tabs; Tab cycles which kind's commands the card shows.
+- **A sighting:** the Anomaly panel's content (`renderAnomaly` in `hud.ts`) moves here; its card
+  sends ships (the existing `dispatchPlan`).
+- **The Fleet panel becomes the roster** (one line a ship, by galaxy). Control groups become buttons
+  (`ControlGroups`, `input/groups.ts`), with an Idle button that cycles idle ships.
+
+## Part 5: the Economy panel dissolved
+
+- **The top bar:** spin, rhythm, heat, research points, fleet and its limit.
+- **The Mothership's panel:** its store, hold, ballast, docked ships, the yard's queue; Build, Ballast
+  and Convert on its card. Tenders and Miners show what they carry; Load is on the Tender's card.
+- **The Research Station:** its queue in its panel; "All upgrades" opens the upgrades window (board 4).
+- The Miner's and Tender's upgrades renamed "Storage capacity" at the root (`UPGRADES`).
+- `src/client/ui/economy.ts` removed.
+
+## Part 6: the minimap
+
+- `src/client/ui/minimap.ts`: a 2D canvas from the masked view, redrawn each frame. It shows the rim,
+  each kind's `icon()`, sightings tinted by their clock, signal bearings, the camera's view and an arrow
+  toward the other galaxy, with a stalk under each icon for its height. It turns with `CameraRig`.
+- Click moves the camera, dragging the view pans, and right-click sends the selected ships.
+
+## Part 7: Lens, the chronicle, docs, and the close
+
+- Lens: a portrait and its latest lines, 3 by default, resizable, scrolling back (it already keeps a
+  history, `ui/companion.ts`). The chronicle sits top left.
+- Docs: README, `docs/PROTOCOL.md`, the help table (`hud.ts`), the agent help, the Ships pages.
+- The close: the `close-step` skill; then a playtest, played by the operator.
+
+## Critical files
+
+`src/sim/world.ts` and a new `src/sim/orders/`; `src/sim/visibility.ts`, `units.ts`, `yard.ts`,
+`research.ts`; `src/shared/protocol.ts`; `src/client/ui/hud.ts`, `economy.ts` (removed),
+`companion.ts`; new `ui/commandCard.ts`, `ui/selection.ts`, `ui/minimap.ts`, `render/portrait.ts`;
+`src/client/kinds/*.ts`; `input/controls.ts`, `input/groups.ts`, `input/camera.ts`; `ui/framework/layout.ts`.
+
+## Verification
+
+- **Every part:** `npm run check`; the golden hash unchanged in Part 1 and 3 to 7, and a new entry,
+  added last, in 2a and 2b. `npm run sources` (the scrub-unify check for facts typed by hand) at the
+  end of each part, since the new panels show many facts.
+- **In the browser,** each UI part on `game-test` through `verify-in-browser`, in a test tab behind the
+  operator's:
+  - the command card for every kind, keys shown as bound;
+  - one ship, several, and a sighting selected;
+  - the Economy's jobs done from the new places;
+  - the minimap turning with the camera;
+  - no console errors; a screenshot each.
+- **The frame rate** with the minimap and portrait drawn, like for like with 11g.
+- **Commits:** one part each, only when asked.
+
+## Progress
+
+- **2026-12-14:** drafted.
+- **2026-12-15:** approved by the operator (after the scrub-unify session committed its seven parts,
+  4354da5 to 5b1f57c). Part 0 done. Part 3 offered as a session of its own (client files only), to run
+  beside Part 1 if the operator starts it.
+- **2026-12-15, Part 1 built** (no rules change):
+  - `world.ts` is 746 lines, from 5,048.
+  - Its parts live in `src/sim/orders/` (checks, instruments, moves, tow, ride, dock, energy, yard,
+    research, mining, survey, gravimeter) and `src/sim/world/` (shared types and helpers, sightings,
+    evidence, logbook, lab).
+  - Each part is an object of methods with `this: World`, installed on `World`'s prototype, not
+    enumerable, so snapshots see nothing new. Method bodies moved unchanged. The three order switches
+    (`validate`, `warnOf`, `applyOrder`) are thin: each case calls its order's function. Only
+    `validate`'s shared checks were rewritten, from closures into methods (`needUnit` and the rest).
+  - The parts import `World` as a type only, so nothing loads in a loop.
+  - A choice made while building: one folder per kind of part, `orders/` and `world/`, where the plan
+    named `orders/` alone; lifecycle stayed together in `world/sightings.ts`, not `lifecycle.ts`.
+  - Checked: the golden hash for v69 unchanged; all 993 tests and the one-source check pass; in the
+    browser the world ticks, a tow runs and a move is taken, with no console errors.
+  - `CLAUDE.md`'s code map and new-command checklist now name the part files.

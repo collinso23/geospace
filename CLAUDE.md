@@ -33,6 +33,7 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 | `npm test` | Vitest, all tests (about 20 s); `npm test -- tests/x.test.ts` for one file |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run check` | typecheck, tests and the golden guard: what the pre-commit hook runs when anything but documents has changed |
+| `npm run sources` | the one-source audit (`tests/oneSource.test.ts`): game facts typed by hand, and the docs' pointers. Not in `npm test` or the hook: run it at the end of a session that changed code or docs, and at a step's close |
 | `npm run probe -- <scenario>` | one world headless, each body's truth over time as JSON lines (a name, a scenario, spec or save file; `--seconds`, `--every`, `--only`, `--events`) |
 | `npm run build` | typecheck, then a Vite build (the lab is left out) |
 | `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
@@ -49,8 +50,11 @@ On Windows:
 - `src/sim/`: the authoritative simulation. Fixed 10 Hz ticks, deterministic and seeded
   (`rng.ts`); it never calls `Math.random` or reads a clock, and its maths comes from
   `math/strict.ts` (the same digits on every machine; `tests/strictMath.test.ts` refuses `Math`'s
-  approximated functions in `src/sim` and `src/shared`). `world.ts` validates and applies
-  commands and runs the tick; `physics.ts` is Newtonian gravity with relativistic motion (light
+  approximated functions in `src/sim` and `src/shared`). `world.ts` is the `World` core: it takes
+  commands and runs the tick, and its switches hand each order to that order's file in `orders/`
+  (its check, warning and application, and its step each tick); `world/` holds `World`'s other parts
+  (sightings over time, evidence, the logbook, the lab, shared types). Each part's methods are
+  installed on `World`'s prototype, so `this` is the world (step 12); `physics.ts` is Newtonian gravity with relativistic motion (light
   speed 100: nothing reaches it, clocks slow deep in a pull), tides and the galaxy's rim, in two
   layers, Realspace and the hidden Nullspace, which push each other where bodies in one layer pull
   (`layerFactor`; in the game since step 9b, rare and hidden); `unseen.ts` turns soundings into fixes; `kinds.ts`
@@ -122,8 +126,14 @@ On Windows:
   reply's note and the chronicle, worked out from the player's own view; where that view can't
   tell (a sighting not weighed), the warning says so. Players learn from their mistakes, and agents
   read the same notes.
-- **A new command** touches: its type and doc comment in `protocol.ts`; `validate` and `apply`
-  in `world.ts` (refusing only the impossible, warning of the uncertain); an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
+- **One source for every game fact** (agreed 2026-12-14): a fact the game defines (a name, a number, a
+  level, a cost) is written once, in the sim (`src/sim/` or `src/shared/`), and everything that shows
+  it (the HUD, the Ships pages, the agent help) reads it from there; an audit fails on a copy written by
+  hand (`npm run sources`, at the end of a session and at a step's close, not on every commit). Docs point to where a fact lives rather than copy it, where they can. A copy that goes stale
+  makes the game say something false (pillar 2).
+- **A new command** touches: its type and doc comment in `protocol.ts`; its check, warning and
+  application in its order's file under `src/sim/orders/`, each with a case in `world.ts`'s
+  switches (refusing only the impossible, warning of the uncertain); an `Order` in `units.ts` if ships carry it; `orderView` in `visibility.ts`;
   the ship status and help table in `hud.ts`; input in `controls.ts`; the agent help in
   `agentApi.ts`; `docs/PROTOCOL.md`; README; tests.
 - **A new kind** of ship or structure touches:

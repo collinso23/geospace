@@ -99,7 +99,10 @@ plan before it is built.
   (rules v54 to v66); step 11 closed on 2026-12-10. Its playtest was played and answered the same day
   (*Step 11 playtest (2026-12-10)*), and its fixes were built the same day (rules v67 to v69):
   [GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md).
-- **12. Multiplayer elements** (in place of the shared world): the ledger (append-only, first
+- **12. The UI overhaul** (from 2026-12-14, in place of multiplayer elements): a layout as in
+  StarCraft II, Dawn of War 4 and Age of Empires, with each piece of information on the thing it
+  belongs to. The operator opened its design round on 2026-12-14 (*The UI overhaul, step 12*).
+- **Multiplayer elements** (was step 12 until 2026-12-14; later, in place of the shared world): the ledger (append-only, first
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
   co-op galaxies on a server, with damage and limits on player-built mass, and waits retuned for
@@ -2541,6 +2544,85 @@ fuel budget is tabled. Multiplayer moves later.
 appraisal in one); matches of 2 to 8 players over one galaxy, gravity as map control; coupling as the way
 copies converge (Huygens' clocks on one beam); the MMO dropped for matches, or indirect contact between
 solo worlds.
+
+## The UI overhaul, step 12 (design round, from 2026-12-14)
+
+**The aim (the operator):** the layout of StarCraft II, Dawn of War 4 and Age of Empires, which players
+know, and none of their looks. Each piece of information sits with the thing it belongs to: today a
+Tender's energy, research and building are all in the Economy panel.
+
+**The mockup,** for the operator to annotate (a private canvas: three boards, the screen, the selection
+panel and command card by what is selected, and what goes where):
+<https://claude.ai/artifact/VRRJH2o6egM28ggDzof6Pd>. Its numbers are examples.
+
+**Claude's opening points** (leanings, to be answered on the mockup or here):
+1. **The bottom bar:** the minimap on the left, the selection panel in the middle, the command card on
+   the right; control groups above the panel, with an Idle button; hints and tips above the card.
+2. **The Economy panel goes away:** the store and points go to the top bar, and the rest to the
+   Mothership's, a Tender's and a Research Station's own panels and cards.
+3. **A sighting is selected like a ship:** the Anomaly panel becomes the selection panel, and its card
+   sends ships to it.
+4. **The Fleet panel shrinks to a roster,** a line a ship by galaxy, foldable: kept, since ships sit in
+   two galaxies and the gap.
+5. **A minimap, new:** the galaxy from above, with the camera's view on it.
+6. **Keys:** each button shows its key as bound today. A fixed grid of keys (Q W E R…) would clash with
+   the camera's keys.
+7. **Panels stay movable, resizable and foldable** (the interface standard), starting in this layout.
+8. **No fuel yet:** engines are free (the fuel budget is tabled), so the panel shows charge and stores.
+
+**Agreed (the operator, 2026-12-14):** all eight, and the canvas's whole panel layout as drawn (the
+portrait is each kind's own hull, turning). A button's key is whatever its action is bound to in
+`keymap.ts`, read from there.
+
+**Decided on the mockup (the operator, 2026-12-14):**
+- **The minimap:** a flat drawing from the player's own masked view, redrawn each tick: the rim, each
+  kind's map icon, sightings tinted by their clock, signals' bearings, the camera's view, an arrow
+  toward the other galaxy; a stalk under each icon for its height. It turns with the camera. Click to
+  move the camera, drag its view, right-click to send the selected ships.
+- **A capacity is a number with its label** ("Store capacity 300k"), not words ("300k at most").
+- **Lens** (the operator): a portrait and its latest lines, 3 by default; resizable to show more, and
+  it scrolls back through earlier lines.
+- **Upgrades** (the operator, refined the same day; board 4): one upgrades panel, the Research
+  Station's, opened from its command card: every upgrade by kind, with what it does, its level, now and
+  next, its cost and Research. A ship's panel shows a badge per upgrade with level pips, not text;
+  clicking it shows that kind's upgrades only, for display (no Research button there).
+
+**Tabled (the operator, 2026-12-14): a network.** Built links that the player's ships and structures
+join, carrying something between them. Claude's view: orders already reach every unit at once in any
+galaxy (a world rule), so a network that carries orders would only add a cost for no physical reason.
+What really travels is power and data, so the network belongs with the remote powering tabled in
+step 11 (*Building and the economy, step 11*: research, the Tender's beam and the Anchor's hold
+charged without Tender trips) and, between players, with the signal towers (multiplayer elements).
+Agreed for a future design session of its own. Its reference question (the operator): does the network
+give a kind of asynchronous communication that lets multiplayer sync?
+- **One name per upgrade, kept at its root** (the operator): the Miner's and Tender's store upgrades
+  are named **Storage capacity** (the badge: Storage), everywhere. A name changes only at its root,
+  `UPGRADES` in `src/sim/research.ts`, and everything that shows it inherits it. Checked 2026-12-14: the
+  game's panel, chronicle lines and refusals already read the root (the view passes `label` on), and the
+  Ships pages read their numbers from it; written out by hand instead are the "finished" sentence per
+  upgrade (`upgradeWords` in `world.ts`), the Research Station's Ships page (names, and the fleet limit's
+  and maximum's numbers), the agent help (names and numbers), and the docs and tests. The plan makes
+  those read the root and adds a test that refuses an upgrade's name written by hand. Commands name an
+  upgrade by its id (`tenderStore`), so a new name breaks no save or script.
+- **A working rule from it** (the operator, 2026-12-14): *One source for every game fact*, in
+  `CLAUDE.md` › *Rules*. Hand-written copies are an honesty risk (pillar 2), not a security one: every
+  order names things by id and is checked in the sim.
+- **A "scrub-unify" session of its own** (the operator): an audit of the whole codebase for copies of
+  game facts written by hand, to bring each back to its one source. Not yet scheduled.
+- **A ship's order queue holds at most 16 orders** (Claude's suggestion, agreed; none today). Past it the
+  order is refused with a note, as a hold past its maximum is. The panel shows the first four and "+N
+  more"; the order lines draw every leg.
+- **A structure is flown once, strictly** (Claude's suggestion, agreed): it works (hears, researches)
+  only once placed, since a buoy in flight hears and so made a cheap scout (a sim change, a rules bump);
+  a queued move behind its flight is refused when given, as it can never run (measured 2026-12-14: the
+  queued legs were accepted, then skipped on arrival). A new move by hand before it arrives still
+  redirects it.
+- **Job queues for the yard and each Research Station** (Claude's proposal, agreed): about five jobs
+  each. A job is paid when it starts, not when queued; one that can't be afforded by then waits, as the
+  yard already waits for heat. Two levels of one upgrade may queue back to back. The upgrades panel's
+  Research adds to a free or least-busy station's queue. Cancelling a queued job costs nothing; the
+  running one cancels as today. Several stations already research at once, one job each (the same
+  upgrade at two stations stays refused). A sim change (a rules bump): its own part in this step's plan.
 
 ## Open — must be decided together
 

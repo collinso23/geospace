@@ -5,9 +5,10 @@
 
 **Objective:** work through the build order (brainstorm › *Build order*, reshaped 2026-11-14).
 
-**The one next priority:** converging the vision, before step 12 (brainstorm › *Converging the
-vision*): the game as it is is written ([GAME_01_AS_IT_IS.md](GAME_01_AS_IT_IS.md)); next, the
-operator's notes from play, then a one-page vision together; then step 12 is redrawn against it.
+**The one next priority:** step 12, the UI overhaul, by its plan
+([GAME_01_STEP12_UI_PLAN.md](GAME_01_STEP12_UI_PLAN.md), approved 2026-12-15; Part 1, splitting
+`world.ts`, next). Alongside: converging the vision (*Converging the vision*;
+[GAME_01_AS_IT_IS.md](GAME_01_AS_IT_IS.md) is written; next, notes from play, then a one-page vision).
 
 **Where we are:** step 11, building and the economy, is built and closed (rules v54 to v66), and its
 playtest is played, answered and fixed (2026-12-10, rules v67 to v69; plan:
@@ -20,9 +21,10 @@ are built and closed. Nothing is pushed.
 - then playing freely, a line each time something is fun, dull or confusing (unsorted).
 
 **After that, in order** (details in the brainstorm's *Build order*):
-- 12. The UI overhaul, likely (2026-12-14): first, a panel for whatever is selected (portrait, name,
-  stats, actions), as in StarCraft II and Dawn of War 4; splitting `world.ts` tied to it. Multiplayer
-  elements move later.
+- 12. The UI overhaul, being built: the layout of StarCraft II, Dawn of War 4 and Age of Empires.
+  Multiplayer elements move later.
+- The scrub-unify session's work is committed (4354da5 to 5b1f57c); its close waits on these records
+  being committed.
 - 13. The wider universe (the galaxy map and the telescope).
 - 14. Technology to discover (tabled).
 
@@ -37,6 +39,7 @@ are built and closed. Nothing is pushed.
   would be too often). See the brainstorm's *Tabled* and each topic's own section.
 
 **Live plans:**
+- [GAME_01_STEP12_UI_PLAN.md](GAME_01_STEP12_UI_PLAN.md) (step 12, the UI overhaul).
 - [GAME_01_BUILD_ORDER_PLAN.md](GAME_01_BUILD_ORDER_PLAN.md) (the technical guide; its steps 11 and
   12 predate the reshape).
 
