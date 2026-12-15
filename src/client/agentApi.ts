@@ -4,6 +4,7 @@ import { UNIT_STATS } from '../sim/units';
 import { KINDS, KIND_LIST } from '../sim/kinds';
 import { ENERGY, fmtEnergy, fmtKeep } from '../sim/economy';
 import { UPGRADES } from '../sim/research';
+import { andList } from '../shared/words';
 import { KIND_CLIENT } from './kinds';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
@@ -11,6 +12,12 @@ import type { ClientStore, StoreEvent } from './store';
 
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
 // same masked view — an agent can't learn anything a human player couldn't.
+
+/** The charges that refill only docked in the Mothership, from KINDS (its own ride charge refills while it isn't riding). */
+function dockedCharges(): string {
+  const docked = KIND_LIST.filter((k) => KINDS[k].charge && !KINDS[k].home);
+  return andList(docked.map((k, i) => `the ${KINDS[k].name}'s (${fmtEnergy(KINDS[k].charge!.full)} ${KINDS[k].charge!.form}${i === 0 ? ' a full charge' : ''})`));
+}
 
 const HELP = `GEOMETRICA · prototype 2 — agent interface (window.geometrica)
 
@@ -317,8 +324,8 @@ Energy (build order step 11a; a new game has an economy, the lab's worlds only i
   with ${fmtEnergy(ENERGY.start.spin)} / ${fmtEnergy(ENERGY.start.rhythm)} / ${fmtEnergy(ENERGY.start.heat)}. Its reactor makes ${ENERGY.reactor} heat a second. Spin and rhythm come
   mainly from mining light sightings (a shape gives hundreds of spin over its life, a torus hundreds
   of rhythm); heat from chaos and the reactor. Stored energy weighs E/c² (10,000 a unit of weight),
-  so it counts in the Mothership's pull and its ride. The fleet's charges are drawn from it: the
-  Anchor's (${KINDS.anchor.charge!.full} rhythm a full charge) and the Tender's (${KINDS.tender.charge!.full} rhythm) refill while docked in the
+  so it counts in the Mothership's pull and its ride. The fleet's charges are drawn from it:
+  ${dockedCharges()} refill while docked in the
   Mothership, the Mothership's ride charge (${KINDS.mothership.charge!.full} spin) while it isn't riding; an empty store
   refills nothing. Out in the field a Tender refills its own charge from the rhythm it carries, and
   tops up others (transfer below).

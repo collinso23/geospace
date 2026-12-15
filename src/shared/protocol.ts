@@ -282,9 +282,9 @@ export interface UnitView {
   forward: Vec3;
   order: OrderView | null;
   /**
-   * The Anchor's, the Tender's or the Mothership's charge, 0..1. With an economy (build order step
-   * 11a) the Anchor's and the Tender's refill only docked, from the Mothership's rhythm, and the
-   * Mothership's from its spin; without, each refills on its own.
+   * Its charge, 0..1, for a kind that has one (`charge` in `KINDS`). With an economy (build order
+   * step 11a) the Mothership's refills from its spin while it isn't riding, and the others' only
+   * docked, from its store in their own form; without, each refills on its own.
    */
   charge?: number;
   /** A store (build order steps 11a and 11b): a Mothership's, a miner's or a Tender's energy in each form, the player's own. */

@@ -109,9 +109,9 @@ game does; the fixtures and the lab's scenarios don't, unless set) gives each Mo
 one too (step 11b). The limits are 2,000 / 2,000 / 3,000,000 (re-tuned at step 11b: spin and rhythm
 pay for charges, heat for building; spin and rhythm a tenth since step 11f, earned mainly by mining), a
 new game starts with 400 / 400 / 500,000, and the reactor makes 50 heat a second. Stored energy weighs E/c² (light speed 100: 10,000 a unit of
-weight) and counts in the Mothership's weight. The fleet's charges are drawn from it: the Anchor's
-(a full charge 60 rhythm) and the Tender's (30 rhythm) refill while docked in a Mothership, its
-own ride charge (300 spin) while it isn't riding; an empty store refills nothing. Out in the field
+weight) and counts in the Mothership's weight. The fleet's charges are drawn from it: the Anchor's,
+the Tender's and the Research Station's (rhythm; how much each holds is its kind's `charge` in
+`KINDS`) refill while docked in a Mothership, its own ride charge (spin) while it isn't riding; an empty store refills nothing. Out in the field
 a Tender refills its own charge from the rhythm it carries. Without an economy charges refill on
 their own, as before. `convert` runs over time (`UnitView.converting` `{ from, to, left, done }`):
 the converter takes in at most 100 heat, or 20 spin or rhythm, a second, and keeps
@@ -249,8 +249,8 @@ savedAt }`.
   than where it passes 0.45 of it (step 11e); the orbit's speed comes from the weighing too, so
   nothing reads a hidden weight. A tow warns when it may run the Anchor's charge dry (counting, since step 11's
   playtest, where its target will be when the Anchor reaches it, and its motion off the way, taken off first): roughly, from
-  the weighing (`TOW_COST`: it holds against the pull about as near as it may, plus a fifth of its
-  engines, for 100 s plus the distance at 6 u/s; measured, it errs high), or, unweighed, that it
+  the weighing (`TOW_COST`: it holds against the pull about as near as it may, plus `TOW_COST.extra` of its
+  engines (and never under `TOW_COST.least` of them in all), for `TOW_COST.seconds` plus the distance at `TOW.speed`; measured, it errs high), or, unweighed, that it
   can't tell. With `structureId` in place of `anomalyId` (step 11's playtest) it tows a structure in
   place the same way, by the weight its kind states; the order names it as `targetId`. It is refused
   for a ship, and for a structure docked or still flying to its place. It hovers no nearer than it
@@ -292,7 +292,7 @@ savedAt }`.
   pair comes to rest: by its clock (what `clock.left` shows, and how fast
   it drains), getting round to it at its rate now, then riding at the rate the Mothership and its
   docked ships give and slower still at speed (rules v53). While far from rest the ride steers back
-  onto its line gently, and its place never swings round the sighting faster than 3 u/s.
+  onto its line gently, and its place never swings round the sighting faster than `RIDE.swing` u/s.
   A crossing ride's order carries `goal { galaxy, target }`, the point chosen in the other galaxy;
   its `target` is the point in this frame the pair rides for, on the straight line the crossing
   carries to the goal.
@@ -416,8 +416,10 @@ contains none of it. See `lab/README.md`.
 
 ## `window.geometrica` (AI players)
 
-`help()`, `getView()`, `order(cmd)`, `setSpeed(x)`, `wait(ticks)`, `observations(id?)`,
-`discoveries()`, `findDiscoveries(filter)`, `plate(id)`, `logbook()`, `fieldGuide()`.
+`help()` (which describes the rest), `ships()`, `getView({galaxy?})`, `galaxies()`, `order(cmd)`,
+`setSpeed(x)`, `wait(ticks)`, `save(slot?)`, `load(slot?)`, `slots()`, `newGame(seed?)`,
+`pathAhead(id)`, `soundings()`, `rimSoundings()`, `unseen()`, `observations(id?)`, `discoveries()`,
+`findDiscoveries(filter)`, `plate(id)`, `logbook()`, `fieldGuide()`, and `version`.
 
 **Found from the page alone,** for an agent that reads only the browser: a line in the page's text
 (`#agent-note`, read by screen readers and page readers, not drawn on screen) and the same line in

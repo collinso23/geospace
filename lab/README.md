@@ -101,7 +101,7 @@ fields of pull shown. Then:
 - **Stores** (build order step 11a; folded at first): the Mothership's store (**Spin**, **Rhythm**,
   **Heat**) and the research points. **Set store** sets the first Mothership's store, within its
   limits, and turns the economy on for the world: its charges are then drawn from the store, as in
-  a new game (the Anchor's and the Tender's only while docked). **Game's start** fills in a new
+  a new game (all but the Mothership's own only while docked). **Game's start** fills in a new
   game's store. Undo and Save as keep both. The `game` scenario has the game's economy, so it stays
   the same world as a new game. Also `__lab.edit({kind: 'stores', unitId, stores})` and
   `{kind: 'research', points}`.

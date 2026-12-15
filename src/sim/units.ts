@@ -374,8 +374,8 @@ export const STALL = { seconds: 3, headway: 0.5, against: 0.9, holdSeconds: 1, r
  * once at least `letGo` of its farthest away (its own pull close by, 250 at 75 units, out-pulls a
  * heavyweight at 600, and would throw the new orbit off as the sighting left it), the orbit still
  * within twice `within`. An orbit is refused nearer than where the core, at its weighed weight,
- * pulls harder than `orbitShare` of the tractor's strongest pull (about 530 units from a 13,000
- * core; at 500 a charge runs out before it settles, measured). A structure in place (step 11's
+ * pulls harder than the tractor's strongest pull, and warned nearer than where it pulls `orbitShare`
+ * of it (about 530 units from a 13,000 core; at 500 a charge runs out before it settles, measured). A structure in place (step 11's
  * playtest) is towed from no nearer than a sighting of `structureRadius` would be, about the smallest
  * sighting's size: hovering closer to a small hull, its pull is stronger than its corrections are tuned
  * for (measured: a buoy towed into orbit never settled, and its charge ran dry; from 24 out, a buoy and a

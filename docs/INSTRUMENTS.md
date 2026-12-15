@@ -335,7 +335,7 @@ A verdict names facets only where a real name exists:
 - **Sightings:** a sector holds objects from its recipe, some sighted more than once. Each
   sighting has a fresh non-sequential id, its own place, size (±15%) and phase. Its hidden
   identity never leaves the server, and sightings are named in the order they are found.
-- **How long one lasts** (build order step 10a): its drawn lifetime (8 minutes ±15% in Sector 01)
+- **How long one lasts** (build order step 10a): its drawn lifetime (`LIFE_01.lifetime` in Sector 01, ±15%)
   × (|weight| ÷ 100)^0.1, so a heavy flow lasts 1.3 to 1.7 times a light shape, and within a class
   the weight moves a life less than its spread: a ring that empties slowly hints at a weight.
 - **Fed by what it holds** (the refill, rules v43; `src/sim/orbits.ts`): each sighting it holds in a

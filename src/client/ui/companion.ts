@@ -64,7 +64,7 @@ export class Companion {
         this.current = null;
         this.logEl.innerHTML = '';
         this.lineEl = null;
-        if (tick === 0) LINES.intro.forEach((l, i) => this.say(l, [], 'intro-' + i));
+        if (tick === 0) LINES.intro(s.latest?.units.length ?? 0).forEach((l, i) => this.say(l, [], 'intro-' + i));
         else this.say(LINES.resumed(tick));
         // Don't repeat first-time lines for anything already known.
         for (const ev of s.events) this.seen.add('event:' + ev.type);

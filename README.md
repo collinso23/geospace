@@ -104,7 +104,7 @@ npm run build
   - The companion ("Lens") only speaks about data the player has earned, and cites it.
 - **Plates are procedural.** Each is an SVG built from observations plus the revealed discovery (`src/client/plates/`).
 - **Humans and AI play the same game.** Agents use `window.geometrica` (the page names it in its text and console, for an agent that reads only the browser) and see exactly the HUD's masked view ([docs/PROTOCOL.md](docs/PROTOCOL.md)).
-- **Recurrences and the logbook:** ten kinds of object, each met more than once in a long game. Some things are met more
+- **Recurrences and the logbook:** each kind of object is met more than once in a long game. Some things are met more
   than once, each time with a new id, place, size and phase; nothing says which. Link sightings
   you believe are one thing (L, or Link to… in the logbook). Their readings pool, good
   readings that disagree are flagged, and a confirmed verdict is still earned on one sighting.
@@ -174,9 +174,9 @@ weighing.
   spin, rhythm and heat (the Economy panel; `getView()` for agents). Spin and rhythm pay for the
   fleet's charges and are counted in tens and hundreds, earned mainly by mining light sightings; heat
   pays for building and is counted in millions. A new game starts with 400 / 400 / 500,000 (at most
-  2,000 / 2,000 / 3,000,000); its reactor makes 50 heat a second. The Anchor's charge (60 rhythm) and
-  the Tender's (30 rhythm) refill docked, and the Mothership's ride charge (300 spin) while it isn't
-  riding. Converting changes one form into another over time, at a loss: its converter takes in at
+  2,000 / 2,000 / 3,000,000); its reactor makes 50 heat a second. The Anchor's, the
+  Tender's and the Research Station's charges (rhythm) refill docked, and the Mothership's ride charge
+  (spin) while it isn't riding. Converting changes one form into another over time, at a loss: its converter takes in at
   most 100 heat, or 20 spin or rhythm, a second; spin and rhythm keep 90% either way, either becomes
   heat whole, heat becomes either keeping 0.5% (step 11f: an hour of it gives 1,800, under half what a
   Miner earns from light sightings). Stored

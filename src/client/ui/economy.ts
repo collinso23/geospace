@@ -6,16 +6,22 @@ import { button, tip } from './framework/tooltips';
 import { KINDS, KIND_LIST, buildCost } from '../../sim/kinds';
 import { UNIT_STATS } from '../../sim/units';
 import { YARD, buildSeconds } from '../../sim/yard';
+import { andList, upperFirst } from '../../shared/words';
 
 // The Economy panel (build order step 11a): the Mothership's store in its three forms, the reactor,
 // converting between forms, its yard (build order step 11c, Part 2: ships and ballast built from heat),
 // and the research points confirmations have earned. The same numbers an
 // agent reads in getView() (pillar 3).
 
+/** The kinds whose charge runs on a form and refills docked, as “the Anchor’s, the Tender’s and …” (the home’s own refills while it isn’t riding). */
+function chargesOn(f: EnergyForm): string {
+  return andList(KIND_LIST.filter((k) => KINDS[k].charge?.form === f && !KINDS[k].home).map((k) => `the ${KINDS[k].name}’s`));
+}
+
 const NAME: Record<EnergyForm, string> = { spin: 'Spin', rhythm: 'Rhythm', heat: 'Heat' };
 const WHAT: Record<EnergyForm, string> = {
   spin: 'Spin: orderly turning, as a flywheel holds it. The Mothership’s ride runs on it, refilling its charge from here while it isn’t riding.',
-  rhythm: 'Rhythm: steady pulses. The Anchor’s and the Tender’s charges run on it: they refill from here only while docked in the Mothership.',
+  rhythm: `Rhythm: steady pulses. ${upperFirst(chargesOn('rhythm'))} charges run on it: they refill from here only while docked in the Mothership.`,
   heat: `Heat: jumbled motion, the hardest form to use. The Mothership’s reactor makes it; converted to spin or rhythm, it keeps only ${fmtKeep(ENERGY.keep.heat.spin)}.`,
 };
 

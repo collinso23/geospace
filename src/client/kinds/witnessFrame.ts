@@ -19,7 +19,7 @@ export const witnessFrame: KindClient = {
     mind: [
       'A quick scan can’t count the faintest directions, but it can tell when one might be there: then it says so, and a deep scan settles it.',
       'A deep scan that hears something at the edge of hearing says “scan again”: the count may be one short.',
-      'It has the weakest engines in the fleet: beside a heavy sighting, gravity can pull it off its station. The Tender helps.',
+      'Beside a heavy sighting, gravity can pull it off its station. The Tender helps.',
     ],
   },
   brief: `detects at ${UNIT_STATS.witness_frame.detectRange} · faint bearings to ${UNIT_STATS.witness_frame.faintRange} · scans`,

@@ -1,4 +1,5 @@
 import { numberWord } from '../client/plates/verse';
+import { upperFirst } from '../shared/words';
 
 // The companion's script. Lines may only use data the player has earned (observations,
 // discoveries, events) — the same citation gate the future LLM director will honor.
@@ -6,8 +7,9 @@ import { numberWord } from '../client/plates/verse';
 export const COMPANION_NAME = 'Lens';
 
 export const LINES = {
-  intro: [
-    'Five hulls — three instruments and an Anchor — and one sector. Nothing out here is decoration, and little of it lasts: if something looks strange, measure it before you name it.',
+  // The fleet counted from the player's own view, so the line holds in any world.
+  intro: (hulls: number) => [
+    `${upperFirst(numberWord(hulls))} ${hulls === 1 ? 'hull' : 'hulls'} and one sector. Nothing out here is decoration, and little of it lasts: if something looks strange, measure it before you name it.`,
     '{Mouse:orbit} or {key:turnLeft} and {key:turnRight} turn the view; {key:rise} and {key:sink} lift and lower it. The wheel takes you from a single hull out to the sector map. {key:topDown} looks down on it, {key:sideOn} looks across it; press either again to come back.',
     'Space here has height. To move: select ships, press {key:moveMode}, aim on the disc, and roll the wheel to rise or sink. {Mouse:select} to commit. {Mouse:order} is a quick move at the same height; hold {pmod:movePreview} to see where you would go, drag with the {button:heightMove} to choose the height, and click it to send them.',
   ],

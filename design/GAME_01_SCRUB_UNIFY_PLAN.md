@@ -1,0 +1,117 @@
+# Game 01: scrub-unify, one source for every game fact (plan)
+
+## Context
+
+On 2026-12-14 we agreed a rule (`CLAUDE.md` › *One source for every game fact*): a fact the game
+defines is written once, in `src/sim/` or `src/shared/`, and everything that shows it reads it. The
+audit ([GAME_01_SCRUB_UNIFY_AUDIT.md](GAME_01_SCRUB_UNIFY_AUDIT.md), line numbers as of `de906d3`)
+found about 160 facts typed by hand in the game's text, over 100 in the docs, and ship and upgrade
+names typed about 270 times. Seven statements have already gone wrong (Lens's first line among them).
+
+When done: the game's text reads every fact and name from the source, a test refuses a new copy, and
+the docs point to the source rather than copy it. While it runs, step 12 waits; the main session's
+design round (docs and an artifact only) can carry on.
+
+**Decided (2026-12-14):** game text reads names too, not only numbers; docs keep names typed; the
+HUD panels are fixed now, not left for step 12.
+
+## Ground rules
+
+- Nothing the sim does changes, so no rules bump. The replay log holds commands and events, not
+  chronicle lines (though a few entries carry text, such as observations). The golden test is the
+  check: if its hash moves, stop and find out why before going on.
+- The words the player reads stay the same, except where they were wrong.
+- Each part lands in one write (the operator's tab reloads once), passes `npm run check`, and is one
+  commit, made when you say.
+- Leave `CLAUDE.md`, the brainstorm and the status file alone: the main session is editing them.
+- The parts run in order: 4 to 6 use part 3's helpers, and every part lowers counts in part 2's test.
+
+## Part 1: fix what is wrong
+
+| Where | Fix |
+|---|---|
+| `src/content/companionLines.ts:10` | the count from `START_FLEET.length`; drop the breakdown |
+| `src/client/kinds/witnessFrame.ts:22` | drop "the weakest engines in the fleet" |
+| `src/client/ui/economy.ts:18`, `src/client/agentApi.ts:320` | list the charges from every kind with a `charge` in `KINDS` |
+| `docs/PROTOCOL.md:112`, `README.md:177` | add the Research Station |
+| `docs/INSTRUMENTS.md:338`, `docs/PROTOCOL.md:252, 295` | point to `LIFE_01.lifetime`, `TOW_COST`, `RIDE.swing` |
+| `README.md:107` | drop "ten" |
+| `src/sim/units.ts:375–377` (a comment) | the tow is refused at 1.0, warned at `TOW.orbitShare` |
+| `docs/PROTOCOL.md:419` | list all of `window.geometrica` |
+
+## Part 2: the guard, `tests/oneSource.test.ts`
+
+- Reads every string and template text in `src/client`, `src/sim` and `src/content` with TypeScript's
+  parser, as `tests/strictMath.test.ts` does, so comments don't count. The lab is skipped.
+- Fails on a kind name or upgrade label in prose, in any case, plural or possessive. The names come
+  from `KINDS` and `UPGRADES` as it runs. The definitions themselves and bare ids (`'miner'`) don't count.
+- Fails on a number with a unit (s, units, u/s, heat, spin, rhythm, points, ×, %, °), a grouped
+  number (3,400), or a number word before one ("three minutes").
+- **A ratchet while the work goes on:** today's count per file. A count that rises fails; one that
+  falls asks to be lowered. At the end the counts are gone, and only named exceptions remain (file,
+  text, why). An exception that matches nothing fails.
+- Proves itself on a sample, as the strict-maths guard does.
+- **Doc pointers:** a small module, `scripts/docPointers.mjs`, checks that every pointer such as
+  `RIDE.swing` in the docs names a real export and field. `check-links.mjs` runs it (docs-only
+  commits) and so does the test (code commits), so a rename in code can't leave a dead pointer.
+
+## Part 3: the sim's own words (`src/sim`, `src/shared`, `src/content`)
+
+- `src/shared/words.ts`: a kind's name, plural and possessive, and "a"/"an" (moved from
+  `world.ts:1117`, and replacing the copy at `ui/economy.ts:296`).
+- `upgradeWords` (`world.ts:4994`) becomes a `done(value)` sentence on each entry of `UPGRADES`
+  (`research.ts`). The upgrades' `label` and `what` build the names they mention from `KINDS`.
+- Names in the sim's messages from `KINDS`: `world.ts` (the lines in audit §5), `pathAhead.ts`,
+  `fieldGuide.ts`, `companionLines.ts` and the unit names in `START_FLEET`.
+- Name the numbers that have none, and export what the client copies: the Flow Probe's reach
+  (bare `15`, `world.ts:1376`), "unexplained" at 2 × the error (`world.ts:4156, 4273`), the clarity
+  history (`world.ts:112–113`), and the Miner's motion-to-form words (from `formOf`).
+
+## Part 4: the agent help (`src/client/agentApi.ts`)
+
+Template every fact and name from its source, as lines 316–328 and 373–374 already do (the topics
+and sources are in audit §2). The layout stays; some lines wrap a little differently.
+
+## Part 5: the Ships pages and cards (`src/client/kinds/`)
+
+The same, per audit §4. Claims that can't be read ("fastest, strongest", "as much as its hull",
+"two and three times") are worked out from `KINDS` and `UPGRADES`, or dropped.
+
+## Part 6: the HUD and panels (`src/client/ui/`)
+
+Per audit §3: `SCAN_MODES`, `TOW`, `TENDER`, `PATH_AHEAD.seconds` (also `framework/settings.ts:43`),
+`TICK_HZ`, the clarity history, `YARD.rate`, `RESEARCH`, `KINDS` names, `SLOTS`, `SENSOR_DIM`.
+Light speed comes from the world's own laws where the panel has them (`this.lightSpeed`), else
+`LAWS_01.c`. Delete the tooltips that never show (`hud.ts:691–699`).
+
+## Part 7: the docs
+
+`docs/PROTOCOL.md` first (agents read it), then `README.md`, `docs/INSTRUMENTS.md`,
+`lab/README.md`. A number the game defines becomes a pointer to its constant, or to
+`geometrica.help()`, which now shows the live value. Names stay typed. A measurement with no source
+("about 12 minutes" to cross) stays, marked as measured, or goes.
+
+## Close
+
+- The ratchet's counts are gone; the exceptions left are few, each with its why.
+- `close-step`: the status file and history; this plan and the audit to `design/done/`. The status
+  file is the main session's while its round is open, so close once its edits are committed.
+
+## Verification
+
+- Every part: `npm run check`. The golden hash unchanged shows the sim unchanged.
+- Part 2: the guard's own sample (a typed name and a number with a unit fail; comments, ids and
+  template parts pass); the pointer check fails on a made-up pointer in a sample.
+- Parts 4 to 6: a test that the help and every Ships page show no `undefined` or `NaN`, and show a
+  few source values (`YARD.maximum`, an upgrade's levels). Then `verify-in-browser` on the game-test
+  server (5174): read `geometrica.help()`, the Mothership and Research Station pages, the Economy
+  panel and a ship's card against the source.
+- Part 7: `check-links.mjs` passes, pointers included.
+
+## Progress
+
+- **Part 1** (2026-12-14): done, not committed. Lens counts the fleet from the player's own view
+  (`sector01.ts` can't be imported by the client: it holds hidden specs). Also fixed: the same stale
+  charge list in `protocol.ts`'s comment and `lab/README.md:104`. New: `src/shared/words.ts`
+  (`andList`, `upperFirst`). For part 2: `LIFE_01` isn't exported, so a doc pointer may name any
+  top-level `const`.
