@@ -1,10 +1,21 @@
-import { frameOf, type ClientMessage, type Command, type SaveSlot } from '../shared/protocol';
+import { AUTOSAVE_SECONDS, CLARITY_HISTORY, CLOCK_SHOWN, ENERGY_FORMS, SPEEDS, frameOf, type ClientMessage, type Command, type SaveSlot } from '../shared/protocol';
+import { TICK_HZ } from '../shared/version';
+import { MAX_SEED_LENGTH } from '../shared/seeds';
 import { matchDiscovery, type FacetFilter } from '../shared/facets';
-import { UNIT_STATS } from '../sim/units';
-import { KINDS, KIND_LIST } from '../sim/kinds';
-import { ENERGY, fmtEnergy, fmtKeep } from '../sim/economy';
-import { UPGRADES } from '../sim/research';
-import { andList } from '../shared/words';
+import { ANCHOR, GRAVIMETER, LAUNCH, RIDE, TENDER, TOW, UNIT_STATS } from '../sim/units';
+import { KINDS, KIND_LIST, KIND_NAME, buildCost } from '../sim/kinds';
+import { ENERGY, RESEARCH, fmtEnergy, fmtKeep } from '../sim/economy';
+import { UPGRADES, UPGRADE_IDS } from '../sim/research';
+import { YARD, buildSeconds } from '../sim/yard';
+import { FORMS, MINING } from '../sim/mining';
+import { ANCHOR_FACTOR, FEED, LIFE_SPREAD, RATE_FLOOR } from '../sim/lifecycle';
+import { SURVEY } from '../sim/instruments/survey';
+import { CLEAR, WATCH_SECONDS } from '../sim/instruments/projection';
+import { PATH_AHEAD } from '../sim/pathAhead';
+import { UNIVERSE } from '../sim/crossingRules';
+import { RIM } from '../sim/physics';
+import { LAWS_01, LIFE_01 } from '../content/rules01';
+import { aOrAn, andList, durationWords, everyWords, shareWord, timesWord, upperFirst } from '../shared/words';
 import { KIND_CLIENT } from './kinds';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
@@ -13,15 +24,31 @@ import type { ClientStore, StoreEvent } from './store';
 // The AI-player surface. It speaks the same protocol as the human UI and sees exactly the
 // same masked view — an agent can't learn anything a human player couldn't.
 
+// The help's facts, each read from where the game defines it (CLAUDE.md › One source for every game fact).
+const K = KIND_NAME;
+/** Light speed in the game's galaxies, and a unit of weight's worth of energy (E = mc²). */
+const C = LAWS_01.c;
+const C2 = C * C;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const round2 = (x: number) => Math.round(x * 100) / 100;
+/** The Anchor's tractor at its strongest on a small sighting: G × its weight ÷ (the sighting's size + how near it hovers)². */
+const TRACTOR = (LAWS_01.G * UNIT_STATS.anchor.mass) / (TOW.structureRadius + ANCHOR.closest) ** 2;
+/** Which motion gives which form. */
+const FORM_WORDS = ENERGY_FORMS.map((f) => `${f} from ${FORMS[f].words}`).join(', ');
+/** What the yard asks for a few kinds. */
+const COST_EXAMPLES = (['witness_frame', 'miner', 'anchor'] as const).map((k) => `${aOrAn(K[k])} ${fmtEnergy(buildCost(k, C))}`).join(', ');
+/** Every upgrade's levels. */
+const UPGRADE_LEVELS = UPGRADE_IDS.map((id) => `${UPGRADES[id].label}: ${UPGRADES[id].levels.map((l) => fmtEnergy(l.value)).join(', ')}`).join('; ');
+
 /** The charges that refill only docked in the Mothership, from KINDS (its own ride charge refills while it isn't riding). */
 function dockedCharges(): string {
   const docked = KIND_LIST.filter((k) => KINDS[k].charge && !KINDS[k].home);
   return andList(docked.map((k, i) => `the ${KINDS[k].name}'s (${fmtEnergy(KINDS[k].charge!.full)} ${KINDS[k].charge!.form}${i === 0 ? ' a full charge' : ''})`));
 }
 
-const HELP = `GEOMETRICA · prototype 2 — agent interface (window.geometrica)
+export const HELP = `GEOMETRICA · prototype 2 — agent interface (window.geometrica)
 
-You command a fleet of ships in a universe of two galaxies. Distortions ("anomalies") hide
+You command a fleet of ships in a universe of galaxies (galaxies() lists them). Distortions ("anomalies") hide
 objects whose true nature is unknown. Gather three kinds of evidence per anomaly; deterministic rules then
 classify it and reveal what it is.
 
@@ -35,14 +62,14 @@ Read:
                          another's direction is where to aim a crossing), lightSpeed, units (ids
                          of your ships in it), inGap (ids in the gap beyond its rim)
   observations(id?)    → full instrument readings, optionally for one anomaly. Each has a tick:
-                         (getView().tick − tick) / 10 is its age in game seconds, the age the
+                         (getView().tick − tick) / ${TICK_HZ} is its age in game seconds, the age the
                          HUD shows in each reading's tooltip
-  soundings()          → the Gravimeter's soundings of the pull, oldest first (see sense below)
+  soundings()          → the ${K.gravimeter}'s soundings of the pull, oldest first (see sense below)
   rimSoundings()       → its rim soundings, oldest first: direction, begins (distance from the
                          centre), at, escape ± sigma (units/s), thin, speed, climbed
   pathAhead(id)        → a sighting's path ahead, a structure's in place, or a riding pair's, from your view
-                         alone, as the HUD draws it: kind ('coast': three minutes, a point a
-                         second; 'ride': its straight course to the point; 'held': an Anchor has
+                         alone, as the HUD draws it: kind ('coast': ${durationWords(PATH_AHEAD.seconds)}, a point a
+                         second; 'ride': its straight course to the point; 'held': ${aOrAn(K.anchor)} has
                          it), points, notes (what it shows and leaves out), unweighed (found near
                          the way, their pull left out). It counts the sightings you weighed, your
                          ships moving on as they move now, and the rim where it was sounded; else
@@ -84,18 +111,18 @@ Act (all orders are high-level and take game time):
                                                  that ship flies, until given another order
                                                  (unit.order {type:'follow', targetId}); a ship
                                                  can't follow its own follower
-  order({type:'scan', unitId:'wf-1', anomalyId, depth:'quick'|'deep'})   Witness Frame ·
+  order({type:'scan', unitId:'wf-1', anomalyId, depth:'quick'|'deep'})   ${K.witness_frame} ·
                                                  dimension; deep = closer + longer, hears faint directions.
                                                  A quick scan reads good when nothing sat at the edge
                                                  of hearing (it ruled a missed direction out); else
                                                  weak, saying a deep scan can tell
   order({type:'projectionScan', unitIds:['ps-1','ps-2'], anomalyId, depth:'quick'|'deep'})
-                                                 survey: the pair finds a clear view by itself,
+                                                 ${K.parallax_scout}s · survey: the pair finds a clear view by itself,
                                                  reading the clarity meter warmer or colder, and
                                                  captures the first good reading, then lets go.
-                                                 quick (default): up to 4 views, a path captured
-                                                 as soon as it is clear; deep: up to 10, a clear
-                                                 path watched 50 s first. Out of views, it keeps
+                                                 quick (default): up to ${SURVEY.quick.views} views, a path captured
+                                                 as soon as it is clear; deep: up to ${SURVEY.deep.views}, a clear
+                                                 path watched ${WATCH_SECONDS} s first. Out of views, it keeps
                                                  the clearest it saw (weak, saying why). A later
                                                  survey here starts from the clearest view so far.
                                                  unit.order.survey: {depth, view, of, clearest,
@@ -107,20 +134,20 @@ Act (all orders are high-level and take game time):
   as all its points; shadow.stacked lists the points where its parts meet. Its parts can be
   counted, and their size read, only from a view where they stand apart. Clarity 0..1
   says how cleanly a view separates the parts, measured against the shadow's own spacing;
-  0.8 or more shows as clear on the meter, and about one random view in three gets there.
+  ${CLEAR} or more shows as clear on the meter, and about one random view in three gets there.
   A crowded view can mislead: a moving path may seem to close when it doesn't. A path also
   needs a long watch before it can show whether it returns. anomaly.pair.history holds the
-  last 30 s of clarity there ({tick, clarity, view}; view steps when the view moved).
+  last ${CLARITY_HISTORY.ticks / TICK_HZ} s of clarity there ({tick, clarity, view}; view steps when the view moved).
   Sightings come and go: each lasts a while on its own clock and then fades (the heavier, the
-  longer, a little: a heavy flow lasts about 1.3 to 1.7 times a light shape, and each varies ±15%,
+  longer, a little: a heavy flow lasts about 1.3 to 1.7 times a light shape, and each varies ±${pct(LIFE_SPREAD)},
   so how long one lasts only hints at its weight). anomaly.clock.left
   is the share of its life left (0..1) and clock.rate how fast that drains now: 1 unwatched,
   slower while ships work on it from their stations (each one slows it a little, with
-  diminishing returns), never below 0.25. Holding others in a true orbit slows it too: each
-  companion halves clock.rate (clock.fed), and with three or more its clock runs back up, empty to
-  full in 3 minutes (clock.refilling, rate 0; event anomaly_no_longer_fading once a fading one climbs
+  diminishing returns), never below ${RATE_FLOOR}. Holding others in a true orbit slows it too: each
+  companion multiplies clock.rate by ${FEED.each} (clock.fed), and with ${FEED.refillAt} or more its clock runs back up, empty to
+  full in ${durationWords(FEED.refillSeconds)} (clock.refilling, rate 0; event anomaly_no_longer_fading once a fading one climbs
   back). What circles it may be unfound; a fall through it, a negative weight or a ship never
-  counts. clock.held: an Anchor holds its clock. Space is a vacuum: a sighting coasts in slowly and
+  counts. clock.held: ${aOrAn(K.anchor)} holds its clock. Space is a vacuum: a sighting coasts in slowly and
   keeps its speed, curved only by gravity (every sighting pulls on the others); watching slows
   its clock, not its motion. Instrument ships follow it. Far out the galaxy has a rim, never shown
   (getView().edge is null in the game; the force lab gives its own): a steep pull, the same for
@@ -129,9 +156,9 @@ Act (all orders are high-level and take game time):
   ship's engines climb it. Any move is accepted; a ship that gets no nearer, dragged harder than
   its engines can push (the rim, a deep well, a push), ends its order and says so (event
   cant_hold), as does an idle ship that can't hold its place. A ship flung out faster than the rim
-  lets out, or a riding Mothership with its partner and docked ships, crosses into the gap beyond
+  lets out, or a riding ${K.mothership} with its partner and docked ships, crosses into the gap beyond
   (galaxy '<galaxy>:gap', in that galaxy's frame; nothing pulls there but the travellers): it
-  comes back in through the same rim, or, within 30° of the line to the other galaxy and as far out
+  comes back in through the same rim, or, within ${UNIVERSE.cone}° of the line to the other galaxy and as far out
   as it, reaches that galaxy's rim and goes in (events crossing, in words; crossing into another
   galaxy ends every order but a ride).
   Anomalies can change during their life. When one of your ships sees it (event anomaly_changed),
@@ -143,56 +170,56 @@ Act (all orders are high-level and take game time):
   refused, the logbook keeps it). New sightings keep appearing, found by bearing as before.
   Gravity: everything with mass pulls everything else; nothing slows for free, so ships brake
   and hold position by thrust. A ship's engines give at most stats.accel units/s² (thrust ÷
-  mass), less while it carries a load: energy weighs (10,000 a unit of weight), so a full store
+  mass), less while it carries a load: energy weighs (${fmtEnergy(C2)} a unit of weight), so a full store
   slows it, and unit.engines says what they give then. unit.strain (0..1) is the share it spent
   last tick, against gravity and to steer. Pulled
   harder than its engines can give, a ship slides off its station: readings taken while off
-  station are weaker and say why. Light speed (getView().lightSpeed, 100) limits everything: a
+  station are weaker and say why. Light speed (getView().lightSpeed, ${C} in the game) limits everything: a
   push adds momentum, and speed only nears it; stats.maxSpeed is how fast a ship closes on where it
   is going under its own power, on top of that place's own speed when it moves (a ship it follows,
   say). Deep in a heavy pull, or moving fast, a ship's clock runs slow, and where something pushes
-  it away it runs fast: unit.clock (present when 1% off or more) is its rate, and its work takes
+  it away it runs fast: unit.clock (present when ${pct(CLOCK_SHOWN)} off or more) is its rate, and its work takes
   that much longer, or ends that much sooner. Sightings pull far harder than ships, and not all alike.
-  Now and then a sighting weighs below zero (about one arrival in four, at most two alive at
+  Now and then a sighting weighs below zero (about ${pct(LIFE_01.negative!.share)} of arrivals, at most ${LIFE_01.negative!.most} alive at
   once): it pushes everything away and is still pulled by
   everything, so it falls toward what it pushes and chases it off. Most ships are too light to draw
-  it; an idle Anchor (built heavy) beside a heavy one is chased off, and holding its place the Anchor
+  it; an idle ${K.anchor} (built heavy) beside a heavy one is chased off, and holding its place the ${K.anchor}
   keeps it still. Nothing gives the sign away before a weighing, and the sign is the sighting's own:
   another sighting of the same object may weigh above zero.
-  order({type:'probe', unitId:'fp-1', anomalyId})                Flow Probe · dynamics
+  order({type:'probe', unitId:'fp-1', anomalyId})                ${K.flow_probe} · dynamics
                                                  evidence.dynamics.swing: how much its motion's
                                                  energy swung while watched (×; 1: steady). Weight
                                                  follows the long-run average, so it doesn't swing.
-  order({type:'stabilize', unitId:'anc-1', anomalyId, time?, place?})   Anchor · goes beside a
+  order({type:'stabilize', unitId:'anc-1', anomalyId, time?, place?})   ${K.anchor} · goes beside a
                                                  sighting and holds it while its charge lasts
                                                  (unit.charge 0..1). time (default true): its clock
-                                                 ×0.4, never below 0.25 overall; a full charge holds
-                                                 the clock about 2 minutes. place (default true): a
+                                                 ×${ANCHOR_FACTOR}, never below ${RATE_FLOOR} overall; a full charge holds
+                                                 the clock about ${durationWords(ANCHOR.drainSeconds)}. place (default true): a
                                                  gravity tractor, hovering where its own mass pulls
                                                  the sighting to rest, then circling far out so its
                                                  pull mostly cancels; drains with the thrust spent
-                                                 (a full charge is about 1 minute at full thrust).
+                                                 (a full charge is about ${durationWords(ANCHOR.placeSeconds)} at full thrust).
                                                  Both false: it follows, free (phase 'following').
-                                                 Refills over about 4 minutes while not holding; it
-                                                 needs a tenth to start a hold, and lets go when empty
+                                                 Refills over about ${durationWords(KINDS.anchor.charge!.seconds)} while not holding; it
+                                                 needs ${shareWord(ANCHOR.minCharge)} to start a hold, and lets go when empty
   order({type:'setAnchor', unitId:'anc-1', time, place})   switch its holds while it is with a
                                                  sighting; its order.holds shows them (ends a tow)
-  order({type:'dock', unitIds, mothershipId:'ms-1'})             Ships dock in the Mothership:
+  order({type:'dock', unitIds, mothershipId:'ms-1'})             Ships dock in the ${K.mothership}:
                                                  each flies to it and docks; docked (unit.dockedIn)
                                                  it does nothing, sees nothing, refuses every order
                                                  but undock, and rides as part of its weight
-                                                 (1,500 built heavy, and each docked ship's own;
-                                                 its engines push the hull alone at 4 u/s², so a
+                                                 (${fmtEnergy(UNIT_STATS.mothership.mass)} built heavy, and each docked ship's own;
+                                                 its engines push the hull alone at ${UNIT_STATS.mothership.accel} u/s², so a
                                                  fuller hold speeds up and brakes more slowly).
   order({type:'undock', unitIds})                                 docked ships come out beside it,
                                                  moving with it.
                                                  Each then launches (unit.launching): straight out
-                                                 until the Mothership's pull takes a quarter of its
+                                                 until the ${K.mothership}'s pull takes ${shareWord(LAUNCH.share)} of its
                                                  engines or less (step 11's playtest); an order given
                                                  meanwhile waits, and its reply says so.
-  order({type:'ride', unitId:'ms-1', anomalyId, target, galaxy?}) The Mothership rides a sighting
+  order({type:'ride', unitId:'ms-1', anomalyId, target, galaxy?}) The ${K.mothership} rides a sighting
                                                  you have weighed below zero to target: it parks
-                                                 beyond it that way (hull 10 out from its surface),
+                                                 beyond it that way (hull ${RIDE.standoff} out from its surface),
                                                  and the two speed up that way together at about
                                                  G × its weight ÷ gap² (a weight below zero falls
                                                  toward one above zero, which it pushes away). Its
@@ -201,14 +228,14 @@ Act (all orders are high-level and take game time):
                                                  order.ride: speed, gap, from (along the way since it
                                                  began), toGo (to the point, along the way), flipIn
                                                  (riding: how much farther before it flips by itself,
-                                                 a half circle round its partner at up to 5 u/s,
+                                                 a half circle round its partner at up to ${RIDE.flipSpeed} u/s,
                                                  slower round a heavy one; then the pair slows, and it
-                                                 lets go at the point and backs away 400). Slowing,
+                                                 lets go at the point and backs away ${RIDE.clear}). Slowing,
                                                  it checks every tick where the pair would come to
                                                  rest, and eases off (lets the gap widen) when it
                                                  would stop short; its last words say how far from
                                                  the point the partner came to rest. A light partner
-                                                 is held farther out. The riding Mothership and every
+                                                 is held farther out. The riding ${K.mothership} and every
                                                  ship docked in it count as at work on its partner.
                                                  Refused if its push at the gap passes its engines, or
                                                  the slowest flip couldn't be held (by your weighing:
@@ -217,85 +244,85 @@ Act (all orders are high-level and take game time):
                                                  fade first: its clock (the share left, and how fast
                                                  that drains, slower riding and at speed) against the
                                                  ride's time; if holding the gap may take more charge
-                                                 than it has; if its push passes 0.72 of its engines;
+                                                 than it has; if its push passes ${round2(RIDE.heavyShare * RIDE.most)} of its engines;
                                                  if the pair can be held only below the speed it
                                                  would reach (it flips early and glides); or if the
-                                                 flip throws the pair sideways at more than half its
-                                                 speed (short rides beside a heavy Mothership): it may
+                                                 flip throws the pair sideways at ${RIDE.throwShare} of its
+                                                 speed or more (short rides beside a heavy ${K.mothership}): it may
                                                  come to rest short of the point, or off to one side.
                                                  A move order ends a ride, warned: its partner flies
                                                  on at the pair's speed.
                                                  galaxy (the other one's id): target is a point in
                                                  it, and the ride crosses (order.goal); refused
-                                                 outside the 30° cone; warned short of charge for the
+                                                 outside the ${UNIVERSE.cone}° cone; warned short of charge for the
                                                  way (by your weighing; the order says about how much:
                                                  the steady hold, the half circle at speed and the
                                                  two rims), or too slow to get out where a rim
-                                                 sounding within 10° of the way out says.
+                                                 sounding within ${UNIVERSE.sounded}° of the way out says.
   order({type:'stopRide', unitId:'ms-1'})                         riding: it flips at once, and the
                                                  pair slows to rest wherever that takes it.
-  order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   Anchor · tows a sighting:
-                                                 pulls it by gravity toward target at up to 6 u/s
+  order({type:'tow', unitId:'anc-1', anomalyId, target, orbit?})   ${K.anchor} · tows a sighting:
+                                                 pulls it by gravity toward target at up to ${TOW.speed} u/s
                                                  and holds it there (order.type 'tow' until then).
                                                  orbit (a found sighting you weighed above zero):
                                                  onto a round orbit about it, as far out as target,
                                                  then lets go; refused too near, where it pulls
-                                                 harder at your weighing than the Anchor can (warned
-                                                 nearer than where it pulls 0.45 of that), or for a
+                                                 harder at your weighing than the ${K.anchor} can (warned
+                                                 nearer than where it pulls ${TOW.orbitShare} of that), or for a
                                                  sighting you weighed below zero (it would chase
                                                  what it circles off). Warned when the tow may run
                                                  its charge dry: roughly, by your weighing, or that
                                                  it can't tell, unweighed.
-                                                 The tractor pulls about 0.1 u/s² whatever it
+                                                 The tractor pulls about ${TRACTOR.toFixed(1)} u/s² whatever it
                                                  weighs; a heavy one costs far more charge.
-  order({type:'tow', unitId:'anc-1', structureId, target, orbit?}) Anchor · tows a structure in place
+  order({type:'tow', unitId:'anc-1', structureId, target, orbit?}) ${K.anchor} · tows a structure in place
                                                  (placed: true) the same way, to bring one that has
                                                  drifted back, and holds it (the order's targetId
                                                  names it). Its weight is stated, so nothing needs
                                                  weighing. Refused for a ship, or a structure still
                                                  docked or on its way to its place.
-  order({type:'weigh', unitId:'gm-1', anomalyId})                Gravimeter · weighs a sighting:
+  order({type:'weigh', unitId:'gm-1', anomalyId})                ${K.gravimeter} · weighs a sighting:
                                                  a short free fall beside it (a rough mass), then one
                                                  timed orbit (Kepler's third law). An orbit slower than
-                                                 4 minutes isn't flown (the fall's mass, weak); other
+                                                 ${durationWords(GRAVIMETER.maxOrbitSeconds)} isn't flown (the fall's mass, weak); other
                                                  masses pulling there make it weak too (the reason
                                                  says how much of that was your own ships), and so
-                                                 does a value within twice its ± of zero (its sign
+                                                 does a value within ${timesWord(GRAVIMETER.eitherSide)} its ± of zero (its sign
                                                  isn't sure). Now and
                                                  then a sighting weighs below zero: it pushes, the fall goes
                                                  outward, nothing orbits it, and the value is below
                                                  zero (its fall alone, weak). Result in
                                                  evidence.mass {value, sigma, orbits}: evidence
                                                  to read and compare, not used to classify.
-  order({type:'sense', unitId:'gm-1', target?})                Gravimeter · senses the pull at a
+  order({type:'sense', unitId:'gm-1', target?})                ${K.gravimeter} · senses the pull at a
                                                  point (where it is, or target): to rest, then a
-                                                 10 s drift with engines off; its fall less what
+                                                 ${GRAVIMETER.sense.seconds} s drift with engines off; its fall less what
                                                  the known masses give there (found sightings at
                                                  their weighed values, every ship, and inside the
                                                  rim its pull without thin places: rim: true).
                                                  soundings(): residual (units/s²), size, sigma,
-                                                 unexplained (size ≥ 2 sigma), pos, weighed, and
+                                                 unexplained (size ≥ ${GRAVIMETER.sense.unexplained} sigma), pos, weighed, and
                                                  unweighed (their pull is in the residual). Whatever
                                                  gives a residual lies along its line: ahead if it
                                                  pulls, behind if it pushes; one can't tell which.
-  order({type:'soundRim', unitId:'gm-1', direction?})            Gravimeter · sounds the rim:
+  order({type:'soundRim', unitId:'gm-1', direction?})            ${K.gravimeter} · sounds the rim:
                                                  out along direction (its bearing out from the
                                                  centre if none) until it feels the rim, to rest
                                                  just inside, then a throw outward at its top speed,
                                                  engines off. rimSoundings(): where the rim begins
-                                                 that way and the escape speed there ± 0.05; under
-                                                 39 (the usual 40) is a thin place.
-  order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   Tender · beams
+                                                 that way and the escape speed there ± ${GRAVIMETER.rim.sigma}; under
+                                                 ${round2(GRAVIMETER.rim.thinShare * RIM.escape)} (the usual ${RIM.escape}) is a thin place.
+  order({type:'beam', unitId:'tnd-1', mode:'wide'|'narrow'|'off', targetId?})   ${K.tender} · beams
                                                  power (ion drives push harder with more power).
-                                                 wide: shared among every ship within 50 of it;
-                                                 narrow: all to targetId, up to 250 away, and the
-                                                 Tender follows targetId so it stays in reach (off or
+                                                 wide: shared among every ship within ${TENDER.wideRange} of it;
+                                                 narrow: all to targetId, up to ${TENDER.narrowRange} away, and the
+                                                 ${K.tender} follows targetId so it stays in reach (off or
                                                  wide ends that follow). A setting, not an order: it
                                                  can move while it beams. unit.beam
                                                  {mode, to, drawing}; a receiver's unit.boost is the
                                                  extra acceleration it can give. Ships draw only what
                                                  they need beyond their own engines; that drains the
-                                                 Tender's charge, which refills while nothing draws.
+                                                 ${K.tender}'s charge, which refills while nothing draws.
   order({type:'link', anomalyId, entryId})       logbook: file a sighting under an entry — your
                                                  guess that both are one thing (instant, even paused)
   order({type:'unlink', anomalyId})              give a linked sighting an entry of its own again
@@ -303,98 +330,93 @@ Act (all orders are high-level and take game time):
   stay together, and sightings confirmed as different things can't share an entry.
   → each returns Promise<{ok, error?, note?}>; note: what an accepted order says beyond its
     chronicle line's start (a crossing ride: its charge and the rim, at once; any ride: ships still
-    on their way to dock in its Mothership, not yet aboard, since the ride won't wait for them), and
+    on their way to dock in its ${K.mothership}, not yet aboard, since the ride won't wait for them), and
     what it may fall short of: an order is refused only when the rules make it impossible; one that
     may fall short on charge, life left, time, distance or room goes ahead, and its note says what
     and why, from your own view (a chronicle event of type 'warning' says the same)
 
 Saves (the World window's own: the whole world at a moment, kept by the game's server and never
-sent to you; opening the game picks up its autosave, taken every minute, if there is one):
+sent to you; opening the game picks up its autosave, taken every ${everyWords(AUTOSAVE_SECONDS)}, if there is one):
   save(slot?)    → Promise<{ok, tick?, skipped?, error?}>   slot 'browser' (default) or 'auto' (the
                    autosave, skipped before any order); a force-lab world is never saved
   load(slot?)    → Promise<{ok, tick?, error?}>   that save's world, at once
   slots()        → Promise<{browser?, auto?}>     each save's tick and time (savedAt)
-  newGame(seed?) → Promise<{ok, tick, error?}>    a new world: with a seed (at most 64 characters),
+  newGame(seed?) → Promise<{ok, tick, error?}>    a new world: with a seed (at most ${MAX_SEED_LENGTH} characters),
                    that seed's world, the same every time, marked custom (getView().customSeed);
                    without, a fresh seed, kept hidden
 
 Energy (build order step 11a; a new game has an economy, the lab's worlds only if set):
-  The Mothership's store holds energy in three forms (getView: its unit's stores {spin, rhythm,
+  The ${K.mothership}'s store holds energy in three forms (getView: its unit's stores {spin, rhythm,
   heat}): spin up to ${fmtEnergy(ENERGY.capacity.spin)}, rhythm up to ${fmtEnergy(ENERGY.capacity.rhythm)}, heat up to ${fmtEnergy(ENERGY.capacity.heat)}; a new game starts
   with ${fmtEnergy(ENERGY.start.spin)} / ${fmtEnergy(ENERGY.start.rhythm)} / ${fmtEnergy(ENERGY.start.heat)}. Its reactor makes ${ENERGY.reactor} heat a second. Spin and rhythm come
   mainly from mining light sightings (a shape gives hundreds of spin over its life, a torus hundreds
-  of rhythm); heat from chaos and the reactor. Stored energy weighs E/c² (10,000 a unit of weight),
-  so it counts in the Mothership's pull and its ride. The fleet's charges are drawn from it:
+  of rhythm); heat from chaos and the reactor. Stored energy weighs E/c² (${fmtEnergy(C2)} a unit of weight),
+  so it counts in the ${K.mothership}'s pull and its ride. The fleet's charges are drawn from it:
   ${dockedCharges()} refill while docked in the
-  Mothership, the Mothership's ride charge (${KINDS.mothership.charge!.full} spin) while it isn't riding; an empty store
-  refills nothing. Out in the field a Tender refills its own charge from the rhythm it carries, and
+  ${K.mothership}, the ${K.mothership}'s ride charge (${fmtEnergy(KINDS.mothership.charge!.full)} ${KINDS.mothership.charge!.form}) while it isn't riding; an empty store
+  refills nothing. Out in the field ${aOrAn(K.tender)} refills its own charge from the ${KINDS.tender.charge!.form} it carries, and
   tops up others (transfer below).
   order({type:'convert', unitId, from, to, amount})   from one form to another, over time, at a loss
                    (unit.converting {from, to, left, done} while under way): it takes in at most ${ENERGY.convertRate.heat}
                    heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second; spin ↔ rhythm keeps ${fmtKeep(ENERGY.keep.spin.rhythm)}, either → heat
                    keeps all, heat → either keeps ${fmtKeep(ENERGY.keep.heat.spin)}; the rest is radiated away; it stops when
                    the store it fills is full; a new one replaces one under way
-  order({type:'mine', unitId, anomalyId})   the miner (build order step 11b), on a sighting you
+  order({type:'mine', unitId, anomalyId})   the ${K.miner} (build order step 11b), on a sighting you
                    have confirmed (refused otherwise, and for one you weighed below zero): to its
-                   working range (as close as its engines hold against the pull, a quarter to
-                   spare), tuning (5 s),
-                   then drawing its motion by tides into its store (unit.stores; at most 200,000 in
-                   all): spin from shapes and clouds, rhythm from tori and the loop, heat from
-                   chaos. order.mine {form, rate a second, gathered}. The sighting slows, weighs a
+                   working range (as close as its engines hold against the pull, ${shareWord(1 - MINING.hold)} to
+                   spare), tuning (${MINING.tuneSeconds} s),
+                   then drawing its motion by tides into its store (unit.stores; at most ${fmtEnergy(KINDS.miner.carry!)} in
+                   all): ${FORM_WORDS}. order.mine {form, rate a second, gathered}. The sighting slows, weighs a
                    little less and lasts a little less; readings after a noted change are marked.
                    Stopped (store full, too slow, or stop) beside a sighting whose pull set its
-                   range, it first backs out (phase clearing) to where the pull takes a quarter of
+                   range, it first backs out (phase clearing) to where the pull takes ${shareWord(MINING.clear)} of
                    its engines, and lets go once behind the sighting as it goes.
                    It stops when its store is full or the draw is too slow; docked, it unloads
-  order({type:'transfer', unitId, targetId})   the Tender: alongside a miner it takes its store,
-                   alongside the Mothership it unloads into it, alongside an Anchor or a Tender it
-                   tops up its charge from its rhythm; 5,000 a second; it carries up to 300,000
-  order({type:'build', unitId, kind})   the Mothership's yard (build order step 11c, Part 2): builds a
-                   ship of that kind from heat, its weight × c² (10,000 heat a unit of weight: a
-                   Witness Frame 60,000, a Miner 400,000, an Anchor 2,500,000), at 5,000 heat a
-                   second and at least 30 s (unit.yard {job, kind, name, done, need, left,
-                   waiting}); done, it is docked in the Mothership (wf-2, Witness Frame 2) with its
+  order({type:'transfer', unitId, targetId})   the ${K.tender}: alongside ${aOrAn(K.miner)} it takes its store,
+                   alongside the ${K.mothership} it unloads into it, alongside ${aOrAn(K.anchor)} or ${aOrAn(K.tender)} it
+                   tops up its charge from its ${KINDS.tender.charge!.form}; ${fmtEnergy(ENERGY.transferRate)} a second; it carries up to ${fmtEnergy(KINDS.tender.carry!)}
+  order({type:'build', unitId, kind})   the ${K.mothership}'s yard (build order step 11c, Part 2): builds a
+                   ship of that kind from heat, its weight × c² (${fmtEnergy(C2)} heat a unit of weight: ${COST_EXAMPLES}), at ${fmtEnergy(YARD.rate)} heat a
+                   second and at least ${YARD.least} s (unit.yard {job, kind, name, done, need, left,
+                   waiting}); done, it is docked in the ${K.mothership} (${KINDS.witness_frame.tag}-2, ${K.witness_frame} 2) with its
                    charge full. One job at a time; short of heat it goes ahead, warned, and waits for
                    heat; refused while riding, or at the
-                   fleet limit (getView().fleetLimit, 16: every ship and structure in every
+                   ${UPGRADES.fleet.label.toLowerCase()} (getView().fleetLimit, ${YARD.fleetLimit}: every ship and structure in every
                    galaxy, counting one being built; its refusal, and a chronicle line when a
                    build brings the fleet to it, name the research that raises it). It can't
                    ride while building
   order({type:'ballast', unitId, amount})   above 0 builds that much dead weight into the hold
-                   from heat (10,000 a unit, half a unit a second), below 0 clears it back to heat
+                   from heat (${fmtEnergy(C2)} a unit, ${shareWord(YARD.rate / C2)} a unit a second), below 0 clears it back to heat
                    (what the store has no room for radiates away, and the order warns how
                    much); clearing what unit.ballast shows clears all of it. unit.ballast. The hull and hold
                    (docked ships, ballast, a build; not the store) weigh at most getView().maximum
-                   (3,000), and docking past it is refused. Ballast balances a heavy partner below
+                   (${fmtEnergy(YARD.maximum)}), and docking past it is refused. Ballast balances a heavy partner below
                    zero, but its engines push the whole weight
   order({type:'cancelBuild', unitId})   stops the yard: a ship half built gives its heat back
-  order({type:'transfer', unitId, targetId, load:{form, amount}})   a Tender alongside the
-                   Mothership takes that much from its store (build order step 11c, Part 3), to
-                   carry to a Research Station or an Anchor and top up its charge
-  The Listening Buoy (listening_buoy, a structure; build order step 11c, Part 4): the yard builds it
-  (20,000 heat, 30 s); undock it and move it once to its post, where it listens forever with its
-  engines off, drifting under gravity. It hears a sighting within 1,000 of its surface by bearing
+  order({type:'transfer', unitId, targetId, load:{form, amount}})   ${aOrAn(K.tender)} alongside the
+                   ${K.mothership} takes that much from its store (build order step 11c, Part 3), to
+                   carry to ${aOrAn(K.research_station)} or ${aOrAn(K.anchor)} and top up its charge
+  The ${K.listening_buoy} (listening_buoy, a structure; build order step 11c, Part 4): the yard builds it
+  (${fmtEnergy(buildCost('listening_buoy', C))} heat, ${Math.round(buildSeconds('listening_buoy', C))} s); undock it and move it once to its post, where it listens forever with its
+  engines off, drifting under gravity. It hears a sighting within ${fmtEnergy(UNIT_STATS.listening_buoy.faintRange)} of its surface by bearing
   (signals from it, and a signal_detected event in its name), resolves nothing and scans nothing.
-  The Research Station (research_station, a structure; build order step 11c, Part 3): the yard
-  builds it (300,000 heat, 60 s); undock it and move it once, and there it is in place (unit.placed),
+  The ${K.research_station} (research_station, a structure; build order step 11c, Part 3): the yard
+  builds it (${fmtEnergy(buildCost('research_station', C))} heat, ${Math.round(buildSeconds('research_station', C))} s); undock it and move it once, and there it is in place (unit.placed),
   engines off for good, drifting under gravity. It has a charge of ${fmtEnergy(KINDS.research_station.charge!.full)} rhythm; a level
   costs ${UPGRADES.fleet.levels.map((l) => l.points).join(', ')} points, ${UPGRADES.fleet.levels.map((l) => l.rhythm).join(', ')} rhythm and ${UPGRADES.fleet.levels.map((l) => l.seconds / 60).join(', ')} minutes, level by level.
   order({type:'research', unitId, upgrade})   a station in place researches an upgrade's next level
                    (getView().upgrades: id, label, level of levels, now, next {points, rhythm,
                    seconds, value}): its points paid now, its rhythm drawn from its charge over its
                    time (unit.researching {upgrade, label, level, done, need, left, waiting}); it
-                   waits when its charge is spent. The fleet limit: 20, 24, 28; the Mothership's
-                   maximum: 3,400, 3,800; the Miner's store: 300,000, 400,000 and the Tender's:
-                   450,000, 600,000, each with engines to move its weight (unit.carry: a store's
-                   limit now); the Anchor's charge: 120, 180 rhythm, its holds and tows lasting
-                   longer in step. One level at a time per station
+                   waits when its charge is spent. The levels: ${UPGRADE_LEVELS}
+                   (unit.carry: a store's limit now; a bigger store comes with engines to move its weight). One level at a time per station
   order({type:'cancelResearch', unitId})   stops it: the points come back, the rhythm spent doesn't
   Research points (getView().research): a confirmed sighting earns them once, the first of its kind
-  100, each later one 20, and 10 for each dimension past three (its discovery's research says how
-  many and why); a provisional verdict earns none. A Research Station spends them (research above).
+  ${RESEARCH.first}, each later one ${RESEARCH.repeat}, and ${RESEARCH.perDimension} for each dimension past three (its discovery's research says how
+  many and why); a provisional verdict earns none. ${upperFirst(aOrAn(K.research_station))} spends them (research above).
 
 Time:
-  setSpeed(0|0.5|1|2|4)   wait(ticks) → Promise<tick>   (10 ticks = 1 game second)
+  setSpeed(${SPEEDS.join('|')})   wait(ticks) → Promise<tick>   (${TICK_HZ} ticks = 1 game second)
 
 Ships (ranges are surface distances to an anomaly; units also report these in getView). ships()
 returns the logbook's Ships page: what each kind is for, its numbers, how to use it, what to mind.
@@ -430,7 +452,7 @@ verdicts only; a confirmed verdict needs one sighting's own evidence. Good readi
 disagree inside an entry are flagged: that link is wrong.
 
 Hints: anomalies must be resolved (within some ship's detect range) before instruments can
-target them. Signals give a bearing from the Witness Frame, not a distance.`;
+target them. Signals give a bearing from the ${K.witness_frame} or ${aOrAn(K.listening_buoy)}, not a distance.`;
 
 /** The help's ship table, a line a kind, from each kind's own definition (build order step 11c, Part 1). */
 function shipTable(): string {

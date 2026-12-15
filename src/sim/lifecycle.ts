@@ -49,7 +49,7 @@ export interface SectorLife {
   // exactly as written below (the values in brackets).
   /** How much each gap between spawns varies either way (0.25). */
   gapSpread?: number;
-  /** How much each lifetime varies either way (0.15). */
+  /** How much each lifetime varies either way (LIFE_SPREAD when not set). */
   lifeSpread?: number;
   /**
    * How much its weight stretches a sighting's life (build order step 10a, Part 3): the lifetime
@@ -82,6 +82,8 @@ export const WITNESS_FACTOR = 0.85;
 export const ANCHOR_FACTOR = 0.4;
 /** However many watch, a clock never runs slower than this. */
 export const RATE_FLOOR = 0.25;
+/** How much each sighting's drawn lifetime varies either way, unless its sector says otherwise. */
+export const LIFE_SPREAD = 0.15;
 /** The last part of a sighting's life, when it is fading. */
 export const FADING_BELOW = 0.2;
 
@@ -257,8 +259,8 @@ export function spawnPlan(
   sightings: readonly Vec3[],
 ): { pos: Vec3; lifetime: number; vel: Vec3 } | null {
   const rng = forkRng(seed, `spawn/${k}`);
-  const ls = life.lifeSpread;
-  const lifetime = round(life.lifetime * (ls === undefined ? rng.range(0.85, 1.15) : rng.range(1 - ls, 1 + ls)), 1);
+  const ls = life.lifeSpread ?? LIFE_SPREAD;
+  const lifetime = round(life.lifetime * rng.range(1 - ls, 1 + ls), 1);
   const dir = pointInBall(rng, 1);
   const speed = rng.range(life.arrival[0], life.arrival[1]);
   const vel = scale3(dir, speed / Math.max(len3(dir), 1e-6));

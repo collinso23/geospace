@@ -8,6 +8,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkPointers, pointerProblems } from '../scripts/docPointers.mjs';
 import { copiesIn, type Copy } from '../scripts/oneSource';
+import { HELP } from '../src/client/agentApi';
+import { shipPages } from '../src/client/ui/shipGuide';
+import { fmtEnergy } from '../src/sim/economy';
+import { SURVEY } from '../src/sim/instruments/survey';
+import { RIDE, TOW } from '../src/sim/units';
+import { YARD } from '../src/sim/yard';
 import { KINDS, KIND_LIST } from '../src/sim/kinds';
 import { UPGRADES, UPGRADE_IDS } from '../src/sim/research';
 
@@ -20,7 +26,6 @@ const LAB = /^src\/(client\/lab\/|sim\/labView\.ts|sim\/labSpawn\.ts|sim\/scenar
  * again. Parts 3 to 6 of the plan bring them all to nothing, and then this list goes.
  */
 const TODAY: Record<string, [names: number, numbers: number]> = {
-  'src/client/agentApi.ts': [55, 48],
   'src/client/input/controls.ts': [8, 0],
   'src/client/input/keymap.ts': [7, 0],
   'src/client/kinds/anchor.ts': [15, 2],
@@ -103,6 +108,22 @@ describe('one source for every game fact', () => {
       'x.ts:7 number ×0.4',
       'x.ts:7 number 30°',
     ]);
+  });
+});
+
+describe('the text the game builds from the source', () => {
+  it('has no hole where a fact should be: the agent help and every Ships page', () => {
+    expect(HELP).not.toMatch(/undefined|NaN|\[object/);
+    expect(JSON.stringify(shipPages())).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  it('the agent help shows the source’s values', () => {
+    const values = [
+      fmtEnergy(YARD.maximum), fmtEnergy(YARD.rate), `${SURVEY.deep.views}`, `${TOW.speed} u/s`, `${RIDE.flipSpeed} u/s`,
+      ...UPGRADE_IDS.flatMap((id) => [UPGRADES[id].label, ...UPGRADES[id].levels.map((l) => fmtEnergy(l.value))]),
+      ...KIND_LIST.map((k) => KINDS[k].name),
+    ];
+    expect(values.filter((v) => !HELP.includes(v))).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAWS_01 } from '../../content/sector01';
+import { LAWS_01 } from '../../content/rules01';
 import type { Command, UnitKind, UnitView } from '../../shared/protocol';
 import { UNIT_STATS } from '../../sim/units';
 import type { Controls } from '../input/controls';

@@ -987,3 +987,9 @@ export type ServerMessage =
     };
 
 export const SPEEDS = [0, 0.5, 1, 2, 4] as const;
+
+/** A unit's clock is in its view (UnitView.clock) once it is this far off 1. */
+export const CLOCK_SHOWN = 0.01;
+
+/** How often the page asks the server for an autosave, seconds. */
+export const AUTOSAVE_SECONDS = 60;

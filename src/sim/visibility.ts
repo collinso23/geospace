@@ -1,4 +1,5 @@
 import type { AnomalyView, Command, EntryView, LivePair, LogbookView, OrderView, QueuedView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
+import { CLOCK_SHOWN } from '../shared/protocol';
 import { noStores, storeTotal } from './economy';
 import { KINDS } from './kinds';
 import { YARD, buildSeconds } from './yard';
@@ -172,8 +173,8 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
     // What its own engines give now, when its load slows them by 1% or more (step 11f: energy weighs).
     ...(ownEngines(u) <= 0.99 * UNIT_STATS[u.kind].accel ? { engines: round(ownEngines(u), 2) } : {}),
     ...(u.boost ? { boost: round(u.boost, 3) } : {}),
-    // Its own clock, when 1% off or more: slow deep in a pull or moving fast, fast where something pushes it away.
-    ...(u.clock !== undefined && (u.clock <= 0.99 || u.clock >= 1.01) ? { clock: round(u.clock, 3) } : {}),
+    // Its own clock, when CLOCK_SHOWN off or more: slow deep in a pull or moving fast, fast where something pushes it away.
+    ...(u.clock !== undefined && (u.clock <= 1 - CLOCK_SHOWN || u.clock >= 1 + CLOCK_SHOWN) ? { clock: round(u.clock, 3) } : {}),
     ...(u.beam ? { beam: { ...u.beam, to: u.beamTo ?? [], drawing: round(u.beamDrawing ?? 0, 3) } } : {}),
     ...(u.dockedIn ? { dockedIn: u.dockedIn } : {}),
     ...(u.launch ? { launching: true as const } : {}),

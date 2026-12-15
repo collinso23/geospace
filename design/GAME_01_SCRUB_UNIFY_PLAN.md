@@ -127,3 +127,12 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
   which would pull the hidden content into the page), `PROBE.standoff`, `GRAVIMETER.sense.unexplained`
   and `eitherSide`, and `FORMS` in `mining.ts`. Visible change: "miner" and "parallax scouts" in
   four sim messages are now capitalised like the other names. The golden hash is unchanged.
+  Committed as `bd86952`.
+- **Part 4** (2026-12-14): done, not committed. The agent help reads all its facts and names (168
+  names and 26 numbers left, none in the help). Sector 01's public rules (`LAWS_01`, `LIFE_01`
+  without its recipe) moved to `src/content/rules01.ts`. This also fixed a leak: `kinds/parts.ts`
+  imported `sector01.ts`, so the page's own script carried the hidden catalog (a build had
+  "tesseract" 7 times in it; now none, only the server's worker). Named: `LIFE_SPREAD`,
+  `CLOCK_SHOWN`, `AUTOSAVE_SECONDS`. `HELP` is exported for a test that checks it shows the source's
+  values. Fixed on the way: the help said a ride warns past "half" its speed (the rule is
+  `RIDE.throwShare`, 0.55), and named only the Witness Frame for signals.

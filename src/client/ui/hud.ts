@@ -1,7 +1,7 @@
 import type { AnomalyView, ClientMessage, Command, InstrumentKind, LivePair, Observation, OrderView, SaveFile, UnitView } from '../../shared/protocol';
 import { queuedWords } from '../../shared/queue';
 import { LAB_SPEEDS } from '../../shared/lab';
-import { SPEEDS, goneFromSpace } from '../../shared/protocol';
+import { AUTOSAVE_SECONDS, SPEEDS, goneFromSpace } from '../../shared/protocol';
 import { TICK_HZ } from '../../shared/version';
 import { MAX_SEED_LENGTH } from '../../shared/seeds';
 import { CLEAR, WATCH_SECONDS } from '../../sim/instruments/projection';
@@ -435,7 +435,7 @@ export class Hud {
       if (e.type === 'discovery') this.toast(`${e.discovery.designation} classified — ${e.discovery.name}`, 'discovery');
     });
     // The autosave, a snapshot the server keeps (build order step 10c, Part 6), every minute.
-    if (!deps.lab) setInterval(() => !this.noAutosave && deps.send({ kind: 'saveSlot', slot: 'auto' }), 60_000);
+    if (!deps.lab) setInterval(() => !this.noAutosave && deps.send({ kind: 'saveSlot', slot: 'auto' }), AUTOSAVE_SECONDS * 1000);
   }
 
   // ---------------------------------------------------------------- per frame
