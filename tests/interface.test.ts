@@ -5,7 +5,13 @@ import { SETTINGS, Settings, type KeyValueStore } from '../src/client/ui/framewo
 import { climbLabel } from '../src/client/input/aim';
 import { shipPages } from '../src/client/ui/shipGuide';
 import type { UnitKind } from '../src/shared/protocol';
-import { UNIT_STATS } from '../src/sim/units';
+import { RIDE, TOW, UNIT_STATS } from '../src/sim/units';
+import { HELP } from '../src/client/agentApi';
+import { fmtEnergy } from '../src/sim/economy';
+import { SURVEY } from '../src/sim/instruments/survey';
+import { KINDS, KIND_LIST } from '../src/sim/kinds';
+import { UPGRADES, UPGRADE_IDS } from '../src/sim/research';
+import { YARD } from '../src/sim/yard';
 import { HELD, Keymap, MOUSE_ACTIONS } from '../src/client/input/keymap';
 import { ClientStore } from '../src/client/store';
 
@@ -280,5 +286,21 @@ describe('agents find the interface', () => {
     expect(note![1]).toContain('window.geometrica');
     expect(note![1]).toContain('geometrica.help()');
     expect(readFileSync('src/client/agentApi.ts', 'utf8')).toMatch(/console\.info\(`Geometrica: window\.geometrica/);
+  });
+});
+
+describe('the text the game builds from the source', () => {
+  it('has no hole where a fact should be: the agent help and every Ships page', () => {
+    expect(HELP).not.toMatch(/undefined|NaN|\[object/);
+    expect(JSON.stringify(shipPages())).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  it('the agent help shows the source’s values', () => {
+    const values = [
+      fmtEnergy(YARD.maximum), fmtEnergy(YARD.rate), `${SURVEY.deep.views}`, `${TOW.speed} u/s`, `${RIDE.flipSpeed} u/s`,
+      ...UPGRADE_IDS.flatMap((id) => [UPGRADES[id].label, ...UPGRADES[id].levels.map((l) => fmtEnergy(l.value))]),
+      ...KIND_LIST.map((k) => KINDS[k].name),
+    ];
+    expect(values.filter((v) => !HELP.includes(v))).toEqual([]);
   });
 });

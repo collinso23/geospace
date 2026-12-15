@@ -135,4 +135,8 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
   "tesseract" 7 times in it; now none, only the server's worker). Named: `LIFE_SPREAD`,
   `CLOCK_SHOWN`, `AUTOSAVE_SECONDS`. `HELP` is exported for a test that checks it shows the source's
   values. Fixed on the way: the help said a ride warns past "half" its speed (the rule is
-  `RIDE.throwShare`, 0.55), and named only the Witness Frame for signals.
+  `RIDE.throwShare`, 0.55), and named only the Witness Frame for signals. Committed as `5db7f95`.
+- **The audit's timing** (the operator, 2026-12-14): it runs at the end of a session and at a step's
+  close (`npm run sources`; `close-step` step 7), not on every commit; `npm test` and the hook skip it.
+  The help's own checks moved to `tests/interface.test.ts`, and still run every time. The two slow
+  game-world tests now have 40 s (`3ca6262`), so a busy machine no longer stops commits.

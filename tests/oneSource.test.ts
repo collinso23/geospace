@@ -1,19 +1,14 @@
 // One source for every game fact (CLAUDE.md; design/GAME_01_SCRUB_UNIFY_PLAN.md, part 2): a fact the game
 // defines is written once, in the sim, and the game's text reads it from there. This fails on a name or a
 // number typed into that text by hand (scripts/oneSource.ts finds them), and on a pointer in the docs that
-// names nothing in the source (scripts/docPointers.mjs).
+// names nothing in the source (scripts/docPointers.mjs). It is an audit, run by `npm run sources` at the end
+// of a session and at a step's close, not on every commit (the operator, 2026-12-14).
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkPointers, pointerProblems } from '../scripts/docPointers.mjs';
 import { copiesIn, type Copy } from '../scripts/oneSource';
-import { HELP } from '../src/client/agentApi';
-import { shipPages } from '../src/client/ui/shipGuide';
-import { fmtEnergy } from '../src/sim/economy';
-import { SURVEY } from '../src/sim/instruments/survey';
-import { RIDE, TOW } from '../src/sim/units';
-import { YARD } from '../src/sim/yard';
 import { KINDS, KIND_LIST } from '../src/sim/kinds';
 import { UPGRADES, UPGRADE_IDS } from '../src/sim/research';
 
@@ -108,22 +103,6 @@ describe('one source for every game fact', () => {
       'x.ts:7 number ×0.4',
       'x.ts:7 number 30°',
     ]);
-  });
-});
-
-describe('the text the game builds from the source', () => {
-  it('has no hole where a fact should be: the agent help and every Ships page', () => {
-    expect(HELP).not.toMatch(/undefined|NaN|\[object/);
-    expect(JSON.stringify(shipPages())).not.toMatch(/undefined|NaN|\[object/);
-  });
-
-  it('the agent help shows the source’s values', () => {
-    const values = [
-      fmtEnergy(YARD.maximum), fmtEnergy(YARD.rate), `${SURVEY.deep.views}`, `${TOW.speed} u/s`, `${RIDE.flipSpeed} u/s`,
-      ...UPGRADE_IDS.flatMap((id) => [UPGRADES[id].label, ...UPGRADES[id].levels.map((l) => fmtEnergy(l.value))]),
-      ...KIND_LIST.map((k) => KINDS[k].name),
-    ];
-    expect(values.filter((v) => !HELP.includes(v))).toEqual([]);
   });
 });
 

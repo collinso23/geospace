@@ -2,7 +2,8 @@
 // game fact; design/GAME_01_SCRUB_UNIFY_PLAN.md, part 2). This checks that each pointer names something
 // real: a top-level declaration in src/sim, src/shared or src/content (exported or not), and each field after
 // it a property written in that declaration. A file name in backticks (`CLAUDE.md`) is not a pointer.
-// Plain Node, no packages: check-links.mjs runs it on a docs-only commit, tests/oneSource.test.ts on any other.
+// Plain Node, no packages: check-links.mjs runs it on a docs-only commit and at a step's close, and the
+// one-source audit (npm run sources) at the end of a session.
 import fs from 'node:fs';
 import path from 'node:path';
 
