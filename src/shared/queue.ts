@@ -6,6 +6,12 @@ import type { Command } from './protocol';
 /** The orders that give a ship something to do: each takes `queue` (the rest act at once, and don't). */
 export const QUEUEABLE: ReadonlySet<Command['type']> = new Set<Command['type']>(['move', 'follow', 'scan', 'projectionScan', 'probe', 'stabilize', 'tow', 'weigh', 'sense', 'soundRim', 'dock', 'ride', 'mine', 'transfer']);
 
+/**
+ * How many orders a ship's queue holds (step 12): past it, a queued order is refused. Each is saved with
+ * the world and sent with every view, so a script can't pile up thousands.
+ */
+export const QUEUE_LIMIT = 16;
+
 /** Whether an order is to be queued (`queue: true`, on an order that may be). */
 export const isQueued = (cmd: Command): boolean => QUEUEABLE.has(cmd.type) && 'queue' in cmd && cmd.queue === true;
 

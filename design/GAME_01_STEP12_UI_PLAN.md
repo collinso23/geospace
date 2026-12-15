@@ -160,3 +160,16 @@ The plan into `design/`, the status pointing at it, the memory line.
   - Checked in the browser for every kind; full check passing.
   - Not checked: Ride, Stop ride, Tow, Sense and Rim clicked from the card; sending a ballast amount;
     several kinds selected (until Part 4). Until Part 5, the Economy panel covers the screen's middle.
+  - Committed: 6094ee8.
+- **2026-12-15, Part 2a built** (rules v70):
+  - `senses(u)` in `src/sim/kinds.ts` is the one rule: nothing senses docked, and a structure only once
+    placed. Detection and hearing (`world/evidence.ts`), signals (`visibility.ts`), seeing a change
+    (`world/sightings.ts`) and the coverage drawing (`client/coverage.ts`) all read it.
+  - `QUEUE_LIMIT` (16, `src/shared/queue.ts`): a queued order past it is refused ("queue is full").
+  - A move queued after a structure's flight is refused when given (`validateMove`); a docked
+    structure's queued move is its flight, and a new move, not queued, still redirects one in flight.
+  - The agent help reads `QUEUE_LIMIT`; `docs/PROTOCOL.md` and README point to the sources.
+  - Tests: the 17th order; the structure's refusal; a buoy flying past a sighting hears nothing, and
+    hears the tick it is placed.
+  - Checked: 996 tests, the golden guard with v70 (b8f8ffcd), the one-source check; in the browser the
+    coverage of a flying buoy isn't drawn, the help names the limit, and there are no console errors.

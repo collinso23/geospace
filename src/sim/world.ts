@@ -12,7 +12,7 @@ import { randomOrthonormalColumns } from './math/linalg';
 import { len3, round } from './math/vec';
 import { forkRng, hashString } from './rng';
 import { meanEnergy } from './weight';
-import { QUEUEABLE, isQueued, orderWords, unitsOf } from '../shared/queue';
+import { QUEUEABLE, QUEUE_LIMIT, isQueued, orderWords, unitsOf } from '../shared/queue';
 import { UNIT_STATS, type Unit } from './units';
 import { KINDS, KIND_NAME, thrustMass } from './kinds';
 import { noStores, storeWeight } from './economy';
@@ -407,6 +407,13 @@ export class World {
       const u = this.unit(id);
       return !!u && (!!u.order || !!u.queue?.length || !!u.dockedIn || !!u.launch || this.pending.some((c) => QUEUEABLE.has(c.type) && unitsOf(c).includes(id)));
     });
+    // A ship's queue holds QUEUE_LIMIT orders (step 12).
+    if (waits) {
+      for (const id of unitsOf(cmd)) {
+        const u = this.unit(id);
+        if (u && (u.queue?.length ?? 0) >= QUEUE_LIMIT) return { ok: false, error: `${u.name}'s queue is full: it holds ${QUEUE_LIMIT} orders` };
+      }
+    }
     if (plan) this.plans.set(cmd, plan);
     // Queued, it is checked now only for what can't change before it starts (QUEUED_LATER waits).
     this.queuing = waits;

@@ -11,6 +11,7 @@ import { freezeUniverse, thawUniverse } from '../src/sim/snapshot';
 import { Universe } from '../src/sim/universe';
 import { buildSnapshot } from '../src/sim/visibility';
 import { World } from '../src/sim/world';
+import { QUEUE_LIMIT } from '../src/shared/queue';
 
 const laws = { G: 1, massScale: 0.15, c: 100 };
 const tess = { generator: 'mirrorShape', params: { mirrors: 4, m1: 4, m2: 3, m3: 3, off: 1, omega1: 0.27, omega2: 0.19 }, radius: 24 };
@@ -140,5 +141,29 @@ describe('order queues', () => {
     }
     expect(b.logHash()).toBe(a.logHash());
     expect(b.galaxies[0].world.unit('gm-1')!.pos).toEqual(a.galaxies[0].world.unit('gm-1')!.pos);
+  });
+});
+
+describe('limits on queues (step 12)', () => {
+  it(`a ship's queue holds ${QUEUE_LIMIT} orders; the next is refused`, () => {
+    const w = world();
+    expect(w.submit({ type: 'move', unitIds: ['gm-1'], target: [0, 0, 5000] }).ok).toBe(true);
+    w.step();
+    for (let i = 0; i < QUEUE_LIMIT; i++) expect(w.submit({ type: 'move', queue: true, unitIds: ['gm-1'], target: [i * 10, 0, 0] }).ok).toBe(true);
+    const r = w.submit({ type: 'move', queue: true, unitIds: ['gm-1'], target: [0, 0, 0] });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/queue is full/);
+    expect(w.unit('gm-1')!.queue).toHaveLength(QUEUE_LIMIT);
+  });
+
+  it('a structure flies once: a move queued after its flight is refused when given, a new one still redirects it', () => {
+    const w = new World(scenarioSector({ name: 'flown-once', laws, edge: 1e6, anomalies: [], units: [{ id: 'lb-1', kind: 'listening_buoy', pos: [0, 0, 0] }] }));
+    w.step();
+    expect(w.submit({ type: 'move', unitIds: ['lb-1'], target: [200, 0, 0] }).ok).toBe(true);
+    w.step();
+    const r = w.submit({ type: 'move', queue: true, unitIds: ['lb-1'], target: [200, 200, 0] });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/flies once/);
+    expect(w.submit({ type: 'move', unitIds: ['lb-1'], target: [0, 200, 0] }).ok).toBe(true);
   });
 });

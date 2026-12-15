@@ -449,6 +449,15 @@ export const moves = {
     if (!Array.isArray(cmd.target) || cmd.target.length !== 3 || !cmd.target.every((x) => Number.isFinite(x))) return 'target must be three finite numbers';
     if (cmd.formation !== undefined && !isFormation(cmd.formation)) return `unknown formation (known: ${Object.keys(FORMATIONS).join(', ')})`;
     for (const id of cmd.unitIds) if (this.needUnit(cmd, id, 'move')) return this.needUnit(cmd, id, 'move');
+    // A structure flies once (step 12): it is placed where its flight ends, so a move queued after it could
+    // never run. A docked one's queued move is its flight, and waits for it.
+    if (this.queuing) {
+      for (const id of cmd.unitIds) {
+        const u = this.unit(id)!;
+        if (KINDS[u.kind].category === 'structure' && (u.order || u.queue?.some((c) => c.type === 'move')))
+          return `${u.name} is a structure: it flies once and stays where that flight ends, so a move can't be queued after it (a new move, not queued, changes where it goes)`;
+      }
+    }
     return null;
   },
 

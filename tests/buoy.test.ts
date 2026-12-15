@@ -88,3 +88,24 @@ describe('the listening buoy', () => {
     expect(lb.vel[0]).toBeGreaterThan(0);
   });
 });
+
+describe('a structure senses only once placed (step 12)', () => {
+  it('a buoy flying past a sighting hears nothing; placed, it hears', () => {
+    const scenario: Scenario = { ...withSighting([1500, 0, 0]), units: [{ id: 'lb-1', kind: 'listening_buoy', name: 'Listening Buoy 1', pos: [0, 0, 0] }] };
+    const w = new World(scenarioSector(scenario));
+    w.step();
+    expect(w.submit({ type: 'move', unitIds: ['lb-1'], target: [700, 0, 0] }).ok).toBe(true);
+    let heardFlying = false;
+    for (let t = 0; t < 1200 && !w.unit('lb-1')!.placed; t++) {
+      w.step();
+      // Past x = 474 the sighting is within hearing of its surface: in flight it still hears nothing
+      // (the tick it is placed, it hears at once).
+      if (!w.unit('lb-1')!.placed && (buildSnapshot(w, 1).signals.length || said(w, /senses a faint distortion/).length)) heardFlying = true;
+    }
+    expect(w.unit('lb-1')!.placed).toBe(true);
+    expect(heardFlying).toBe(false);
+    run(w, 2);
+    expect(buildSnapshot(w, 1).signals.map((s) => s.fromUnitId)).toEqual(['lb-1']);
+    expect(said(w, /^Listening Buoy 1 senses a faint distortion/)).toHaveLength(1);
+  });
+});

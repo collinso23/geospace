@@ -14,7 +14,7 @@ import { randomOrthonormalColumns } from '../math/linalg';
 import { add3, cross3, dist3, dot3, len3, round, scale3, sub3, subN } from '../math/vec';
 import { forkRng } from '../rng';
 import { RIDING, UNIT_STATS, type Unit } from '../units';
-import { KIND_NAME, takes } from '../kinds';
+import { KIND_NAME, senses, takes } from '../kinds';
 import { pow, powInt } from '../math/strict';
 import { aOrAn } from '../../shared/words';
 import { sightingOf, shipOf, type AnomalyRuntime, FED_NOTE_SECONDS, SHORT_GAP_SECONDS, type Spawner, witnessing, names } from '../world/shared';
@@ -382,7 +382,7 @@ export const sightings = {
   seenBy(this: World, an: AnomalyRuntime): boolean {
     return this.units.some(
       (u) =>
-        !u.dockedIn &&
+        senses(u) &&
         // A kind with no detection range (the listening buoy) sees no change (build order step 11c, Part 4).
         (sightingOf(u.order) === an.def.id || (UNIT_STATS[u.kind].detectRange > 0 && dist3(u.pos, an.pos) - an.def.radius <= UNIT_STATS[u.kind].detectRange)),
     );

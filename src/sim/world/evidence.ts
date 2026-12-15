@@ -14,7 +14,7 @@ import { better } from '../logbook';
 import { dist3, round, sub3 } from '../math/vec';
 import { forkRng } from '../rng';
 import { GRAVIMETER, UNIT_STATS, type Order, type Unit } from '../units';
-import { KIND_NAME } from '../kinds';
+import { KIND_NAME, senses } from '../kinds';
 import { researchFor } from '../economy';
 import { atan2, hypot } from '../math/strict';
 import { timesWord } from '../../shared/words';
@@ -273,7 +273,7 @@ export const evidence = {
       // its push says it is there.
       if (an.def.layer === 'null') continue;
       for (const u of this.units) {
-        if (u.dockedIn) continue; // docked, it sees nothing
+        if (!senses(u)) continue; // docked, or a structure not yet placed: it senses nothing
         const surface = dist3(u.pos, an.pos) - an.def.radius;
         // A kind with no detection range (the listening buoy, build order step 11c, Part 4) resolves
         // nothing, even with a sighting right over it: it only hears.

@@ -77,6 +77,9 @@ for what can't change; what the ship's state now says (docked, its charge, the y
 start. Its note says where it waits, and when the order before it never ends by itself (a hold, a
 follow). A docked or launching ship's queue waits; an order naming two or more ships starts once each has
 it next and nothing to do. The others act at once and aren't queued (refused), nor is a crossing ride.
+A ship's queue holds at most `QUEUE_LIMIT` orders (`src/shared/queue.ts`, step 12); past that, refused.
+A structure flies once: a move queued after its flight is refused when given (a docked structure's queued
+move is its flight).
 The HUD queues an order given holding Shift (rebindable; in Firefox, Shift with the right button opens
 the browser's own menu).
 
@@ -166,6 +169,8 @@ hears by its faint range alone (`KINDS.listening_buoy.stats.faintRange`, step 11
 Witness Frame does (a `signal_detected` event in its name, and `Signal`s from it in the snapshot), but a kind with no
 detection range resolves nothing and sees no change, even with a sighting over it. It takes no orders of its own
 and has no charge; in place it listens forever, drifting under gravity, and slows no clock (only work does).
+Flying to its place it hears nothing: a structure senses only once placed (`senses` in `src/sim/kinds.ts`,
+step 12), and the coverage drawing follows the same rule.
 
 ## Server → client
 

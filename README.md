@@ -43,7 +43,7 @@ npm run build
   climb in degrees, and a faint 3D grid in front of the camera helps judge depth. Number keys
   recall control groups (Ctrl + number sets one, Shift + number adds, Alt + number removes).
   Holding Shift queues an order (step 11's playtest): it waits its turn after what the ships are
-  doing, and the map draws each leg; an order without it replaces what they do. Holding Ctrl previews
+  doing (a ship's queue has a limit, `QUEUE_LIMIT`), and the map draws each leg; an order without it replaces what they do. Holding Ctrl previews
   a move: right-drag sets its height (release to aim again), or the wheel raises or lowers the spot in
   place until you move the mouse on, and a right-click sends it (with Shift too, queued). In Firefox,
   Shift with the right button opens the browser's own menu: rebind Queue in Settings › Keys. A group move spreads the ships evenly round the point, as close as their

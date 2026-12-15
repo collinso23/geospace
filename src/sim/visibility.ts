@@ -1,7 +1,7 @@
 import type { AnomalyView, Command, EntryView, LivePair, LogbookView, OrderView, QueuedView, Signal, Snapshot, UnitView, Vec3 } from '../shared/protocol';
 import { CLOCK_SHOWN } from '../shared/protocol';
 import { noStores, storeTotal } from './economy';
-import { KINDS } from './kinds';
+import { KINDS, senses } from './kinds';
 import { YARD, buildSeconds } from './yard';
 import { UPGRADES, upgradeViews } from './research';
 import { MINING } from './mining';
@@ -199,7 +199,7 @@ export function buildSnapshot(world: World, speed: number): Snapshot {
       // Faded, or in Nullspace (build order step 9): nothing of it reaches a ship's senses.
       if (an.faded || an.def.layer === 'null') continue;
       for (const u of world.units) {
-        if (u.dockedIn) continue; // docked, it senses nothing
+        if (!senses(u)) continue; // docked, or a structure not yet placed: it senses nothing
         const faint = UNIT_STATS[u.kind].faintRange;
         const surface = dist3(u.pos, an.pos) - an.def.radius;
         if (faint > 0 && surface <= faint) {

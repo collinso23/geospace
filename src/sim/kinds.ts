@@ -234,6 +234,15 @@ const isUnitOrder = (o: string): o is UnitOrder => (UNIT_ORDERS as readonly stri
  * home doesn't dock) and its own. A structure takes `undock`, `move` and `stop` until it is in place,
  * then only its own; it never follows or docks.
  */
+/**
+ * Whether it senses anything now (step 12): docked, nothing does, and a structure only once placed, so
+ * one still flying to its place hears and sees nothing (a buoy kept in flight was a cheap scout). One
+ * source for the sim's senses and the client's coverage.
+ */
+export function senses(u: { kind: UnitKind; dockedIn?: string; placed?: boolean }): boolean {
+  return !u.dockedIn && (KINDS[u.kind].category !== 'structure' || !!u.placed);
+}
+
 export function takes(u: { kind: UnitKind; placed?: boolean }, order: UnitOrder | KindOrder): boolean {
   const k = KINDS[u.kind];
   if (!isUnitOrder(order)) return k.orders.includes(order);

@@ -17,6 +17,7 @@ import { RIM } from '../sim/physics';
 import { LAWS_01, LIFE_01 } from '../content/rules01';
 import { aOrAn, andList, durationWords, everyWords, shareWord, timesWord, upperFirst } from '../shared/words';
 import { KIND_CLIENT } from './kinds';
+import { QUEUE_LIMIT } from '../shared/queue';
 import { shipPages } from './ui/shipGuide';
 import { pathAheadFor } from './pathAheadView';
 import type { ClientStore, StoreEvent } from './store';
@@ -98,7 +99,9 @@ Act (all orders are high-level and take game time):
   says where it is in the queue, and whether the order before it ends by itself (a hold, a follow
   don't). A docked or launching ship's queue waits; an order naming two or more ships starts once
   each has it next and nothing to do. Orders that act at once (build, convert, research...) aren't
-  queued, nor is a crossing ride.
+  queued, nor is a crossing ride. A ship's queue holds at most ${QUEUE_LIMIT} orders. A structure flies
+  once: a move queued after its flight is refused (a docked one's queued move is its flight), and in
+  flight it senses nothing until it is placed.
   order({type:'move', unitIds:[...], target:[x,y,z], formation:'even'})   formation is optional
                                                  (even spacing is the default): several ships spread
                                                  round the target as close as their hulls allow without

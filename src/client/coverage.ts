@@ -1,5 +1,6 @@
 import type { UnitKind, Vec3 } from '../shared/protocol';
 import { UNIT_STATS } from '../sim/units';
+import { senses } from '../sim/kinds';
 import type { ViewChoice } from './ui/framework/settings';
 
 /** One ship's or structure's coverage as drawn (build order step 11g): where it is, and how far it resolves and hears. */
@@ -18,13 +19,14 @@ export interface Reach {
  * it is drawn or not; this only chooses the drawing.
  */
 export function coverageOf(
-  units: readonly { id: string; kind: UnitKind; pos: Vec3; ipos?: Vec3; dockedIn?: string }[],
+  units: readonly { id: string; kind: UnitKind; pos: Vec3; ipos?: Vec3; dockedIn?: string; placed?: boolean }[],
   selection: ReadonlySet<string>,
   mode: ViewChoice,
 ): Reach[] {
   if (mode === 'off') return [];
   return units
-    .filter((u) => !u.dockedIn && (mode === 'all' || selection.has(u.id)))
+    // Only what senses now: not docked, and a structure once placed (step 12).
+    .filter((u) => senses(u) && (mode === 'all' || selection.has(u.id)))
     .map((u) => ({ id: u.id, pos: u.ipos ?? u.pos, resolve: UNIT_STATS[u.kind].detectRange, hear: UNIT_STATS[u.kind].faintRange }))
     .filter((r) => r.resolve > 0 || r.hear > 0);
 }
