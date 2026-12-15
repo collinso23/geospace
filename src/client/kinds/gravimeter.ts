@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GRAVIMETER, UNIT_STATS } from '../../sim/units';
 import { button } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, LENS, cone, facts, h, type KindClient } from './parts';
+import { KIND_NAME } from '../../sim/kinds';
 
 /** The Gravimeter: weighs a sighting, senses the pull at a point, sounds the rim. */
 export const gravimeter: KindClient = {
   page: {
-    title: 'Gravimeter',
+    title: KIND_NAME.gravimeter,
     purpose: 'Weighs a sighting, the way a moon weighs a planet: it falls a little beside it, then times one orbit round it. It also senses the pull at a point, the way gravity is mapped by tracking a spacecraft in free fall, and sounds the galaxy’s rim by throwing itself into it and ranging how high it climbs.',
     facts: facts('gravimeter', [
       `Starts ${GRAVIMETER.standoff} beyond the surface · doesn’t fly an orbit slower than ${GRAVIMETER.maxOrbitSeconds / 60} minutes`,
@@ -22,7 +23,7 @@ export const gravimeter: KindClient = {
       'Other masses nearby spoil a weighing, and so does the galaxy’s rim far out: weigh a sighting away from them.',
       'Something very light takes too long to orbit: it is weighed by its fall alone, and the reading says so.',
       'Something that weighs below zero pushes it away, and nothing orbits a push: it is weighed by its fall alone, below zero, and the reading says so.',
-      'A thin place is where the rim is shallower, so something slower can leave there. From the middle of the galaxy a rim sounding takes about 3 minutes.',
+      'A thin place is where the rim is shallower, so something slower can leave there. From the middle of the galaxy a rim sounding takes about 3 minutes (measured).',
       'Two soundings whose arrows’ lines cross fix whatever gives them, and another that fits confirms it: the logbook’s Unseen tab and a sphere on the map. A push from where nothing can be seen is a body in Nullspace, or a sighting of negative weight nobody has found.',
       'A sounding takes away only what you know: weigh the sightings nearby first, or their pull is in it too, and the reading names them. One sounding can’t tell a pull from a push: whatever gives it lies along the arrow’s line, ahead if it pulls, behind if it pushes.',
       'Weighing isn’t needed to classify. It tells you what a sighting will do to your ships, and a recurrence weighs the same, give or take the little that tides’ heat adds (very rarely one weighs below zero: the sign is the sighting’s own).',

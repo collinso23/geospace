@@ -1,26 +1,27 @@
 import * as THREE from 'three';
 import { fmtEnergy } from '../../sim/economy';
-import { buildCost } from '../../sim/kinds';
+import { KIND_NAME, buildCost } from '../../sim/kinds';
 import { UNIT_STATS } from '../../sim/units';
+import { LAWS_01 } from '../../content/rules01';
 import { ACCENT, DARK, HULL, LENS, cone, facts, type KindClient } from './parts';
 
 /** The Listening Buoy (build order step 11c, Part 4): a cheap picket, posted once, that hears arrivals by bearing. */
 export const listeningBuoy: KindClient = {
   page: {
-    title: 'Listening Buoy',
-    purpose: 'A cheap picket. Posted once toward the rim, it listens with its engines off for as long as the game lasts, and hears new sightings arrive by bearing, where the Witness Frame can’t hear.',
+    title: KIND_NAME.listening_buoy,
+    purpose: `A cheap picket. Posted once toward the rim, it listens with its engines off for as long as the game lasts, and hears new sightings arrive by bearing, where the ${KIND_NAME.witness_frame} can’t hear.`,
     facts: facts('listening_buoy', [
       `Hears faint disturbances out to ${UNIT_STATS.listening_buoy.faintRange} of a sighting’s surface: a bearing, never a distance. It resolves nothing and scans nothing`,
-      `Built by the Mothership’s yard for ${fmtEnergy(buildCost('listening_buoy', 100))} heat; a radioisotope source keeps it listening, with no charge to refill`,
+      `Built by the ${KIND_NAME.mothership}’s yard for ${fmtEnergy(buildCost('listening_buoy', LAWS_01.c))} heat; a radioisotope source keeps it listening, with no charge to refill`,
     ]),
     how: [
-      'Build it in the Economy panel’s Yard; it comes out docked in the Mothership.',
+      `Build it in the Economy panel’s Yard; it comes out docked in the ${KIND_NAME.mothership}.`,
       'Undock it, then send it to its post with a move: there it is in place, its engines off for good, listening.',
-      'Its bearings show as lines on the map and in the chronicle, as the Witness Frame’s do. Send a ship along a bearing to find what it heard.',
+      `Its bearings show as lines on the map and in the chronicle, as the ${KIND_NAME.witness_frame}’s do. Send a ship along a bearing to find what it heard.`,
       'Selected, its coverage shows: a faint amber sphere as far as it hears. A buoy is a ward: an arrival inside it is heard at once. Settings › View draws every ward’s coverage, or none.',
     ],
     mind: [
-      'Post it toward the rim, where sightings arrive and the Witness Frame can’t hear, and away from heavy sightings: in place it drifts toward whatever is heavy near it, and its post wanders.',
+      `Post it toward the rim, where sightings arrive and the ${KIND_NAME.witness_frame} can’t hear, and away from heavy sightings: in place it drifts toward whatever is heavy near it, and its post wanders.`,
       'It never moves again, so a buoy that has drifted far is replaced, not moved. It takes a place in the fleet.',
       'It only gives bearings: it resolves nothing, can’t see a sighting change, and doesn’t slow a sighting’s clock.',
     ],

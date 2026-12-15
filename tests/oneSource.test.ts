@@ -23,16 +23,6 @@ const LAB = /^src\/(client\/lab\/|sim\/labView\.ts|sim\/labSpawn\.ts|sim\/scenar
 const TODAY: Record<string, [names: number, numbers: number]> = {
   'src/client/input/controls.ts': [8, 0],
   'src/client/input/keymap.ts': [7, 0],
-  'src/client/kinds/anchor.ts': [15, 2],
-  'src/client/kinds/flowProbe.ts': [1, 0],
-  'src/client/kinds/gravimeter.ts': [1, 1],
-  'src/client/kinds/listeningBuoy.ts': [6, 0],
-  'src/client/kinds/miner.ts': [8, 0],
-  'src/client/kinds/mothership.ts': [2, 7],
-  'src/client/kinds/parallaxScout.ts': [1, 0],
-  'src/client/kinds/researchStation.ts': [17, 2],
-  'src/client/kinds/tender.ts': [12, 0],
-  'src/client/kinds/witnessFrame.ts': [2, 0],
   'src/client/ui/clock.ts': [1, 0],
   'src/client/ui/companion.ts': [1, 0],
   'src/client/ui/economy.ts': [31, 3],
@@ -45,6 +35,7 @@ const TODAY: Record<string, [names: number, numbers: number]> = {
 const NOT_COPIES: { file: string; text: string; why: string }[] = [
   { file: 'src/sim/ruleFamilies.ts', text: 'meet at π/m', why: 'the angles between mirrors: geometry, not a setting of the game' },
   { file: 'src/sim/ruleFamilies.ts', text: 'base shape', why: 'an anchor point of a fractal, not the ship' },
+  { file: 'src/client/kinds/gravimeter.ts', text: 'rim sounding takes about', why: 'a measurement, said to be one: no setting gives it' },
 ];
 
 function sources(dir: string): string[] {

@@ -1,21 +1,26 @@
 import * as THREE from 'three';
 import { ENERGY, fmtEnergy } from '../../sim/economy';
-import { KINDS } from '../../sim/kinds';
+import { KIND_NAME, KINDS } from '../../sim/kinds';
 import { MOTHERSHIP, UNIT_STATS } from '../../sim/units';
 import { YARD } from '../../sim/yard';
+import { UNIVERSE } from '../../sim/crossingRules';
+import { RIM } from '../../sim/physics';
+import { RATE_FLOOR } from '../../sim/lifecycle';
+import { LAWS_01 } from '../../content/rules01';
+import { timesWord } from '../../shared/words';
 import { button, tip } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, LENS, cone, facts, h, pct, type KindClient } from './parts';
 
 /** The Mothership (build order step 10b): the fleet’s home. */
 export const mothership: KindClient = {
   page: {
-    title: 'Mothership',
+    title: KIND_NAME.mothership,
     purpose: 'The fleet’s home. Ships dock in it and ride as part of its weight; built heavy, it is the one ship that can pair with a sighting that weighs below zero.',
     facts: facts('mothership', [
-      `Built heavy: ${UNIT_STATS.mothership.mass}, more with ships docked in it, and with the energy in its store (10,000 weigh one unit)`,
+      `Built heavy: ${UNIT_STATS.mothership.mass}, more with ships docked in it, and with the energy in its store (${fmtEnergy(LAWS_01.c ** 2)} a unit of weight)`,
       `A full charge gives ${MOTHERSHIP.rideSeconds / 60} minutes of full thrust holding a ride’s gap; it refills in about ${KINDS.mothership.charge!.seconds / 60} minutes`,
       `Its store (a new game): spin, rhythm and heat, up to ${fmtEnergy(ENERGY.capacity.spin)}, ${fmtEnergy(ENERGY.capacity.rhythm)} and ${fmtEnergy(ENERGY.capacity.heat)}; its reactor makes ${ENERGY.reactor} heat a second. Its ride charge is ${fmtEnergy(KINDS.mothership.charge!.full)} spin, refilled from the store`,
-      `Its yard builds every other kind from heat, for its weight × c² (10,000 heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s; the fleet holds at most ${YARD.fleetLimit} ships and structures, and its hull and hold weigh at most ${fmtEnergy(YARD.maximum)} (research will raise both)`,
+      `Its yard builds every other kind from heat, for its weight × c² (${fmtEnergy(LAWS_01.c ** 2)} heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s; the fleet holds at most ${YARD.fleetLimit} ships and structures, and its hull and hold weigh at most ${fmtEnergy(YARD.maximum)} (research will raise both)`,
     ]),
     how: [
       'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',
@@ -24,7 +29,7 @@ export const mothership: KindClient = {
       'Stop on its card ends a ride early: it flips at once, and the pair slows to rest wherever that takes it.',
       'Build in the Economy panel’s Yard: pick a kind and press Build. It builds in its hold, one at a time, and the new ship comes out docked, its charge full.',
       'Ballast, in the same place: Add ballast builds dead weight into its hold from heat, to balance a partner that weighs well below zero; Clear ballast turns it back into heat. Cancel stops the yard: a ship half built gives its heat back.',
-      'Ride across to the other galaxy: press Ride, put that galaxy in view (the tabs at the top, or its key) and click where to go there. It must lie within 30° of the line between the galaxies; the pair takes its docked ships and its partner across the gap, about 12 minutes.',
+      `Ride across to the other galaxy: press Ride, put that galaxy in view (the tabs at the top, or its key) and click where to go there. It must lie within ${UNIVERSE.cone}° of the line between the galaxies; the pair takes its docked ships and its partner across the gap, ${fmtEnergy(UNIVERSE.gap)} units.`,
     ],
     mind: [
       'Docked, a ship does nothing: it sees nothing and takes no orders until it undocks.',
@@ -32,12 +37,12 @@ export const mothership: KindClient = {
       'Riding, its engines hold the gap, and that spends its charge (the bar): little with a light partner, most of it with a heavy one. Out of charge, the pair parts.',
       'Heavy with ballast, it is slow to go round its partner, and the half circle throws the pair sideways: on a short ride it may come to rest short of the point, or off to one side, and its order says so. Round a heavy partner, and near light speed, the gap can be held only so fast, so it flips early and glides the rest of the way. A partner lighter than itself it holds farther out, where its fall toward it is easy to hold.',
       'A move ends a ride: its partner flies on at the pair’s speed. Stop the ride instead to bring the pair to rest.',
-      'The riding Mothership and every ship docked in it count as at work on its partner, slowing its clock: with the whole fleet aboard, a light partner lasts about four times as long.',
+      `The riding ${KIND_NAME.mothership} and every ship docked in it count as at work on its partner, slowing its clock: with the whole fleet aboard, a light partner lasts about ${timesWord(1 / RATE_FLOOR)} as long.`,
       'It won’t start a ride its partner can’t last: the order says how much of its life the ride would take. A crossing takes most of a fresh light partner’s life; one found late is better ridden somewhere nearer.',
       'Every ship docked in it adds its weight: the pair speeds up faster, but its engines push and turn it more slowly.',
       'A sighting that weighs below zero always falls toward it, ride or not: keep it apart from one you mean to leave alone.',
       'Its weight pulls the ships near it a little, and spoils a weighing close by: park it apart from the work.',
-      'To leave a galaxy the pair must meet its rim faster than the rim lets out (40 units/s, less at a thin place): start far enough back. Sound the rim that way first, and the order says whether it will; unsounded, a pair too slow turns back and parts.',
+      `To leave a galaxy the pair must meet its rim faster than the rim lets out (${RIM.escape} units/s, less at a thin place): start far enough back. Sound the rim that way first, and the order says whether it will; unsounded, a pair too slow turns back and parts.`,
       'Crossing takes charge for the whole way, more with a heavy partner: the order says how much, and warns when it may run out in the gap.',
       'It can’t ride while its yard works, and its yard waits for a ride to end.',
       'Ballast pays only near a match: its engines push the whole weight, so halfway to a heavy partner’s weight they can be too weak to hold the gap, and the ride is refused. Heavier, it steers slower and pulls the ships near it harder; a ship can’t dock once its hull and hold would pass the maximum.',

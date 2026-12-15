@@ -140,3 +140,11 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
   close (`npm run sources`; `close-step` step 7), not on every commit; `npm test` and the hook skip it.
   The help's own checks moved to `tests/interface.test.ts`, and still run every time. The two slow
   game-world tests now have 40 s (`3ca6262`), so a busy machine no longer stops commits.
+  Committed as `e5eedf8`.
+- **Part 5** (2026-12-14): done, not committed. The Ships pages and cards read every fact and name
+  (103 names and 14 numbers left, all in `ui/` and `input/`). Names went through a pass on
+  TypeScript's parser that writes `KIND_NAME` and `aOrAn` into strings; part 6 can reuse it. Claims
+  now worked out: the scouts are "fastest, strongest" only while `KINDS` says so; the Tender's store
+  is set against its hull's weight; the Anchor's upgrades last "2 and 3 times as long". The crossing
+  now gives its distance (`UNIVERSE.gap`) for "about 12 minutes"; the rim sounding's "about 3 minutes"
+  is marked as measured, and is the audit's third exception.

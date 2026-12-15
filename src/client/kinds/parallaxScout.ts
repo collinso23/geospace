@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { UNIT_STATS } from '../../sim/units';
+import { KIND_NAME, KIND_LIST } from '../../sim/kinds';
+import { PAIR_HALF_BASELINE } from '../../sim/instruments/projection';
 import { ACCENT, DARK, HULL, LENS, facts, type KindClient } from './parts';
+
+/** True while no other kind is as fast, nor has engines as strong. */
+const FASTEST = KIND_LIST.every((k) => k === 'parallax_scout' || (UNIT_STATS[k].maxSpeed < UNIT_STATS.parallax_scout.maxSpeed && UNIT_STATS[k].accel < UNIT_STATS.parallax_scout.accel));
 
 /** The Parallax Scouts: a pair that sees an object’s shadow from one view. */
 export const parallaxScout: KindClient = {
   page: {
-    title: 'Parallax Scouts',
+    title: `${KIND_NAME.parallax_scout}s`,
     purpose: 'Work as a pair to see an object’s shadow from one view: count its points and edges, count a cloud’s parts, or watch whether a path ever closes.',
     facts: facts('parallax_scout', [`Work from about ${UNIT_STATS.parallax_scout.instrumentRange} beyond the surface, side by side`]),
     how: [
@@ -16,10 +21,10 @@ export const parallaxScout: KindClient = {
     mind: [
       'A crowded view can hide points, or make a path seem to close when it doesn’t.',
       'A cloud’s parts can be counted only from a view where they stand apart. Then their size shows too, and with it how fully the cloud fills its space.',
-      'The fastest ships with the strongest engines: gravity rarely troubles them.',
+      ...(FASTEST ? ['The fastest ships with the strongest engines: gravity rarely troubles them.'] : []),
     ],
   },
-  brief: `detects at ${UNIT_STATS.parallax_scout.detectRange} · two hold a view (baseline 70)`,
+  brief: `detects at ${UNIT_STATS.parallax_scout.detectRange} · two hold a view (baseline ${2 * PAIR_HALF_BASELINE})`,
   hull() {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.OctahedronGeometry(2, 0), HULL);

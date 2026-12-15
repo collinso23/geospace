@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
 import { UNIT_STATS } from '../../sim/units';
 import { ACCENT, DARK, HULL, LENS, cone, facts, type KindClient } from './parts';
+import { KIND_NAME } from '../../sim/kinds';
 
 /** The Witness Frame: finds things, and counts how many directions an object moves in. */
 export const witnessFrame: KindClient = {
   page: {
-    title: 'Witness Frame',
+    title: KIND_NAME.witness_frame,
     purpose: 'Finds things, and counts how many directions an object moves in: its dimension.',
     facts: facts('witness_frame', [
       `Senses faint disturbances out to ${UNIT_STATS.witness_frame.faintRange}: a bearing, never a distance`,
@@ -19,7 +20,7 @@ export const witnessFrame: KindClient = {
     mind: [
       'A quick scan can’t count the faintest directions, but it can tell when one might be there: then it says so, and a deep scan settles it.',
       'A deep scan that hears something at the edge of hearing says “scan again”: the count may be one short.',
-      'Beside a heavy sighting, gravity can pull it off its station. The Tender helps.',
+      `Beside a heavy sighting, gravity can pull it off its station. The ${KIND_NAME.tender} helps.`,
     ],
   },
   brief: `detects at ${UNIT_STATS.witness_frame.detectRange} · faint bearings to ${UNIT_STATS.witness_frame.faintRange} · scans`,
