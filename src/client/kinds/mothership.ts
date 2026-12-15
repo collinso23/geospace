@@ -1,15 +1,26 @@
 import * as THREE from 'three';
-import { ENERGY, fmtEnergy } from '../../sim/economy';
-import { KIND_NAME, KINDS } from '../../sim/kinds';
+import { ENERGY, convertResult, fmtDuration, fmtEnergy, fmtKeep } from '../../sim/economy';
+import { KIND_LIST, KIND_NAME, KINDS, buildCost } from '../../sim/kinds';
 import { MOTHERSHIP, UNIT_STATS } from '../../sim/units';
-import { YARD } from '../../sim/yard';
+import { YARD, buildSeconds } from '../../sim/yard';
+import { ENERGY_FORMS, type UnitView } from '../../shared/protocol';
 import { UNIVERSE } from '../../sim/crossingRules';
 import { RIM } from '../../sim/physics';
 import { RATE_FLOOR } from '../../sim/lifecycle';
 import { LAWS_01 } from '../../content/rules01';
-import { timesWord } from '../../shared/words';
-import { button, tip } from '../ui/framework/tooltips';
-import { ACCENT, DARK, HULL, LENS, cone, facts, h, pct, type KindClient } from './parts';
+import { aOrAn, shareWord, timesWord, upperFirst } from '../../shared/words';
+import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type CardCommand, type CommandContext, type KindClient } from './parts';
+
+/** Its hull and hold: docked ships, ballast and a ship being built, not its store (as the Economy panel adds them). */
+function holdWeight(m: UnitView, all: UnitView[]): number {
+  let hold = UNIT_STATS[m.kind].mass + (m.ballast ?? 0);
+  for (const d of all) if (d.dockedIn === m.id) hold += UNIT_STATS[d.kind].mass;
+  if (m.yard?.kind) hold += UNIT_STATS[m.yard.kind].mass;
+  return hold;
+}
+
+/** Its yard and converter work only with an economy, from its store. */
+const stocked = (x: CommandContext) => !!x.economy && !!x.units[0]?.stores;
 
 /** The Mothership (build order step 10b): the fleet’s home. */
 export const mothership: KindClient = {
@@ -23,11 +34,11 @@ export const mothership: KindClient = {
       `Its yard builds every other kind from heat, for its weight × c² (${fmtEnergy(LAWS_01.c ** 2)} heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s; the fleet holds at most ${YARD.fleetLimit} ships and structures, and its hull and hold weigh at most ${fmtEnergy(YARD.maximum)} (research will raise both)`,
     ]),
     how: [
-      'Dock on its card, or the Dock key with ships selected: each flies to it and docks.',
+      'Dock on a ship’s command card, or the Dock key with ships selected: each flies to it and docks.',
       'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them. Each flies straight out until clear of its pull (Launching on its card), then turns to its order: heavy with ballast, its pull would trap a ship whose way crossed it.',
       'Ride a sighting you have weighed below zero (Ride on its card, then click where to go): it parks beyond it, and the two speed up together that way, far faster than its engines alone would take it. It flips by itself, the pair slows, and it lets go at the point: slowing, it checks every moment where the pair would come to rest, and eases off when it would stop short. Its last words say how far from the point it came to rest.',
-      'Stop on its card ends a ride early: it flips at once, and the pair slows to rest wherever that takes it.',
-      'Build in the Economy panel’s Yard: pick a kind and press Build. It builds in its hold, one at a time, and the new ship comes out docked, its charge full.',
+      'Stop ride on its card ends a ride early: it flips at once, and the pair slows to rest wherever that takes it.',
+      'Build on its card, or in the Economy panel’s Yard: pick a kind. It builds in its hold, one at a time, and the new ship comes out docked, its charge full.',
       'Ballast, in the same place: Add ballast builds dead weight into its hold from heat, to balance a partner that weighs well below zero; Clear ballast turns it back into heat. Cancel stops the yard: a ship half built gives its heat back.',
       `Ride across to the other galaxy: press Ride, put that galaxy in view (the tabs at the top, or its key) and click where to go there. It must lie within ${UNIVERSE.cone}° of the line between the galaxies; the pair takes its docked ships and its partner across the gap, ${fmtEnergy(UNIVERSE.gap)} units.`,
     ],
@@ -73,42 +84,110 @@ export const mothership: KindClient = {
     poly(4, 26, Math.PI / 4);
     poly(4, 12, Math.PI / 4);
   },
-  card(c, u, ctx) {
-    // Docking (build order step 10b): the fleet's home.
-    const row = h('div', 'mothership-dock');
-    const dock = button('hold', 'Dock', 'Dock the selected ships ({key:dock}): each flies to it and docks. Docked, a ship does nothing and rides as part of its weight');
-    dock.onclick = (e) => {
-      e.stopPropagation();
-      ctx.controls.dockSelected(u.id);
-    };
-    const out = button('hold', 'Undock all', 'Every ship docked in it comes out beside it, moving with it');
-    out.onclick = (e) => {
-      e.stopPropagation();
-      const ids = ctx.units().filter((x) => x.dockedIn === u.id).map((x) => x.id);
-      if (!ids.length) return ctx.toast('Nothing is docked in it.', 'error');
-      ctx.issue({ type: 'undock', unitIds: ids });
-    };
-    row.append(dock, out);
-    // The ride (build order step 10b).
-    const rideRow = h('div', 'mothership-ride');
-    const ride = button('hold', 'Ride', 'Ride the selected sighting ({key:ride}), one you have weighed below zero: click where to go. It parks beyond it, the two speed up together that way, it flips by itself and comes to rest there. Its engines hold the gap, spending charge (the bar); every ship docked in it helps keep its partner alive. It can’t ride while its yard is building');
-    ride.onclick = (e) => {
-      e.stopPropagation();
-      ctx.controls.startRide(u.id);
-    };
-    const stop = button('hold', 'Stop', 'Stop the ride ({key:stopRide}): it flips at once, and the pair slows to rest wherever that takes it, then it lets go and backs away');
-    stop.onclick = (e) => {
-      e.stopPropagation();
-      ctx.issue({ type: 'stopRide', unitId: u.id });
-    };
-    rideRow.append(ride, stop);
-    c.append(row, rideRow);
-    // Its charge (the bar), and with an economy where it refills from (build order step 11a).
-    const bar = c.querySelector('.bar') as HTMLElement;
-    bar.classList.add('charge');
-    tip(bar, () => {
-      const now = ctx.latest()?.charge ?? 0;
-      return `Charge ${pct(now)} · spent holding a ride's gap, ${ctx.refillWords('refills while not riding')}`;
-    });
-  },
+  barTip: (x) => `Charge ${pct(x.latest()?.charge ?? 0)} · spent holding a ride's gap, ${x.refillWords('refills while not riding')}`,
+  // Its orders (step 12, Part 3): the ride, the yard and the converter; Build, Ballast and Convert open a submenu.
+  commands: [
+    {
+      id: 'undockAll',
+      label: 'Undock all',
+      tip: 'Every ship docked in it comes out beside it, moving with it',
+      run: (x) => {
+        const m = x.units[0];
+        const ids = x.all.filter((u) => u.dockedIn === m.id).map((u) => u.id);
+        if (!ids.length) return x.toast('Nothing is docked in it.', 'error');
+        x.issue({ type: 'undock', unitIds: ids });
+      },
+    },
+    {
+      id: 'ride',
+      label: 'Ride',
+      action: 'ride',
+      tip: 'Ride the selected sighting ({key:ride}), one you have weighed below zero: click where to go. It parks beyond it, the two speed up together that way, it flips by itself and comes to rest there. Its engines hold the gap, spending charge (the bar); every ship docked in it helps keep its partner alive. It can’t ride while its yard is building',
+    },
+    {
+      id: 'stopRide',
+      label: 'Stop ride',
+      action: 'stopRide',
+      tip: 'Stop the ride ({key:stopRide}): it flips at once, and the pair slows to rest wherever that takes it, then it lets go and backs away',
+    },
+    {
+      id: 'build',
+      label: 'Build',
+      tip: `Build in its hold, from heat: pick a kind. Each costs its weight × c² (${fmtEnergy(LAWS_01.c ** 2)} heat a unit of weight), at ${fmtEnergy(YARD.rate)} heat a second and at least ${YARD.least} s, and comes out docked, its charge full. It can’t ride while its yard works`,
+      shown: stocked,
+      menu: () =>
+        KIND_LIST.filter((k) => KINDS[k].buildable).map((k): CardCommand => ({
+          id: k,
+          label: KINDS[k].name,
+          tip: (x) => {
+            const cost = buildCost(k, x.c), heat = x.units[0]?.stores?.heat ?? 0;
+            return `Build ${aOrAn(KINDS[k].name)}: ${fmtEnergy(cost)} heat, about ${fmtDuration(buildSeconds(k, x.c))}${heat < cost ? ` · the store holds only ${fmtEnergy(heat)}: the yard waits for the rest` : ''}`;
+          },
+          run: (x) => x.issue({ type: 'build', unitId: x.units[0].id, kind: k }, true),
+        })),
+    },
+    {
+      id: 'ballast',
+      label: 'Ballast',
+      tip: `Dead weight built into its hold from heat (${fmtEnergy(LAWS_01.c ** 2)} heat a unit of weight), to balance a partner that weighs well below zero; cleared, it comes back as heat`,
+      shown: stocked,
+      menu: () => [
+        {
+          id: 'add',
+          label: 'Add',
+          tip: (x) => `Build dead weight into the hold from heat, ${shareWord(YARD.rate / LAWS_01.c ** 2)} a unit a second, up to its maximum: hull and hold together at most ${fmtEnergy(x.economy?.maximum ?? YARD.maximum)}. Then pick how much`,
+          run: (x) => {
+            const m = x.units[0];
+            const most = Math.max(0, (x.economy?.maximum ?? YARD.maximum) - holdWeight(m, x.all));
+            x.askAmount({ title: 'Add ballast', most, send: (n) => x.issue({ type: 'ballast', unitId: m.id, amount: n }, true) });
+          },
+        },
+        {
+          id: 'clear',
+          label: 'Clear',
+          tip: 'Turn ballast back into heat in the store, at the same pace; what the store has no room for radiates away. Then pick how much',
+          shown: (x) => (x.units[0]?.ballast ?? 0) > 0,
+          run: (x) => {
+            const m = x.units[0];
+            x.askAmount({ title: 'Clear ballast', most: m.ballast ?? 0, send: (n) => x.issue({ type: 'ballast', unitId: m.id, amount: -n }, true) });
+          },
+        },
+      ],
+    },
+    {
+      id: 'convert',
+      label: 'Convert',
+      tip: `Turn one form of its store into another, over time and at a loss: pick which, then how much. The converter takes in at most ${fmtEnergy(ENERGY.convertRate.heat)} heat, or ${ENERGY.convertRate.spin} spin or rhythm, a second, and a new conversion replaces one under way`,
+      shown: stocked,
+      menu: () =>
+        ENERGY_FORMS.flatMap((from) =>
+          ENERGY_FORMS.filter((to) => to !== from).map((to): CardCommand => ({
+            id: `${from}-${to}`,
+            label: `${upperFirst(from)} → ${to}`,
+            tip: `Convert ${from} to ${to}, keeping ${fmtKeep(ENERGY.keep[from][to])}: then pick how much`,
+            run: (x) => {
+              const m = x.units[0], have = m.stores?.[from] ?? 0;
+              x.askAmount({
+                title: `Convert ${from} → ${to}`,
+                most: have,
+                note: (n) => {
+                  if (!m.stores || !(n > 0)) return '';
+                  const r = convertResult(m.stores, from, to, Math.min(n, have));
+                  const short = n > have ? ` The store holds only ${fmtEnergy(have)} ${from}.` : '';
+                  return `Keeps ${fmtKeep(ENERGY.keep[from][to])}: ${fmtEnergy(r.taken)} ${from} → ${fmtEnergy(r.added)} ${to}${r.capped ? ` (the ${to} store fills)` : ''}, about ${fmtDuration(r.taken / ENERGY.convertRate[from])}.${short}`;
+                },
+                send: (n) => x.issue({ type: 'convert', unitId: m.id, from, to, amount: n }, true),
+              });
+            },
+          })),
+        ),
+    },
+    {
+      id: 'cancelBuild',
+      label: 'Cancel build',
+      tip: 'Stop the yard: a ship half built gives its heat back (what the store has no room for radiates away); ballast stays as it is',
+      shown: (x) => !!x.units[0]?.yard,
+      run: (x) => x.issue({ type: 'cancelBuild', unitId: x.units[0].id }),
+    },
+  ],
 };

@@ -11,7 +11,7 @@ import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
 import { ANCHOR, GRAVIMETER, TENDER, TOW, UNIT_STATS } from '../../sim/units';
 import { KIND_NAME, KINDS } from '../../sim/kinds';
 import { KIND_CLIENT } from '../kinds';
-import type { CardContext } from '../kinds/parts';
+import type { BarContext } from '../kinds/parts';
 import { fmtMass } from '../../shared/format';
 import type { LabTruth } from '../../shared/lab';
 import type { Controls } from '../input/controls';
@@ -22,7 +22,9 @@ import { buildPlateSvg } from '../plates/plate';
 import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
+import { CommandCard } from './commandCard';
 import { EconomyPanel } from './economy';
+import { GAP, type Viewport } from './framework/layout';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
 import { CHANGED_TIP, ageTip, notKeptLine } from './readingNotes';
@@ -311,6 +313,10 @@ export class Hud {
   private readonly feed: Panel;
   private readonly toasts: HTMLElement;
   private readonly hint: Panel;
+  /** The hint's line (the command card asks an amount beside it). */
+  private readonly hintText: HTMLElement;
+  /** The command card (step 12, Part 3): the selected ships' orders. */
+  private readonly commandCard: CommandCard;
   private menu: HTMLElement | null = null;
   private settingsTab = 'Controls';
   private since = 1;
@@ -381,12 +387,22 @@ export class Hud {
     this.toasts = h('div', 'toasts');
     root.append(top, this.toasts);
 
-    // Every panel and window: registered once, then moved, resized and remembered by the manager.
+    // Every panel and window: registered once, then moved, resized and remembered by the manager. They
+    // first sit in step 12's frame (Part 3; the mockup's first board): the chronicle, the fleet and Lens
+    // down the left, the sighting at the top right, the command card at the bottom right with the hint
+    // above it. The bottom left is kept for the minimap and the bottom middle for the selection panel.
     this.panels = new PanelManager(root);
     const { edge, belowBar } = DEFAULTS;
+    /** The bottom bar's height (the command card's), and the card's width. */
+    const BAR_H = 188;
+    const cardW = (vp: Viewport) => Math.min(440, vp.w * 0.32);
+    const leftW = (vp: Viewport) => Math.min(380, vp.w * 0.28);
+    const chronicleH = 170, lensH = 110;
+    const fleetY = belowBar + chronicleH + GAP;
+    const lensY = (vp: Viewport) => vp.h - edge - BAR_H - GAP - lensH;
     this.fleet = this.panels.register({
       id: 'fleet', title: 'Fleet', kind: 'panel', className: 'fleet',
-      defaults: (vp) => ({ x: edge, y: belowBar, w: Math.min(236, vp.w * 0.3), h: 0 }),
+      defaults: (vp) => ({ x: edge, y: fleetY, w: Math.min(250, vp.w * 0.2), h: Math.max(120, lensY(vp) - GAP - fleetY) }),
     });
     this.anomalyPanel = this.panels.register({
       id: 'anomaly', title: 'Anomaly', kind: 'panel', className: 'anomaly', min: { w: 230, h: 120 },
@@ -394,23 +410,30 @@ export class Hud {
     });
     this.feed = this.panels.register({
       id: 'chronicle', title: 'Chronicle', kind: 'panel', className: 'feed',
-      defaults: (vp) => ({ x: edge, y: vp.h - edge - 200, w: Math.min(420, vp.w * 0.4), h: 200 }),
+      defaults: (vp) => ({ x: edge, y: belowBar, w: leftW(vp), h: chronicleH }),
     });
     this.lens = this.panels.register({
       id: 'lens', title: 'Lens', kind: 'panel', className: 'companion idle',
-      defaults: (vp) => ({ x: vp.w - edge - Math.min(360, vp.w * 0.36), y: vp.h - edge - 180, w: Math.min(360, vp.w * 0.36), h: 180 }),
+      defaults: (vp) => ({ x: edge, y: lensY(vp), w: leftW(vp), h: lensH }),
     });
     this.hint = this.panels.register({
       id: 'hint', title: 'Hint', kind: 'panel', className: 'hint', bare: true,
-      defaults: (vp) => ({ x: (vp.w - Math.min(520, vp.w * 0.5)) / 2, y: vp.h - 14, w: Math.min(520, vp.w * 0.5), h: 0 }),
+      defaults: (vp) => ({ x: vp.w - edge - cardW(vp), y: vp.h - edge - BAR_H - GAP, w: cardW(vp), h: 0 }),
     });
-    // The economy (build order step 11a): at the top, beside the Fleet panel, clear of its cards
-    // however many ships there are (step 11b: below it, it covered the last of them).
+    const commands = this.panels.register({
+      id: 'commands', title: 'Commands', kind: 'panel', className: 'commands', min: { w: 240, h: 150 },
+      tip: 'The selected ships’ orders, each with its key: the top row is every ship’s, the rows below its kind’s',
+      defaults: (vp) => ({ x: vp.w - edge - cardW(vp), y: vp.h - edge - BAR_H, w: cardW(vp), h: BAR_H }),
+    });
+    // The economy (build order step 11a), at the top beside the chronicle, until this step shares it out (Part 5).
     const economyPanel = this.panels.register({
       id: 'economy', title: 'Economy', kind: 'panel', className: 'economy',
-      defaults: (vp) => ({ x: edge + Math.min(236, vp.w * 0.3) + 8, y: belowBar, w: Math.min(260, vp.w * 0.3), h: 0 }),
+      defaults: (vp) => ({ x: edge + leftW(vp) + GAP, y: belowBar, w: Math.min(260, vp.w * 0.24), h: 0 }),
     });
     this.economy = new EconomyPanel(economyPanel, { issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
+    this.hintText = h('div', 'hint-text');
+    this.hint.body.append(this.hintText);
+    this.commandCard = new CommandCard(commands, this.hint, { store: deps.store, controls: deps.controls, issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
     for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
     this.anomalyState = h('span', 'state');
     this.anomalyClock = tip(h('span', 'clockbar'), () => {
@@ -465,6 +488,7 @@ export class Hud {
     for (const [s, b] of this.speedButtons) b.classList.toggle('on', s === frame.speed);
     this.renderSwitcher();
     this.renderFleet(this.fleetList(), store.latest?.anomalies ?? frame.anomalies);
+    this.commandCard.update();
     this.economy.update(store.latest ?? null, store.discoveries.values(), store.layout?.lightSpeed);
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
@@ -478,11 +502,14 @@ export class Hud {
           ? `${controls.aimLabel}: aim on the disc · hold {pmod:movePreview} and move the mouse for height · the wheel raises or lowers the spot · {key:matchHeight}: match the selected anomaly · {mouse:select} to place · {mouse:order} cancels`
           : controls.gizmo
           ? 'Move: aim on the disc · hold {pmod:movePreview} and move the mouse for height · the wheel raises or lowers the spot · {key:matchHeight}: match the selected anomaly · {mouse:select} to commit · {mouse:order} cancels'
+          : controls.followPick
+          ? 'Follow: {mouse:select} the ship to follow · {key:clear} cancels'
           : controls.selection.size > 0
             ? '{key:moveMode} move · {mouse:order}: quick move · hold {pmod:movePreview}: move with height · hold {pmod:queue}: queue the order · {key:stop} hold · {key:focus} focus · {mod:groupSet} + number: group'
             : '{Mouse:select} or {mouse:boxSelect} to select ships · {mouse:orbit}: turn · {mouse:pan}: pan · wheel zoom · {key:panForward}{key:panLeft}{key:panBack}{key:panRight} pan · {key:rise}/{key:sink} up/down · {key:help} help',
     );
-    if (this.hint.body.textContent !== hint) this.hint.body.textContent = hint;
+    this.hintText.hidden = this.commandCard.amountOpen;
+    if (this.hintText.textContent !== hint) this.hintText.textContent = hint;
     if (this.openPlateId) this.refreshPlate();
   }
 
@@ -582,8 +609,11 @@ export class Hud {
         });
         // A structure in place drifts: its status's tip gives its path ahead's words, while one is drawn (build order step 11g).
         if (KINDS[u.kind].category === 'structure') tip(c.querySelector('.status') as HTMLElement, () => this.deps.pathOf?.(u.id)?.notes.join(' ') ?? null);
-        // Its own controls (build order step 11c, Part 1: its file in src/client/kinds/).
-        KIND_CLIENT[u.kind].card?.(c, u, this.cardContext(u.id));
+        // Its bar: its charge if it has one, with a tooltip from its file in src/client/kinds/. Its orders are on the command card (step 12, Part 3).
+        const bar = c.querySelector('.bar') as HTMLElement;
+        bar.classList.toggle('charge', !!KINDS[u.kind].charge);
+        const barTip = KIND_CLIENT[u.kind].barTip;
+        if (barTip) tip(bar, () => barTip(this.barContext(u.id)));
         c.onclick = (e) => {
           // A group badge on the card takes this ship out of that group.
           const badge = (e.target as HTMLElement).closest<HTMLElement>('.groups .key');
@@ -620,8 +650,6 @@ export class Hud {
       c.classList.toggle('docked', !!u.dockedIn);
       c.querySelector('.status')!.textContent = status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
-      // Its own controls lit (its file in src/client/kinds/).
-      KIND_CLIENT[u.kind].light?.(c, u, controls);
       // The engines' strain shows only while they work against something.
       const strain = c.querySelector('.strain') as HTMLElement;
       strain.hidden = u.strain < 0.05;
@@ -1020,15 +1048,11 @@ export class Hud {
     return (home.stores?.[form] ?? 0) > 0 ? `refilling, docked in ${home.name}, from its ${form}` : `docked, but ${home.name}'s ${form} is empty: it can't refill`;
   }
 
-  /** What a kind's card controls work with (build order step 11c, Part 1), for this ship. */
-  private cardContext(id: string): CardContext {
-    const { controls, store } = this.deps;
+  /** What a kind's bar tooltip works from (its file in src/client/kinds/), for this ship. */
+  private barContext(id: string): BarContext {
+    const { store } = this.deps;
     return {
-      controls,
-      issue: (cmd) => void this.deps.issue(cmd),
-      toast: (m, kind) => this.toast(m, kind),
       latest: () => store.latest?.units.find((x) => x.id === id),
-      units: () => store.latest?.units ?? [],
       refillWords: (otherwise) => this.refillWords(id, otherwise),
     };
   }
@@ -1091,7 +1115,8 @@ export class Hud {
       this.closeMenu();
       return true;
     }
-    return this.panels.closeTopWindow();
+    // Then the window in front, then the command card's amount or submenu (Back).
+    return this.panels.closeTopWindow() || this.commandCard.back();
   }
 
   /** The Panels menu under its top-bar button: show or hide panels, lock, reset. */

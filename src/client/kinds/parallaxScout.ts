@@ -1,8 +1,20 @@
 import * as THREE from 'three';
 import { UNIT_STATS } from '../../sim/units';
 import { KIND_NAME, KIND_LIST } from '../../sim/kinds';
-import { PAIR_HALF_BASELINE } from '../../sim/instruments/projection';
-import { ACCENT, DARK, HULL, LENS, facts, type KindClient } from './parts';
+import { PAIR_HALF_BASELINE, WATCH_SECONDS } from '../../sim/instruments/projection';
+import { SURVEY } from '../../sim/instruments/survey';
+import { pairFor } from '../input/dispatch';
+import { ACCENT, DARK, HULL, LENS, facts, sighting, type CommandContext, type KindClient } from './parts';
+
+/** A survey of the selected sighting by the selected pair, or the selected scout with the nearest idle one. */
+function survey(x: CommandContext, depth: 'quick' | 'deep'): void {
+  const a = sighting(x, 'the pair surveys that one');
+  if (!a) return;
+  const here = x.all.filter((u) => u.galaxy === x.units[0].galaxy);
+  const [s, t] = pairFor(a.pos, here, x.controls.selection).ids;
+  if (!s || !t) return x.toast('A survey needs two scouts, and no idle one is free: select two.', 'error');
+  x.issue(depth === 'deep' ? { type: 'projectionScan', unitIds: [s, t], anomalyId: a.id, depth: 'deep' } : { type: 'projectionScan', unitIds: [s, t], anomalyId: a.id });
+}
 
 /** True while no other kind is as fast, nor has engines as strong. */
 const FASTEST = KIND_LIST.every((k) => k === 'parallax_scout' || (UNIT_STATS[k].maxSpeed < UNIT_STATS.parallax_scout.maxSpeed && UNIT_STATS[k].accel < UNIT_STATS.parallax_scout.accel));
@@ -46,4 +58,19 @@ export const parallaxScout: KindClient = {
   icon(g, { poly }) {
     poly(3, 22, -Math.PI / 2);
   },
+  // Its orders (step 12, Part 3): a survey or a deep survey of the selected sighting, by a pair.
+  commands: [
+    {
+      id: 'survey',
+      label: 'Survey',
+      tip: `Survey the selected sighting: the pair finds a clear view by itself, warmer or colder (up to ${SURVEY.quick.views} views), and captures it (or {mouse:order} the sighting)`,
+      run: (x) => survey(x, 'quick'),
+    },
+    {
+      id: 'deepSurvey',
+      label: 'Deep survey',
+      tip: `Deep survey of the selected sighting: up to ${SURVEY.deep.views} views, and a moving path is watched ${WATCH_SECONDS} s before it is captured`,
+      run: (x) => survey(x, 'deep'),
+    },
+  ],
 };

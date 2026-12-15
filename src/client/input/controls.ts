@@ -640,6 +640,19 @@ export class Controls {
     this.beamPick = tenderId;
   }
 
+  /** Follow, from the command card (step 12, Part 3): the selected ships follow the ship clicked next. */
+  followPick = false;
+
+  startFollow(): void {
+    if (!this.selectedUnits().some((u) => takes(u, 'follow'))) {
+      this.hooks.toast('Select ships first: they follow the ship you click next.', 'error');
+      return;
+    }
+    this.beamPick = null;
+    this.transferPick = null;
+    this.followPick = true;
+  }
+
   /**
    * The Tender's transfer (build order step 11b; its card's button or the Transfer key): with another
    * ship selected, transfer with it; otherwise the next ship right-clicked is the one.
@@ -970,6 +983,13 @@ export class Controls {
       }
       if (!d.dragged && d.button === button('select')) {
         const hit = this.pick(e.clientX, e.clientY);
+        // Follow from the command card: this click names the ship to follow; anywhere else, it lets go.
+        if (this.followPick) {
+          this.followPick = false;
+          const ids = hit?.type === 'unit' ? this.selectedUnits().filter((u) => u.id !== hit.id && takes(u, 'follow')).map((u) => u.id) : [];
+          if (hit?.type === 'unit' && ids.length) this.hooks.issue({ type: 'follow', unitIds: ids, targetId: hit.id, formation: this.formation });
+          return;
+        }
         if (hit?.type === 'unit') this.select([hit.id], adding);
         else if (hit?.type === 'anomaly') this.selectAnomaly(hit.id);
         else if (!adding) {
@@ -985,6 +1005,7 @@ export class Controls {
         this.log('right press ignored', 'too slow for an order');
         return;
       }
+      this.followPick = false;
       if (this.move) {
         this.endMoveMode();
         return;
@@ -1093,8 +1114,8 @@ export class Controls {
     this.perform(action, `key ${codeLabel(e.code)}`);
   }
 
-  /** What a bound key — or a mouse button bound like one — does, once per press. */
-  private perform(action: Action, key: string): void {
+  /** What a bound key — or a mouse button bound like one — does, once per press; the command card's buttons do the same (step 12, Part 3). */
+  perform(action: Action, key: string): void {
     const panel = ACTIONS.find((a) => a.id === action)?.panel;
     if (panel) {
       this.hooks.togglePanel(panel);
@@ -1108,6 +1129,7 @@ export class Controls {
       case 'clear':
         this.beamPick = null;
         this.transferPick = null;
+        this.followPick = false;
         if (this.hooks.closeModal()) break;
         if (this.move) this.endMoveMode();
         else {

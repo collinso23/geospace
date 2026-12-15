@@ -8,8 +8,7 @@ import { ENERGY_FORMS } from '../../shared/protocol';
 import { LAWS_01 } from '../../content/rules01';
 import { aOrAn, shareWord, upperFirst } from '../../shared/words';
 import { carriedWords } from '../ui/economy';
-import { button, tip } from '../ui/framework/tooltips';
-import { ACCENT, DARK, HULL, LENS, cone, facts, h, type KindClient } from './parts';
+import { ACCENT, DARK, HULL, LENS, atSighting, cone, facts, type KindClient } from './parts';
 
 /** The Miner (build order step 11b): drains a confirmed sighting’s motion by tides into its store. */
 export const miner: KindClient = {
@@ -55,24 +54,19 @@ export const miner: KindClient = {
     g.fill();
   },
   deploy: 'mine',
-  card(c, u, ctx) {
-    // The miner (build order step 11b): its bar is its order's progress, its store in the tip.
-    const bar = c.querySelector('.bar') as HTMLElement;
-    tip(bar, () => {
-      const s = ctx.latest()?.stores;
-      const own = ctx.latest()?.engines;
-      const slowed = own !== undefined ? ` · its load slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.miner.accel}` : '';
-      return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(ctx.latest()?.carry ?? KINDS.miner.carry ?? 0)} at most${slowed} · dock it, or send ${aOrAn(KIND_NAME.tender)}, to unload`;
-    });
-    const row = h('div', 'miner-mine');
-    const mine = button('hold', 'Mine', `Mine the selected sighting (or right-click a sighting with the ${KIND_NAME.miner} selected): one you have confirmed. It works up close and drains its motion by tides into its store: spin from shapes and clouds, rhythm from tori and the loop, heat from chaos. The sighting slows, and lasts a little less`);
-    mine.onclick = (e) => {
-      e.stopPropagation();
-      const an = ctx.controls.selectedAnomaly;
-      if (!an) return ctx.toast('Select a confirmed sighting first.', 'error');
-      ctx.issue({ type: 'mine', unitId: u.id, anomalyId: an });
-    };
-    row.append(mine);
-    c.append(row);
+  // Its bar is its order's progress, and its store is in the bar's tooltip.
+  barTip: (x) => {
+    const u = x.latest(), s = u?.stores, own = u?.engines;
+    const slowed = own !== undefined ? ` · its load slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.miner.accel}` : '';
+    return `Its store: ${s ? carriedWords(s) : 'empty'} · ${fmtEnergy(u?.carry ?? KINDS.miner.carry ?? 0)} at most${slowed} · dock it, or send ${aOrAn(KIND_NAME.tender)}, to unload`;
   },
+  // Its order (step 12, Part 3): mine the selected sighting.
+  commands: [
+    {
+      id: 'mine',
+      label: 'Mine',
+      tip: `Mine the selected sighting (or {mouse:order} a sighting with the ${KIND_NAME.miner} selected): one you have confirmed. It works up close and drains its motion by tides into its store: spin from shapes and clouds, rhythm from tori and the loop, heat from chaos. The sighting slows, and lasts a little less`,
+      run: (x) => atSighting(x, 'a confirmed one', (unitId, anomalyId) => ({ type: 'mine', unitId, anomalyId })),
+    },
+  ],
 };

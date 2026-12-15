@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SCAN_MODES } from '../../sim/instruments/spatialAnalyzer';
 import { UNIT_STATS } from '../../sim/units';
-import { ACCENT, DARK, HULL, LENS, cone, facts, type KindClient } from './parts';
+import { ACCENT, DARK, HULL, LENS, atSighting, cone, facts, type KindClient } from './parts';
 import { KIND_NAME } from '../../sim/kinds';
 
 /** The Witness Frame: finds things, and counts how many directions an object moves in. */
@@ -51,4 +51,19 @@ export const witnessFrame: KindClient = {
   },
   iconScale: 0.034,
   deploy: 'scan',
+  // Its orders (step 12, Part 3): a quick or a deep scan of the selected sighting.
+  commands: [
+    {
+      id: 'scan',
+      label: 'Scan',
+      tip: `Quick scan of the selected sighting from ${SCAN_MODES.quick.standoff} beyond its surface (${SCAN_MODES.quick.seconds} s): it settles the count unless something faint sits at the edge of hearing (or {mouse:order} the sighting)`,
+      run: (x) => atSighting(x, 'it scans that one', (unitId, anomalyId) => ({ type: 'scan', unitId, anomalyId })),
+    },
+    {
+      id: 'deepScan',
+      label: 'Deep scan',
+      tip: `Deep scan of the selected sighting: closer (${SCAN_MODES.deep.standoff} beyond its surface) and longer (${SCAN_MODES.deep.seconds} s), and it hears the faintest directions`,
+      run: (x) => atSighting(x, 'it scans that one', (unitId, anomalyId) => ({ type: 'scan', unitId, anomalyId, depth: 'deep' })),
+    },
+  ],
 };

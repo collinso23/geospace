@@ -4,7 +4,6 @@ import { KIND_NAME, KINDS, buildCost } from '../../sim/kinds';
 import { UPGRADES, UPGRADE_IDS } from '../../sim/research';
 import { LAWS_01 } from '../../content/rules01';
 import { aOrAn, upperFirst, andList } from '../../shared/words';
-import { tip } from '../ui/framework/tooltips';
 import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type KindClient } from './parts';
 
 const LEVELS = UPGRADES.fleet.levels;
@@ -58,9 +57,17 @@ export const researchStation: KindClient = {
     g.arc(c, c, 7, 0, Math.PI * 2);
     g.stroke();
   },
-  card(c, u, ctx) {
-    const bar = c.querySelector('.bar') as HTMLElement;
-    bar.classList.add('charge');
-    tip(bar, () => `Charge ${pct(ctx.latest()?.charge ?? 0)} · drawn while it researches; ${aOrAn(KIND_NAME.tender)} tops it up (Transfer)`);
-  },
+  barTip: (x) => `Charge ${pct(x.latest()?.charge ?? 0)} · drawn while it researches; ${aOrAn(KIND_NAME.tender)} tops it up (Transfer)`,
+  // Its order (step 12, Part 3): cancel what it researches. Research itself is in the Economy panel until Part 5.
+  commands: [
+    {
+      id: 'cancelResearch',
+      label: 'Cancel',
+      tip: 'Stop researching: the points come back; the rhythm spent stays spent',
+      shown: (x) => x.units.some((u) => u.researching),
+      run: (x) => {
+        for (const u of x.units) if (u.researching) x.issue({ type: 'cancelResearch', unitId: u.id });
+      },
+    },
+  ],
 };

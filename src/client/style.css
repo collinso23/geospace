@@ -185,10 +185,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar.strain i { background: #e39a5a; }
 .bar.strain.full i { background: #ef6a5a; }
 .bar[hidden] { display: none; }
-.anchor-holds, .tender-beam, .gravimeter-sense, .mothership-dock, .mothership-ride, .miner-mine { display: flex; gap: 6px; margin-top: 5px; }
-/* A kind's own orders on its card look alike, a new kind's too without being listed (the Miner's Mine was left plain). */
-.card .hold { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
-.card .hold.on { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
 .card.docked { opacity: 0.6; margin-left: 14px; }
 /* Galaxies (build order step 10c): the switcher's tabs, the fleet's headings, a ship elsewhere, the trip, a smudge's name. */
 .sector.switcher { display: flex; gap: 2px; font-family: inherit; font-style: normal; }
@@ -203,7 +199,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .card .trip { font-size: 11px; color: var(--cyan); margin-top: 2px; }
 .watch-badge.on { border-color: var(--cyan); color: var(--cyan); }
 .label.galaxy { font-family: var(--serif); font-size: 13px; color: var(--gold-dim); letter-spacing: 0.08em; }
-.anchor-holds[hidden] { display: none; }
 
 .gpanel.anomaly .gp-title { font-size: 15px; letter-spacing: 0.06em; text-transform: none; color: var(--ink); }
 .state { font-family: var(--sans); font-size: 10px; letter-spacing: 0.12em; padding: 1px 6px; border-radius: 10px; border: 1px solid; }
@@ -283,6 +278,25 @@ button:disabled { opacity: 0.4; cursor: default; }
 .companion-line:not(.current) { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
 
 .gpanel.hint .gp-body { text-align: center; font-size: 11px; color: var(--faint); letter-spacing: 0.04em; }
+.hint-text[hidden] { display: none; }
+
+/* The command card (step 12, Part 3): the selected ships' orders on a grid of five by three, each with its key. */
+.gpanel.commands:not(.collapsed) .gp-body { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 2px 10px 10px; overflow: hidden; }
+.gpanel.commands .gp-extra { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.cc-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: 2px 3px; border-radius: 5px; border: 1px solid var(--panel-edge); background: rgba(20, 28, 48, 0.75); cursor: pointer; font-size: 11.5px; line-height: 1.15; text-align: center; overflow: hidden; }
+.cc-cell:hover { border-color: var(--gold-dim); }
+.cc-cell.on { border-color: var(--gold); color: var(--gold); background: rgba(227, 189, 107, 0.12); }
+.cc-cell.empty { visibility: hidden; }
+.cc-key { font-size: 10px; color: var(--muted); }
+.cc-key:empty { display: none; }
+/* An amount a command needs (Convert, Ballast, Load), asked in the hint above the card. */
+.cc-amount { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 6px; color: var(--ink); font-size: 12px; letter-spacing: normal; text-align: left; }
+.cc-amount[hidden] { display: none; }
+.cc-amount-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.cc-amount-title { font-weight: 600; margin-right: 4px; }
+.cc-amount input { width: 7em; background: rgba(20, 28, 48, 0.9); border: 1px solid var(--panel-edge); border-radius: 4px; color: var(--ink); padding: 3px 6px; font: inherit; }
+.cc-amount-note { color: var(--muted); font-size: 11px; }
+.cc-amount-note:empty { display: none; }
 
 .toasts { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none !important; }
 .toast { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 4px; padding: 6px 12px; transition: opacity 0.6s; }

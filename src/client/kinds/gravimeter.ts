@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { GRAVIMETER, UNIT_STATS } from '../../sim/units';
-import { button } from '../ui/framework/tooltips';
-import { ACCENT, DARK, HULL, LENS, cone, facts, h, type KindClient } from './parts';
+import { ACCENT, DARK, HULL, LENS, atSighting, cone, facts, type KindClient } from './parts';
 import { KIND_NAME } from '../../sim/kinds';
 
 /** The Gravimeter: weighs a sighting, senses the pull at a point, sounds the rim. */
@@ -16,7 +15,7 @@ export const gravimeter: KindClient = {
     ]),
     how: [
       'Weigh sends it. Its trail shows the orbit; the Mass row in the Anomaly panel shows the result.',
-      'Sense on its fleet card, or the Sense key, has it sense the pull where it is: engines off for a short drift. An amber arrow where it drifted is a pull nothing known accounts for; a pale ring, none.',
+      'Sense on its command card, or the Sense key, has it sense the pull where it is: engines off for a short drift. An amber arrow where it drifted is a pull nothing known accounts for; a pale ring, none.',
       'Rim on its card, or the Rim key: click the way to sound, out from the centre. It flies out until it feels the rim, then throws itself in with its engines off. The logbook’s Unseen tab lists each sounding, and a ring on the map marks where the rim begins, amber at a thin place.',
     ],
     mind: [
@@ -50,22 +49,25 @@ export const gravimeter: KindClient = {
     g.fill();
   },
   deploy: 'weigh',
-  card(c, u, ctx) {
-    // Sensing the pull where it is (build order step 9b).
-    const row = h('div', 'gravimeter-sense');
-    const b = button('hold', 'Sense', `Sense the pull here ({key:sense}): engines off for a ${GRAVIMETER.sense.seconds} s drift. Whatever the known masses don't account for shows as an arrow where it drifted. Weigh the sightings nearby first, or their pull is in it too.`);
-    b.onclick = (e) => {
-      e.stopPropagation();
-      ctx.issue({ type: 'sense', unitId: u.id });
-    };
-    row.append(b);
-    // The rim sounding (build order step 10b): aim the way out to sound.
-    const rim = button('hold', 'Rim', `Sound the galaxy's rim ({key:soundRim}): click the way to go, out from the centre through there. It flies out until it feels the rim, then throws itself outward at ${GRAVIMETER.rim.share < 1 ? 'its top speed' : 'speed'} and measures how far it climbs: where the rim begins that way, and how deep it is there. A shallow place is a thin place.`);
-    rim.onclick = (e) => {
-      e.stopPropagation();
-      ctx.controls.startRimSounding(u.id);
-    };
-    row.append(rim);
-    c.append(row);
-  },
+  // Its orders (step 12, Part 3): weigh the selected sighting, sense the pull where it is, sound the rim.
+  commands: [
+    {
+      id: 'weigh',
+      label: 'Weigh',
+      tip: 'Weigh the selected sighting: a short fall beside it, then one timed orbit (Kepler’s third law). Other masses nearby spoil it (or {mouse:order} the sighting)',
+      run: (x) => atSighting(x, 'it weighs that one', (unitId, anomalyId) => ({ type: 'weigh', unitId, anomalyId })),
+    },
+    {
+      id: 'sense',
+      label: 'Sense',
+      action: 'sense',
+      tip: `Sense the pull here ({key:sense}): engines off for a ${GRAVIMETER.sense.seconds} s drift. Whatever the known masses don't account for shows as an arrow where it drifted. Weigh the sightings nearby first, or their pull is in it too.`,
+    },
+    {
+      id: 'rim',
+      label: 'Rim',
+      action: 'soundRim',
+      tip: `Sound the galaxy's rim ({key:soundRim}): click the way to go, out from the centre through there. It flies out until it feels the rim, then throws itself outward at ${GRAVIMETER.rim.share < 1 ? 'its top speed' : 'speed'} and measures how far it climbs: where the rim begins that way, and how deep it is there. A shallow place is a thin place.`,
+    },
+  ],
 };

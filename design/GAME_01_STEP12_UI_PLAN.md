@@ -149,3 +149,14 @@ The plan into `design/`, the status pointing at it, the memory line.
   - Checked: the golden hash for v69 unchanged; all 993 tests and the one-source check pass; in the
     browser the world ticks, a tow runs and a move is taken, with no console errors.
   - `CLAUDE.md`'s code map and new-command checklist now name the part files.
+  - Committed: b775793 (Part 0), bab6d45 (Part 1).
+- **2026-12-15, Part 3 built** in its own session (local, beside Part 1):
+  - The command card is `ui/commandCard.ts`: a 5 × 3 grid, each kind's `commands` list in its file
+    (replacing `card()` and `light()`), keys read from `keymap.ts`, and Build, Ballast, Convert and Load
+    as submenus. The amount row sits in the hint: ¼, ½, All or a number.
+  - Each instrument ship gained its own order on the card (Scan, Deep scan, Survey, Deep survey, Probe,
+    Weigh, Stabilize), and the Research Station a Cancel.
+  - The saved layout resets once (format 1 to 2).
+  - Checked in the browser for every kind; full check passing.
+  - Not checked: Ride, Stop ride, Tow, Sense and Rim clicked from the card; sending a ballast amount;
+    several kinds selected (until Part 4). Until Part 5, the Economy panel covers the screen's middle.

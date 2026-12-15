@@ -5,8 +5,33 @@ import { UPGRADES } from '../../sim/research';
 import { ANCHOR, TOW, UNIT_STATS } from '../../sim/units';
 import { ANCHOR_FACTOR } from '../../sim/lifecycle';
 import { aOrAn, andList, durationWords } from '../../shared/words';
-import { button, tip } from '../ui/framework/tooltips';
-import { ACCENT, DARK, HULL, cone, facts, h, pct, type KindClient } from './parts';
+import { ACCENT, DARK, HULL, atSighting, cone, facts, pct, type CardCommand, type CommandContext, type KindClient } from './parts';
+
+/** What the lead Anchor holds a sighting or structure for, while it holds one. */
+const holdsOf = (x: CommandContext) => {
+  const o = x.units[0]?.order;
+  return o?.type === 'stabilize' || o?.type === 'tow' ? o.holds : undefined;
+};
+
+/** Its Time or Place hold, switched on its card while it is with a sighting: lit while on. */
+function hold(key: 'time' | 'place', label: string, what: string): CardCommand {
+  return {
+    id: key,
+    label,
+    tip: what,
+    shown: (x) => !!holdsOf(x),
+    lit: (x) => !!holdsOf(x)?.[key],
+    run: (x) => {
+      const on = !holdsOf(x)?.[key];
+      for (const u of x.units) {
+        const o = u.order;
+        if ((o?.type !== 'stabilize' && o?.type !== 'tow') || !o.holds) continue;
+        const next = { ...o.holds, [key]: on };
+        x.issue({ type: 'setAnchor', unitId: u.id, ...next });
+      }
+    },
+  };
+}
 
 /** The Anchor: holds a sighting’s clock and place, and tows it, by gravity. */
 export const anchor: KindClient = {
@@ -57,48 +82,22 @@ export const anchor: KindClient = {
     g.stroke();
   },
   deploy: 'stabilize',
-  card(c, u, ctx) {
-    const bar = c.querySelector('.bar') as HTMLElement;
-    bar.classList.add('charge');
-    tip(bar, () => {
-      const now = ctx.latest()?.charge ?? 0;
-      return `Charge ${pct(now)} · drains while holding a sighting, ${ctx.refillWords('refills otherwise')}`;
-    });
-    // Its orders: Tow always (the sighting it is with, or a sighting or structure selected with it), and
-    // its two holds, shown and switchable while it is with a sighting.
-    const toggles = h('div', 'anchor-holds');
-    // The tow (build order step 10b): aim where to take the sighting it is with.
-    const tow = button('hold', 'Tow', `Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select a structure in place with the ${KIND_NAME.anchor}, and it tows that instead. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.`);
-    tow.onclick = (e) => {
-      e.stopPropagation();
-      ctx.controls.startTow(u.id);
-    };
-    toggles.append(tow);
-    const hold = (key: 'time' | 'place', label: string, what: string) => {
-      const b = button('hold', label, what);
-      b.dataset.hold = key;
-      b.onclick = (e) => {
-        e.stopPropagation();
-        const o = ctx.latest()?.order;
-        if ((o?.type !== 'stabilize' && o?.type !== 'tow') || !o.holds) return;
-        const next = { ...o.holds, [key]: !o.holds[key] };
-        ctx.issue({ type: 'setAnchor', unitId: u.id, ...next });
-      };
-      toggles.append(b);
-    };
-    hold('time', 'Time', `Hold its clock: it runs slower while held (×${ANCHOR_FACTOR}). Drains the charge steadily.`);
-    hold('place', 'Place', `Hold it in place: the ${KIND_NAME.anchor} hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.`);
-    c.append(toggles);
-  },
-  light(c, u) {
-    // Its holds show while it is with a sighting; Tow always shows.
-    const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
-    if (holds) {
-      const h0 = u.order?.type === 'stabilize' || u.order?.type === 'tow' ? u.order.holds : undefined;
-      for (const b of holds.querySelectorAll<HTMLButtonElement>('button[data-hold]')) {
-        b.hidden = !h0;
-        b.classList.toggle('on', !!h0?.[b.dataset.hold as 'time' | 'place']);
-      }
-    }
-  },
+  barTip: (x) => `Charge ${pct(x.latest()?.charge ?? 0)} · drains while holding a sighting, ${x.refillWords('refills otherwise')}`,
+  // Its orders (step 12, Part 3): Stabilize and Tow, and its two holds while it is with a sighting.
+  commands: [
+    {
+      id: 'stabilize',
+      label: 'Stabilize',
+      tip: `Stabilize the selected sighting: the ${KIND_NAME.anchor} goes beside it and holds its clock and its place while its charge lasts (or {mouse:order} the sighting)`,
+      run: (x) => atSighting(x, `the ${KIND_NAME.anchor} holds that one`, (unitId, anomalyId) => ({ type: 'stabilize', unitId, anomalyId })),
+    },
+    {
+      id: 'tow',
+      label: 'Tow',
+      action: 'tow',
+      tip: `Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select a structure in place with the ${KIND_NAME.anchor}, and it tows that instead. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.`,
+    },
+    hold('time', 'Time', `Hold its clock: it runs slower while held (×${ANCHOR_FACTOR}). Drains the charge steadily.`),
+    hold('place', 'Place', `Hold it in place: the ${KIND_NAME.anchor} hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.`),
+  ],
 };

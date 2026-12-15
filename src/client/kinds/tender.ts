@@ -1,13 +1,40 @@
 import * as THREE from 'three';
-import { ENERGY, fmtEnergy } from '../../sim/economy';
+import { ENERGY, fmtEnergy, storeTotal } from '../../sim/economy';
 import { KIND_NAME, KINDS, fullEngines } from '../../sim/kinds';
 import { UPGRADES } from '../../sim/research';
 import { TENDER, UNIT_STATS } from '../../sim/units';
 import { LAWS_01 } from '../../content/rules01';
+import { ENERGY_FORMS } from '../../shared/protocol';
 import { carriedWords } from '../ui/economy';
-import { button, tip } from '../ui/framework/tooltips';
-import { ACCENT, DARK, HULL, LENS, cone, facts, h, pct, type KindClient } from './parts';
-import { aOrAn } from '../../shared/words';
+import { keymap } from '../input/keymap';
+import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type CardCommand, type KindClient } from './parts';
+import { aOrAn, upperFirst } from '../../shared/words';
+
+/**
+ * Its beam on its card (step 12, Part 3), for each selected Tender, lit as the lead's is. Narrow beams to
+ * the other selected ship or, with none, to the next one right-clicked.
+ */
+function beam(mode: 'off' | 'wide' | 'narrow', label: string, what: string): CardCommand {
+  return {
+    id: mode,
+    label,
+    tip: what,
+    lit: (x) => {
+      const u = x.units[0];
+      return !!u && (x.controls.beamPick === u.id ? 'narrow' : (u.beam?.mode ?? 'off')) === mode;
+    },
+    run: (x) => {
+      const ids = new Set(x.units.map((u) => u.id));
+      const target = [...x.controls.selection].find((id) => !ids.has(id));
+      x.controls.awaitBeamTarget(null);
+      if (mode === 'narrow' && !target) {
+        x.controls.awaitBeamTarget(x.units[0].id);
+        return x.toast(keymap.fill(`Right-click the ship ${x.units[0].name} should beam to ({key:clear} cancels).`));
+      }
+      for (const u of x.units) x.issue({ type: 'beam', unitId: u.id, mode, ...(mode === 'narrow' ? { targetId: target } : {}) });
+    },
+  };
+}
 
 /** The Tender: beams power to ships’ engines, and carries energy between ships. */
 export const tender: KindClient = {
@@ -53,48 +80,46 @@ export const tender: KindClient = {
     g.lineTo(c, c + 10);
     g.stroke();
   },
-  card(c, u, ctx) {
-    const bar = c.querySelector('.bar') as HTMLElement;
-    bar.classList.add('charge');
-    tip(bar, () => {
-      const now = ctx.latest()?.charge ?? 0;
-      const s = ctx.latest()?.stores;
-      const own = ctx.latest()?.engines;
-      const carries = s ? ` · carries ${carriedWords(s)} of ${fmtEnergy(ctx.latest()?.carry ?? KINDS.tender.carry ?? 0)} at most${own !== undefined ? `, which slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.tender.accel}` : ''}` : '';
-      return `Charge ${pct(now)} · drains as ships draw its power, ${ctx.refillWords('refills while nothing draws')}${carries}`;
-    });
-    const modes = h('div', 'tender-beam');
-    const mode = (m: 'off' | 'wide' | 'narrow', label: string, what: string) => {
-      const b = button('hold', label, what);
-      b.dataset.mode = m;
-      b.onclick = (e) => {
-        e.stopPropagation();
-        const target = [...ctx.controls.selection].find((id) => id !== u.id);
-        ctx.controls.awaitBeamTarget(null);
-        if (m === 'narrow' && !target) {
-          ctx.controls.awaitBeamTarget(u.id);
-          return ctx.toast(`Right-click the ship ${u.name} should beam to (Esc cancels).`);
-        }
-        ctx.issue({ type: 'beam', unitId: u.id, mode: m, ...(m === 'narrow' ? { targetId: target } : {}) });
-      };
-      modes.append(b);
-    };
-    mode('off', 'Off', 'Beam off: nothing draws on its charge (with an economy it refills from the rhythm it carries, or docked).');
-    mode('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`);
-    mode('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away, and it keeps with that ship: select the ship first, or press Narrow and right-click it.`);
-    // Carrying energy (build order step 11b): take a miner's store, unload into a Mothership, or top up a charge.
-    const transfer = button('hold', 'Transfer', `Fly alongside another ship and move energy ({key:transfer}): take ${aOrAn(KIND_NAME.miner)}’s store, unload into the ${KIND_NAME.mothership}, or top up ${aOrAn(KIND_NAME.anchor)}’s or ${aOrAn(KIND_NAME.tender)}’s charge from its rhythm. Select that ship first, or press Transfer and right-click it`);
-    transfer.onclick = (e) => {
-      e.stopPropagation();
-      ctx.controls.startTransfer(u.id);
-    };
-    modes.append(transfer);
-    c.append(modes);
+  barTip: (x) => {
+    const u = x.latest(), s = u?.stores, own = u?.engines;
+    const carries = s ? ` · carries ${carriedWords(s)} of ${fmtEnergy(u?.carry ?? KINDS.tender.carry ?? 0)} at most${own !== undefined ? `, which slows it: its engines give ${own.toFixed(1)} of ${UNIT_STATS.tender.accel}` : ''}` : '';
+    return `Charge ${pct(u?.charge ?? 0)} · drains as ships draw its power, ${x.refillWords('refills while nothing draws')}${carries}`;
   },
-  light(c, u, controls) {
-    const beam = c.querySelector('.tender-beam') as HTMLElement | null;
-    // Narrow lights while it waits for the ship to beam to.
-    const mode = controls.beamPick === u.id ? 'narrow' : (u.beam?.mode ?? 'off');
-    if (beam) for (const b of beam.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', mode === b.dataset.mode);
-  },
+  // Its orders (step 12, Part 3): its beam, Transfer, and Load from the Mothership's store.
+  commands: [
+    beam('off', 'Off', 'Beam off: nothing draws on its charge (with an economy it refills from the rhythm it carries, or docked).'),
+    beam('wide', 'Wide', `Share its power among every ship within ${TENDER.wideRange} units of it: their engines push harder against gravity.`),
+    beam('narrow', 'Narrow', `All its power to one ship up to ${TENDER.narrowRange} units away, and it keeps with that ship: select the ship first, or press Narrow and right-click it.`),
+    {
+      id: 'transfer',
+      label: 'Transfer',
+      action: 'transfer',
+      tip: `Fly alongside another ship and move energy ({key:transfer}): take ${aOrAn(KIND_NAME.miner)}’s store, unload into the ${KIND_NAME.mothership}, or top up ${aOrAn(KIND_NAME.anchor)}’s or ${aOrAn(KIND_NAME.tender)}’s charge from its rhythm. Select that ship first, or press Transfer and right-click it`,
+    },
+    {
+      id: 'load',
+      label: 'Load',
+      tip: `Send it alongside the ${KIND_NAME.mothership} to take energy from its store, up to what it has room for, to carry to ${aOrAn(KIND_NAME.research_station)} or ${aOrAn(KIND_NAME.anchor)} out in the field and top up its charge (Transfer): pick the form, then how much`,
+      shown: (x) => !!x.economy,
+      menu: () =>
+        ENERGY_FORMS.map((form): CardCommand => ({
+          id: form,
+          label: upperFirst(form),
+          tip: `Load ${form} from the ${KIND_NAME.mothership}’s store: then pick how much`,
+          run: (x) => {
+            const t = x.units[0];
+            const m = x.all.find((u) => KINDS[u.kind].home && u.stores);
+            if (!m) return x.toast(`No ${KIND_NAME.mothership} with a store.`, 'error');
+            const room = Math.max(0, (t.carry ?? KINDS[t.kind].carry ?? 0) - (t.stores ? storeTotal(t.stores) : 0));
+            const have = m.stores?.[form] ?? 0;
+            x.askAmount({
+              title: `Load ${form} into ${t.name}`,
+              most: Math.min(room, have),
+              note: () => `The ${KIND_NAME.mothership}’s store holds ${fmtEnergy(have)} ${form}; ${t.name} has room for ${fmtEnergy(room)}.`,
+              send: (n) => x.issue({ type: 'transfer', unitId: t.id, targetId: m.id, load: { form, amount: n } }),
+            });
+          },
+        })),
+    },
+  ],
 };

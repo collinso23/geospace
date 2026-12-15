@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { UNIT_STATS } from '../../sim/units';
 import { PROBE } from '../../sim/instruments/dynamicsProbe';
-import { ACCENT, DARK, HULL, LENS, cone, facts, type KindClient } from './parts';
+import { ACCENT, DARK, HULL, LENS, atSighting, cone, facts, type KindClient } from './parts';
 import { KIND_NAME } from '../../sim/kinds';
 
 /** The Flow Probe: measures chaos, rigidity and surge up close. */
@@ -31,4 +31,13 @@ export const flowProbe: KindClient = {
     poly(4, 22, 0);
   },
   deploy: 'probe',
+  // Its order (step 12, Part 3): probe the selected sighting.
+  commands: [
+    {
+      id: 'probe',
+      label: 'Probe',
+      tip: `Probe the selected sighting from ${PROBE.standoff} beyond its surface for ${UNIT_STATS.flow_probe.duration} s: do nearby paths drift apart, and does it keep its shape? (or {mouse:order} the sighting)`,
+      run: (x) => atSighting(x, 'it probes that one', (unitId, anomalyId) => ({ type: 'probe', unitId, anomalyId })),
+    },
+  ],
 };
