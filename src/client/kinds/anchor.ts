@@ -62,8 +62,16 @@ export const anchor: KindClient = {
       const now = ctx.latest()?.charge ?? 0;
       return `Charge ${pct(now)} · drains while holding a sighting, ${ctx.refillWords('refills otherwise')}`;
     });
-    // Its two holds, switchable while it is with a sighting.
+    // Its orders: Tow always (the sighting it is with, or a sighting or structure selected with it), and
+    // its two holds, shown and switchable while it is with a sighting.
     const toggles = h('div', 'anchor-holds');
+    // The tow (build order step 10b): aim where to take the sighting it is with.
+    const tow = button('hold', 'Tow', 'Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select a structure in place with the Anchor, and it tows that instead. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.');
+    tow.onclick = (e) => {
+      e.stopPropagation();
+      ctx.controls.startTow(u.id);
+    };
+    toggles.append(tow);
     const hold = (key: 'time' | 'place', label: string, what: string) => {
       const b = button('hold', label, what);
       b.dataset.hold = key;
@@ -78,22 +86,17 @@ export const anchor: KindClient = {
     };
     hold('time', 'Time', 'Hold its clock: it runs slower while held (×0.4). Drains the charge steadily.');
     hold('place', 'Place', 'Hold it in place: the Anchor hovers where its own pull brings the sighting to rest (a gravity tractor), then circles it far out. Drains with the thrust it spends.');
-    // The tow (build order step 10b): aim where to take the sighting it is with.
-    const tow = button('hold', 'Tow', 'Tow the sighting it is with ({key:tow}): click where to take it, and it pulls it there by gravity and holds it. Select a structure in place with the Anchor, and it tows that instead. Select another sighting you have weighed first, and it puts it in orbit round that one instead, as far out as you click. Drains with the thrust it spends: a heavy one costs far more.');
-    tow.onclick = (e) => {
-      e.stopPropagation();
-      ctx.controls.startTow(u.id);
-    };
-    toggles.append(tow);
     c.append(toggles);
   },
   light(c, u) {
-    // Its holds show while it is with a sighting.
+    // Its holds show while it is with a sighting; Tow always shows.
     const holds = c.querySelector('.anchor-holds') as HTMLElement | null;
     if (holds) {
       const h0 = u.order?.type === 'stabilize' || u.order?.type === 'tow' ? u.order.holds : undefined;
-      holds.hidden = !h0;
-      for (const b of holds.querySelectorAll<HTMLButtonElement>('button')) b.classList.toggle('on', !!h0?.[b.dataset.hold as 'time' | 'place']);
+      for (const b of holds.querySelectorAll<HTMLButtonElement>('button[data-hold]')) {
+        b.hidden = !h0;
+        b.classList.toggle('on', !!h0?.[b.dataset.hold as 'time' | 'place']);
+      }
     }
   },
 };

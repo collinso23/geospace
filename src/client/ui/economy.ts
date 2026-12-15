@@ -156,7 +156,7 @@ export class EconomyPanel {
     ballastRow.append(this.ballastIn, add, clear);
     this.job = el('div', 'econ-convert econ-job');
     this.jobText = tip(el('span', 'econ-note'), 'What the yard is doing: how far along, and the time left');
-    const cancel = button('hold', 'Cancel', 'Stop the yard: a ship half built gives its heat back (what the store has no room for radiates away); ballast stays as it is');
+    const cancel = button('action', 'Cancel', 'Stop the yard: a ship half built gives its heat back (what the store has no room for radiates away); ballast stays as it is');
     cancel.onclick = () => void this.yardOrder((id) => ({ type: 'cancelBuild', unitId: id }));
     this.job.append(this.jobText, cancel);
     this.fleetLine = tip(el('p', 'muted econ-note'), 'Every ship and structure you have, in every galaxy, counting one being built, against the fleet limit (research raises it)');
@@ -172,7 +172,7 @@ export class EconomyPanel {
     this.upgradeList = el('div', 'econ-upgrades');
     this.study = el('div', 'econ-convert econ-job');
     this.studyText = tip(el('span', 'econ-note'), 'What the Research Station is researching: how far along, and the time left');
-    const stop = button('hold', 'Cancel', 'Stop researching: the points come back; the rhythm spent stays spent');
+    const stop = button('action', 'Cancel', 'Stop researching: the points come back; the rhythm spent stays spent');
     stop.onclick = () => void this.stopResearch();
     this.study.append(this.studyText, stop);
     this.noStation = el('p', 'muted econ-note', 'Build a Research Station in the Yard and fly it to its place to research.');
