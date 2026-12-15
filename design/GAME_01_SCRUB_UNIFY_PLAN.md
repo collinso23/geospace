@@ -114,4 +114,9 @@ Light speed comes from the world's own laws where the panel has them (`this.ligh
   (`sector01.ts` can't be imported by the client: it holds hidden specs). Also fixed: the same stale
   charge list in `protocol.ts`'s comment and `lab/README.md:104`. New: `src/shared/words.ts`
   (`andList`, `upperFirst`). For part 2: `LIFE_01` isn't exported, so a doc pointer may name any
-  top-level `const`.
+  top-level `const`. Committed as `4354da5`.
+- **Part 2** (2026-12-14): done, not committed. `tests/oneSource.test.ts` holds today's counts:
+  282 names and 75 numbers. The scanner itself is `scripts/oneSource.ts`. It sees only numbers with a
+  unit, so "light speed 100" slips past: parts 4 to 6 work from the audit's lists, not only the counts.
+  Two exceptions so far, both geometry in `ruleFamilies.ts`. The pointer check finds 17 pointers,
+  all good.
