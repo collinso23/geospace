@@ -128,6 +128,7 @@ describe('snapshots', () => {
     expect(() => loadSnapshotSave({ ...save, rulesVersion: save.rulesVersion - 1 })).toThrow('rules v');
   });
 
+  // Long: about 14 s alone, past 20 s when another program loads the machine (operator, 2026-12-14: 40 s).
   it('the fingerprint chain: a link every five minutes of play, and a changed past breaks every link after it', () => {
     const u = universeFor(SECTOR_01);
     runTo(u, 4 * CHAIN.every + 100);
@@ -145,7 +146,7 @@ describe('snapshots', () => {
     const again = runSession({ seed: changed.seed, untilTick: changed.tick, commands: changed.commandLog }, SECTOR_01).universe.chain;
     expect(again[0]).toEqual(u.chain[0]);
     for (let k = 1; k < u.chain.length; k++) expect(again[k].fingerprint).not.toBe(u.chain[k].fingerprint);
-  });
+  }, 40_000);
 
   it('the server keeps the saves: saved and loaded by slot, and nothing hidden ever reaches the client', async () => {
     const sent: ServerMessage[] = [];

@@ -322,6 +322,7 @@ describe('negative weight in the game (build order step 10a, Part 4)', () => {
     expect(none.anomalies.some((a) => a.def.negative)).toBe(false);
   });
 
+  // Long: about 14 s alone, past 20 s when another program loads the machine (operator, 2026-12-14: 40 s).
   it('drawn apart from everything else: the same objects in the same order, never more than one alive, never in Nullspace', () => {
     const seed = 'neg-arrivals';
     const w = new World(withShare(0.5), seed);
@@ -343,7 +344,7 @@ describe('negative weight in the game (build order step 10a, Part 4)', () => {
     for (const a of negative) expect(a.restMass).toBeLessThan(0);
     expect(w.anomalies.some((a) => a.def.layer === 'null' && a.def.negative)).toBe(false);
     expect(audit(w)).toEqual([]);
-  });
+  }, 40_000);
 
   it('gives its sign away to nothing a player is sent until it is weighed: its id, designation and view are as any', () => {
     const play = (on: boolean) => {
