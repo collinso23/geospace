@@ -83,7 +83,7 @@ fields of pull shown. Then:
   goes and looks.
 - **The `research` scenario** (build order step 11c, Part 3): a Research Station already in place 400
   out from the Mothership, a Tender, the economy on and 1,000 research points. Research an upgrade from
-  the Economy panel, then load the Tender and send it to top the station's charge up.
+  the station's All upgrades window (on its command card), then load the Tender and send it to top the station's charge up.
 - **The `mining` scenario** (build order step 11b): a 24-cell, confirmed by its own script about 26 s
   in, with the economy on, a miner, a Tender, an Anchor and the Mothership (1,200 out). Mine it, watch
   its turning slow and the miner's store fill, then send the Tender to fetch from the miner, unload
@@ -233,7 +233,7 @@ says how many ("1 of 3"); **Remove** takes them all.
   as the sector draws them. Rates in radians a second
   show one turn's time beside them. When the body is one of the sector's objects, the shaded band
   under a slider is the range the sector draws for it. The line below says what the rule makes with
-  these numbers. With Show hidden truth on, the Anomaly panel shows what perfect instruments read
+  these numbers. With Show hidden truth on, the selection panel shows what perfect instruments read
   from it, and what the game's rules make of that: the way to see what a rule creates.
 - **Truth:**
   - its mass (and, for an anomaly, against its standard size: the recipe's, or its family's) and radius;

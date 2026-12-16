@@ -91,7 +91,7 @@ export class PathAheadTracker {
     return this.paths.get(id)?.path ?? null;
   }
 
-  /** The selected sighting's path, while it is drawn (the Anomaly panel names what it leaves out). */
+  /** The selected sighting's path, while it is drawn (the selection panel names what it leaves out). */
   get current(): PathAhead | null {
     return this.selectedAnomaly ? this.of(this.selectedAnomaly) : null;
   }

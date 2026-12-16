@@ -101,7 +101,9 @@ plan before it is built.
   [GAME_01_STEP11_FIXES_PLAN.md](done/GAME_01_STEP11_FIXES_PLAN.md).
 - **12. The UI overhaul** (from 2026-12-14, in place of multiplayer elements): a layout as in
   StarCraft II, Dawn of War 4 and Age of Empires, with each piece of information on the thing it
-  belongs to. The operator opened its design round on 2026-12-14 (*The UI overhaul, step 12*).
+  belongs to. The operator opened its design round on 2026-12-14 (*The UI overhaul, step 12*). Built
+  and closed 2026-12-15 to 16 (rules v70 and v71): [GAME_01_STEP12_UI_PLAN.md](done/GAME_01_STEP12_UI_PLAN.md);
+  its playtest is next.
 - **Multiplayer elements** (was step 12 until 2026-12-14; later, in place of the shared world): the ledger (append-only, first
   finder per kind, claims fingerprinted, the first find of each kind always replayed); signal
   towers linking galaxies, reports after the light delay, boosters; traces of other players; hubs;
@@ -2623,6 +2625,16 @@ give a kind of asynchronous communication that lets multiplayer sync?
   Research adds to a free or least-busy station's queue. Cancelling a queued job costs nothing; the
   running one cancels as today. Several stations already research at once, one job each (the same
   upgrade at two stations stays refused). A sim change (a rules bump): its own part in this step's plan.
+
+**Chosen while building (Claude, 2026-12-15 to 16), for the operator to judge in the playtest:**
+- The minimap is a disc, not a square, since a galaxy is round and the disc turns with the camera
+  without corners coming and going. It reaches a little past where sightings arrive and grows in steps
+  of 1.5 for anything shown further out. The lab's rim doesn't stretch it: the rim is drawn once the map
+  reaches it. A stalk is drawn at the map's own scale, so heights read true against distances across.
+- Lens's portrait is an iris of six blades in a gold ring, turning while Lens speaks. About three lines
+  of text show by default.
+- Several kinds of ships selected: Tab picks which kind's orders the command card shows, and the kind
+  tabs do the same.
 
 ## Open — must be decided together
 

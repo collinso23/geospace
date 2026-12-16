@@ -11,7 +11,7 @@ import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
 
 /**
- * The command card (step 12, Part 3; design/GAME_01_STEP12_UI_PLAN.md): the selected ships' orders on a
+ * The command card (step 12, Part 3; design/done/GAME_01_STEP12_UI_PLAN.md): the selected ships' orders on a
  * grid of five by three. The top row is every ship's own (Move, Hold, Follow, Dock); the rows below are
  * its kind's, from its file in src/client/kinds/ (`commands`), each in its own place. A button shows the
  * key its action is bound to in keymap.ts and, clicked, does what that key does. A submenu (Build,

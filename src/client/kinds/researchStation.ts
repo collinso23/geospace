@@ -4,6 +4,7 @@ import { KIND_NAME, KINDS, buildCost } from '../../sim/kinds';
 import { UPGRADES, UPGRADE_IDS } from '../../sim/research';
 import { LAWS_01 } from '../../content/rules01';
 import { aOrAn, upperFirst, andList } from '../../shared/words';
+import { JOB_LIMIT } from '../../shared/queue';
 import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type KindClient } from './parts';
 
 const LEVELS = UPGRADES.fleet.levels;
@@ -21,10 +22,10 @@ export const researchStation: KindClient = {
       `Upgrades so far: ${andList(UPGRADE_IDS.map((id) => `${UPGRADES[id].label} (to ${UPGRADES[id].levels.map((l) => fmtEnergy(l.value)).join(', ')})`))}. A level costs ${or(LEVELS.map((l) => fmtEnergy(l.points)))} points, ${or(LEVELS.map((l) => fmtEnergy(l.rhythm)))} rhythm, and ${or(LEVELS.map((l) => String(l.seconds / 60)))} minutes`,
     ]),
     how: [
-      `Build it in the Economy panel’s Yard; it comes out docked in the ${KIND_NAME.mothership}.`,
+      `Build it on the ${KIND_NAME.mothership}’s card (Build); it comes out docked in it.`,
       `Undock it (Undock all on the ${KIND_NAME.mothership}’s card, or select its card and press the Dock key), then send it where it will work with a move: there it is in place, its engines off for good.`,
-      'Research in the Economy panel’s Research section: pick an upgrade and press Research. The points are paid at once, the rhythm as it works.',
-      `Keep its charge up: send ${aOrAn(KIND_NAME.tender)} to Transfer with it. ${upperFirst(aOrAn(KIND_NAME.tender))} takes rhythm from the ${KIND_NAME.mothership}’s store first, with Load in the Economy panel.`,
+      `All upgrades on its card opens the upgrades window: Research there sends an upgrade to the station with the fewest jobs. The points are paid when it starts, the rhythm as it works; given while the station is busy, it waits its turn in its queue (${JOB_LIMIT} jobs at most, the one at work included).`,
+      `Keep its charge up: send ${aOrAn(KIND_NAME.tender)} to Transfer with it. ${upperFirst(aOrAn(KIND_NAME.tender))} takes rhythm from the ${KIND_NAME.mothership}’s store first, with Load on its own card.`,
     ],
     mind: [
       `In place it drifts toward whatever is heavy near it: put it somewhere quiet, away from heavy sightings and the ${KIND_NAME.mothership}, and where ${aOrAn(KIND_NAME.tender)} can reach it.`,
@@ -58,7 +59,7 @@ export const researchStation: KindClient = {
     g.stroke();
   },
   barTip: (x) => `Charge ${pct(x.latest()?.charge ?? 0)} · drawn while it researches; ${aOrAn(KIND_NAME.tender)} tops it up (Transfer)`,
-  // Its order (step 12, Part 3): cancel what it researches. Research itself is in the Economy panel until Part 5.
+  // Its orders (step 12, Parts 3 and 5): the upgrades window, where research is given, and cancelling what it researches.
   commands: [
     {
       id: 'allUpgrades',

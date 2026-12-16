@@ -6,6 +6,15 @@ import type { ClientStore, StoreEvent } from '../store';
 import { settings } from './framework/settings';
 import { KIND_NAME } from '../../sim/kinds';
 
+/** Lens's portrait (step 12, Part 7): an iris of six blades in a ring, turning while Lens speaks. */
+function portrait(): string {
+  const at = (r: number, t: number) => `${(r * Math.cos(t)).toFixed(2)} ${(r * Math.sin(t)).toFixed(2)}`;
+  const corners = Array.from({ length: 6 }, (_, i) => (i * Math.PI) / 3);
+  const blades = corners.map((a) => `M${at(8, a)} L${at(17, a + (5 * Math.PI) / 12)}`).join(' ');
+  const iris = corners.map((a) => at(8, a).replace(' ', ',')).join(' ');
+  return `<svg class="lens-portrait" viewBox="-20 -20 40 40" data-tip="${COMPANION_NAME}: it speaks only of what your ships have measured"><circle r="18"/><g class="iris"><polygon points="${iris}"/><path d="${blades}"/></g><circle class="pupil" r="3"/></svg>`;
+}
+
 export interface CompanionLine {
   text: string;
   /** Observation / discovery ids the line is grounded in. */
@@ -16,8 +25,9 @@ export interface CompanionLine {
 
 /**
  * The scripted director: lore and tips triggered by what actually happened, typed out
- * one line at a time into a log the player can scroll back through. Typing speed, how long
- * a line stays and how many are kept are settings (Lens).
+ * one line at a time into a log the player can scroll back through, beside its portrait. Typing
+ * speed, how long a line stays and how many are kept are settings (Lens); the panel shows about
+ * three lines and resizes to show more.
  */
 export class Companion {
   readonly history: CompanionLine[] = [];
@@ -31,7 +41,7 @@ export class Companion {
 
   /** `el` holds the log; `frame` (the Lens panel) dims while Lens is quiet. */
   constructor(el: HTMLElement, private readonly store: ClientStore, private readonly frame: HTMLElement = el) {
-    el.innerHTML = `<div class="companion-log" data-tip="${COMPANION_NAME}: scroll back for earlier lines · click to skip ahead"></div>`;
+    el.innerHTML = `${portrait()}<div class="companion-log" data-tip="${COMPANION_NAME}: scroll back for earlier lines · click to skip ahead"></div>`;
     this.logEl = el.querySelector('.companion-log')!;
     // A click skips ahead, unless it was the end of selecting some text to copy.
     el.addEventListener('click', () => {

@@ -965,3 +965,27 @@ Rules v67 to v69. Commit: e8b1f4d (the records and all five fixes). Plan:
   Shift + right-click is noted where the keys are.
 - **Checked:** finding 12 is the Mothership's own weight; drawing everything costs no frames.
 - 991 tests.
+
+## 2026-12-16: step 12, the UI overhaul
+
+Rules v70 and v71. Commits: b775793 (the design round and plan), bab6d45 (Part 1), 6094ee8 (Part 3),
+fef8854 (Part 2a), c5e135a (Part 2b), cc6c6ff (Part 4), a5e7a8e (Part 5), a5ee195 (Part 6); Part 7 and
+the close not yet committed. Plan: [done/GAME_01_STEP12_UI_PLAN.md](done/GAME_01_STEP12_UI_PLAN.md).
+
+- **`world.ts` split** into its parts (`src/sim/orders/`, `src/sim/world/`), 5,048 lines to 746, with no
+  rules change.
+- **Rules:** a structure senses only once placed; a ship's order queue holds `QUEUE_LIMIT` (v70). The
+  yard and each Research Station keep a queue of jobs, `JOB_LIMIT` with the one at work, each paid when
+  it starts (v71).
+- **The frame:** along the bottom, the minimap, the selection panel and the command card; the chronicle,
+  the Fleet roster and Lens down the left. The command card lists each kind's orders with their keys. The
+  selection panel shows one ship (portrait, bars, stats, queue, upgrade badges), several (tiles, Tab picks
+  the card's kind), or a sighting, which replaces the Anomaly panel. Control groups and Idle sit above it.
+- **The Economy panel dissolved:** the store, points and fleet in the top bar; the Mothership's store,
+  converter, hold and docked ships in its panel; the upgrades window from the Research Station's card.
+  The Miner's and Tender's store upgrades are named Storage capacity at the root.
+- **The minimap** turns with the camera: ships, sightings tinted by their clock, bearings, rim soundings,
+  the camera's view and an arrow toward the other galaxy, with a stalk for height. A click or drag looks
+  there; a right-click sends the selected ships.
+- **Lens** has a portrait, an iris that turns while it speaks.
+- 1,007 tests.

@@ -1,4 +1,4 @@
-// Job queues (step 12, Part 2b; design/GAME_01_STEP12_UI_PLAN.md): a build, ballast or research given while
+// Job queues (step 12, Part 2b; design/done/GAME_01_STEP12_UI_PLAN.md): a build, ballast or research given while
 // its yard or Research Station works waits its turn, paid and checked again when it starts. Research short
 // of points waits; two levels of one upgrade follow each other; one upgrade at two stations is refused; a
 // queue holds JOB_LIMIT jobs; a waiting job cancels for nothing; a save mid-queue runs on the same.

@@ -57,8 +57,8 @@ npm run build
   other galaxy shows in the sky as a lit smudge with its name, and a ship in the gap says the galaxy
   it is closing on, how far its middle is and how long at that speed. A selected sighting, structure
   in place or riding pair shows its path ahead as a dashed line (where it will coast or drift over the
-  next `PATH_AHEAD.seconds` s, or where a riding pair is going), worked out from what you know; the Anomaly panel,
-  or a structure's card, names what it leaves out. A selected ship or structure shows its coverage (build
+  next `PATH_AHEAD.seconds` s, or where a riding pair is going), worked out from what you know; the selection
+  panel names what it leaves out. A selected ship or structure shows its coverage (build
   order step 11g): its resolving reach as a faint violet sphere, and for the Witness Frame and the
   listening buoys (the wards) its hearing reach, fainter, in amber. Each of the two can be drawn off, for
   the selected, or for everything (Settings › View, or a key you bind there), and every other visual aid
@@ -71,6 +71,16 @@ npm run build
   the key bindings plus interface scale, Lens speed, camera and mouse feel, drawn from one
   registry (`src/client/ui/framework/`). Every control, ship and anomaly has a tooltip; its
   delay, or turning them off, is under Settings → Interface.
+- **The frame** (step 12): along the bottom, the minimap, the selection panel and the command card; down
+  the left, the chronicle, the Fleet roster and Lens (its portrait beside its lines, about three by
+  default: resize it to see more, scroll back for earlier ones); the store, research points and the
+  fleet against its limit in the top bar. The minimap draws the galaxy in view from above, turning with
+  the camera: ships by their map icon, sightings tinted by their clock, bearings, rim soundings, what the
+  camera sees, and an arrow toward the other galaxy; click or drag it to look somewhere, right-click to
+  send the selected ships there at their height. The selection panel shows one ship (its portrait, bars,
+  stats, queue and upgrade badges), several (a tile each; Tab or the kind tabs pick which kind's orders
+  the card shows), or a sighting. The command card holds the orders, each with its key. Control groups
+  and an Idle button sit above the selection panel.
 - **Objects made by rules** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)): every anomaly
   is a body of a rule family, drawn by the sector's recipe (`src/content/recipes.ts`) with its
   numbers varied on a grid; a confirmed discovery reveals the rule and its numbers. The look-alikes:
@@ -92,7 +102,7 @@ npm run build
     close.
   - **Flow Probe:** the Lyapunov exponent and rigidity.
 - **Provisional vs confirmed:** every evidence slot is graded good or weak, with a
-  plain-language reason. Hover a reading in the Anomaly panel or the logbook to see how long ago
+  plain-language reason. Hover a reading in the selection panel or the logbook to see how long ago
   it was taken, in game time.
 - **Rules decide, the companion narrates.**
   - Classification is a pure function of the evidence (`src/sim/classify.ts`). Every measured
@@ -171,7 +181,7 @@ weighing.
   (`UNIVERSE.gap` beyond the rim) arrives there: press Ride, put the other galaxy in view
   (J) and click where to go there.
 - **Energy** (build order steps 11a and 11b): the Mothership's store holds energy in three forms,
-  spin, rhythm and heat (the Economy panel; `getView()` for agents). Spin and rhythm pay for the
+  spin, rhythm and heat (the top bar and the Mothership's panel; `getView()` for agents). Spin and rhythm pay for the
   fleet's charges and are counted in tens and hundreds, earned mainly by mining light sightings; heat
   pays for building and is counted in millions. A new game starts with `ENERGY.start` (at most
   `ENERGY.capacity`); its reactor makes `ENERGY.reactor` heat a second. The Anchor's, the
@@ -193,8 +203,9 @@ weighing.
   slows; a chaotic one fills its store in 1.6 to 10 minutes (a median 4, measured; step 11f). The sighting slows, weighs a little less and lasts a little less, and readings after the
   change are marked. Stopping beside a heavy flow, it backs out clear of the pull before it lets go
   (step 11e). Docked, it unloads.
-- **The yard** (build order step 11c, Part 2): the Mothership builds ships from heat in the Economy
-  panel's Yard, one at a time, for each one's weight × c² (each kind's Ships page gives its cost), at
+- **The yard** (build order step 11c, Part 2): the Mothership builds ships from heat (Build on its
+  card), one at a time, more waiting their turn in its queue (`JOB_LIMIT` jobs, the one at work
+  included; step 12), for each one's weight × c² (each kind's Ships page gives its cost), at
   `YARD.rate` heat a second and at least `YARD.least` s; the new ship comes out docked, its charge filled from the store. Ballast is dead weight built into its hold the same
   way, to balance a partner weighing well below zero, and cleared back to heat. The fleet holds at most
   `YARD.fleetLimit` ships and structures; the hull and hold weigh at most `YARD.maximum`. It can't ride while building.
@@ -205,10 +216,10 @@ weighing.
 - **Research** (build order step 11c, Part 3): the Research Station, the first structure, is built
   by the yard, undocked and flown once to its place, where its engines are off for
   good and it drifts under gravity. There it turns research points, rhythm from its charge and time
-  into upgrades (its All upgrades window): the fleet limit, the
+  into upgrades (its All upgrades window; given while it is busy, one waits in its queue): the fleet limit, the
   Mothership's maximum, the Miner's storage capacity and the Tender's, each with engines to move its weight so a
   full ship keeps its push, and the Anchor's charge (its holds and tows last longer in step); the levels
-  and what each costs are `UPGRADES`. Its charge is `KINDS.research_station.charge`. A Tender keeps its charge up: Load in the Energy section takes
+  and what each costs are `UPGRADES`. Its charge is `KINDS.research_station.charge`. A Tender keeps its charge up: Load on its card takes
   rhythm from the Mothership's store, and Transfer carries it to the station.
 - **Anchor:** holds a sighting's clock (Time) and/or its place (Place: a gravity tractor), and tows
   one (Y): pulled by gravity to a point and held there, or into orbit round a sighting you have

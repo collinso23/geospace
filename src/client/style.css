@@ -271,9 +271,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gpanel.companion.idle { opacity: 0.55; }
 .gpanel.companion:hover { opacity: 1; }
 .gpanel.companion .gp-title { color: var(--gold); letter-spacing: 0.4em; font-size: 11px; }
-.gpanel.companion .gp-body { flex-direction: column; overflow: hidden; cursor: pointer; }
+.gpanel.companion .gp-body { flex-direction: row; gap: 10px; overflow: hidden; cursor: pointer; }
 .gpanel.companion:not(.collapsed) .gp-body { display: flex; }
-.companion-log { flex: 1; min-height: 42px; overflow-y: auto; scrollbar-width: thin; }
+.companion-log { flex: 1; min-width: 0; min-height: 42px; overflow-y: auto; scrollbar-width: thin; }
 .companion-line { font-family: var(--serif); font-size: 14px; line-height: 1.5; color: var(--ink); }
 .companion-line:not(.current) { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
 
@@ -458,6 +458,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .fleet .card .card-head { flex: none; }
 .fleet .card .status { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fleet .card .role, .fleet .card .trip, .fleet .card .bar { display: none; }
+
+/* ---- Step 12, Part 7: Lens's portrait beside its lines; its iris turns while it speaks ---- */
+.lens-portrait { flex: none; width: 40px; height: 40px; margin-top: 3px; overflow: visible; }
+.lens-portrait circle, .lens-portrait polygon, .lens-portrait path { fill: none; stroke: var(--gold); stroke-width: 1.3; stroke-linejoin: round; }
+.lens-portrait .pupil { fill: var(--gold); stroke: none; opacity: 0.85; }
+.lens-portrait .iris { animation: lens-turn 18s linear infinite paused; }
+.gpanel.companion:not(.idle) .lens-portrait .iris { animation-play-state: running; }
+@keyframes lens-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lens-portrait .iris { animation: none; } }
 
 /* ---- Step 12, Part 6: the minimap, a canvas filling its panel ---- */
 .gpanel.minimap .gp-body { position: relative; padding: 0; overflow: hidden; }

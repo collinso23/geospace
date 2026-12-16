@@ -15,7 +15,7 @@ export const listeningBuoy: KindClient = {
       `Built by the ${KIND_NAME.mothership}’s yard for ${fmtEnergy(buildCost('listening_buoy', LAWS_01.c))} heat; a radioisotope source keeps it listening, with no charge to refill`,
     ]),
     how: [
-      `Build it in the Economy panel’s Yard; it comes out docked in the ${KIND_NAME.mothership}.`,
+      `Build it on the ${KIND_NAME.mothership}’s card (Build); it comes out docked in it.`,
       'Undock it, then send it to its post with a move: there it is in place, its engines off for good, listening.',
       `Its bearings show as lines on the map and in the chronicle, as the ${KIND_NAME.witness_frame}’s do. Send a ship along a bearing to find what it heard.`,
       'Selected, its coverage shows: a faint amber sphere as far as it hears. A buoy is a ward: an arrival inside it is heard at once. Settings › View draws every ward’s coverage, or none.',

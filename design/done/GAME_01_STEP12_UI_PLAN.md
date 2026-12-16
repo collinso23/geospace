@@ -1,7 +1,7 @@
 # Step 12: the UI overhaul
 
-> **Status (2026-12-15): approved; being built.** This is the only copy, and it takes the progress
-> notes.
+> **Status (2026-12-16): built and closed** (rules v70 and v71; Parts 0 to 7). The operator's playtest
+> is next.
 > **Background:** brainstorm › *The UI overhaul, step 12* (every decision below is there); the mockup
 > canvas <https://claude.ai/artifact/VRRJH2o6egM28ggDzof6Pd> (four boards).
 
@@ -266,3 +266,25 @@ The plan into `design/`, the status pointing at it, the memory line.
     toward Galaxy 02; tooltips; no console errors.
   - Not checked: a real mouse drag (the drags were scripted); a right-click on the map with the queue key
     held; the frame rate with the minimap drawn (with the step's close).
+  - Committed: a5ee195.
+- **2026-12-16, Part 7 built** (no rules change), and the step closed:
+  - **Lens** has a portrait beside its lines: an iris of six blades in a gold ring (`ui/companion.ts`),
+    turning while Lens speaks and still while it is quiet (still for anyone who asks for less motion).
+    About three lines of text show by default; the panel resizes to show more, and the log scrolls back
+    (`lens.history` lines). The chronicle was already top left (Part 3).
+  - **The groups bar** sat 26 px too high from Part 4 and overlapped Lens's corner: a panel as tall as its
+    content, kept against the bottom, is placed by its bottom edge. Its default now sits just above the
+    selection panel. A layout saved before keeps the old place until Panels › Reset.
+  - **Docs:** README (a new *The frame* bullet; the yard's and research's queues; Load on the Tender's
+    card), `lab/README.md`, the help table (the minimap, the selection panel and command card, Lens; Tab's
+    second use; Thrust in use), the scene tip, a setting's help, and the Ships pages of the Mothership,
+    Research Station, Listening Buoy and Gravimeter no longer name the Anomaly or Economy panels. The
+    pages give `JOB_LIMIT` from its source. `docs/PROTOCOL.md` and the agent help name no panels (Part 2b
+    brought PROTOCOL up to date).
+  - **The frame rate:** the pane was hidden, so the browser held it to about 10 frames a second and a
+    like-for-like count with 11g wasn't possible. Instead the minimap's drawing was timed on its own:
+    0.09 ms a frame with 9 ships, 30 sightings with clocks and 10 signals, about 0.5% of a 60 fps frame.
+    The portrait draws only while a ship is selected (Part 4).
+  - Checked: 1,007 tests, the golden hash unchanged, the one-source audit, the link check; in the browser
+    the portrait, the groups bar's place, the help rows with their keys filled in, and no console errors.
+  - Not checked: a frame-rate count with the pane in front; the playtest, which is the operator's.

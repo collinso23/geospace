@@ -322,7 +322,7 @@ export class Hud {
   /** The minimap (step 12, Part 6), at the bottom left. */
   private readonly minimap: Minimap;
   private readonly anomalyState: HTMLElement;
-  /** The selected sighting's clock, a small bar in the Anomaly panel's title bar. */
+  /** The selected sighting's clock, a small bar in the selection panel's title bar. */
   private readonly anomalyClock: HTMLElement;
   private readonly feed: Panel;
   private readonly toasts: HTMLElement;
@@ -451,7 +451,8 @@ export class Hud {
     });
     const groupsPanel = this.panels.register({
       id: 'groups', title: 'Groups', kind: 'panel', className: 'groups-bar', bare: true,
-      defaults: (vp) => ({ x: selX(vp), y: vp.h - edge - SEL_H - GAP - 26, w: selW(vp), h: 0 }),
+      // As tall as its content and kept against the bottom, so y is where its bottom sits: just above the selection panel.
+      defaults: (vp) => ({ x: selX(vp), y: vp.h - edge - SEL_H - GAP, w: selW(vp), h: 0 }),
     });
     this.selection = new SelectionPanel(selectionPanel, {
       store: deps.store,
@@ -1069,7 +1070,7 @@ export class Hud {
     const lines = [a.designation, !d ? 'unclassified' : d.tier === 'confirmed' ? d.title : `provisionally ${d.plainName}`];
     if (a.pair) lines.push(a.pair.phase === 'live' ? 'scouts holding a view' : a.pair.phase === 'calibrating' ? 'scouts calibrating' : 'scouts en route');
     if (a.clock) lines.push(clockWords(a.clock, a.fading));
-    lines.push(keymap.fill(controls.selection.size > 0 ? '{Mouse:order}: send the selected ships' : '{Mouse:select}: open it in the Anomaly panel'));
+    lines.push(keymap.fill(controls.selection.size > 0 ? '{Mouse:order}: send the selected ships' : '{Mouse:select}: show it in the selection panel'));
     return { id: a.id, text: lines.join('\n') };
   }
 
@@ -1493,13 +1494,13 @@ export class Hud {
         <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · or turn the wheel: the spot rises or falls in place until you move the mouse on · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
-        <tr><td>${k('cycleShips')}</td><td>select the next ship; the camera stays (double-click its fleet card to follow it)</td></tr>
+        <tr><td>${k('cycleShips')}</td><td>select the next ship; the camera stays (double-click its line in Fleet to follow it). With ships of several kinds selected, it shows the next kind's orders on the command card instead</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('nextGalaxy')} · the galaxy tabs (top)</td><td>put another galaxy in view, or your ships in the gap between them. Each galaxy is its own space: what you select and order is in the galaxy in view (a ship elsewhere: click its card). Another galaxy shows in the sky as a smudge. To ride across, press Ride, put the other galaxy in view and click where to go there</td></tr>
-        <tr><td>Path ahead (dashed line)</td><td>where the selected sighting will coast over the next ${durationWords(PATH_AHEAD.seconds)}, or where a riding pair is going, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. The Anomaly panel says what it leaves out (sightings not weighed, a rim not sounded); anything not found isn't in it. Off in Settings</td></tr>
+        <tr><td>Path ahead (dashed line)</td><td>where the selected sighting will coast over the next ${durationWords(PATH_AHEAD.seconds)}, or where a riding pair is going, from what you know: the sightings you have weighed, your ships, and the rim where it was sounded. The selection panel says what it leaves out (sightings not weighed, a rim not sounded); anything not found isn't in it. Off in Settings</td></tr>
         <tr><td>Ring round a sighting</td><td>the time it has left: it empties as the sighting's clock runs; green while ships work on it, gold while the ${KIND_NAME.anchor} holds it, amber when fading. When it runs out the sighting fades, and the logbook keeps what you learned</td></tr>
-        <tr><td>Engines bar (under a ship's card)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
+        <tr><td>Thrust in use (a selected ship's bar)</td><td>how hard its engines work, against gravity and to steer. Everything with mass pulls, sightings most; a pull stronger than a ship's engines carries it off its station, and its readings say so</td></tr>
         <tr><td>${KIND_NAME.mothership} · Dock (${k('dock')})</td><td>the selected ships fly to it and dock; docked, a ship does nothing and rides as part of its weight. With docked ships selected (on their cards), the same key undocks them; Undock all on its card brings every one out beside it</td></tr>
         <tr><td>${KIND_NAME.mothership} · Ride (${k('ride')})</td><td>with a sighting selected that you have weighed below zero, click where to go: it parks beyond it, and the two speed up together that way (a weight below zero falls toward one above zero, which it pushes away). It flips by itself, the pair slows, and it lets go at the point. Its engines hold the gap, spending charge; the riding ${KIND_NAME.mothership} and every ship docked in it keep its partner's clock slow</td></tr>
         <tr><td>${KIND_NAME.mothership} · Stop (${k('stopRide')})</td><td>stop a ride early: it flips at once, and the pair slows to rest wherever that takes it</td></tr>
@@ -1513,6 +1514,9 @@ export class Hud {
         <tr><td>${k('pause')} · ${k('slower')} · ${k('faster')}</td><td>pause · slower · faster</td></tr>
         <tr><td>${k('logbook')}</td><td>logbook: what you've found (completed of seen), links between sightings, and the field guide</td></tr>
         <tr><td>Watching (<code>?watch</code>)</td><td>another tab of this browser at the same address with <code>?watch</code> shows this game live, read-only: following this camera and selection, or (click its badge) a camera of its own</td></tr>
+        <tr><td>Minimap (bottom left)</td><td>${f('the galaxy in view from above, turning with the camera: your ships, the sightings they know of (tinted by their clocks), bearings, rim soundings, what the camera sees, and an arrow toward the other galaxy · {mouse:select} or drag on it: look there · {mouse:order}: send the selected ships there, at their height')}</td></tr>
+        <tr><td>Selection panel · command card</td><td>what is selected (one ship, several, or a sighting), and its orders, each button with its key; the groups bar above holds a button per control group, and Idle: the next ship with nothing to do</td></tr>
+        <tr><td>Lens (left)</td><td>your companion: it speaks only of what your ships have measured · click to skip ahead · scroll back for earlier lines · resize it to see more</td></tr>
         <tr><td>Title bars</td><td>drag a panel or window to move it · drag an edge to resize · double-click to fold · the Panels menu shows, hides and resets them</td></tr>
         <tr><td>${k('markCamera')}</td><td>mark a camera glitch the moment it happens (saved for debugging)</td></tr>
       </table>

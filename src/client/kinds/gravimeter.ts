@@ -14,7 +14,7 @@ export const gravimeter: KindClient = {
       `Sounds the rim with a throw at ${UNIT_STATS.gravimeter.maxSpeed} units/s: where it begins that way, and the speed that would just leave there, ± ${GRAVIMETER.rim.sigma}`,
     ]),
     how: [
-      'Weigh sends it. Its trail shows the orbit; the Mass row in the Anomaly panel shows the result.',
+      'Weigh sends it. Its trail shows the orbit; the Mass row in the selection panel, with the sighting selected, shows the result.',
       'Sense on its command card, or the Sense key, has it sense the pull where it is: engines off for a short drift. An amber arrow where it drifted is a pull nothing known accounts for; a pale ring, none.',
       'Rim on its card, or the Rim key: click the way to sound, out from the centre. It flies out until it feels the rim, then throws itself in with its engines off. The logbook’s Unseen tab lists each sounding, and a ring on the map marks where the rim begins, amber at a thin place.',
     ],

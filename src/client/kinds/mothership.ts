@@ -9,9 +9,10 @@ import { RIM } from '../../sim/physics';
 import { RATE_FLOOR } from '../../sim/lifecycle';
 import { LAWS_01 } from '../../content/rules01';
 import { aOrAn, shareWord, timesWord, upperFirst } from '../../shared/words';
+import { JOB_LIMIT } from '../../shared/queue';
 import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type CardCommand, type CommandContext, type KindClient } from './parts';
 
-/** Its hull and hold: docked ships, ballast and a ship being built, not its store (as the Economy panel adds them). */
+/** Its hull and hold: docked ships, ballast and a ship being built, not its store (as its panel's Hull and hold adds them). */
 function holdWeight(m: UnitView, all: UnitView[]): number {
   let hold = UNIT_STATS[m.kind].mass + (m.ballast ?? 0);
   for (const d of all) if (d.dockedIn === m.id) hold += UNIT_STATS[d.kind].mass;
@@ -38,8 +39,8 @@ export const mothership: KindClient = {
       'Undock all on its card brings every docked ship out beside it; with docked ships selected on their cards, the Dock key undocks them. Each flies straight out until clear of its pull (Launching on its card), then turns to its order: heavy with ballast, its pull would trap a ship whose way crossed it.',
       'Ride a sighting you have weighed below zero (Ride on its card, then click where to go): it parks beyond it, and the two speed up together that way, far faster than its engines alone would take it. It flips by itself, the pair slows, and it lets go at the point: slowing, it checks every moment where the pair would come to rest, and eases off when it would stop short. Its last words say how far from the point it came to rest.',
       'Stop ride on its card ends a ride early: it flips at once, and the pair slows to rest wherever that takes it.',
-      'Build on its card, or in the Economy panel’s Yard: pick a kind. It builds in its hold, one at a time, and the new ship comes out docked, its charge full.',
-      'Ballast, in the same place: Add ballast builds dead weight into its hold from heat, to balance a partner that weighs well below zero; Clear ballast turns it back into heat. Cancel stops the yard: a ship half built gives its heat back.',
+      `Build on its card: pick a kind. It builds in its hold, one at a time; a build given while it is busy waits its turn in its queue (${JOB_LIMIT} jobs at most, the one at work included). The new ship comes out docked, its charge full.`,
+      'Ballast on its card: Add builds dead weight into its hold from heat, to balance a partner that weighs well below zero; Clear turns it back into heat. Cancel build stops the yard: a ship half built gives its heat back.',
       `Ride across to the other galaxy: press Ride, put that galaxy in view (the tabs at the top, or its key) and click where to go there. It must lie within ${UNIVERSE.cone}° of the line between the galaxies; the pair takes its docked ships and its partner across the gap, ${fmtEnergy(UNIVERSE.gap)} units.`,
     ],
     mind: [
