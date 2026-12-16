@@ -969,8 +969,8 @@ Rules v67 to v69. Commit: e8b1f4d (the records and all five fixes). Plan:
 ## 2026-12-16: step 12, the UI overhaul
 
 Rules v70 and v71. Commits: b775793 (the design round and plan), bab6d45 (Part 1), 6094ee8 (Part 3),
-fef8854 (Part 2a), c5e135a (Part 2b), cc6c6ff (Part 4), a5e7a8e (Part 5), a5ee195 (Part 6); Part 7 and
-the close not yet committed. Plan: [done/GAME_01_STEP12_UI_PLAN.md](done/GAME_01_STEP12_UI_PLAN.md).
+fef8854 (Part 2a), c5e135a (Part 2b), cc6c6ff (Part 4), a5e7a8e (Part 5), a5ee195 (Part 6), d8f5d62
+(Part 7 and the close). Plan: [done/GAME_01_STEP12_UI_PLAN.md](done/GAME_01_STEP12_UI_PLAN.md).
 
 - **`world.ts` split** into its parts (`src/sim/orders/`, `src/sim/world/`), 5,048 lines to 746, with no
   rules change.
