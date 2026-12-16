@@ -146,8 +146,11 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.min(Math.max(v, lo), Math.max(lo, hi));
 }
 
-/** The saved layout's format: 2 since step 12's frame (Part 3), so every panel starts once in its new place. */
-const FORMAT = 2;
+/**
+ * The saved layout's format: 2 since step 12's frame (Part 3), 3 since its selection panel (Part 4), so every
+ * panel starts once in its new place.
+ */
+const FORMAT = 3;
 
 /** The player's panel layout, saved in this browser. A panel never moved has no entry. */
 export class LayoutStore {

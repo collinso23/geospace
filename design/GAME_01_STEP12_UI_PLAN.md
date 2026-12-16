@@ -193,3 +193,33 @@ The plan into `design/`, the status pointing at it, the memory line.
   - Checked: 1,004 tests, the golden guard with v71 (84159bfc), the one-source check; in the browser a
     second research and a second build queue with their notes, `getView()` shows both queues, a waiting
     build cancels, and there are no console errors.
+  - Committed: c5e135a.
+- **2026-12-15, Part 4 built** (no rules change):
+  - `ui/selection.ts`: the selection panel, bottom middle, a little taller than the command card. With
+    one ship it shows:
+    - its portrait (`render/portrait.ts`: its kind's own `hull()`, turning, in a small second
+      renderer made the first time it shows);
+    - its name, status, and bars (charge, carried, the yard's or research's work, thrust in use);
+    - its stats (Storage capacity among them);
+    - its queue as chips (four, then "+N more") and the jobs waiting;
+    - a badge per upgrade of its kind with level pips, whose card says what it does.
+  - Several ships: a tab per kind and a tile each; a tab, or Tab, sets the command card's kind
+    (`CommandCard.setKind`, `nextKind`; `ControlHooks.cycleKind`).
+  - A sighting: `renderAnomaly` draws into the panel, as it drew into the Anomaly panel, which is gone.
+    With both selected, a tab each; the one picked last shows.
+  - The groups bar above it: an Idle button that steps through ships with nothing to do, and a button
+    per control group (`Controls.recallGroup`).
+  - The Fleet panel is a roster: one line a ship, by galaxy (in the gap, where it is heading).
+  - Each upgrade names the kind it applies to (`Upgrade.kind` in `src/sim/research.ts`, data only).
+  - Lens ends above the groups bar, as the mockup has it. The saved layout resets once more (format 3).
+    The panel toggles: Selection and Groups in place of Anomaly.
+  - Checked in the browser:
+    - one Tender, a Research Station (its research, "Then Fleet limit 2"), and a Witness Frame;
+    - three kinds selected, Tab switching the card; a sighting;
+    - no console errors; screenshots of each.
+    - The pane was hidden, so the page drew only for screenshots. The panel's code was also run on its
+      own, with the real view.
+  - Checked: 1,004 tests, the golden hash unchanged, the one-source check (it caught a typed kind
+    name), the interface test (it caught a button made without its helper).
+  - Not checked: a sighting and ships both selected, switching by their tabs; the badge's card in the
+    live HUD (checked on its own). README and the help still name the Anomaly panel (Part 7).

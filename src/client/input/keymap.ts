@@ -18,7 +18,7 @@ export type Action =
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
-  | 'toggleFleet' | 'toggleAnomaly' | 'toggleChronicle' | 'toggleLens' | 'toggleHint';
+  | 'toggleFleet' | 'toggleSelection' | 'toggleGroups' | 'toggleChronicle' | 'toggleLens' | 'toggleHint';
 
 export interface ActionInfo {
   id: Action;
@@ -74,7 +74,8 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'settings', group: 'Interface', label: 'Settings and key bindings', defaults: ['KeyK'] },
   { id: 'markCamera', group: 'Interface', label: 'Mark a camera glitch (debug)', defaults: ['KeyB'] },
   { id: 'toggleFleet', group: 'Panels', label: 'Show or hide: Fleet', defaults: [], panel: 'fleet' },
-  { id: 'toggleAnomaly', group: 'Panels', label: 'Show or hide: Anomaly', defaults: [], panel: 'anomaly' },
+  { id: 'toggleSelection', group: 'Panels', label: 'Show or hide: Selection', defaults: [], panel: 'selection' },
+  { id: 'toggleGroups', group: 'Panels', label: 'Show or hide: Groups', defaults: [], panel: 'groups' },
   { id: 'toggleChronicle', group: 'Panels', label: 'Show or hide: Chronicle', defaults: [], panel: 'chronicle' },
   { id: 'toggleLens', group: 'Panels', label: 'Show or hide: Lens', defaults: [], panel: 'lens' },
   { id: 'toggleHint', group: 'Panels', label: 'Show or hide: Hint', defaults: [], panel: 'hint' },

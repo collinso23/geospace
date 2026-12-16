@@ -406,3 +406,55 @@ button:disabled { opacity: 0.4; cursor: default; }
   .speed, .action { padding: 4px 6px; }
 }
 .keybinds td.kb-fixed { color: var(--muted); padding-left: 8px; }
+
+/* ---- Step 12, Part 4: the selection panel, the groups bar, the roster ---- */
+.selection .gp-body { display: flex; flex-direction: column; gap: 6px; }
+.sel-tabs { display: flex; gap: 4px; }
+.sel-tab, .sel-kind { font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--panel-edge); background: transparent; color: var(--muted); cursor: pointer; }
+.sel-tab.on, .sel-kind.on { border-color: var(--gold); color: var(--gold); }
+.sel-empty { font-size: 12px; color: var(--faint); padding: 6px 2px; }
+.sel-one { display: flex; gap: 12px; min-height: 0; }
+.sel-one[hidden], .sel-many[hidden], .sel-sighting[hidden], .sel-tabs[hidden], .sel-empty[hidden] { display: none; }
+.sel-portrait { flex: none; width: 112px; height: 112px; border: 1px solid var(--panel-edge); border-radius: 6px; background: rgba(4, 7, 14, 0.7); }
+.sel-portrait canvas { display: block; }
+.sel-info { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sel-name .sel-title { font-weight: 700; font-size: 14px; margin-right: 6px; }
+.sel-sub { font-size: 11px; color: var(--muted); }
+.sel-status { font-size: 12px; color: var(--ink); opacity: 0.9; }
+.sel-bars { display: flex; flex-direction: column; gap: 3px; }
+.sel-bar-top { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); }
+.sel-bar-value { color: var(--ink); white-space: nowrap; }
+.sel-bar-track { height: 6px; border-radius: 3px; background: rgba(143, 168, 214, 0.12); overflow: hidden; }
+.sel-bar-track i { display: block; height: 100%; background: var(--gold); }
+.sel-bar.carried .sel-bar-track i { background: var(--cyan); }
+.sel-bar.work .sel-bar-track i { background: var(--violet); }
+.sel-bar.thrust .sel-bar-track i { background: var(--muted); }
+.sel-bar.thrust.full .sel-bar-track i { background: var(--warn); }
+.sel-chip-row, .sel-badges { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; }
+.sel-chip-label { color: var(--faint); margin-right: 2px; }
+.sel-chip { padding: 1px 7px; border: 1px solid var(--panel-edge); border-radius: 10px; color: var(--ink); }
+.sel-chip.more { color: var(--muted); }
+.sel-badge { font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--gold-dim); background: transparent; color: var(--gold); cursor: pointer; }
+.sel-badge-card { font-size: 11px; color: var(--ink); border: 1px solid var(--gold-dim); border-radius: 4px; padding: 4px 6px; }
+.sel-badge-card[hidden] { display: none; }
+.sel-stats { flex: 0 1 200px; margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 10px; font-size: 11px; align-content: start; border-left: 1px solid var(--panel-edge); padding-left: 10px; }
+.sel-stats dt { color: var(--muted); }
+.sel-stats dd { margin: 0; text-align: right; }
+.sel-many { display: flex; flex-direction: column; gap: 6px; }
+.sel-kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.sel-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+.sel-tile { display: flex; flex-direction: column; gap: 3px; align-items: center; padding: 5px 2px; border-radius: 4px; border: 1px solid var(--panel-edge); background: rgba(4, 7, 14, 0.6); color: var(--muted); font-size: 11px; cursor: pointer; }
+.sel-tile.shown { color: var(--ink); border-color: var(--gold-dim); }
+.sel-tile-bar { width: 70%; height: 3px; background: rgba(143, 168, 214, 0.12); }
+.sel-tile-bar i { display: block; height: 100%; background: var(--gold); }
+.sel-sighting-head { display: flex; gap: 8px; align-items: center; }
+.sel-sighting-head .sel-title { font-family: var(--serif); font-size: 15px; }
+.groups-bar .gp-body { display: flex; gap: 4px; align-items: center; }
+.grp-list { display: flex; gap: 4px; }
+.grp { font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--panel-edge); background: var(--panel); color: var(--ink); cursor: pointer; }
+.grp.idle { border-color: var(--gold-dim); color: var(--gold); }
+.grp.idle.none { border-color: var(--panel-edge); color: var(--faint); }
+.fleet .card { display: flex; gap: 6px; align-items: baseline; padding: 3px 6px; margin-bottom: 2px; }
+.fleet .card .card-head { flex: none; }
+.fleet .card .status { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fleet .card .role, .fleet .card .trip, .fleet .card .bar { display: none; }

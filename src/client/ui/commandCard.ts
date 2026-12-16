@@ -1,6 +1,6 @@
 import type { Command, UnitKind } from '../../shared/protocol';
 import { fmtEnergy } from '../../sim/economy';
-import { KIND_NAME, KINDS, takes } from '../../sim/kinds';
+import { KIND_LIST, KIND_NAME, KINDS, takes } from '../../sim/kinds';
 import { LAWS_01 } from '../../content/rules01';
 import { KIND_CLIENT } from '../kinds';
 import type { AmountAsk, CardCommand, CommandContext } from '../kinds/parts';
@@ -145,6 +145,29 @@ export class CommandCard {
   /** Whether an amount is being asked (the hint shows that instead of its line). */
   get amountOpen(): boolean {
     return !!this.asking;
+  }
+
+  /** The kind whose orders show (step 12, Part 4: the selection panel's tabs and Tab choose it). */
+  get kindShown(): UnitKind | null {
+    return this.kind;
+  }
+
+  setKind(kind: UnitKind): void {
+    if (kind === this.kind) return;
+    this.kind = kind;
+    this.menu = null;
+    this.close();
+    this.redraw();
+  }
+
+  /** The next kind among the selected ships' (Tab); false when they are all of one kind, or none. */
+  nextKind(): boolean {
+    const { store, controls } = this.deps;
+    const kinds = KIND_LIST.filter((k) => (store.latest?.units ?? []).some((u) => u.kind === k && controls.selection.has(u.id)));
+    if (kinds.length < 2) return false;
+    const i = this.kind ? kinds.indexOf(this.kind) : -1;
+    this.setKind(kinds[(i + 1) % kinds.length]);
+    return true;
   }
 
   /** Each HUD frame: what is selected, its commands, and which are lit. */

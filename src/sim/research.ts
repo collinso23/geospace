@@ -1,4 +1,4 @@
-import type { UpgradeView } from '../shared/protocol';
+import type { UnitKind, UpgradeView } from '../shared/protocol';
 import { KINDS, KIND_NAME } from './kinds';
 import { fmtEnergy } from './economy';
 import type { PlayerRecord } from './record';
@@ -35,6 +35,8 @@ export interface Upgrade {
    * the view or in a refusal (pillar 5: the list never names kinds not yet found).
    */
   requires?: string;
+  /** The kind of ship it upgrades, shown as a badge on each one (step 12); none for the fleet as a whole. */
+  kind?: UnitKind;
 }
 
 // A flat step per level for now (step 11d's point 19, the operator: scaled later if too easy): each level
@@ -57,6 +59,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   // Two levels for now: past about 3,900 the Mothership's pull at its docking reach beats a Miner's
   // engines (the yard's Part 0); higher levels come in 11d, with undocking looked at.
   maximum: {
+    kind: 'mothership',
     label: `${KIND_NAME.mothership}’s maximum`,
     what: 'A heavier hull and hold: room for more ballast and ships aboard',
     done: (value) => `the ${KIND_NAME.mothership}'s hull and hold may weigh ${fmtEnergy(value)}`,
@@ -68,6 +71,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   // keeps its push and a Miner works where it did; the Anchor's bigger charge lasts longer in every hold
   // and tow. They name ships, not sightings, so none waits on a kind being found.
   minerStore: {
+    kind: 'miner',
     label: `${KIND_NAME.miner}’s store`,
     what: `More room in every ${KIND_NAME.miner}’s store, with engines to move its weight`,
     done: (value) => `every ${KIND_NAME.miner}'s store holds ${fmtEnergy(value)}, with engines to move its weight`,
@@ -76,6 +80,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
     apply: (p, value) => void (p.carry.miner = value),
   },
   tenderStore: {
+    kind: 'tender',
     label: `${KIND_NAME.tender}’s store`,
     what: `More room in every ${KIND_NAME.tender}’s store, with engines to move its weight`,
     done: (value) => `every ${KIND_NAME.tender}'s store holds ${fmtEnergy(value)}, with engines to move its weight`,
@@ -84,6 +89,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
     apply: (p, value) => void (p.carry.tender = value),
   },
   anchorCharge: {
+    kind: 'anchor',
     label: `${KIND_NAME.anchor}’s charge`,
     what: `A bigger charge for every ${KIND_NAME.anchor}: its holds and tows last longer`,
     done: (value) => `every ${KIND_NAME.anchor}'s charge holds ${fmtEnergy(value)} ${KINDS.anchor.charge!.form}, so its holds and tows last longer`,

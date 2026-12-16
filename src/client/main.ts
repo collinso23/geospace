@@ -67,6 +67,7 @@ const controls = new Controls(canvas, view, store, {
     setSpeed(live[Math.min(live.length - 1, Math.max(0, (i < 0 ? 2 : i) + dir))]);
   },
   selectionChanged: () => {},
+  cycleKind: () => hud.cycleKind(),
   openHelp: () => hud.openHelp(),
   openSettings: () => hud.openSettings(),
   openLogbook: () => hud.toggleLogbook(),

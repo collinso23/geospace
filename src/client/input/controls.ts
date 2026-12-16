@@ -77,6 +77,8 @@ export interface ControlHooks {
   togglePause(): void;
   stepSpeed(dir: 1 | -1): void;
   selectionChanged(): void;
+  /** Tab with ships of several kinds selected (step 12, Part 4): the command card's next kind; false when it isn't that. */
+  cycleKind?(): boolean;
   openHelp(): void;
   openSettings(): void;
   openLogbook(): void;
@@ -1056,6 +1058,11 @@ export class Controls {
     this.hooks.toast(r.ok ? `${name} removed from group ${n}.` : r.message, r.ok ? 'info' : 'error');
   }
 
+  /** A group's button (step 12, Part 4): as its key does, select it (twice: bring the camera). */
+  recallGroup(n: number): void {
+    this.groupKey(n, 'select');
+  }
+
   /** A group key: set, add or remove with the bound modifier, otherwise recall (twice: bring the camera). */
   private groupKey(n: number, mode: 'set' | 'add' | 'remove' | 'select'): void {
     if (mode !== 'select') {
@@ -1238,6 +1245,8 @@ export class Controls {
         this.hooks.openLogbook();
         break;
       case 'cycleShips': {
+        // Ships of several kinds selected: the next kind's orders on the command card (step 12, Part 4).
+        if (this.hooks.cycleKind?.()) break;
         // The ships in the galaxy in view (build order step 10c), docked ones too (to undock them).
         const units = (this.store.latest?.units ?? []).filter((u) => this.store.inView(u.galaxy));
         if (units.length === 0) break;

@@ -23,6 +23,7 @@ import type { ClientStore, Frame } from '../store';
 import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
 import { CommandCard } from './commandCard';
+import { GroupsBar, SelectionPanel, type SightingHost } from './selection';
 import { EconomyPanel } from './economy';
 import { GAP, type Viewport } from './framework/layout';
 import { button, tip, type SceneTip } from './framework/tooltips';
@@ -306,7 +307,10 @@ export class Hud {
   private watchBadge: HTMLButtonElement | null = null;
   private readonly speedButtons = new Map<number, HTMLButtonElement>();
   private readonly fleet: Panel;
-  private readonly anomalyPanel: Panel;
+  /** Where the sighting's content draws: the selection panel (step 12, Part 4), as the Anomaly panel was. */
+  private readonly anomalyPanel: SightingHost;
+  private readonly selection: SelectionPanel;
+  private readonly groupsBar: GroupsBar;
   private readonly anomalyState: HTMLElement;
   /** The selected sighting's clock, a small bar in the Anomaly panel's title bar. */
   private readonly anomalyClock: HTMLElement;
@@ -399,14 +403,11 @@ export class Hud {
     const leftW = (vp: Viewport) => Math.min(380, vp.w * 0.28);
     const chronicleH = 170, lensH = 110;
     const fleetY = belowBar + chronicleH + GAP;
-    const lensY = (vp: Viewport) => vp.h - edge - BAR_H - GAP - lensH;
+    // Lens ends above the groups bar and the selection panel (step 12, Part 4), as the mockup has it.
+    const lensY = (vp: Viewport) => vp.h - edge - (BAR_H + 40) - GAP - 26 - GAP - lensH;
     this.fleet = this.panels.register({
       id: 'fleet', title: 'Fleet', kind: 'panel', className: 'fleet',
       defaults: (vp) => ({ x: edge, y: fleetY, w: Math.min(250, vp.w * 0.2), h: Math.max(120, lensY(vp) - GAP - fleetY) }),
-    });
-    this.anomalyPanel = this.panels.register({
-      id: 'anomaly', title: 'Anomaly', kind: 'panel', className: 'anomaly', min: { w: 230, h: 120 },
-      defaults: (vp) => ({ x: vp.w - edge - Math.min(300, vp.w * 0.34), y: belowBar, w: Math.min(300, vp.w * 0.34), h: 0 }),
     });
     this.feed = this.panels.register({
       id: 'chronicle', title: 'Chronicle', kind: 'panel', className: 'feed',
@@ -434,6 +435,29 @@ export class Hud {
     this.hintText = h('div', 'hint-text');
     this.hint.body.append(this.hintText);
     this.commandCard = new CommandCard(commands, this.hint, { store: deps.store, controls: deps.controls, issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
+    // The selection panel (step 12, Part 4): at the bottom in the middle, between the minimap's place and the
+    // command card, a little taller than the card; the groups bar above it. A sighting draws into it too.
+    const SEL_H = BAR_H + 40;
+    const selX = (vp: Viewport) => edge + Math.min(250, vp.w * 0.2) + GAP;
+    const selW = (vp: Viewport) => Math.max(320, vp.w - edge - cardW(vp) - GAP - selX(vp));
+    const selectionPanel = this.panels.register({
+      id: 'selection', title: 'Selection', kind: 'panel', className: 'selection', min: { w: 320, h: 140 },
+      tip: 'What is selected: one ship, several, or a sighting (with both, a tab for each)',
+      defaults: (vp) => ({ x: selX(vp), y: vp.h - edge - SEL_H, w: selW(vp), h: SEL_H }),
+    });
+    const groupsPanel = this.panels.register({
+      id: 'groups', title: 'Groups', kind: 'panel', className: 'groups-bar', bare: true,
+      defaults: (vp) => ({ x: selX(vp), y: vp.h - edge - SEL_H - GAP - 26, w: selW(vp), h: 0 }),
+    });
+    this.selection = new SelectionPanel(selectionPanel, {
+      store: deps.store,
+      controls: deps.controls,
+      card: this.commandCard,
+      statusOf: (u) => this.statusOf(u),
+      barTip: (u) => KIND_CLIENT[u.kind].barTip?.(this.barContext(u.id)) ?? null,
+    });
+    this.groupsBar = new GroupsBar(groupsPanel, { store: deps.store, controls: deps.controls, toast: (t) => this.toast(t) });
+    this.anomalyPanel = this.selection.sighting;
     for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
     this.anomalyState = h('span', 'state');
     this.anomalyClock = tip(h('span', 'clockbar'), () => {
@@ -466,6 +490,8 @@ export class Hud {
   // ---------------------------------------------------------------- per frame
 
   update(frame: Frame, dt: number): void {
+    // The portrait turns every frame (step 12, Part 4).
+    this.selection.tick(dt);
     this.since += dt;
     if (this.since < 0.12) return;
     this.since = 0;
@@ -492,6 +518,8 @@ export class Hud {
     this.economy.update(store.latest ?? null, store.discoveries.values(), store.layout?.lightSpeed);
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
+    this.selection.update();
+    this.groupsBar.update();
     if (store.events.length !== this.lastEventCount) this.renderFeed();
     const hint = keymap.fill(
       controls.heightDrag
@@ -648,7 +676,8 @@ export class Hud {
       }
       c.querySelector('.role')!.textContent = KINDS[u.kind].role;
       c.classList.toggle('docked', !!u.dockedIn);
-      c.querySelector('.status')!.textContent = status;
+      // The roster's one line (step 12, Part 4): in the gap, where it is heading; else what it does.
+      c.querySelector('.status')!.textContent = words ?? status;
       (c.querySelector('.bar i') as HTMLElement).style.width = `${Math.round(progress * 100)}%`;
       // The engines' strain shows only while they work against something.
       const strain = c.querySelector('.strain') as HTMLElement;
@@ -1049,6 +1078,13 @@ export class Hud {
   }
 
   /** What a kind's bar tooltip works from (its file in src/client/kinds/), for this ship. */
+  /** A ship's status line, as the roster says it: in the gap, where it is heading; else what it does, and its clock. */
+  private statusOf(u: UnitView): string {
+    const s = this.deps.store;
+    const trip = u.dockedIn ? null : tripWords(u, s.galaxies, s.sectorId);
+    return trip ?? withClock(unitStatus(u, s.latest?.anomalies ?? [], s.latest?.units ?? []), u, s.layout?.lightSpeed);
+  }
+
   private barContext(id: string): BarContext {
     const { store } = this.deps;
     return {
@@ -1407,6 +1443,11 @@ export class Hud {
     this.settingsTab = tab;
     const s = buildSettings(tab, (t) => this.openSettings(t), this.panels);
     this.openWindow('settings', s.el, s.dispose);
+  }
+
+  /** Tab with ships of several kinds selected (step 12, Part 4): the command card shows the next kind's orders. */
+  cycleKind(): boolean {
+    return this.commandCard.nextKind();
   }
 
   openHelp(): void {
