@@ -82,7 +82,7 @@ const controls = new Controls(canvas, view, store, {
 // Watching: follow the player's camera (and what they select) until told otherwise.
 let following = true;
 hud = new Hud(document.getElementById('hud')!, {
-  store, controls, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current, pathOf: (id) => paths.of(id),
+  store, controls, view, send, issue, setSpeed, say: (text) => companion.say(text), lab: LAB, pathAhead: () => paths.current, pathOf: (id) => paths.of(id),
   ...(watcher ? { watch: { watching: () => watcher.watching, following: () => following, setFollowing: (on: boolean) => (following = on) } } : {}),
 });
 // Playing: a watching tab, if any, sees this world, this camera and this selection. The camera as it

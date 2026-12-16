@@ -115,6 +115,14 @@ export class CameraRig {
     this.note('lift');
   }
 
+  /** Look at a point across, at the height looked at now (the minimap's click and drag, step 12). */
+  lookAcross(x: number, z: number): void {
+    this.stopFollowing('minimap');
+    this.desiredTarget.x = x;
+    this.desiredTarget.z = z;
+    this.note('minimap');
+  }
+
   /** `why` names what asked for the focus, for the debug log. */
   focus(point: THREE.Vector3, distance?: number, followId: string | null = null, why = 'focus'): void {
     if (this.followId !== followId) this.stopFollowing(why);

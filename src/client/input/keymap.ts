@@ -18,7 +18,7 @@ export type Action =
   | GroupAction | 'cycleShips'
   | 'pause' | 'slower' | 'faster'
   | 'help' | 'settings' | 'logbook' | 'markCamera'
-  | 'toggleFleet' | 'toggleSelection' | 'toggleGroups' | 'toggleChronicle' | 'toggleLens' | 'toggleHint';
+  | 'toggleFleet' | 'toggleSelection' | 'toggleGroups' | 'toggleMinimap' | 'toggleChronicle' | 'toggleLens' | 'toggleHint';
 
 export interface ActionInfo {
   id: Action;
@@ -76,6 +76,7 @@ export const ACTIONS: readonly ActionInfo[] = [
   { id: 'toggleFleet', group: 'Panels', label: 'Show or hide: Fleet', defaults: [], panel: 'fleet' },
   { id: 'toggleSelection', group: 'Panels', label: 'Show or hide: Selection', defaults: [], panel: 'selection' },
   { id: 'toggleGroups', group: 'Panels', label: 'Show or hide: Groups', defaults: [], panel: 'groups' },
+  { id: 'toggleMinimap', group: 'Panels', label: 'Show or hide: Minimap', defaults: [], panel: 'minimap' },
   { id: 'toggleChronicle', group: 'Panels', label: 'Show or hide: Chronicle', defaults: [], panel: 'chronicle' },
   { id: 'toggleLens', group: 'Panels', label: 'Show or hide: Lens', defaults: [], panel: 'lens' },
   { id: 'toggleHint', group: 'Panels', label: 'Show or hide: Hint', defaults: [], panel: 'hint' },

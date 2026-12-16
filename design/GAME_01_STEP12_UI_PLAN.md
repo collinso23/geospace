@@ -245,3 +245,24 @@ The plan into `design/`, the status pointing at it, the memory line.
     - the station's card opening the window, and Research there queuing the Tender's storage capacity
       ("first in its queue", with Cancel);
     - no console errors.
+  - Committed: a5e7a8e.
+- **2026-12-16, Part 6 built** (no rules change):
+  - `ui/minimap.ts`: a panel at the bottom left, beside the selection panel and as tall, drawing the galaxy
+    in view on a disc each frame, from the player's own view only. It shows:
+    - ships by their kind's map icon (`iconCanvas`, now shared with the 3D map), the selected in gold;
+    - sightings tinted by their clock state (the clock ring's colours), with the time left as an arc;
+    - signals' bearings, rim soundings, the lab's rim where it falls inside, and what the camera sees;
+    - an arrow toward each other galaxy, in its smudge's colour (`galaxyColor`);
+    - a stalk from each icon to its place on the plane, at the map's own scale.
+  - It turns with the camera, its forward up (`ui/minimapFrame.ts`, tested in `tests/minimap.test.ts`). It
+    reaches a little past where sightings arrive, and grows in steps of 1.5 to keep in anything further out.
+  - A click or a drag moves where the camera looks (`CameraRig.lookAcross`); a right-click sends the selected
+    ships there at their height (`Controls.orderAcross`). Hovering names what is under the pointer. A Panels key, unbound, shows or hides it.
+  - The 3D map's colours and icon size are exported once and read by both (`render/overlays.ts`,
+    `soundings.ts`, `anomalies.ts`).
+  - Checked: 1,007 tests, the golden hash unchanged, the one-source audit. In the browser, in the lab and the
+    game: a click centring the camera on the sighting clicked; a drag ending on a scout; a right-click moving
+    the selected scout and the Mothership; the map turning with the camera; tints, arcs and stalks; the arrow
+    toward Galaxy 02; tooltips; no console errors.
+  - Not checked: a real mouse drag (the drags were scripted); a right-click on the map with the queue key
+    held; the frame rate with the minimap drawn (with the step's close).

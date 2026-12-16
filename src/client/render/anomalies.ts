@@ -12,6 +12,8 @@ const COLOR_LAB_TRUTH = new THREE.Color(0xe58a5a);
 /** The force lab's layers (dev only, build order step 9): a Nullspace sighting's own colour, and a negative weight's tint. */
 export const COLOR_NULLSPACE = new THREE.Color(0x6fe8c0);
 const COLOR_NEGATIVE = new THREE.Color(0xff5c8a);
+/** A signal's bearing line (the minimap's too, step 12). */
+export const SIGNAL_COLOR = 0xb59cff;
 /** Scratch for the lab's tones, so a frame allocates nothing. */
 const labTone = new THREE.Color();
 /** Points round a sighting's clock ring (one more closes it). */
@@ -258,7 +260,7 @@ export class SignalLayer {
       const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]);
       const line = new THREE.Line(
         g,
-        new THREE.LineDashedMaterial({ color: 0xb59cff, dashSize: 7, gapSize: 5, transparent: true, depthWrite: false }),
+        new THREE.LineDashedMaterial({ color: SIGNAL_COLOR, dashSize: 7, gapSize: 5, transparent: true, depthWrite: false }),
       );
       line.frustumCulled = false;
       this.pool.push(line);

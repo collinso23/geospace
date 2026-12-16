@@ -6,8 +6,9 @@ import { TICK_HZ } from '../../shared/version';
 const SHOWN_SECONDS = 600;
 /** The most drawn at once (the newest). */
 const MAX = 16;
-const AMBER = 0xffb37a;
-const PALE = 0x9fb4d8;
+/** An unexplained sounding and a thin place in the rim, and an explained sounding and the rim's usual depth (the minimap's rim marks too). */
+export const AMBER = 0xffb37a;
+export const PALE = 0x9fb4d8;
 /** A fix that pushes: the pale green the force lab draws Nullspace in. */
 const GHOST = 0x9fe6c8;
 /** The most fixes drawn at once (the newest). */

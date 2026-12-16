@@ -57,6 +57,8 @@ export class GameView {
   private readonly landmarks = new LandmarkLayer();
   private readonly soundings = new SoundingLayer();
   private time = 0;
+  /** The rim's edge where it is known (the force lab's: setEdge), or null. */
+  edge: number | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -114,6 +116,7 @@ export class GameView {
    * arrive instead.
    */
   setEdge(edge: number | null, spawnRadius = 1400): void {
+    this.edge = edge;
     this.map.setRadius(edge);
     this.rig.setFarthest(edge ?? 2.5 * spawnRadius);
   }

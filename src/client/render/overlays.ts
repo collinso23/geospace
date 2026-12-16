@@ -20,6 +20,16 @@ const MAX_TICKS = 1600;
 /** The map's edge at standard brightness (the player's setting multiplies it): faint, but seen across its whole size. */
 const EDGE_OPACITY = 0.2;
 const TICK_EVERY = HEIGHT_TICK;
+/** A ship's map icon, and a selected one's (the minimap's too, step 12). */
+export const SHIP_ICON = 0xc9d6f0;
+export const SELECTED_ICON = 0xffd27a;
+/** A map icon's standard size (a kind may set its own: KindClient.iconScale). */
+export const DEFAULT_ICON_SCALE = 0.026;
+
+/** A sighting's map icon colour, by what is known of it. */
+export function sightingTone(a: AnomalyView): number {
+  return a.state === 'classified' ? 0xffd27a : a.state === 'projected' ? 0x8fdcff : 0xb59cff;
+}
 
 function wireSphere(color: number): THREE.LineSegments {
   const s = new THREE.LineSegments(
@@ -129,9 +139,9 @@ export class MapOverlay {
       stalk(u.ipos);
       const s = this.icon(u.id, u.kind);
       s.position.set(...u.ipos);
-      s.scale.setScalar(KIND_CLIENT[u.kind].iconScale ?? 0.026);
+      s.scale.setScalar(KIND_CLIENT[u.kind].iconScale ?? DEFAULT_ICON_SCALE);
       const m = s.material as THREE.SpriteMaterial;
-      m.color.set(selection.has(u.id) ? 0xffd27a : 0xc9d6f0);
+      m.color.set(selection.has(u.id) ? SELECTED_ICON : SHIP_ICON);
       m.opacity = blend;
       live.add(u.id);
     }
@@ -142,7 +152,7 @@ export class MapOverlay {
       s.position.set(...a.pos);
       s.scale.setScalar(0.04);
       const m = s.material as THREE.SpriteMaterial;
-      m.color.set(a.id === selectedAnomaly ? 0xffd27a : a.state === 'classified' ? 0xffd27a : a.state === 'projected' ? 0x8fdcff : 0xb59cff);
+      m.color.set(a.id === selectedAnomaly ? SELECTED_ICON : sightingTone(a));
       m.opacity = blend;
       live.add(a.id);
     }

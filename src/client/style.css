@@ -459,6 +459,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 .fleet .card .status { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fleet .card .role, .fleet .card .trip, .fleet .card .bar { display: none; }
 
+/* ---- Step 12, Part 6: the minimap, a canvas filling its panel ---- */
+.gpanel.minimap .gp-body { position: relative; padding: 0; overflow: hidden; }
+.minimap-canvas { position: absolute; inset: 0 4px 4px 4px; width: calc(100% - 8px); height: calc(100% - 4px); cursor: crosshair; touch-action: none; }
+
 /* ---- Step 12, Part 5: the top bar's resources, the Mothership's store, the upgrades window ---- */
 .top-res { display: flex; gap: 14px; align-items: center; margin-left: 12px; }
 .top-res[hidden] { display: none; }

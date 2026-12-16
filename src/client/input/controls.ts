@@ -720,6 +720,16 @@ export class Controls {
     this.hooks.issue({ type: 'move', unitIds, target, formation: this.formation });
   }
 
+  /** The minimap's right-click (step 12, Part 6): the selected ships go to this point across, at their height, as a right-click in space sends them. */
+  orderAcross(x: number, z: number): void {
+    this.beamPick = null;
+    this.transferPick = null;
+    const c = this.selectedCenter();
+    if (!c) return;
+    this.log('minimap', `move to ${Math.round(x)}, ${Math.round(z)}`);
+    this.moveSelectionTo([Math.round(x * 10) / 10, Math.round(c[1] * 10) / 10, Math.round(z * 10) / 10]);
+  }
+
   private selectedCenter(): Vec3 | null {
     const units = this.lastFrame?.units.filter((u) => this.selection.has(u.id)) ?? [];
     if (units.length === 0) return null;

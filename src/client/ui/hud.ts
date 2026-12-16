@@ -24,6 +24,8 @@ import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
 import { CommandCard } from './commandCard';
 import { GroupsBar, SelectionPanel, type SightingHost } from './selection';
+import { Minimap } from './minimap';
+import type { GameView } from '../render/scene';
 import { TopResources } from './topResources';
 import { buildUpgrades } from './upgrades';
 import { GAP, type Viewport } from './framework/layout';
@@ -230,6 +232,8 @@ function historyStrip(history: NonNullable<LivePair['history']>, now: number): s
 export interface HudDeps {
   store: ClientStore;
   controls: Controls;
+  /** The 3D view: its camera, for the minimap (step 12, Part 6). */
+  view: GameView;
   send(m: ClientMessage): void;
   issue(cmd: Command): Promise<{ ok: boolean; error?: string; note?: string }>;
   setSpeed(speed: number): void;
@@ -315,6 +319,8 @@ export class Hud {
   private readonly anomalyPanel: SightingHost;
   private readonly selection: SelectionPanel;
   private readonly groupsBar: GroupsBar;
+  /** The minimap (step 12, Part 6), at the bottom left. */
+  private readonly minimap: Minimap;
   private readonly anomalyState: HTMLElement;
   /** The selected sighting's clock, a small bar in the Anomaly panel's title bar. */
   private readonly anomalyClock: HTMLElement;
@@ -455,6 +461,13 @@ export class Hud {
       barTip: (u) => KIND_CLIENT[u.kind].barTip?.(this.barContext(u.id)) ?? null,
     });
     this.groupsBar = new GroupsBar(groupsPanel, { store: deps.store, controls: deps.controls, toast: (t) => this.toast(t) });
+    // The minimap (step 12, Part 6): the bottom left, beside the selection panel and as tall.
+    const minimapPanel = this.panels.register({
+      id: 'minimap', title: 'Minimap', kind: 'panel', className: 'minimap', min: { w: 140, h: 140 },
+      tip: 'The galaxy in view from above, turning with the camera: your ships, the sightings they know of, and what the camera sees',
+      defaults: (vp) => ({ x: edge, y: vp.h - edge - SEL_H, w: selX(vp) - edge - GAP, h: SEL_H }),
+    });
+    this.minimap = new Minimap(minimapPanel, { store: deps.store, controls: deps.controls, view: deps.view });
     this.anomalyPanel = this.selection.sighting;
     for (const [id, title, width] of WINDOWS) this.panels.register({ id, title, kind: 'window', className: id, defaults: DEFAULTS.window(width) });
     this.anomalyState = h('span', 'state');
@@ -490,6 +503,8 @@ export class Hud {
   update(frame: Frame, dt: number): void {
     // The portrait turns every frame (step 12, Part 4).
     this.selection.tick(dt);
+    // The minimap follows the camera every frame (step 12, Part 6).
+    this.minimap.draw(frame);
     this.since += dt;
     if (this.since < 0.12) return;
     this.since = 0;

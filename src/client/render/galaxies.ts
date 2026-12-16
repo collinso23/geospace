@@ -5,6 +5,18 @@ import { glowTexture } from './textures';
 /** How far from the camera the smudges are drawn: inside the sky's dome (9,000), beyond everything else that matters. */
 const SKY = 7000;
 
+/** A galaxy's own number, from its id: its colour and its smudge's tilt come from it. */
+function galaxyHash(id: string): number {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return h;
+}
+
+/** Each galaxy its own colour, from its id: warm or cool, never the same twice in one sky (the minimap's arrows too, step 12). */
+export function galaxyColor(id: string): THREE.Color {
+  return new THREE.Color().setHSL(0.05 + (galaxyHash(id) / 997) * 0.6, 0.45, 0.66);
+}
+
 interface Smudge {
   info: GalaxyInfo;
   root: THREE.Group;
@@ -32,10 +44,8 @@ export class GalaxySmudges {
     this.viewId = viewId;
     if (galaxies.length < 2) return;
     for (const info of galaxies) {
-      // Each its own colour, from its id: warm or cool, never the same twice in one sky.
-      let h = 0;
-      for (const ch of info.id) h = (h * 31 + ch.charCodeAt(0)) % 997;
-      const color = new THREE.Color().setHSL(0.05 + (h / 997) * 0.6, 0.45, 0.66);
+      const h = galaxyHash(info.id);
+      const color = galaxyColor(info.id);
       const root = new THREE.Group();
       // A flattened disc of light, a bright core, and a faint halo.
       const parts: [number, number, number, number][] = [
