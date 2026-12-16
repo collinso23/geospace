@@ -53,6 +53,8 @@ export interface CommandContext {
   toast(message: string, kind?: 'error' | 'info'): void;
   /** Ask for an amount in the hint above the card; `send` gets it. */
   askAmount(ask: AmountAsk): void;
+  /** Open the upgrades window (step 12, Part 5). */
+  openUpgrades(): void;
 }
 
 /** An amount a command needs (Convert, Ballast, Load): presets of a quarter, half and all of `most`, or a number typed. */

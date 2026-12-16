@@ -79,6 +79,8 @@ export interface CommandCardDeps {
   controls: Controls;
   issue(cmd: Command): Promise<{ ok: boolean; error?: string; note?: string }>;
   toast(message: string, kind?: 'error' | 'info'): void;
+  /** Open the upgrades window (step 12, Part 5). */
+  openUpgrades(): void;
 }
 
 export class CommandCard {
@@ -229,6 +231,7 @@ export class CommandCard {
       issue: (cmd, sayNote) => void issue(cmd).then((r) => sayNote && r.ok && r.note && toast(r.note)),
       toast: (m, k) => toast(m, k),
       askAmount: (a) => this.ask(a),
+      openUpgrades: () => this.deps.openUpgrades(),
     };
   }
 

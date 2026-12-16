@@ -24,7 +24,8 @@ import { DEFAULTS, PanelManager, type Panel } from './framework/panels';
 import { clockCss, clockState, clockWords } from './clock';
 import { CommandCard } from './commandCard';
 import { GroupsBar, SelectionPanel, type SightingHost } from './selection';
-import { EconomyPanel } from './economy';
+import { TopResources } from './topResources';
+import { buildUpgrades } from './upgrades';
 import { GAP, type Viewport } from './framework/layout';
 import { button, tip, type SceneTip } from './framework/tooltips';
 import { SLOTS, buildLinkChooser, buildLogbook, keptTogether, slotText, type LogbookDeps, type LogbookTab } from './logbook';
@@ -289,6 +290,7 @@ const WINDOWS: [id: string, title: string, width: number][] = [
   ['world', 'World', 560],
   ['plate', 'Plate', 540],
   ['elsewhere', 'Open in another tab', 480],
+  ['upgrades', 'Upgrades', 640],
 ];
 
 /**
@@ -299,8 +301,10 @@ export class Hud {
   readonly panels: PanelManager;
   /** Lens's panel; the companion fills its body. */
   readonly lens: Panel;
-  /** The Economy panel (build order step 11a): the store, converting, research. */
-  private readonly economy: EconomyPanel;
+  /** The top bar's resources (step 12, Part 5): the store, the points, the fleet. */
+  private readonly resources = new TopResources();
+  /** The upgrades window's content while it is open (step 12, Part 5). */
+  private upgradesView: { refresh(): void } | null = null;
   private readonly clock: HTMLElement;
   private readonly sector: HTMLElement;
   /** Watching: the badge saying what is watched and whose camera. */
@@ -387,7 +391,7 @@ export class Hud {
       // Its words before any world has shown (the HUD updates them with each frame after that).
       this.watchBadge.textContent = 'Watching · waiting for a game';
     }
-    top.append(this.sector, ...(this.watchBadge ? [this.watchBadge] : []), this.clock, speeds, actions);
+    top.append(this.sector, this.resources.el, ...(this.watchBadge ? [this.watchBadge] : []), this.clock, speeds, actions);
     this.toasts = h('div', 'toasts');
     root.append(top, this.toasts);
 
@@ -426,15 +430,9 @@ export class Hud {
       tip: 'The selected ships’ orders, each with its key: the top row is every ship’s, the rows below its kind’s',
       defaults: (vp) => ({ x: vp.w - edge - cardW(vp), y: vp.h - edge - BAR_H, w: cardW(vp), h: BAR_H }),
     });
-    // The economy (build order step 11a), at the top beside the chronicle, until this step shares it out (Part 5).
-    const economyPanel = this.panels.register({
-      id: 'economy', title: 'Economy', kind: 'panel', className: 'economy',
-      defaults: (vp) => ({ x: edge + leftW(vp) + GAP, y: belowBar, w: Math.min(260, vp.w * 0.24), h: 0 }),
-    });
-    this.economy = new EconomyPanel(economyPanel, { issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
     this.hintText = h('div', 'hint-text');
     this.hint.body.append(this.hintText);
-    this.commandCard = new CommandCard(commands, this.hint, { store: deps.store, controls: deps.controls, issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k) });
+    this.commandCard = new CommandCard(commands, this.hint, { store: deps.store, controls: deps.controls, issue: (c) => deps.issue(c), toast: (m, k) => this.toast(m, k), openUpgrades: () => this.openUpgrades() });
     // The selection panel (step 12, Part 4): at the bottom in the middle, between the minimap's place and the
     // command card, a little taller than the card; the groups bar above it. A sighting draws into it too.
     const SEL_H = BAR_H + 40;
@@ -515,7 +513,9 @@ export class Hud {
     this.renderSwitcher();
     this.renderFleet(this.fleetList(), store.latest?.anomalies ?? frame.anomalies);
     this.commandCard.update();
-    this.economy.update(store.latest ?? null, store.discoveries.values(), store.layout?.lightSpeed);
+    // The Economy panel's numbers are where they belong now (step 12, Part 5): the top bar, each ship's panel.
+    this.resources.update(store.latest ?? null);
+    if (this.upgradesView && this.panels.get('upgrades')?.isOpen) this.upgradesView.refresh();
     this.resolveNotes();
     this.renderAnomaly(frame.anomalies.find((a) => a.id === controls.selectedAnomaly) ?? null, frame);
     this.selection.update();
@@ -1443,6 +1443,13 @@ export class Hud {
     this.settingsTab = tab;
     const s = buildSettings(tab, (t) => this.openSettings(t), this.panels);
     this.openWindow('settings', s.el, s.dispose);
+  }
+
+  /** The upgrades window (step 12, Part 5): every upgrade by kind; it opens from a Research Station's card. */
+  openUpgrades(): void {
+    const view = buildUpgrades({ store: this.deps.store, issue: (c) => this.deps.issue(c), toast: (m, k) => this.toast(m, k) });
+    this.upgradesView = view;
+    this.openWindow('upgrades', view.el, () => (this.upgradesView = null));
   }
 
   /** Tab with ships of several kinds selected (step 12, Part 4): the command card shows the next kind's orders. */

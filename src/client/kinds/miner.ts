@@ -7,7 +7,7 @@ import { FORMS, MINING } from '../../sim/mining';
 import { ENERGY_FORMS } from '../../shared/protocol';
 import { LAWS_01 } from '../../content/rules01';
 import { aOrAn, shareWord, upperFirst } from '../../shared/words';
-import { carriedWords } from '../ui/economy';
+import { carriedWords } from '../ui/energyWords';
 import { ACCENT, DARK, HULL, LENS, atSighting, cone, facts, type KindClient } from './parts';
 
 /** The Miner (build order step 11b): drains a confirmed sighting’s motion by tides into its store. */

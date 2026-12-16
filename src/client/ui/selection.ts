@@ -4,12 +4,13 @@ import { KINDS, KIND_LIST, KIND_NAME } from '../../sim/kinds';
 import { aOrAn } from '../../shared/words';
 import { UNIT_STATS } from '../../sim/units';
 import { UPGRADES, isUpgradeId } from '../../sim/research';
-import { fmtDuration, fmtEnergy, storeTotal } from '../../sim/economy';
+import { ENERGY, fmtDuration, fmtEnergy, storeTotal } from '../../sim/economy';
 import type { Controls } from '../input/controls';
 import type { ClientStore } from '../store';
 import { Portrait } from '../render/portrait';
 import type { CommandCard } from './commandCard';
-import { carriedWords } from './economy';
+import { FORM_NAME, FORM_WHAT, carriedWords } from './energyWords';
+import { ENERGY_FORMS } from '../../shared/protocol';
 import type { Panel } from './framework/panels';
 import { button, tip } from './framework/tooltips';
 
@@ -188,6 +189,14 @@ export class SelectionPanel {
       ...(u.carry ? ([['Storage capacity', fmtEnergy(u.carry)]] as [string, string][]) : []),
       ['Where', u.dockedIn ? `docked in ${s.latest?.units.find((d) => d.id === u.dockedIn)?.name ?? u.dockedIn}` : s.placeName(u.galaxy)],
     ];
+    // A home's hull and hold against its maximum, its ballast and its reactor (step 12, Part 5).
+    const eco = s.latest?.economy;
+    if (k.home && eco) {
+      let hold = st.mass + (u.ballast ?? 0);
+      for (const d of s.latest!.units) if (d.dockedIn === u.id) hold += UNIT_STATS[d.kind].mass;
+      if (u.yard?.kind) hold += UNIT_STATS[u.yard.kind].mass;
+      rows.splice(3, 0, ['Hull and hold', `${fmtEnergy(hold)} of ${fmtEnergy(eco.maximum)}`], ['Ballast', fmtEnergy(u.ballast ?? 0)], ['Reactor', `+${ENERGY.reactor} heat/s`]);
+    }
     const key = rows.map((r) => r[0]).join('|');
     if (key !== this.statKey) {
       this.statKey = key;
@@ -207,6 +216,14 @@ export class SelectionPanel {
   private barsOf(u: UnitView): Bar[] {
     const k = KINDS[u.kind], out: Bar[] = [];
     if (k.charge) out.push({ id: 'charge', label: `Charge (${k.charge.form})`, value: pct(u.charge ?? 0), frac: u.charge ?? 0, cls: 'charge', tip: () => this.deps.barTip(u) });
+    // A home's store in its three forms, and its converter at work (the Economy panel's, step 12, Part 5).
+    if (k.home && u.stores) {
+      for (const f of ENERGY_FORMS) out.push({ id: f, label: FORM_NAME[f], value: `${fmtEnergy(u.stores[f])} of ${fmtEnergy(ENERGY.capacity[f])}`, frac: u.stores[f] / ENERGY.capacity[f], cls: `store ${f}`, tip: () => FORM_WHAT[f] });
+      if (u.converting) {
+        const cv = u.converting;
+        out.push({ id: 'convert', label: `Converting ${cv.from} → ${cv.to}`, value: `${fmtEnergy(cv.left)} to go`, frac: cv.done / Math.max(1, cv.done + cv.left), cls: 'work' });
+      }
+    }
     if (k.carry && u.carry) {
       const held = u.stores ? storeTotal(u.stores) : 0;
       out.push({ id: 'carried', label: held >= 0.5 ? `Carried: ${carriedWords(u.stores!)}` : 'Carried: nothing', value: `${fmtEnergy(held)} of ${fmtEnergy(u.carry)}`, frac: held / u.carry, cls: 'carried' });
@@ -259,7 +276,8 @@ export class SelectionPanel {
     const name = (id: string) => s?.anomalies.find((a) => a.id === id)?.designation ?? s?.units.find((x) => x.id === id)?.name ?? id;
     const q = (u.queue ?? []).map((x) => queuedWords(x, name));
     const jobs = (u.jobs ?? []).map((j) => (j.type === 'build' ? `build ${KINDS[j.kind].name}` : j.type === 'ballast' ? `${j.amount > 0 ? 'build' : 'clear'} ballast` : `${j.label} ${j.level}`));
-    const key = `${q.join('|')}#${jobs.join('|')}#${u.jobWaiting ? 'w' : ''}`;
+    const docked = (s?.units ?? []).filter((d) => d.dockedIn === u.id).map((d) => d.name);
+    const key = `${q.join('|')}#${jobs.join('|')}#${u.jobWaiting ? 'w' : ''}#${docked.join('|')}`;
     if (key === this.chipKey) return;
     this.chipKey = key;
     this.chips.innerHTML = '';
@@ -273,6 +291,7 @@ export class SelectionPanel {
     };
     add('Queue', q, 'Its queued orders, next first: each starts when the one before it ends (hold {pmod:queue} to queue an order)');
     add(u.jobWaiting ? 'Then (waiting for points)' : 'Then', jobs, 'Jobs waiting at its yard or station, next first: each is paid when it starts');
+    add('Docked', docked, 'The ships docked in it: they ride as part of its weight, and come out with Undock');
   }
 
   /** A badge for each upgrade of its kind, with its level pips; a badge's card says what it does (display only). */
@@ -284,7 +303,7 @@ export class SelectionPanel {
       this.badges.innerHTML = '';
       if (ups.length) this.badges.append(h('span', 'sel-chip-label', 'Upgrades'));
       for (const x of ups) {
-        const b = button('sel-badge', `${x.label} ${'●'.repeat(x.level)}${'○'.repeat(x.levels - x.level)}`, `${x.label}: level ${x.level} of ${x.levels} · click for what it does`);
+        const b = button('sel-badge', `${isUpgradeId(x.id) ? UPGRADES[x.id].badge : x.label} ${'●'.repeat(x.level)}${'○'.repeat(x.levels - x.level)}`, `${x.label}: level ${x.level} of ${x.levels} · click for what it does`);
         b.onclick = () => {
           this.openBadge = this.openBadge === x.id ? null : x.id;
           this.badgeKey = '';

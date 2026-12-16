@@ -26,7 +26,7 @@ describe('the three upgrades', () => {
     const w = new World(scenarioSector(scenario('research')));
     w.step();
     const ups = Object.fromEntries(buildSnapshot(w, 1).economy!.upgrades.map((u) => [u.id, u]));
-    expect(ups.minerStore).toMatchObject({ label: 'Miner’s store', level: 0, levels: 2, now: 200_000, next: { points: 100, rhythm: 100, seconds: 60, value: 300_000 } });
+    expect(ups.minerStore).toMatchObject({ label: 'Miner’s storage capacity', level: 0, levels: 2, now: 200_000, next: { points: 100, rhythm: 100, seconds: 60, value: 300_000 } });
     expect(ups.tenderStore).toMatchObject({ level: 0, levels: 2, now: 300_000, next: { value: 450_000 } });
     expect(ups.anchorCharge).toMatchObject({ level: 0, levels: 2, now: 60, next: { value: 120 } });
   });
@@ -36,7 +36,7 @@ describe('the three upgrades', () => {
     w.step();
     expect(w.submit({ type: 'research', unitId: 'rs-1', upgrade: 'minerStore' }).ok).toBe(true);
     run(w, 610);
-    expect(said(w, /^Research Station finished Miner’s store 1: every Miner's store holds 300,000, with engines to move its weight.$/)).toHaveLength(1);
+    expect(said(w, /^Research Station finished Miner’s storage capacity 1: every Miner's store holds 300,000, with engines to move its weight.$/)).toHaveLength(1);
     expect([w.player.carry.miner, w.carryOf({ kind: 'miner' })]).toEqual([300_000, 300_000]);
     const next = buildSnapshot(w, 1).economy!.upgrades.find((u) => u.id === 'minerStore')!;
     expect(next).toMatchObject({ level: 1, now: 300_000, next: { points: 200, rhythm: 200, seconds: 120, value: 400_000 } });

@@ -458,3 +458,35 @@ button:disabled { opacity: 0.4; cursor: default; }
 .fleet .card .card-head { flex: none; }
 .fleet .card .status { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fleet .card .role, .fleet .card .trip, .fleet .card .bar { display: none; }
+
+/* ---- Step 12, Part 5: the top bar's resources, the Mothership's store, the upgrades window ---- */
+.top-res { display: flex; gap: 14px; align-items: center; margin-left: 12px; }
+.top-res[hidden] { display: none; }
+.top-res-cell { display: flex; flex-direction: column; line-height: 1.15; cursor: default; }
+.top-res-label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.top-res-value { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.top-res-cell.spin .top-res-value { color: var(--cyan); }
+.top-res-cell.rhythm .top-res-value { color: var(--violet); }
+.top-res-cell.heat .top-res-value { color: var(--warn); }
+.sel-bar.store.spin .sel-bar-track i { background: var(--cyan); }
+.sel-bar.store.rhythm .sel-bar-track i { background: var(--violet); }
+.sel-bar.store.heat .sel-bar-track i { background: var(--warn); }
+.upgrades-window .upg-grid { display: flex; flex-direction: column; gap: 10px; }
+.upgrades-window h3 { margin: 4px 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.upg-card { border: 1px solid var(--panel-edge); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.upg-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.upg-name { font-weight: 700; }
+.upg-pips { letter-spacing: 3px; color: var(--gold); }
+.upg-what, .upg-now { font-size: 12px; color: var(--ink); }
+.upg-now { color: var(--muted); }
+.upg-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.upg-progress { flex: 1; color: var(--ink); }
+/* The top bar with its resources (step 12, Part 5): the clock goes sooner, then the wordmark, so the menus stay. */
+@media (max-width: 1280px) {
+  .topbar { gap: 12px; }
+  .clock { display: none; }
+  .speeds { margin-left: auto; }
+}
+@media (max-width: 1100px) {
+  .wordmark { display: none; }
+}

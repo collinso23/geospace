@@ -37,6 +37,8 @@ export interface Upgrade {
   requires?: string;
   /** The kind of ship it upgrades, shown as a badge on each one (step 12); none for the fleet as a whole. */
   kind?: UnitKind;
+  /** Its badge's word on each ship of its kind (step 12): short, as the ship's own name is beside it. */
+  badge: string;
 }
 
 // A flat step per level for now (step 11d's point 19, the operator: scaled later if too easy): each level
@@ -50,6 +52,7 @@ const COSTS = [
 export const UPGRADES: Record<UpgradeId, Upgrade> = {
   fleet: {
     label: 'Fleet limit',
+    badge: 'Fleet',
     what: 'More ships and structures, in every galaxy',
     done: (value) => `the fleet may have ${value} ships and structures`,
     levels: [20, 24, 28].map((value, i) => ({ ...COSTS[i], value })),
@@ -61,6 +64,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   maximum: {
     kind: 'mothership',
     label: `${KIND_NAME.mothership}’s maximum`,
+    badge: 'Maximum',
     what: 'A heavier hull and hold: room for more ballast and ships aboard',
     done: (value) => `the ${KIND_NAME.mothership}'s hull and hold may weigh ${fmtEnergy(value)}`,
     levels: [3_400, 3_800].map((value, i) => ({ ...COSTS[i], value })),
@@ -72,7 +76,9 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   // and tow. They name ships, not sightings, so none waits on a kind being found.
   minerStore: {
     kind: 'miner',
-    label: `${KIND_NAME.miner}’s store`,
+    // Named Storage capacity (step 12, the operator): the room in its store, not what is in it.
+    label: `${KIND_NAME.miner}’s storage capacity`,
+    badge: 'Storage',
     what: `More room in every ${KIND_NAME.miner}’s store, with engines to move its weight`,
     done: (value) => `every ${KIND_NAME.miner}'s store holds ${fmtEnergy(value)}, with engines to move its weight`,
     levels: [300_000, 400_000].map((value, i) => ({ ...COSTS[i], value })),
@@ -81,7 +87,8 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   },
   tenderStore: {
     kind: 'tender',
-    label: `${KIND_NAME.tender}’s store`,
+    label: `${KIND_NAME.tender}’s storage capacity`,
+    badge: 'Storage',
     what: `More room in every ${KIND_NAME.tender}’s store, with engines to move its weight`,
     done: (value) => `every ${KIND_NAME.tender}'s store holds ${fmtEnergy(value)}, with engines to move its weight`,
     levels: [450_000, 600_000].map((value, i) => ({ ...COSTS[i], value })),
@@ -91,6 +98,7 @@ export const UPGRADES: Record<UpgradeId, Upgrade> = {
   anchorCharge: {
     kind: 'anchor',
     label: `${KIND_NAME.anchor}’s charge`,
+    badge: 'Charge',
     what: `A bigger charge for every ${KIND_NAME.anchor}: its holds and tows last longer`,
     done: (value) => `every ${KIND_NAME.anchor}'s charge holds ${fmtEnergy(value)} ${KINDS.anchor.charge!.form}, so its holds and tows last longer`,
     levels: [120, 180].map((value, i) => ({ ...COSTS[i], value })),

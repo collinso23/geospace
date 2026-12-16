@@ -56,12 +56,12 @@ describe('one source for every game fact', () => {
       "const keyed = { 'miner': 1 }, k = KINDS['tender'];",
       "type T = 'Mothership';",
       "const a = 'Anchor';",
-      'const b = `the Miner’s store holds 3,400 and two Tenders wait ${x} s`;',
+      'const b = `the Miner’s storage capacity holds 3,400 and two Tenders wait ${x} s`;',
       "const c = 'it takes three minutes at 6 u/s, ×0.4 slower, a 30° cone; an anchored ship';",
     ].join('\n');
     expect(copiesIn('x.ts', sample, NAMES).map((c) => `${c.at} ${c.kind} ${c.found}`)).toEqual([
       'x.ts:5 name Anchor',
-      'x.ts:6 name Miner’s store',
+      'x.ts:6 name Miner’s storage capacity',
       'x.ts:6 name Tenders',
       'x.ts:6 number 3,400',
       'x.ts:7 number three minutes',

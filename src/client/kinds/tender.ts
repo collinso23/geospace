@@ -5,7 +5,7 @@ import { UPGRADES } from '../../sim/research';
 import { TENDER, UNIT_STATS } from '../../sim/units';
 import { LAWS_01 } from '../../content/rules01';
 import { ENERGY_FORMS } from '../../shared/protocol';
-import { carriedWords } from '../ui/economy';
+import { carriedWords } from '../ui/energyWords';
 import { keymap } from '../input/keymap';
 import { ACCENT, DARK, HULL, LENS, cone, facts, pct, type CardCommand, type KindClient } from './parts';
 import { aOrAn, upperFirst } from '../../shared/words';

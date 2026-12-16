@@ -61,6 +61,12 @@ export const researchStation: KindClient = {
   // Its order (step 12, Part 3): cancel what it researches. Research itself is in the Economy panel until Part 5.
   commands: [
     {
+      id: 'allUpgrades',
+      label: 'All upgrades',
+      tip: 'Every upgrade by kind: what each does, its level, now and next, and its cost; Research there adds one to a station’s queue',
+      run: (x) => x.openUpgrades(),
+    },
+    {
       id: 'cancelResearch',
       label: 'Cancel',
       tip: 'Stop researching: the points come back; the rhythm spent stays spent',

@@ -223,3 +223,25 @@ The plan into `design/`, the status pointing at it, the memory line.
     name), the interface test (it caught a button made without its helper).
   - Not checked: a sighting and ships both selected, switching by their tabs; the badge's card in the
     live HUD (checked on its own). README and the help still name the Anomaly panel (Part 7).
+  - Committed: cc6c6ff.
+- **2026-12-16, Part 5 built** (no rules change):
+  - The Economy panel is gone (`ui/economy.ts` removed); its words for energy are in `ui/energyWords.ts`.
+  - **The top bar** (`ui/topResources.ts`) shows spin, rhythm and heat (short, "500K / 3M"; exact in each
+    tip), research points, and the fleet against its limit; hidden with no economy. Below 1,280 px wide the
+    clock line goes, and below 1,100 the wordmark, so the menus keep their room.
+  - **The Mothership's panel** adds its store in three bars, the converter at work, "Hull and hold" against
+    its maximum, ballast, the reactor, and its docked ships as chips. Build, Ballast and Convert were
+    already on its card (Part 3).
+  - **The upgrades window** (`ui/upgrades.ts`, the mockup's board 4) opens from the Research Station's card
+    (All upgrades). It shows every upgrade by kind, with what each does, its level, now and next, and the
+    cost, and its state: at work with Cancel, waiting in a queue with Cancel, or Research, which goes to
+    the station with the fewest jobs.
+  - **Storage capacity:** the Miner's and Tender's store upgrades are named so at the root (`UPGRADES`),
+    and each upgrade has a `badge` word for ships' badges ("Storage"). The one-source audit's sample and
+    `tests/upgrades.test.ts` follow; README's line is fixed.
+  - Checked: 1,004 tests, the golden hash unchanged, the one-source audit. In the browser:
+    - the top bar's figures;
+    - the Mothership's panel while building and converting;
+    - the station's card opening the window, and Research there queuing the Tender's storage capacity
+      ("first in its queue", with Cancel);
+    - no console errors.

@@ -205,8 +205,8 @@ weighing.
 - **Research** (build order step 11c, Part 3): the Research Station, the first structure, is built
   by the yard, undocked and flown once to its place, where its engines are off for
   good and it drifts under gravity. There it turns research points, rhythm from its charge and time
-  into upgrades (the Economy panel's Research section): the fleet limit, the
-  Mothership's maximum, the Miner's store and the Tender's, each with engines to move its weight so a
+  into upgrades (its All upgrades window): the fleet limit, the
+  Mothership's maximum, the Miner's storage capacity and the Tender's, each with engines to move its weight so a
   full ship keeps its push, and the Anchor's charge (its holds and tows last longer in step); the levels
   and what each costs are `UPGRADES`. Its charge is `KINDS.research_station.charge`. A Tender keeps its charge up: Load in the Energy section takes
   rhythm from the Mothership's store, and Transfer carries it to the station.
