@@ -79,7 +79,8 @@ npm run build
   camera sees, and an arrow toward the other galaxy; click or drag it to look somewhere, right-click to
   send the selected ships there at their height. The selection panel shows one ship (its portrait, bars,
   stats, queue and upgrade badges), several (a tile each, above the card of the one in focus: Tab or a tile
-  moves the focus, and the command card shows its orders), or a sighting. The command card holds the orders, each with its key. Control groups
+  moves the focus, and the command card shows its orders), or a sighting; with ships and a sighting
+  selected, Tab steps on from the last ship to the sighting. The command card holds the orders, each with its key. Control groups
   and an Idle button sit above the selection panel.
 - **Objects made by rules** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)): every anomaly
   is a body of a rule family, drawn by the sector's recipe (`src/content/recipes.ts`) with its

@@ -131,16 +131,24 @@ export class SelectionPanel {
   }
 
   /**
-   * Tab with several ships selected: the focus moves to the next of them, keeping the group, and the panel
-   * shows them (not the sighting). False when one ship or none is selected: Tab then picks the next ship.
+   * Tab with several things selected (ships, or ships and a sighting): the focus moves to the next, keeping
+   * the selection: each ship in turn, then the sighting, then the first ship again. False when there is one
+   * thing or none: Tab then picks the next ship.
    */
   cycleFocus(): boolean {
     const { store, controls } = this.deps;
     const selected = (store.latest?.units ?? []).filter((u) => controls.selection.has(u.id));
-    if (selected.length < 2) return false;
-    const i = selected.findIndex((u) => u.id === this.focusedId);
-    this.focusedId = selected[(i + 1) % selected.length].id;
-    this.focus = 'ships';
+    const sighting = this.hasSighting && selected.length > 0;
+    const stops = selected.length + (sighting ? 1 : 0);
+    if (stops < 2) return false;
+    // The sighting is the last stop (the operator, 2026-12-16).
+    const at = sighting && this.focus === 'sighting' ? selected.length : selected.findIndex((u) => u.id === this.focusedId);
+    const next = (at + 1) % stops;
+    if (next === selected.length) this.focus = 'sighting';
+    else {
+      this.focusedId = selected[next].id;
+      this.focus = 'ships';
+    }
     return true;
   }
 

@@ -2637,7 +2637,8 @@ give a kind of asynchronous communication that lets multiplayer sync?
   tabs do the same. **Changed in play (the operator, 2026-12-16):** with several ships selected, the card
   was hidden and only tiles showed. Now the tile strip sits above the card of the ship in focus. Tab moves
   the focus through the selected ships, keeping the group, and the command card shows that ship's orders.
-  A tile's click focuses it, and its double-click selects it alone. The kind tabs are gone.
+  A tile's click focuses it, and its double-click selects it alone. The kind tabs are gone. With a
+  sighting selected too, Tab steps on from the last ship to the sighting, then back to the first ship.
 
 ## Open — must be decided together
 

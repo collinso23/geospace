@@ -77,7 +77,7 @@ export interface ControlHooks {
   togglePause(): void;
   stepSpeed(dir: 1 | -1): void;
   selectionChanged(): void;
-  /** Tab with several ships selected: the selection panel's focus moves to the next of them; false when it isn't that. */
+  /** Tab with several things selected (ships, a sighting): the selection panel's focus moves to the next; false when it isn't that. */
   cycleFocus?(): boolean;
   openHelp(): void;
   openSettings(): void;
@@ -1261,7 +1261,7 @@ export class Controls {
         this.hooks.openLogbook();
         break;
       case 'cycleShips': {
-        // Several ships selected: the next of them in focus, keeping the group (the operator, 2026-12-16).
+        // Several things selected (ships, a sighting): the next in focus, keeping the selection (the operator, 2026-12-16).
         if (this.hooks.cycleFocus?.()) break;
         // The ships in the galaxy in view (build order step 10c), docked ones too (to undock them).
         const units = (this.store.latest?.units ?? []).filter((u) => this.store.inView(u.galaxy));
