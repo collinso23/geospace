@@ -1468,9 +1468,9 @@ export class Hud {
     this.openWindow('upgrades', view.el, () => (this.upgradesView = null));
   }
 
-  /** Tab with ships of several kinds selected (step 12, Part 4): the command card shows the next kind's orders. */
-  cycleKind(): boolean {
-    return this.commandCard.nextKind();
+  /** Tab with several ships selected: the selection panel's focus moves to the next of them (its card, its orders). */
+  cycleFocus(): boolean {
+    return this.selection.cycleFocus();
   }
 
   openHelp(): void {
@@ -1494,7 +1494,7 @@ export class Hud {
         <tr><td>${f('Hold {pmod:movePreview} · {button:heightMove}')}</td><td>${f('move with height: hold {pmod:movePreview} and aim across · drag with the {button:heightMove} for height, release to aim again · or turn the wheel: the spot rises or falls in place until you move the mouse on · click the {button:heightMove} to send, over an anomaly too · let go of {pmod:movePreview} to cancel')}</td></tr>
         <tr><td>${k('group1')}–${k('group9')}</td><td>recall a control group · press twice to bring the camera to it</td></tr>
         <tr><td>${m('groupSet')} / ${m('groupAdd')} / ${m('groupRemove')} + number</td><td>set a group from the selection · add the selection · remove the selection (up to ${MAX_GROUP_SIZE} ships each) · click a group badge on a fleet card to take that ship out</td></tr>
-        <tr><td>${k('cycleShips')}</td><td>select the next ship; the camera stays (double-click its line in Fleet to follow it). With ships of several kinds selected, it shows the next kind's orders on the command card instead</td></tr>
+        <tr><td>${k('cycleShips')}</td><td>select the next ship; the camera stays (double-click its line in Fleet to follow it). With several ships selected, it keeps them and moves the selection panel's focus to the next: its card, and its orders on the command card</td></tr>
         <tr><td>${k('focus')} · ${k('stop')} · ${k('clear')}</td><td>focus selection · hold position · clear</td></tr>
         <tr><td>${k('topDown')} · ${k('sideOn')}</td><td>view from above · from the side · press again to go back</td></tr>
         <tr><td>${k('nextGalaxy')} · the galaxy tabs (top)</td><td>put another galaxy in view, or your ships in the gap between them. Each galaxy is its own space: what you select and order is in the galaxy in view (a ship elsewhere: click its card). Another galaxy shows in the sky as a smudge. To ride across, press Ride, put the other galaxy in view and click where to go there</td></tr>

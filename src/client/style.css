@@ -451,7 +451,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .sel-sighting-head .sel-title { font-family: var(--serif); font-size: 15px; }
 .groups-bar .gp-body { display: flex; gap: 4px; align-items: center; }
 .grp-list { display: flex; gap: 4px; }
-.grp { font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--panel-edge); background: var(--panel); color: var(--ink); cursor: pointer; }
+/* The bar is bare, so clicks pass through it to the map; its buttons take them (as the hint's amount row does). */
+.grp { pointer-events: auto; font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--panel-edge); background: var(--panel); color: var(--ink); cursor: pointer; }
 .grp.idle { border-color: var(--gold-dim); color: var(--gold); }
 .grp.idle.none { border-color: var(--panel-edge); color: var(--faint); }
 .fleet .card { display: flex; gap: 6px; align-items: baseline; padding: 3px 6px; margin-bottom: 2px; }

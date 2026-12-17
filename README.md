@@ -78,8 +78,8 @@ npm run build
   the camera: ships by their map icon, sightings tinted by their clock, bearings, rim soundings, what the
   camera sees, and an arrow toward the other galaxy; click or drag it to look somewhere, right-click to
   send the selected ships there at their height. The selection panel shows one ship (its portrait, bars,
-  stats, queue and upgrade badges), several (a tile each; Tab or the kind tabs pick which kind's orders
-  the card shows), or a sighting. The command card holds the orders, each with its key. Control groups
+  stats, queue and upgrade badges), several (a tile each, above the card of the one in focus: Tab or a tile
+  moves the focus, and the command card shows its orders), or a sighting. The command card holds the orders, each with its key. Control groups
   and an Idle button sit above the selection panel.
 - **Objects made by rules** (details in [docs/INSTRUMENTS.md](docs/INSTRUMENTS.md)): every anomaly
   is a body of a rule family, drawn by the sector's recipe (`src/content/recipes.ts`) with its

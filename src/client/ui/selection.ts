@@ -1,6 +1,6 @@
-import type { UnitKind, UnitView, UpgradeView } from '../../shared/protocol';
+import type { UnitView, UpgradeView } from '../../shared/protocol';
 import { queuedWords } from '../../shared/queue';
-import { KINDS, KIND_LIST, KIND_NAME } from '../../sim/kinds';
+import { KINDS, KIND_NAME } from '../../sim/kinds';
 import { aOrAn } from '../../shared/words';
 import { UNIT_STATS } from '../../sim/units';
 import { UPGRADES, isUpgradeId } from '../../sim/research';
@@ -80,8 +80,9 @@ export class SelectionPanel {
   private readonly badgeCard = h('div', 'sel-badge-card');
   private readonly stats = h('dl', 'sel-stats');
   private readonly many = h('div', 'sel-many');
-  private readonly kindTabs = h('div', 'sel-kinds');
   private readonly tiles = h('div', 'sel-tiles');
+  /** With several ships selected, the one whose card shows (the operator, 2026-12-16): Tab or a tile moves it. */
+  private focusedId: string | null = null;
   /** Classed `anomaly` too, so the Anomaly panel's styles still dress its content. */
   private readonly sightingView = h('div', 'sel-sighting anomaly');
   private barRefs: { label: HTMLElement; value: HTMLElement; fill: HTMLElement }[] = [];
@@ -91,7 +92,6 @@ export class SelectionPanel {
   private chipKey = '';
   private badgeKey = '';
   private openBadge: string | null = null;
-  private kindKey = '';
   private tileKey = '';
   private shownId = '';
 
@@ -109,7 +109,7 @@ export class SelectionPanel {
     this.badgeCard.hidden = true;
     info.append(this.name, this.status, this.bars, this.chips, this.badges, this.badgeCard);
     this.one.append(pic, info, this.stats);
-    this.many.append(this.kindTabs, this.tiles);
+    this.many.append(this.tiles);
     // The sighting: its title and state, then what renderAnomaly draws.
     const head = h('div', 'sel-sighting-head');
     const title = h('span', 'sel-title');
@@ -126,7 +126,22 @@ export class SelectionPanel {
         setText(this.tabSighting, text);
       },
     };
-    panel.body.append(this.tabs, this.empty, this.one, this.many, this.sightingView);
+    // Several ships: the tile strip above the card of the one in focus.
+    panel.body.append(this.tabs, this.empty, this.many, this.one, this.sightingView);
+  }
+
+  /**
+   * Tab with several ships selected: the focus moves to the next of them, keeping the group, and the panel
+   * shows them (not the sighting). False when one ship or none is selected: Tab then picks the next ship.
+   */
+  cycleFocus(): boolean {
+    const { store, controls } = this.deps;
+    const selected = (store.latest?.units ?? []).filter((u) => controls.selection.has(u.id));
+    if (selected.length < 2) return false;
+    const i = selected.findIndex((u) => u.id === this.focusedId);
+    this.focusedId = selected[(i + 1) % selected.length].id;
+    this.focus = 'ships';
+    return true;
   }
 
   /** Each frame (not only the HUD's): the portrait turns. */
@@ -158,11 +173,16 @@ export class SelectionPanel {
     const showSighting = this.focus === 'sighting' && this.hasSighting;
     this.sightingView.hidden = !showSighting;
     this.empty.hidden = showSighting || selected.length > 0;
-    this.one.hidden = showSighting || selected.length !== 1;
+    // The ship in focus: the only one, or with several the one Tab or a tile picked (the first at first).
+    if (!selected.some((u) => u.id === this.focusedId)) this.focusedId = selected[0]?.id ?? null;
+    const focused = selected.find((u) => u.id === this.focusedId) ?? null;
+    // The command card shows the orders of the ship in focus.
+    if (selected.length > 1 && focused) this.deps.card.setKind(focused.kind);
+    this.one.hidden = showSighting || !focused;
     this.many.hidden = showSighting || selected.length < 2;
-    this.panel.setTitle(showSighting ? 'Sighting' : selected.length > 1 ? 'Selected ships' : selected.length ? 'Selected' : 'Selection');
-    this.portrait.show(!this.one.hidden ? selected[0].kind : null);
-    if (!this.one.hidden) this.showOne(selected[0]);
+    this.panel.setTitle(showSighting ? 'Sighting' : selected.length > 1 ? `Selected ships · ${selected.length}` : selected.length ? 'Selected' : 'Selection');
+    this.portrait.show(!this.one.hidden && focused ? focused.kind : null);
+    if (!this.one.hidden && focused) this.showOne(focused);
     if (!this.many.hidden) this.showMany(selected);
   }
 
@@ -319,41 +339,25 @@ export class SelectionPanel {
   // ---------------------------------------------------------------- several
 
   private showMany(units: UnitView[]): void {
-    const { card, controls } = this.deps;
-    const kinds = KIND_LIST.filter((k) => units.some((u) => u.kind === k));
-    const shown = card.kindShown;
-    const kindKey = `${kinds.map((k) => `${k}:${units.filter((u) => u.kind === k).length}`).join('|')}#${shown}`;
-    if (kindKey !== this.kindKey) {
-      this.kindKey = kindKey;
-      this.kindTabs.innerHTML = '';
-      for (const k of kinds) {
-        const n = units.filter((u) => u.kind === k).length;
-        const b = button('sel-kind', `${KINDS[k].name}${n > 1 ? ` · ${n}` : ''}`, `Show the ${KINDS[k].name}${n > 1 ? 's’' : '’s'} orders on the command card · {key:cycleShips} steps through the kinds`);
-        b.classList.toggle('on', k === shown);
-        b.onclick = () => {
-          card.setKind(k as UnitKind);
-          this.kindKey = '';
-        };
-        this.kindTabs.append(b);
-      }
-    }
+    const { controls } = this.deps;
     const tileKey = units.map((u) => u.id).join(',');
     if (tileKey !== this.tileKey) {
       this.tileKey = tileKey;
       this.tiles.innerHTML = '';
       for (const u of units) {
-        const t = button('sel-tile', '', () => `${u.name}: ${this.deps.statusOf(this.deps.store.latest?.units.find((x) => x.id === u.id) ?? u)} · click to select it alone`);
+        const t = button('sel-tile', '', () => `${u.name}: ${this.deps.statusOf(this.deps.store.latest?.units.find((x) => x.id === u.id) ?? u)} · click: its card below ({key:cycleShips} steps through them) · double-click: select it alone`);
         t.dataset.id = u.id;
         t.append(h('span', 'sel-tile-tag', u.id), h('span', 'sel-tile-bar'));
         (t.lastElementChild as HTMLElement).append(h('i'));
-        t.onclick = () => controls.select([u.id]);
+        t.onclick = () => (this.focusedId = u.id);
+        t.ondblclick = () => controls.select([u.id]);
         this.tiles.append(t);
       }
     }
     for (const u of units) {
       const t = this.tiles.querySelector<HTMLElement>(`.sel-tile[data-id="${u.id}"]`);
       if (!t) continue;
-      t.classList.toggle('shown', u.kind === shown);
+      t.classList.toggle('shown', u.id === this.focusedId);
       const frac = KINDS[u.kind].charge ? (u.charge ?? 0) : u.carry && u.stores ? storeTotal(u.stores) / u.carry : 0;
       (t.querySelector('.sel-tile-bar i') as HTMLElement).style.width = pct(Math.min(1, frac));
     }

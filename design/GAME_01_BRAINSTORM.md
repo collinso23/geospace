@@ -2634,7 +2634,10 @@ give a kind of asynchronous communication that lets multiplayer sync?
 - Lens's portrait is an iris of six blades in a gold ring, turning while Lens speaks. About three lines
   of text show by default.
 - Several kinds of ships selected: Tab picks which kind's orders the command card shows, and the kind
-  tabs do the same.
+  tabs do the same. **Changed in play (the operator, 2026-12-16):** with several ships selected, the card
+  was hidden and only tiles showed. Now the tile strip sits above the card of the ship in focus. Tab moves
+  the focus through the selected ships, keeping the group, and the command card shows that ship's orders.
+  A tile's click focuses it, and its double-click selects it alone. The kind tabs are gone.
 
 ## Open — must be decided together
 

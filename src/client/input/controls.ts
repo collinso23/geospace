@@ -77,8 +77,8 @@ export interface ControlHooks {
   togglePause(): void;
   stepSpeed(dir: 1 | -1): void;
   selectionChanged(): void;
-  /** Tab with ships of several kinds selected (step 12, Part 4): the command card's next kind; false when it isn't that. */
-  cycleKind?(): boolean;
+  /** Tab with several ships selected: the selection panel's focus moves to the next of them; false when it isn't that. */
+  cycleFocus?(): boolean;
   openHelp(): void;
   openSettings(): void;
   openLogbook(): void;
@@ -1255,8 +1255,8 @@ export class Controls {
         this.hooks.openLogbook();
         break;
       case 'cycleShips': {
-        // Ships of several kinds selected: the next kind's orders on the command card (step 12, Part 4).
-        if (this.hooks.cycleKind?.()) break;
+        // Several ships selected: the next of them in focus, keeping the group (the operator, 2026-12-16).
+        if (this.hooks.cycleFocus?.()) break;
         // The ships in the galaxy in view (build order step 10c), docked ones too (to undock them).
         const units = (this.store.latest?.units ?? []).filter((u) => this.store.inView(u.galaxy));
         if (units.length === 0) break;
