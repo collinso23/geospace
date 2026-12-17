@@ -152,6 +152,12 @@ export class Controls {
       const active = document.activeElement as HTMLElement | null;
       if (active && active !== document.body) active.blur();
     });
+    // A clicked button gives the focus back: the keys belong to the game, and a key pressed while a button
+    // held it drew the browser's focus ring there, so a tab clicked earlier looked chosen (step 12's playtest).
+    window.addEventListener('click', (e) => {
+      const b = (e.target as Element | null)?.closest?.('button');
+      if (b && document.activeElement === b) b.blur();
+    }, true);
     // A browser menu opening on a right-button release takes the keyboard, and keys held at
     // that moment never see their release: WASD stuck and the camera kept panning. No menu
     // anywhere in the game, except in text fields.
