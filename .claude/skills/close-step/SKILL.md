@@ -29,9 +29,8 @@ session starts from a status that is right, and reads no more at its start than 
    has the new entry (see `CLAUDE.md` › *Rules*).
 7. **Links and the cap.** From the repo root, run
    `node .claude/skills/close-step/check-links.mjs`. It lists links whose target is missing and
-   says whether the status file is within its cap. Then `npm run sources`, the one-source audit
-   (`CLAUDE.md` › *One source for every game fact*): a new copy typed by hand is read from the source
-   instead, and a count that fell is lowered in `tests/oneSource.test.ts`.
+   says whether the status file is within its cap. The one-source audit (`npm run sources`) is not
+   part of a close: it runs only when the operator asks for it (2026-12-16).
 8. **Memory.** Only if a working rule or a fact about the setup changed. The status line in the
    memory index gets the new step.
 9. **Report.** Tell the operator what changed and what was not checked. Commit only when asked;

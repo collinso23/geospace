@@ -33,7 +33,7 @@ Node is at `C:\Program Files\nodejs` and on the PATH.
 | `npm test` | Vitest, all tests (about 20 s); `npm test -- tests/x.test.ts` for one file |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run check` | typecheck, tests and the golden guard: what the pre-commit hook runs when anything but documents has changed |
-| `npm run sources` | the one-source audit (`tests/oneSource.test.ts`): game facts typed by hand, and the docs' pointers. Not in `npm test` or the hook: run it at the end of a session that changed code or docs, and at a step's close |
+| `npm run sources` | the one-source audit (`tests/oneSource.test.ts`): game facts typed by hand, and the docs' pointers. Not in `npm test` or the hook, and not run unasked: only when the operator asks for the audit (2026-12-16) |
 | `npm run probe -- <scenario>` | one world headless, each body's truth over time as JSON lines (a name, a scenario, spec or save file; `--seconds`, `--every`, `--only`, `--events`) |
 | `npm run build` | typecheck, then a Vite build (the lab is left out) |
 | `npm run dev` | dev server on 5173; in the desktop app use the preview config "game" (`.claude/launch.json`) |
@@ -129,7 +129,7 @@ On Windows:
 - **One source for every game fact** (agreed 2026-12-14): a fact the game defines (a name, a number, a
   level, a cost) is written once, in the sim (`src/sim/` or `src/shared/`), and everything that shows
   it (the HUD, the Ships pages, the agent help) reads it from there; an audit fails on a copy written by
-  hand (`npm run sources`, at the end of a session and at a step's close, not on every commit). Docs point to where a fact lives rather than copy it, where they can. A copy that goes stale
+  hand (`npm run sources`, run only when the operator asks for the audit; changed 2026-12-16). Docs point to where a fact lives rather than copy it, where they can. A copy that goes stale
   makes the game say something false (pillar 2).
 - **A new command** touches: its type and doc comment in `protocol.ts`; its check, warning and
   application in its order's file under `src/sim/orders/`, each with a case in `world.ts`'s
